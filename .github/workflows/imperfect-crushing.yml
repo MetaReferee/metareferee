@@ -1,5 +1,5 @@
 # The study in studies/imperfect_crushing: twelve plane cells, each crushed once perfectly and eight times with flaws.
-# It runs on request, and when its own program changes.
+# It runs on request, and when its own program changes. Each curve is also printed in the log.
 name: study of flawed plane cells
 
 on:

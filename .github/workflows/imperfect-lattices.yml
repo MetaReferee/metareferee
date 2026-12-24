@@ -1,5 +1,5 @@
 # The study in studies/imperfect_lattices: 130 strut lattices, each with 100 flawed copies.
-# It runs on request, and when its own program or the rules of Track D change. Each result is also printed in the log.
+# It runs on request, and when the rules of Track D change. Each result is also printed in the log.
 name: study of flawed lattices
 
 on:
