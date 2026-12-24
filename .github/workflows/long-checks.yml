@@ -1,0 +1,78 @@
+# Checks that take too long for every change: planted errors and a million damaged files for each reader.
+# They run once a month, on request, and whenever one of the files below changes.
+name: long checks
+
+on:
+  schedule:
+    - cron: "17 3 1 * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/long-checks.yml
+      - tools/plant_errors.py
+      - tools/fuzz_readers.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: long-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  planted-errors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install -e ".[dev]"
+      - name: Plant errors, one at a time, and run the tests
+        run: python tools/plant_errors.py planted-${{ matrix.part }}.json --count 360 --part ${{ matrix.part }}/12
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: planted-${{ matrix.part }}
+          path: planted-${{ matrix.part }}.json
+
+  planted-errors-summary:
+    needs: planted-errors
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+      - run: python3 tools/plant_errors.py --summary planted-*.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+  damaged-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        reader: [json, npz-struts, arrays, npy, csv, equations, stl, obj]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install -e .
+      - name: One million damaged files
+        run: python tools/fuzz_readers.py --count 1000000 --seed 2 --only ${{ matrix.reader }} --keep failures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failures-${{ matrix.reader }}
+          path: failures

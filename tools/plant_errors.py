@@ -5,6 +5,8 @@ for example a plus into a minus, and runs the tests. An error that no test notic
 
     python tools/plant_errors.py out.json --count 200 --seed 1
     python tools/plant_errors.py out.json --count 30 --files metrics/curves.py
+    python tools/plant_errors.py out.json --count 400 --part 3/16        the third of 16 equal parts
+    python tools/plant_errors.py --summary part1.json part2.json         put finished parts together
 
 The result lists every planted error with the first test that noticed it. Some changes have no effect on any result,
 for example a slightly different limit for "almost zero". They have to be sorted out by hand.
@@ -56,9 +58,19 @@ TESTS = {
     "engines/frames.py": ["frames"],
     "tracks/stiffness.py": ["tracks"],
     "cards/card.py": ["cards"],
+    "core/cards_in.py": ["design", "tracks"],
+    "core/result.py": ["cards", "crushing_track"],
+    "defects/__init__.py": ["defects"],
+    "tracks/tolerance.py": ["defects"],
+    "tracks/crushing.py": ["crushing_track"],
+    "engines/native/crush.py": ["crushing_engine", "crushing_track"],
+    "engines/native/engine.py": ["crushing_track", "crushing_engine"],
+    "engines/native/kernels.py": ["crushing_engine"],
 }
 QUICK = "design struts readers equations raster metrics stats frames cards tracks testdata checks quads".split()
-SLOW = "stiffness_engines cli docs".split()
+SLOW = "defects crushing_track stiffness_engines crushing_engine cli examples docs".split()
+PHYSICS = ("engines/", "geometry/", "metrics/", "stats/", "tracks/", "defects/")
+"""Folders with calculations. The others hold formats, readers, checks and cards."""
 
 SWAPS: dict[type, type] = {
     ast.Add: ast.Sub,
@@ -128,8 +140,9 @@ def places(tree: ast.AST) -> list[tuple[ast.AST, str, Callable[[], None]]]:
                     out.append((node, f"{type(op).__name__} becomes {new.__name__}", swap(node, "ops", k, new())))
         elif isinstance(node, ast.Constant) and type(node.value) in (int, float):
             if isinstance(node.value, float) and abs(node.value) < 1e-4:
-                continue  # limits for "almost zero"
-            value = node.value + 1 if isinstance(node.value, int) else node.value * 1.1
+                if node.value != 0:
+                    continue  # limits for "almost zero"
+            value = node.value + 1 if isinstance(node.value, int) else node.value * 1.1 or 0.1
             out.append((node, f"{node.value} becomes {value:g}", swap(node, "value", None, value)))
         elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
             out.append((node, "'not' disappears", swap(node, "op", None, ast.UAdd())))
@@ -163,24 +176,46 @@ def run_tests(folder: pathlib.Path, names: list[str], limit: float) -> str:
     return failed[0].split(" - ")[0].split("tests/")[-1] if failed else "the tests could not start"
 
 
+def summary(report: list[dict[str, str]]) -> str:
+    """One line per file, the errors that no test noticed, and the share of noticed errors."""
+    lines = [f"{'file':32s} planted noticed"]
+    for name in sorted({r["file"] for r in report}):
+        rows = [r for r in report if r["file"] == name]
+        lines.append(f"{name:32s} {len(rows):7d} {sum(bool(r['noticed_by']) for r in rows):7d}")
+    lines += [f"NOT NOTICED {r['file']}:{r['line']} {r['error']}: {r['code']}" for r in report if not r["noticed_by"]]
+    for title, rows in (("calculations", [r for r in report if r["file"].startswith(PHYSICS)]), ("all parts", report)):
+        if rows:
+            caught = sum(bool(r["noticed_by"]) for r in rows)
+            lines.append(
+                f"In {title}, the tests noticed {caught} of {len(rows)} errors ({100 * caught / len(rows):.1f}%)."
+            )
+    return "\n".join(lines)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Plant small errors and count how many the tests notice.")
-    p.add_argument("out")
+    p.add_argument("out", nargs="?", default="planted.json")
+    p.add_argument("--summary", nargs="+", metavar="FILE", help="put finished parts together, and plant nothing")
     p.add_argument("--count", type=int, default=100)
+    p.add_argument("--part", default="1/1", help="which part of the errors to plant, for example 3/16")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--files", nargs="*", default=list(TESTS))
     p.add_argument("--limit", type=float, default=300, help="longest time for one group of tests, in seconds")
     a = p.parse_args()
+    if a.summary:
+        report = [r for path in a.summary for r in json.loads(pathlib.Path(path).read_text())]
+        print(summary(report))
+        return
     choices = [(f, k) for f in a.files for k in range(len(places(ast.parse((SOURCE / f).read_text()))))]
-    chosen = random.Random(a.seed).sample(choices, min(a.count, len(choices)))
-    report: list[dict[str, object]] = []
+    part, parts = map(int, a.part.split("/"))
+    chosen = random.Random(a.seed).sample(choices, min(a.count, len(choices)))[part - 1 :: parts]
+    print(f"{len(choices)} possible places, {len(chosen)} errors in this part", flush=True)
+    report = []
     with tempfile.TemporaryDirectory() as temporary:
         folder = pathlib.Path(temporary)
-        for part in ("src", "tests", "docs", "project"):
-            shutil.copytree(ROOT / part, folder / part, ignore=shutil.ignore_patterns("__pycache__"))
-        for name in ("README.md", "pyproject.toml", "CONTRIBUTING.md", "LICENSE", "THIRD_PARTY.md", "CITATION.cff"):
-            shutil.copy(ROOT / name, folder / name)
-        problem = run_tests(folder, QUICK + SLOW, 1200)
+        leave = shutil.ignore_patterns("__pycache__", ".git", ".*_cache", "*.egg-info", ".hypothesis", ".venv")
+        shutil.copytree(ROOT, folder, ignore=leave, dirs_exist_ok=True)
+        problem = run_tests(folder, QUICK + SLOW, 1800)
         if problem:
             sys.exit(f"The tests fail without any planted error: {problem}")
         for number, (name, k) in enumerate(chosen, 1):
@@ -200,8 +235,7 @@ def main() -> None:
             report.append({"file": name, "line": line, "code": text, "error": what, "noticed_by": noticed})
             print(f"{number}/{len(chosen)} {name}:{line} {what}: {noticed or 'NOT NOTICED: ' + text}", flush=True)
             pathlib.Path(a.out).write_text(json.dumps(report, indent=1))
-    caught = sum(bool(r["noticed_by"]) for r in report)
-    print(f"The tests noticed {caught} of {len(report)} planted errors ({100 * caught / len(report):.1f}%).")
+    print(summary(report))
 
 
 if __name__ == "__main__":

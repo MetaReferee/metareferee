@@ -4,7 +4,7 @@ Every reader must answer a bad file with a clear error of the type RefereeError.
 of memory counts as a failure. Valid example files are damaged in many ways: bytes are changed, removed, doubled or
 swapped, numbers are replaced by extreme ones, and parts of different files are mixed.
 
-    python tools/fuzz_readers.py --count 1000000 --seed 1            all readers, about an hour on one core
+    python tools/fuzz_readers.py --count 1000000 --seed 1            all readers, about two hours on one core
     python tools/fuzz_readers.py --count 20000 --only stl npz-struts
 """
 
