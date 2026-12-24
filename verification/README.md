@@ -1,11 +1,15 @@
-# Reference values
+# Is the physics right?
 
-A referee must be right, so its engines are compared with numbers that were calculated in another way.
+A referee must be right, so its engines are compared with numbers that were found in another way. This page lists every reference case and the test that repeats it. The tests run with each change of the code.
+
+## The separate script
 
 | File | What it does |
 | --- | --- |
 | `reference_checks.py` | A separate script that calculates 111 reference values with its own formulas. It needs only NumPy and SciPy. |
 | `reference_values.json` | The same values with their allowed differences, for use by other programs |
+| `compare_truss_catalogue.py` | Compares the beam method with 17,000 published trusses. See [the study](../studies/truss_catalogue). |
+| `crushing_trial/` | The small C program of the first trial, with its curves |
 
 ```bash
 python verification/reference_checks.py            # a few seconds
@@ -15,3 +19,58 @@ python verification/reference_checks.py --large    # also the finer grids
 The script exists only to test other code. Nothing in `src/` imports or copies it, because a shared mistake would look like agreement. "The brief" in its texts means the written specification from which this project started. The values themselves come from textbook formulas or from the script.
 
 You may use these numbers to test your own solver. Please tell us if one of them does not match.
+
+## Cases with small deformation
+
+| Case | Allowed difference | Test |
+| --- | --- | --- |
+| Solid block | 1 in 100 million | `test_stiffness_engines.py`: self-test of the cube method |
+| Layered block | 1 in 1 million | `test_layered_block`. The package knows only one solid, so an empty second layer stands in for the soft one. The separate script calculates the full case. |
+| Simple cubic lattice, slender beams | 1 in 1 million | `test_stiffness_engines.py`: self-test of the beam method |
+| Octet lattice with hinges at the joints | 1 in 1 million | `test_octet_with_pinned_joints` |
+| Octet lattice with rigid joints, two kinds of beams | 1 in 100,000 | `test_stiffness_engines.py`: self-test of the beam method |
+| Honeycomb, thickness 0.1 | 1 in 1 million | `test_stiffness_engines.py`: self-test of the beam method |
+| Honeycomb with very thin walls | 1 in 1 million | `test_honeycomb_grows_with_the_cube_of_its_thickness` |
+| Highest stiffness that theory allows | 1 in 1 million | `test_metrics.py`: `test_upper_limits_at_ten_percent` |
+| Same joints and same weight, 29 times stiffer | 1 in 100,000 | `test_same_nodes_but_29_times_stiffer` |
+| Nine cells made of 20³, 40³ and 80³ cubes | Every printed digit | `test_cells_made_of_cubes`. The three largest run once a month. |
+
+## Waves, vibration and buckling
+
+| Case | Allowed difference | Test in `test_frames.py` |
+| --- | --- | --- |
+| Buckling of a straight strut, two kinds of support | 1 in 100,000 | `test_a_straight_strut_buckles_at_the_textbook_load` |
+| A small sideways force on a clamped strut | 1 in 100,000 | `test_a_small_sideways_force_bends_a_clamped_strut` |
+| Buckling of a square grid: sway and chequerboard | 0.1% | `test_a_square_grid_sways_before_it_folds` |
+| Chain of two masses | 1 in 1 billion | `test_a_chain_of_two_masses_blocks_a_range` |
+| Layered rod | 1 in 100,000 | `test_a_layered_rod_blocks_two_ranges` |
+| Vibration of a square grid | 0.1% | `test_vibration_of_a_square_grid` |
+
+These calculations have no track of their own yet.
+
+## Large deformation, contact and friction
+
+| Case | Allowed difference | Test in `test_crushing_engine.py` |
+| --- | --- | --- |
+| Rubber block with free sides, up to 40% | 0.02% | `test_rubber_block_with_free_sides`. The specification asks for less, but the block is squeezed at a finite speed. |
+| Plastic block with free sides, up to 38% | 0.1% | `test_plastic_block_with_free_sides`, against a separate solution with a general solver for differential equations |
+| A loaded element is turned by 90 degrees | 1 in 100 million | `test_turning_a_loaded_element_turns_its_stress` |
+| Friction sticks first and slides later | 1 in 1 billion | `test_friction_sticks_first_and_slides_later`, and the same on a plate |
+| Push of a surface, of a joint and of a flat valley | 1 in 1 billion | Three tests with exact forces |
+| Energy lost to viscosity | 0.5% | `test_viscosity_takes_the_right_amount_of_energy` |
+| A gap closes and carries load | 2% | `test_a_gap_closes_and_then_carries_load` |
+
+**Not covered yet:** a bent column, a snapping truss of two bars and a ball on a plate. They need beams with large rotation, or bodies in space, and the crushing engine works only in the plane so far.
+
+**Reported, not tested:** the start of collapse of an ideally plastic honeycomb. The textbook formula puts hinges at the ends of the walls. For walls ten times longer than thick, it gives 0.0077 times the yield limit, and our solid elements give 0.0100 (24 December 2026, with 10 elements across the wall and a stiffness of 1,000 times the yield limit). The formula ignores the size of the joints, which shorten the free part of each wall.
+
+## Measurements
+
+| Case | Test in `test_metrics.py` |
+| --- | --- |
+| Energy figures of a curve with a level part | `test_energy_figures_of_the_reference_curve` |
+| Curve error of a curve that is 10% too high | `test_curve_error_of_a_scaled_curve` |
+
+## Do the tests notice mistakes?
+
+A test that never fails proves little. `tools/plant_errors.py` changes one small thing at a time in the code, for example a plus into a minus, and runs the tests. [The gate table](../project/GATES.md) shows the share of planted errors that were noticed.

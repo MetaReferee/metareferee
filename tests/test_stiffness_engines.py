@@ -56,6 +56,37 @@ def test_layered_block():
     )
 
 
+CUBES = {  # rule and number of cubes per side: C11, C12 and C44, from a separate program (verification/reference_checks.py)
+    ("cylinders", 20): (0.09010711, 0.00816346, 0.00517149),
+    ("cylinders", 40): (0.07769511, 0.00655273, 0.00375272),
+    ("cylinders", 80): (0.07735483, 0.00652998, 0.00366756),
+    ("primitive", 20): (0.08737776, 0.05447590, 0.04118930),
+    ("primitive", 40): (0.10330096, 0.06218392, 0.04683022),
+    ("primitive", 80): (0.09921680, 0.06104920, 0.04592259),
+    ("gyroid", 20): (0.09188203, 0.04279876, 0.02811483),
+    ("gyroid", 40): (0.09190472, 0.04339321, 0.02732360),
+    ("gyroid", 80): (0.09585588, 0.04485223, 0.02814143),
+}
+
+
+@pytest.mark.parametrize(
+    ("rule", "n"), [pytest.param(*c, marks=pytest.mark.slow) if c[1] == 80 else c for c in CUBES], ids=str
+)
+def test_cells_made_of_cubes(rule, n):
+    """Appendix A2 of the written specification: every printed digit must be right."""
+    x = (np.arange(n) + 0.5) / n
+    a, b, c = np.meshgrid(x, x, x, indexing="ij")
+    sin, cos = (lambda v: np.sin(2 * np.pi * v)), (lambda v: np.cos(2 * np.pi * v))
+    p, q, r = ((v - 0.5) ** 2 for v in (a, b, c))
+    solid = {
+        "cylinders": (q + r <= 0.0225) | (p + r <= 0.0225) | (p + q <= 0.0225),
+        "primitive": np.abs(cos(a) + cos(b) + cos(c)) <= 0.4,
+        "gyroid": np.abs(sin(a) * cos(b) + sin(b) * cos(c) + sin(c) * cos(a)) <= 0.3,
+    }[rule]
+    found, _ = block_stiffness(solid, np.eye(3))
+    assert (found[0, 0], found[0, 1], found[3, 3]) == pytest.approx(CUBES[rule, n], abs=1.5e-8)
+
+
 def test_octet_with_pinned_joints():
     struts, cell = unit_struts("octet", 0.02)
     density = relative_density(struts, cell)

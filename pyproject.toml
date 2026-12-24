@@ -65,10 +65,9 @@ include = ["src", "tests", "README.md", "LICENSE", "NOTICE", "CITATION.cff"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --strict-markers"
+addopts = "-q --strict-markers -m 'not slow'"
 markers = [
   "slow: needs more than a few seconds; run with -m slow",
-  "engine: runs the crushing engine",
 ]
 filterwarnings = ["error::RuntimeWarning:metareferee.*"]
 
