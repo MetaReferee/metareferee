@@ -47,7 +47,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 
 ## Do the two crushing engines agree?
 
-They share no physics code, and they were compared on four random plastic cells. The curves differ by 1.2% to 3.1%.
+They share no physics code, and they were compared on four random plastic cells. The curves differ by 1.4% to 3.4%.
 
 ![Four cells and their stress curves. The curves of the two programs lie almost on top of each other. In three cells, the second program stops early.](studies/engine_comparison/engines.png)
 

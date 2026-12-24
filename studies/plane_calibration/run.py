@@ -98,17 +98,18 @@ def report(a: argparse.Namespace) -> None:
         if runs[0] is None:
             continue
         coarse, fine, other = runs
-        row: dict[str, object] = {"cell": cell, "solid_share": round(coarse.health["solid_share"], 3)}
-        row["elements_across_wall"] = round(coarse.health["elements_across_wall"], 2)
+        known = next((r.health for r in (coarse, fine) if r and "solid_share" in r.health), {})
+        row: dict[str, object] = {"cell": cell, "solid_share": round(known.get("solid_share", float("nan")), 3)}
+        row["elements_across_wall"] = round(coarse.health.get("elements_across_wall", float("nan")), 2)
         for job, r in zip(JOBS, runs):
             row[f"{job} reached"] = round(float(curve(r)[0][-1]), 3) if r else ""
             row[f"{job} seconds"] = round(r.seconds) if r else ""
+            row[f"{job} motion"] = round(r.health.get("motion_energy_share", float("nan")), 4) if r else ""
             for e, s in zip(*curve(r)) if r else ():
                 curves.append([cell, job, round(float(e), 4), round(float(s), 4)])
-        row["engine_distance"] = (
-            round(distance(other, coarse, ratio), 4) if other and curve(other)[0][-1] > 0.05 else ""
-        )
-        row["mesh_distance"] = round(distance(coarse, fine, ratio), 4) if fine and curve(fine)[0][-1] > 0.05 else ""
+        long = [r is not None and curve(r)[0][-1] > 0.05 for r in runs]
+        row["engine_distance"] = round(distance(other, coarse, ratio), 4) if long[0] and long[2] else ""
+        row["mesh_distance"] = round(distance(coarse, fine, ratio), 4) if long[0] and long[1] else ""
         rows.append(row)
         print(row)
     with (folder / "summary.csv").open("w", newline="") as f:
