@@ -1,0 +1,26 @@
+name: A result looks wrong
+description: The most valuable report. Tell us which number you doubt, and why.
+labels: ["wrong result"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Which number do you doubt, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Where does your expectation come from?
+      description: For example a textbook formula, a paper, another solver or a measurement.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Design file and card
+      description: Please attach both, or paste the design fingerprint. Do not attach designs that must stay secret.
+  - type: input
+    id: version
+    attributes:
+      label: Version of MetaReferee and of the recipe
