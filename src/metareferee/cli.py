@@ -97,6 +97,8 @@ def do_score(a: argparse.Namespace) -> int:
 
 
 def show_card(card: Card) -> None:
+    from metareferee.cards.page import DOUBTS, FIGURES
+
     r = card.recipe
     print(
         f"{card.design['name']}: {card.verdict}  (track {r['track']}, recipe {r['name']} {r['version']}, {r['status']})"
@@ -104,16 +106,18 @@ def show_card(card: Card) -> None:
     for text in card.reasons:
         print(f"  reason: {text}")
     for key, value in card.results.items():
-        if isinstance(value, (list, dict, np.ndarray, tuple)):
-            continue
-        print(f"  {key}: {_number(value)}")
+        name, unit, _ = FIGURES.get(key, (key.replace("_", " "), "", ""))
+        if value is not None and not isinstance(value, (list, dict, np.ndarray, tuple)):
+            print(f"  {name}: {_number(value)} {unit}".rstrip())
     for key, value in card.uncertainty.items():
-        print(f"  uncertainty, {key.replace('_', ' ')}: {_number(value)}")
+        if value is not None and value == value:
+            print(f"  uncertainty, {DOUBTS.get(key, key.replace('_', ' ')).lower()}: {100 * value:.1f}%")
     for text in card.notes:
         print(f"  note: {text}")
 
 
 def do_curve(a: argparse.Namespace) -> int:
+    from metareferee.cards.page import FIGURES
     from metareferee.metrics.energy import energy_figures
     from metareferee.metrics.testdata import read_test
 
@@ -122,7 +126,8 @@ def do_curve(a: argparse.Namespace) -> int:
     print(f"{a.file}: {len(strain)} points up to a strain of {strain[-1]:.3f}")
     for key, value in figures.items():
         if key != "flags":
-            print(f"  {key}: {'not reached' if value is None else _number(value)}")
+            name, unit, _ = FIGURES[key]
+            print(f"  {name}: {'not reached' if value is None else f'{_number(value)} {unit}'.rstrip()}")
     for text in figures["flags"]:
         print(f"  note: {text}")
     if a.json:

@@ -223,10 +223,14 @@ def test_copy_check_names_the_nearest_design():
 
 
 def test_library_there_and_back(tmp_path):
-    library = Library.from_designs([textbook(n, density=0.1) for n in ("octet", "kelvin")])
-    library.save(tmp_path / "library.npz")
+    """Plane cells and cells in space share one file."""
+    designs = [textbook(n, density=0.1) for n in ("octet", "honeycomb", "kelvin")]
+    Library.from_designs(designs).save(tmp_path / "library.npz")
     again = Library.load(tmp_path / "library.npz")
-    assert again.names == library.names and np.allclose(again.vectors, library.vectors)
+    assert sorted(names for _, names in again.groups.values()) == [["honeycomb"], ["octet", "kelvin"]]
+    for d in designs:
+        found = check_copy(d, again)["copy check"]
+        assert found.verdict == "warning" and d.name in found.message and found.value < 1e-9
 
 
 def test_all_checks_together(body_centred):

@@ -51,3 +51,27 @@ def test_every_command_in_the_texts_exists():
             for line in block.splitlines():
                 if line.startswith("metareferee "):
                     known.parse_args(line.split("#")[0].split()[1:])
+
+
+@pytest.mark.parametrize("page", sorted((ROOT / "docs/guides").glob("*.md")), ids=lambda p: p.stem)
+def test_the_programs_in_the_guides_run(page, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    names: dict = {"__name__": "guide"}
+    for text in re.findall(r"```python\n(.*?)```", page.read_text(), re.S):
+        exec(compile(text, page.name, "exec"), names)
+    if page.stem == "own-design":
+        assert (
+            Design.load(tmp_path / "my_lattice.json").name == "my first lattice" and (tmp_path / "known.npz").exists()
+        )
+    if page.stem == "compare-methods":
+        said = capsys.readouterr().out
+        assert "tied" in said and "rank 1 to 2" in said and "442" in said
+    if page.stem == "add-a-solver":
+        from metareferee.engines.interface import Engine
+        from metareferee.geometry.library import textbook
+
+        solver = names["RuleOfThumb"]()
+        assert isinstance(solver, Engine) and all(c.ok for c in solver.self_test())
+        recipe, unit = Recipe.load("stiffness"), Material.load("unit-elastic")
+        assert solver.run(textbook("octet", density=0.09), recipe, unit).stiffness_MPa[0, 0] == pytest.approx(0.03)
+        assert solver.run(textbook("gyroid", density=0.1), recipe, unit).outcome == "unsupported"
