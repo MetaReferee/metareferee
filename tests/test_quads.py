@@ -95,3 +95,16 @@ def test_tiles_and_flaws(rng):
 def test_only_flat_designs_can_be_crushed():
     with pytest.raises(UnsupportedError):
         outline(textbook("octet", density=0.1))
+
+
+@pytest.mark.parametrize("name", ["honeycomb", "square", "triangle", "re-entrant"])
+def test_a_coarse_mesh_does_not_fill_the_corners(name):
+    """The solid area must be right even with four elements across a thick wall."""
+    d = textbook(name, density=0.3, cell_mm=1.0)
+    wall = 2 * d.shape.radius_mm.min()
+    level, size = outline(d, corner_mm=0.25 * wall), np.diag(d.cell_mm)
+    n = 500
+    x, y = np.meshgrid(*[(np.arange(n) + 0.5) / n * s for s in size], indexing="ij")
+    exact = float((level(x, y) > 0).mean())
+    assert fitted_mesh(level, size, wall / 4).solid_share == pytest.approx(exact, rel=0.015)
+    assert fitted_mesh(level, size, wall / 6).solid_share == pytest.approx(exact, rel=0.006)
