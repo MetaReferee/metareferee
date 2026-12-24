@@ -63,6 +63,7 @@ def test_two_engines_are_compared(recipe, monkeypatch):
         def run(self, *a, **options):
             r = super().run(*a, **options)
             r.engine, r.history["stress_MPa"] = self.name, 1.3 * r.history["stress_MPa"]
+            r.log = ["Something odd happened.", "Something odd happened."]
             return r
 
     monkeypatch.setattr("metareferee.tracks.crushing._second_engine", Copy)
@@ -72,6 +73,7 @@ def test_two_engines_are_compared(recipe, monkeypatch):
     assert card.uncertainty["plateau_difference"] == pytest.approx(0.3, abs=1e-6)
     assert card.uncertainty["first_peak_difference"] == pytest.approx(0.3, abs=1e-6)
     assert any("do not rely on it" in t for t in card.notes)
+    assert card.notes.count("Remark of the engine fedoo-crush: Something odd happened.") == 1
     assert card.uncertainty["engine_difference"] == pytest.approx(0.3, abs=1e-6)
     assert card.verdict == "unresolved" and any("engines disagree" in t for t in card.reasons)
 

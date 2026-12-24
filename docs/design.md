@@ -104,11 +104,12 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 
 1. **Block.** Two by two cells move together and repeat in every direction. They are squeezed along the load direction, and the sides move freely.
 2. **Contact.** Friction is 0.4 everywhere. The block can also touch its own copies.
-3. **Shape.** The mesh follows the smooth outline of the walls. Joints between struts are rounded by a quarter of the wall thickness, because a perfectly sharp corner has no definite stress. The outline carries a fixed, random shape error of 1% of the wall thickness, so that buckling is not missed.
+3. **Shape.** The mesh follows the smooth outline of the walls. Joints between struts are rounded by a quarter of the wall thickness, because a perfectly sharp corner has no definite stress. The outline carries a fixed shape error, so that buckling is not missed: a random wave of 1% of the wall thickness, and 5% in the shape in which the walls bend shortly before they buckle.
 4. **End.** The test ends at 60% strain. It ends earlier when the stress exceeds ten times the average up to the second plateau end, because all holes are closed then.
 5. **Materials.** One hard plastic and one rubber. Each card is for one material.
 6. **Mesh.** The thinnest wall is four and then six elements thick. The cell is also at least 53 and then 80 elements wide, because thick walls can enclose narrow holes. A third, finer mesh follows if the first two curves differ by more than 10%.
-7. **Damping.** A weak resistance against fast movement calms the cell after a sudden change of shape.
+7. **Speed.** The highest loading speed is a thousandth of the speed of sound in the solid. Cells with thin walls start much more slowly, see below.
+8. **Damping.** A weak resistance against fast movement calms the cell after a sudden change of shape.
 
 ### Two engines
 
@@ -122,12 +123,19 @@ The two share no physics code. Both apply the material table to the **true stres
 
 ### What to know about thin walls
 
-Thin walls resist strongly at first, then they buckle and the stress falls. Two effects make this first peak uncertain.
+Thin walls resist strongly at first. Then they buckle, which means that they suddenly bend sideways, and the stress falls. The height of this first peak is the most delicate number of the whole track. Three things decide it:
 
-1. **Flaws decide its height.** The tiniest shape error lets a wall buckle earlier. Real prints have larger errors than the recipe.
-2. **The speed matters.** The own engine follows the motion of the walls. A wall needs some time to bend sideways, and during this time the stress keeps rising. In a [test with a triangle cell](../studies/plane_calibration), the peak fell from 2.5 to 1.4 MPa when the cell was squeezed four times more slowly. fedoo, which knows no motion, gave 0.9 MPa.
+1. **The speed of the simulated test.** The own engine follows the motion of the walls. A wall needs time to bend sideways, and during this time the stress keeps rising. A real test is far slower.
+2. **Artificial damping.** Programs that search for the balance of forces often add a weak resistance against fast movement, because it helps them over sudden jumps. The same resistance also holds back a wall that wants to buckle.
+3. **Flaws.** The smallest shape error lets a wall buckle earlier.
 
-The plateau behind the peak hardly depends on either effect. For eight textbook cells, both engines agree on the plateau stress within 3%. The card therefore compares the first peak and the plateau separately, and it warns if the first peaks differ by more than 5%.
+In an early version of this project, the first two made the peak of a re-entrant honeycomb three times too high, in both engines by nearly the same amount. **The agreement of the two engines hid the error.** The study [plane_calibration](../studies/plane_calibration) tells how it was found. Since then, three rules apply:
+
+- **A slow start.** Before each test, the program calculates with the same mesh at which strain the walls begin to buckle, and how fast this pattern of movement swings. The cell is then squeezed so slowly that the pattern could swing ten times before its strain is reached. Thick walls need no slow start.
+- **A flaw in the right shape.** Every cell gets a small shape error that looks like its walls shortly before they buckle. Its size is 5% of the wall thickness. This is a convention, and it matters: real prints often have larger flaws.
+- **A look at the theory.** The card compares the first peak with the stress at which a perfect elastic cell would begin to buckle. It says so if the peak is more than a quarter higher.
+
+The plateau behind the peak hardly depends on the speed. The card therefore compares the first peak and the plateau separately, and it warns if the first peaks of both engines differ by more than 5%.
 
 ### When is a result refused?
 
