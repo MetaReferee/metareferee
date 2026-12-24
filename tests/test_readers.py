@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import io
+import pathlib
 import pickle
+import sys
 import zipfile
 
 import numpy as np
@@ -190,6 +192,7 @@ def test_a_tiny_zip_cannot_fill_the_memory(tmp_path):
         ("a.json", b"[" * 100_000),
         ("a.npz", b"PK"),
         ("a.npy", b"\x93NUMPY"),
+        ("a.npy", b"\x93NUMPY\x01\x00\x14\x00{'descr\x00': '<f8L', \n"),
         ("a.csv", b"1,0,1\n"),
         ("a.csv", b"1,x,0,1\n"),
         ("a.csv", b""),
@@ -208,6 +211,17 @@ def test_broken_files_give_a_clear_error(tmp_path, name, content):
     with pytest.raises(RefereeError) as caught:
         read_design(tmp_path / name, **({"density": 0.1} if name == "a.txt" else {}))
     assert caught.value.problem
+
+
+def test_a_short_attack_with_damaged_files(tmp_path):
+    """The long attack with a million files per reader is described in project/RUNS."""
+    sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "tools"))
+    try:
+        from fuzz_readers import attack, examples
+    finally:
+        sys.path.pop(0)
+    for name in examples(tmp_path):
+        assert attack(name, 150, 7, tmp_path, print) == []
 
 
 def test_missing_files_and_wrong_options(tmp_path):
