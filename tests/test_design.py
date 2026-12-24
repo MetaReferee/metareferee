@@ -232,3 +232,16 @@ def test_a_material_table_must_grow(table):
             "poisson": 0.3, "hardening": table}  # fmt: skip
     with pytest.raises(FileError, match="must start at plastic strain 0"):
         Material.from_dict(data)
+
+
+def test_random_cells_never_change_by_accident():
+    """Studies name their random cells only by number. Cell 55 depends on the smallest accepted width of a wall."""
+    codes = [exact_fingerprint(random_cell(k)).removeprefix("sha256:")[:12] for k in (0, 55, 101)]
+    assert codes == ["5b05d808faca", "bf7b7070f497", "e8106826b7c2"]
+
+
+def test_a_single_strut_that_leads_too_far_away_is_refused():
+    with pytest.raises(DesignError, match="1,000 cells away"):
+        struts_from_list([[0, 0, 0]], [(0, 0, (1, 0, 0)), (0, 0, (0, 5000, 0))], 0.1)
+    with pytest.raises(DesignError, match="1,000 cells away"):
+        struts_from_list([[0, 0, 0], [0, 2000, 0]], [(0, 1, (0, 0, 0))], 0.1)

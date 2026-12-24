@@ -15,7 +15,7 @@ from test_metrics import rotation
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid, Struts, cube
 from metareferee.engines.beams import BeamStiffness, lattice_stiffness
-from metareferee.engines.blocks import BlockStiffness, block_stiffness, elastic_matrix, element_matrix
+from metareferee.engines.blocks import BlockStiffness, _is_cubic, block_stiffness, elastic_matrix, element_matrix
 from metareferee.engines.interface import Engine, get_engine
 from metareferee.geometry.library import STRUTS, textbook, unit_struts
 from metareferee.geometry.raster import to_grid
@@ -251,3 +251,23 @@ def test_the_cube_method_needs_few_rounds():
     for d in (textbook("octet", density=0.2), textbook("honeycomb", density=0.3)):
         r = BlockStiffness().run(d, Recipe.load("stiffness"), Material.load("unit-elastic"), grid=24)
         assert r.outcome == "completed" and 0 < r.seconds < 100 and max(r.health["steps"]) < 70
+
+
+def test_a_grid_of_thick_walls_sways_as_the_formula_says():
+    """Walls of length 1 that bend and shear: G = 6 E I / (1 + phi) with phi = 12 E I / (5/6 G t), in plane stress."""
+    t, nu = 0.3, 0.3
+    s, cell = unit_struts("square", t / 2)
+    bending, shear = t**3 / 12, 1 / (2 * (1 + nu))
+    exact = 6 * bending / (1 + 12 * bending / (5 / 6 * shear * t))
+    found = lattice_stiffness(s, cell, 1.0, nu, beams="shear-flexible", plane="stress")
+    assert found[2, 2] == pytest.approx(exact, rel=1e-9)
+    assert lattice_stiffness(s, cell, 1.0, nu, beams="slender", plane="stress")[2, 2] == pytest.approx(6 * bending)
+
+
+def test_the_short_cut_for_equal_directions_changes_nothing():
+    """Two load cases instead of six give the same full matrix. A stretched cell must never use the short cut."""
+    share = to_grid(textbook("simple-cubic", density=0.2, cell_mm=1.0), 12).solid
+    assert _is_cubic(share, np.eye(3)) and not _is_cubic(share, np.diag([1.0, 1.0, 2.0]))
+    full, _ = block_stiffness(share, np.eye(3))
+    quick, _ = block_stiffness(share, np.eye(3), cubic=True)
+    assert np.allclose(quick, full, atol=1e-7 * np.abs(full).max())

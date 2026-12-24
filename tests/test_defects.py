@@ -106,3 +106,43 @@ def test_the_uneven_outline_also_varies_from_bottom_to_top():
     shift = flawed_outline(lambda x, y: x, np.ones(2), 0.01, 0.2, seed=5)(x, y) - x
     assert shift.std() == pytest.approx(0.01, rel=0.5)
     assert np.abs(shift.mean(0)).max() > 0.001 and np.abs(shift.mean(1)).max() > 0.001
+
+
+def test_no_strut_becomes_thinner_than_a_fifth():
+    d = tiled(textbook("octet", density=0.1), (5, 5, 5))
+    r = flawed_struts(d, Flaws(thickness=0.5), 1).shape.radius_mm / d.shape.radius_mm[0]
+    assert r.min() == pytest.approx(0.2) and (r < 0.2001).mean() > 0.02
+
+
+def test_copies_without_any_stiffness_count_as_zero(monkeypatch):
+    """The first calculation is the perfect lattice. All flawed copies have fallen apart here."""
+    real, seen = lattice_stiffness, []
+
+    def only_the_first(*a, **more):
+        seen.append(1)
+        return real(*a, **more) if len(seen) == 1 else np.zeros((6, 6))
+
+    monkeypatch.setattr("metareferee.tracks.tolerance.lattice_stiffness", only_the_first)
+    card, raw = run_track("D", textbook("octet", density=0.05), quick=True)
+    assert card.results["retention"] == card.results["retention_high"] == 0 and card.results["failed_share"] == 1
+    assert (raw[0].history["average_youngs_MPa"] == 0).all()
+
+
+def test_the_doubt_of_the_retention_is_half_of_the_95_percent_range(monkeypatch):
+    """Copies whose stiffness is spread evenly between 50% and 100%.
+
+    The value that nine in ten of 400 copies exceed then has a standard error of sqrt(0.1 * 0.9 / 400) / 2 = 0.0075.
+    Half of the 95% range is 1.96 times as large.
+    """
+    real, share, seen = lattice_stiffness, np.random.default_rng(1).permutation(np.linspace(0.5, 1, 400)), []
+
+    def spread(*a, **more):
+        seen.append(real(*a, **more) if not seen else seen[0] * share[len(seen) - 1])
+        return seen[-1]
+
+    monkeypatch.setattr("metareferee.tracks.tolerance.lattice_stiffness", spread)
+    r = Recipe.load("tolerance-stiffness")
+    many = Recipe(**{**r.__dict__, "settings": {**r.settings, "copies": 400, "cells": 1}})
+    card, _ = run_track("D", textbook("octet", density=0.05), recipe=many)
+    assert card.results["retention"] == pytest.approx(0.55, abs=0.002)
+    assert card.uncertainty["sampling"] == pytest.approx(1.96 * 0.0075, rel=0.15)

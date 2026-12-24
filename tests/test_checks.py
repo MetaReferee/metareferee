@@ -7,6 +7,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from conftest import body_centred_rows
+from scipy import ndimage
 from test_readers import box_mesh
 
 from metareferee.checks import Library, check_copy, check_design, check_printability, check_validity
@@ -258,3 +259,65 @@ def test_faces_that_do_not_match_give_a_warning():
     assert r.value == pytest.approx(11 / 21) and r.verdict == "warning"
     solid[-1] = np.arange(24) < 18
     assert check_design(Design("even", Grid(solid), np.diag([1.0, 2.0])))["faces match"].verdict == "pass"
+
+
+# ---- small details of the printing checks -------------------------------
+
+
+def test_a_wall_that_crosses_the_border_is_measured_whole():
+    """A wall of 1.8 mm, with 0.7 mm on one side of the cell border and 1.1 mm on the other one."""
+    a = np.zeros((60, 60), bool)
+    a[:7] = a[-11:] = True
+    for limit in (2.0, float("inf")):
+        assert thinnest(a, np.full(2, 0.1), (True, True), limit) == pytest.approx(1.8, abs=0.11)
+
+
+def test_a_cell_that_does_not_repeat_ends_at_its_border():
+    """Two walls of 3 squares at opposite borders. Only a repeating cell joins them to one wall of 6."""
+    a = np.zeros((20, 20), bool)
+    a[:, :3] = a[:, 17:] = True
+    assert thinnest(a, np.ones(2), (True, False)) == thinnest(a.T, np.ones(2), (False, True)) == pytest.approx(3)
+    assert thinnest(a, np.ones(2), (True, True)) == pytest.approx(6, abs=1.1)
+
+
+def test_the_measured_thickness_never_changes_by_accident():
+    """Twelve random shapes. The numbers came from this program and are right to about one and a half squares."""
+    rng, found = np.random.default_rng(1), []
+    for _ in range(12):
+        noise = ndimage.gaussian_filter(rng.normal(size=(64, 64)), 4, mode="wrap")
+        found.append(thinnest(noise > np.quantile(noise, rng.uniform(0.3, 0.7)), np.ones(2), (True, True)))
+    expected = [3, 3.4721, 9.198, 4.6569, 3, 1.8284, 1, 6.2111, 6.2111, 3.4721, 6.2111, 3]
+    assert np.allclose(found, expected, atol=1e-3)
+
+
+def test_an_arm_that_hangs_over_is_counted_exactly():
+    """An arm of 10 cubes on top of a wall. The first 3 cubes are close enough to the wall below.
+
+    The other 7 cubes hang free in the two lowest layers of the arm. The second wall does not carry anything.
+    """
+    a = np.zeros((8, 30, 12), bool)
+    a[:, :4, :8] = a[:, :14, 8:11] = a[:, 20:24, :8] = True
+    share, bridge, islands = overhang(a, 1.0, 2, 45, plate=True)
+    assert share == pytest.approx(2 * 7 * 8 / a.sum()) and bridge == 20 and islands == 0
+    floating = np.zeros((12, 12, 20), bool)
+    floating[3:9, 3:9, 8:13] = True
+    assert overhang(floating, 1.0, 2, 45, plate=True) == (pytest.approx(2 / 5), 0, 1)
+
+
+def test_the_thinnest_strut_decides_and_a_printable_design_keeps_its_size():
+    rows, resin = [(0, 0, (1, 0, 0)), (0, 0, (0, 1, 0)), (0, 0, (0, 0, 1))], Printer.load("resin-desktop-assumed")
+    d = Design("uneven", struts_from_list([[0, 0, 0]], rows, [0.6, 0.6, 0.25]), cube(10))
+    report = check_printability(d, resin)
+    assert report["thinnest strut"].value == 0.5 and report["thinnest strut"].verdict == "pass"
+    assert report["smallest cell"].verdict == "pass" and report["smallest cell"].value == 10
+
+
+def test_faces_that_do_not_fit_together_are_explained():
+    a = np.zeros((10, 10), bool)
+    a[:, 2:4] = True
+    fits = check_validity(Design("fits", Grid(a), np.eye(2)))["faces match"]
+    a[5:, 2:4], a[5:, 6:8] = False, True  # the wall steps aside inside the cell and does not come back
+    a[4:6, 2:8] = True
+    broken = check_validity(Design("broken", Grid(a), np.eye(2)))["faces match"]
+    assert fits.verdict == "pass" and "do not fit" not in fits.message
+    assert broken.verdict == "warning" and "do not fit together" in broken.message

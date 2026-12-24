@@ -292,3 +292,15 @@ def test_a_saved_mesh_states_the_right_directions_of_its_faces(tmp_path):
     assert np.allclose(np.linalg.norm(normal, axis=1), 1, atol=1e-6)
     assert (((corner.mean(1) - middle) * normal).sum(1) > 0).all()  # all of them point out of the box
     assert np.allclose(((corner - corner[:, :1]) * normal[:, None]).sum(-1), 0, atol=1e-6)
+
+
+def test_a_strut_file_without_angles_has_a_cell_with_right_angles(tmp_path):
+    joints, struts = np.array([[0.0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]), np.array([[0, 0, 0], [1, 2, 3]])
+    np.savez(tmp_path / "a.npz", lengths=[1.0, 2.0, 3.0], frac_coords=joints, edge_index=struts)
+    assert np.allclose(read_strut_npz(tmp_path / "a.npz", density=0.1).cell_mm, np.diag([1.0, 2.0, 3.0]))
+
+
+@pytest.mark.parametrize("wrong", [[1, -2, 3], [0, 1, 1], [1, 1, np.nan]])
+def test_the_edges_of_a_cell_need_a_length(wrong):
+    with pytest.raises(DesignError, match="above zero"):
+        cell_from_lengths(np.array(wrong, float), np.full(3, 90.0))

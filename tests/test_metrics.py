@@ -206,3 +206,20 @@ def test_curves_with_missing_numbers_are_refused():
         y[20] = bad
         with pytest.raises(RefereeError):
             energy_figures(x, y)
+
+
+def test_the_softest_direction_of_a_cubic_material():
+    """1/E = s11 - 2 (s11 - s12 - s44/2) (a^2 b^2 + b^2 c^2 + a^2 c^2) for the direction (a, b, c)."""
+    c = np.diag([0.3] * 3) + 0.1
+    c = np.block([[c, np.zeros((3, 3))], [np.zeros((3, 3)), 0.05 * np.eye(3)]])
+    s = np.linalg.inv(c)
+    edge, diagonal = 1 / s[0, 0], 1 / (s[0, 0] - 2 / 3 * (s[0, 0] - s[0, 1] - s[3, 3] / 2))
+    figures = stiffness_figures(c)
+    assert diagonal < 0.5 * edge
+    assert figures.lowest_MPa == pytest.approx(diagonal, rel=1e-12)
+    assert figures.highest_MPa == pytest.approx(edge, rel=1e-12)
+
+
+def test_a_curve_may_end_exactly_where_the_plateau_window_ends():
+    x = np.linspace(0, 0.4, 41)
+    assert energy_figures(x, np.minimum(1, 50 * x)).plateau_MPa == pytest.approx(1.0)

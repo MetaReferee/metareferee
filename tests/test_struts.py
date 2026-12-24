@@ -146,3 +146,10 @@ def test_a_strut_keeps_its_distance_to_its_own_copies():
     cell = np.diag([10.0, 3.0, 40.0])
     one = struts_from_list([[0, 0, 0]], [(0, 0, (1, 0, 0))], 0.5)
     assert clearance(one, cell) == pytest.approx(2.0) and crossings(one, cell) == 0
+
+
+def test_two_thick_struts_further_apart_can_have_the_smaller_gap():
+    """The first look finds two thin struts that lie 0.39 apart. Two thick ones lie 0.5 apart, but their gap is smaller."""
+    rows = [(k, k, (1, 0, 0)) for k in range(4)]
+    s = struts_from_list([[0, 0, 0], [0, 0.39, 0], [0, 0.1, 0.5], [0, 0.6, 0.5]], rows, [0.01, 0.01, 0.15, 0.15])
+    assert clearance(s, cube(1)) == pytest.approx(0.2, abs=1e-9)

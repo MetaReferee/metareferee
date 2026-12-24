@@ -96,6 +96,7 @@ def test_the_load_direction_turns_the_cell():
     turned = upright(Design("b", b.shape, b.cell_mm, load_direction=(1.0, 0.0)))
     assert np.allclose(np.diag(turned.cell_mm), np.diag(b.cell_mm)[::-1])
     assert wall_thickness(turned) == wall_thickness(b)
+    assert turned.load_direction == a.load_direction == (0.0, 1.0)
     with pytest.raises(UnsupportedError, match="edge of the cell"):
         upright(Design("c", b.shape, b.cell_mm, load_direction=(1.0, 1.0)))
 
@@ -161,3 +162,15 @@ def test_a_snap_is_named_as_such(recipe, monkeypatch):
     card, raw = run_track("C", textbook("re-entrant", density=0.3, cell_mm=1.0), recipe=quick, quick=True)
     assert raw[0].health["motion_energy_share"] > 0.01
     assert card.verdict == "unresolved" and "snapped to a new shape at a strain of about" in " ".join(card.reasons)
+
+
+def test_a_recipe_can_keep_the_pixels_or_fix_the_element_size():
+    """Replicas of published tests need this. A fixed element size counts more than all other rules."""
+    rules = {**Recipe.load("crush-cell-2d").settings, "cells": [1, 1], "flaw": {"share_of_wall": 0, "seed": 0}}
+    pixels = random_cell(1, 16)
+    mesh, facts = cell_mesh(pixels, {**rules, "outline": "pixels"}, 4)
+    assert len(mesh.quads) == pixels.shape.solid.sum() and facts["element_mm"] == pytest.approx(1 / 32)
+    struts = textbook("square", density=0.3, cell_mm=1.0)
+    with pytest.raises(UnsupportedError, match="Only a pixel design"):
+        cell_mesh(struts, {**rules, "outline": "pixels"}, 4)
+    assert cell_mesh(struts, {**rules, "element_share": 0.03}, 4)[1]["element_mm"] == pytest.approx(0.03)
