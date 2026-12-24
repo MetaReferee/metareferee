@@ -1,0 +1,35 @@
+schema: metareferee/recipe/1
+name: replica-r1
+track: C
+version: "0.1"
+status: replica   # copies the test of one published study, and is never used for a ranking
+test: crushing
+summary: >-
+  Copies the crushing test of the VideoMetamaterials study: one plastic pixel cell between two plates, squeezed by 20%.
+materials: [house-plastic-1]
+source: >-
+  J.-H. Bastek and D. M. Kochmann, script abaqus/abaqus_script.py of the VideoMetamaterials project (MIT licence),
+  https://github.com/jhbastek/VideoMetamaterials, version 3db3489
+sampling_points: 51
+settings:
+  support: plates             # bottom and top edges are fixed to two rigid plates; the cell repeats sideways only
+  cells: [1, 1]
+  strain: 0.2
+  stop_ratio: 1.0e+9          # the original never stops early
+  side: fixed                 # left and right edges move together, and their distance never changes
+  friction: 0.4               # where parts of the cell touch each other
+  plate_friction: 0           # where the cell touches a plate
+  copies: false               # the original has no contact between a cell and its own copies
+  flaw: {share_of_wall: 0, seed: 0}
+  outline: smooth             # the original draws smooth curves through the middles of the pixel edges
+  corner_radius: 0
+  element_share: 0.015        # fixed element size as a share of the cell width, as in the original
+  elements_across_wall: [4]   # not used, because the element size is fixed
+  smallest_element: 0.004
+  speed: 1.0e-3               # the original uses a slow implicit calculation with weak damping instead
+  compare_until: 1.0e+9
+quality_limits:
+  motion_energy_share: 0.01
+  energy_account_error: 0.02
+  engine_difference: 0.10
+  mesh_difference: 0.10

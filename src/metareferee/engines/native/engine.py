@@ -44,19 +44,23 @@ def wall_thickness(design: Design) -> float:
 
 
 def cell_mesh(design: Design, rules: dict[str, Any], across: float) -> tuple[QuadMesh, dict[str, float]]:
-    """Mesh of all cells of the recipe, with the starting flaw, and some facts about it."""
+    """Mesh of all cells of the recipe, with the starting flaw, and some facts about it.
+
+    A recipe can fix the element size as a share of the cell (element_share), which replicas of published tests need.
+    It can also put the cell between two rigid plates (support: plates).
+    """
     size = np.diag(design.cell_mm)
-    wall = wall_thickness(design)
-    wanted = wall / across
+    wall, plates = wall_thickness(design), rules.get("support", "periodic") == "plates"
+    wanted = rules["element_share"] * float(size.min()) if "element_share" in rules else wall / across
     least = rules["smallest_element"] * float(size.min())
     element = max(wanted, least)
     if rules["outline"] == "pixels":  # one element per pixel, with all steps of the picture
         if not isinstance(design.shape, Grid):
             raise UnsupportedError("Only a pixel design can keep its pixels as elements.", source=design.name)
-        mesh = pixel_mesh(design.shape.solid, size)
+        mesh = pixel_mesh(design.shape.solid, size, plates=plates)
         element = float((size / design.shape.solid.shape).max())
     else:
-        mesh = fitted_mesh(outline(design, corner_mm=rules["corner_radius"] * wall), size, element)
+        mesh = fitted_mesh(outline(design, corner_mm=rules["corner_radius"] * wall), size, element, plates=plates)
     columns, rows = rules["cells"]
     mesh = mesh.tiled(columns, rows)
     flaw = rules["flaw"]
@@ -105,9 +109,9 @@ class NativeCrush:
             return result
         rules = {**recipe.settings, **options}
         across = rules.pop("across", rules["elements_across_wall"][-1])
-        names = ("strain", "friction", "copies", "side", "speed", "stop_ratio", "device")
+        names = ("strain", "friction", "plate_friction", "copies", "side", "speed", "stop_ratio", "device")
         settings = CrushSettings(**{k: rules[k] for k in names if k in rules})
-        kept = (*names, "cells", "flaw", "outline", "corner_radius")
+        kept = (*names, "support", "element_share", "cells", "flaw", "outline", "corner_radius")
         result.settings = {k: rules[k] for k in kept if k in rules} | {"across": across}
         try:
             mesh, facts = cell_mesh(upright(design), rules, across)
