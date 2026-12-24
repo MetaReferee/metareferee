@@ -33,6 +33,8 @@ You need about 10 GB of free space and a computer with several processor cores. 
    python validation/video_metamaterials.py report work
    ```
 
+**The same steps with one click.** The workflow [published-curves.yml](../.github/workflows/published-curves.yml) does all of this on computers of GitHub, free of charge. The owner of the project starts it on the page "Actions" with the button "Run workflow". Nobody has tried it yet. Its first step lists the files of the archive, so a wrong file name shows up early.
+
 The gate of Stage 2 was fixed before any result existed: the median curve error is at most 0.08, and four in five designs lie below 0.15. A run that stops too early counts as an error of 1.
 
 ## Known differences to the original

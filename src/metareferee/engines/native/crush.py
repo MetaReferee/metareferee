@@ -10,6 +10,9 @@ to the speed of sound matters.
 
 from __future__ import annotations
 
+import os
+import sys
+import tempfile
 import time
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -86,7 +89,24 @@ def _start_warp() -> None:
         wp.config.log_level = wp.LOG_ERROR  # no greeting, and no warning that there is no graphics card
     else:
         wp.config.quiet = True  # the same switch in older versions
-    wp.init()
+    try:
+        screen = os.dup(2)
+    except OSError:  # there is no screen, for example in a program with windows
+        wp.init()
+        _started = True
+        return
+    # one part of the library ignores the switch and writes a warning about a missing graphics card to the screen
+    with tempfile.TemporaryFile() as kept:
+        sys.stderr.flush()
+        os.dup2(kept.fileno(), 2)
+        try:
+            wp.init()
+        finally:
+            os.dup2(screen, 2)
+            os.close(screen)
+            kept.seek(0)
+            lines = kept.read().decode(errors="replace").splitlines(keepends=True)
+            sys.stderr.write("".join(line for line in lines if "NVIDIA CUDA driver" not in line))
     _started = True
 
 

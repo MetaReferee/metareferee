@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import pathlib
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -447,6 +449,20 @@ def test_a_run_ends_exactly_at_the_stated_multiple_of_the_average():
 def test_a_run_reports_its_number_of_steps():
     r = crush(block(2), PLASTIC, strain=0.05, contact=False, speed=4e-3)
     assert r.steps == 50 * len(r.history["strain"])  # the history holds averages over 50 steps
+
+
+def test_the_engine_starts_quietly():
+    """New users should not see a warning about a missing graphics card, but every other message must still appear."""
+    program = (
+        "import os, warp as wp\n"
+        "from metareferee.engines.native import crush\n"
+        "start = wp.init\n"
+        "wp.init = lambda: (start(), os.write(2, b'Something else happened.\\n'))\n"
+        "crush._start_warp()\n"
+        "crush._start_warp()\n"
+    )
+    done = subprocess.run([sys.executable, "-c", program], capture_output=True, text=True)
+    assert done.returncode == 0 and done.stdout == "" and done.stderr == "Something else happened.\n"
 
 
 def test_the_settings_of_the_engine_are_those_of_the_recipe():
