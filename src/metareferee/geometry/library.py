@@ -5,8 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import numpy as np
+from scipy import ndimage
 
-from metareferee.core.design import Design, Struts, cube, struts_from_list
+from metareferee.core.design import Design, Grid, Struts, cube, struts_from_list
 from metareferee.errors import UnsupportedError
 from metareferee.geometry.struts import radius_for_density
 from metareferee.readers.surfaces import NAMED, surface_design
@@ -137,10 +138,36 @@ def textbook(
     return Design(name, struts_from_list(nodes, rows, radius_mm), cell, load_direction=load, origin=origin)
 
 
+def _smooth_noise(n: int, power: float, rng: np.random.Generator) -> np.ndarray:
+    """A smooth random pattern of n x n values with average 0 and spread 1."""
+    k = np.fft.fftshift(np.mgrid[:n, :n] - int((n + 1) / 2))
+    size = np.power(k[0] ** 2 + k[1] ** 2 + 1e-10, -power / 4.0)
+    size[0, 0] = 0
+    g = np.fft.ifft2((rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))) * size).real
+    return np.asarray((g - g.mean()) / g.std())
+
+
+def random_cell(seed: int, quarter: int = 48, cell_mm: float = 1.0) -> Design:
+    """A random pixel cell: a smooth random pattern on one quarter, mirrored twice.
+
+    The recipe follows the public description and code of the VideoMetamaterials project (MIT licence). The random
+    numbers differ, so these cells are not in the published dataset.
+    """
+    rng = np.random.default_rng(seed)
+    threshold, least = rng.uniform() * 0.5, int(quarter * 0.1)
+    while True:
+        q = _smooth_noise(quarter, 6, rng) > threshold
+        if min(q[0].sum(), q[-1].sum(), q[:, 0].sum(), q[:, -1].sum()) >= least and ndimage.label(q)[1] == 1:
+            top = np.hstack([q, q[:, ::-1]])
+            solid = np.vstack([top, top[::-1]]).T
+            origin = {"method": "random pixel cell", "version": "1", "licence": "CC0-1.0", "seed": seed}
+            return Design(f"random cell {seed}", Grid(solid), cube(cell_mm, 2), origin=origin)
+
+
 def unit_struts(name: str, radius: float) -> tuple[Struts, np.ndarray]:
     """A textbook lattice in a cell of size 1, for tests."""
     nodes, rows, cell = STRUTS[name]()
     return struts_from_list(nodes, rows, radius), cell
 
 
-__all__ = ["NAMES", "STRUTS", "cube", "textbook", "unit_struts"]
+__all__ = ["NAMES", "STRUTS", "cube", "random_cell", "textbook", "unit_struts"]

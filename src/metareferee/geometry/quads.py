@@ -1,0 +1,436 @@
+"""Meshes of four-sided elements for flat cells that repeat.
+
+Two kinds are available. The pixel mesh keeps the steps of a pixel picture and serves for comparisons with
+published pixel models. The fitted mesh follows the smooth outline of a design and is the standard.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import numpy as np
+from scipy import ndimage
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+
+from metareferee.core.design import Design, Grid, Struts
+from metareferee.errors import DesignError, UnsupportedError
+
+Level = Callable[[np.ndarray, np.ndarray], np.ndarray]
+"""A function of x and y in millimetres that is above zero inside the solid."""
+
+
+@dataclass(frozen=True)
+class QuadMesh:
+    """Nodes are stored once. A corner of an element may lie in a neighbouring cell, which `shift` tells.
+
+    Without plates the cell repeats in both directions. With plates it repeats sideways only, and the nodes
+    in `bottom` and `top` are held by two rigid plates at y = 0 and at y = height.
+    """
+
+    nodes: np.ndarray
+    quads: np.ndarray
+    shift: np.ndarray
+    size: np.ndarray
+    plates: bool = False
+
+    @property
+    def corners(self) -> np.ndarray:
+        """Positions of the four corners of every element."""
+        return np.asarray(self.nodes[self.quads] + self.shift * self.size)
+
+    @property
+    def bottom(self) -> np.ndarray:
+        return self.plates & (self.nodes[:, 1] < 1e-9 * self.size[1])
+
+    @property
+    def top(self) -> np.ndarray:
+        return self.plates & (self.nodes[:, 1] > (1 - 1e-9) * self.size[1])
+
+    @property
+    def areas(self) -> np.ndarray:
+        x = self.corners
+        d1, d2 = x[:, 2] - x[:, 0], x[:, 3] - x[:, 1]
+        return np.asarray(0.5 * (d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]))
+
+    @property
+    def solid_share(self) -> float:
+        return float(self.areas.sum() / self.size.prod())
+
+    def corner_quality(self) -> np.ndarray:
+        """Sine of each corner angle. A square has 1 everywhere, and an inverted corner is below zero."""
+        x = self.corners
+        a, b = np.roll(x, -1, 1) - x, np.roll(x, 1, 1) - x
+        cross = a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
+        return np.asarray(cross / (np.linalg.norm(a, axis=-1) * np.linalg.norm(b, axis=-1)))
+
+    def edges(self) -> tuple[np.ndarray, np.ndarray]:
+        """Free edges as pairs of nodes with their shifts. The solid lies to the left when walking along an edge.
+
+        Edges that lie on a plate are left out.
+        """
+        free = self._free_sides()
+        a, b = self.quads.ravel(), np.roll(self.quads, -1, 1).ravel()
+        sa, sb = self.shift.reshape(-1, 2), np.roll(self.shift, -1, 1).reshape(-1, 2)
+        return np.stack([a[free], b[free]], 1), np.stack([sa[free], sb[free]], 1)
+
+    def _free_sides(self) -> np.ndarray:
+        """Numbers (4 x element + side) of the sides that belong to one element only."""
+        a, b = self.quads.ravel(), np.roll(self.quads, -1, 1).ravel()
+        step = np.roll(self.shift, -1, 1).reshape(-1, 2) - self.shift.reshape(-1, 2)
+        swap = (a > b) | ((a == b) & ((step[:, 0] < 0) | ((step[:, 0] == 0) & (step[:, 1] < 0))))
+        key = np.stack([np.where(swap, b, a), np.where(swap, a, b), *(np.where(swap[:, None], -step, step).T)], 1)
+        _, inverse, uses = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+        if uses.max() > 2:
+            raise DesignError("An edge belongs to more than two elements.", source="mesh")
+        free = uses[inverse.ravel()] == 1
+        if self.plates:
+            free &= ~(self.bottom[a] & self.bottom[b]) & ~(self.top[a] & self.top[b])
+        return np.asarray(np.nonzero(free)[0])
+
+    def edge_neighbours(self) -> np.ndarray:
+        """For every free edge, the edge before it and the edge after it along the outline (-1 at a plate).
+
+        Where two parts touch only in one node, the outline turns within the same element.
+        """
+        side = self._free_sides()
+        number = {int(s): k for k, s in enumerate(side)}
+        out = np.full((len(side), 2), -1)
+        nodes = self.edges()[0]
+        starts: dict[int, list[int]] = {}
+        for k, a in enumerate(nodes[:, 0].tolist()):
+            starts.setdefault(a, []).append(k)
+        after = np.full(len(side), -1)
+        for k, s in enumerate(side.tolist()):  # the next side of the same element, if it is free as well
+            after[k] = number.get(4 * (s // 4) + (s % 4 + 1) % 4, -1)
+        taken = set(after[after >= 0].tolist())
+        for k, b in enumerate(nodes[:, 1].tolist()):
+            if after[k] < 0:
+                rest = [j for j in starts.get(b, []) if j not in taken]
+                if rest:
+                    after[k] = rest[0]
+                    taken.add(rest[0])
+        out[:, 1] = after
+        out[after[after >= 0], 0] = np.nonzero(after >= 0)[0]
+        return out
+
+    def tiled(self, columns: int, rows: int) -> QuadMesh:
+        """Several copies of the cell side by side, joined to one larger cell."""
+        if self.plates and rows > 1:
+            raise UnsupportedError("Cells between two plates cannot be stacked.")
+        counts, n = np.array([columns, rows]), len(self.nodes)
+        nodes, quads, shift = [], [], []
+        for i in range(columns):
+            for j in range(rows):
+                here = np.array([i, j])
+                nodes.append(self.nodes + here * self.size)
+                there = here + self.shift  # the copy in which each corner lies
+                wrapped = there % counts
+                quads.append(self.quads + n * (wrapped[..., 0] * rows + wrapped[..., 1]))
+                shift.append((there - wrapped) // counts)
+        return QuadMesh(
+            np.concatenate(nodes), np.concatenate(quads), np.concatenate(shift), self.size * counts, self.plates
+        )
+
+    def flawed(self, amplitude_mm: float, seed: int, waves: int = 3) -> QuadMesh:
+        """The same mesh with a small, smooth and random shape error. The largest shift equals the amplitude.
+
+        A perfectly symmetric model can miss buckling, because nothing tells it to which side it should fall.
+        """
+        rng = np.random.default_rng(seed)
+        k = np.stack(np.meshgrid(np.arange(-waves, waves + 1), np.arange(-waves, waves + 1), indexing="ij"), -1)
+        k = k.reshape(-1, 2)
+        k = k[(k != 0).any(1)]
+        phase = 2 * np.pi * (self.nodes / self.size @ k.T)[..., None] + rng.uniform(0, 2 * np.pi, (len(k), 2))
+        move = (rng.normal(size=(len(k), 2)) * np.cos(phase)).sum(1)
+        if self.plates:  # nothing moves at the plates
+            move *= np.sin(np.pi * self.nodes[:, 1] / self.size[1])[:, None]
+        move *= amplitude_mm / np.linalg.norm(move, axis=1).max()
+        return QuadMesh(self.nodes + move, self.quads, self.shift, self.size, self.plates)
+
+    def pieces(self) -> int:
+        """Number of separate parts, counted without the plates."""
+        a, b = self.quads.ravel(), np.roll(self.quads, -1, 1).ravel()
+        n = len(self.nodes)
+        return int(connected_components(coo_matrix((np.ones(len(a)), (a, b)), (n, n)), directed=False)[0])
+
+
+def pixel_mesh(solid: np.ndarray, size: np.ndarray, *, refine: int = 1, plates: bool = False) -> QuadMesh:
+    """One square element per pixel, or refine x refine elements."""
+    s = np.kron(solid, np.ones((refine, refine), bool)).astype(bool)
+    n = np.array(s.shape)
+    cells = np.argwhere(s)
+    corner = cells[:, None, :] + np.array([[0, 0], [1, 0], [1, 1], [0, 1]])
+    shift = np.zeros_like(corner)
+    shift[..., 0] = corner[..., 0] // n[0]
+    if not plates:
+        shift[..., 1] = corner[..., 1] // n[1]
+    corner = corner - shift * n
+    number = corner[..., 0] * (n[1] + 1) + corner[..., 1]
+    used, quads = np.unique(number.ravel(), return_inverse=True)
+    nodes = np.stack([used // (n[1] + 1), used % (n[1] + 1)], 1) / n * np.asarray(size, float)
+    return QuadMesh(nodes, quads.reshape(-1, 4), shift, np.asarray(size, float), plates)
+
+
+# ---- the outline of a design --------------------------------------------
+
+
+def outline(design: Design, smooth: float = 0.7) -> Level:
+    """A function that is above zero inside a flat design and changes sign on its outline.
+
+    The steps of a pixel design are rounded with a soft filter whose width is `smooth` pixels.
+    """
+    if design.dim != 2 or not np.allclose(design.cell_mm, np.diag(np.diag(design.cell_mm))):
+        raise UnsupportedError("Crushing needs a flat design in a cell with right angles.", source=design.name)
+    size = np.diag(design.cell_mm)
+    shape = design.shape
+    if isinstance(shape, Grid):
+        pixels = shape.solid
+        if min(pixels.shape) < 64:  # finer pixels make the filter and the interpolation more exact
+            k = -(-64 // min(pixels.shape))
+            pixels, smooth = np.kron(pixels, np.ones((k, k), bool)), smooth * k
+        soft = ndimage.gaussian_filter(pixels.astype(float), smooth, mode="wrap") - 0.5
+        n = np.array(soft.shape)
+
+        def from_pixels(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+            at = np.stack([np.ravel(x) / size[0] * n[0] - 0.5, np.ravel(y) / size[1] * n[1] - 0.5])
+            return np.asarray(ndimage.map_coordinates(soft, at, order=1, mode="grid-wrap")).reshape(np.shape(x))
+
+        return from_pixels
+    if isinstance(shape, Struts):
+        start = shape.nodes_fraction[shape.start] @ design.cell_mm
+        vector, radius = shape.vectors_mm(design.cell_mm), shape.radius_mm
+        reach = 1 + int(np.abs(shape.shift).max(initial=0))
+        steps = np.stack(np.meshgrid(*[np.arange(-reach, reach + 1)] * 2, indexing="ij"), -1).reshape(-1, 2) * size
+
+        def from_struts(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+            p = np.stack([np.mod(np.ravel(x), size[0]), np.mod(np.ravel(y), size[1])], 1)
+            best = np.full(len(p), -np.inf)
+            for s, v, r in zip(start, vector, radius):
+                for step in steps:
+                    d = p - s - step
+                    t = np.clip(d @ v / (v @ v), 0, 1)
+                    best = np.maximum(best, r - np.linalg.norm(d - t[:, None] * v, axis=1))
+            return best.reshape(np.shape(x))
+
+        return from_struts
+    raise UnsupportedError("Crushing in 2D needs a pixel design or a strut design.", source=design.name)
+
+
+# ---- the fitted mesh ----------------------------------------------------
+
+
+def fitted_mesh(
+    level: Level, size: np.ndarray, element_mm: float, *, plates: bool = False, snap: float = 0.3
+) -> QuadMesh:
+    """Follow the outline with four-sided elements of roughly the given size.
+
+    A square grid with twice the element size is laid over the cell. Grid points close to the outline are moved
+    onto it, the outline cuts the remaining squares into polygons, and each polygon with k corners is divided
+    into k four-sided elements. All corners stay well away from 0 and 180 degrees this way.
+    """
+    size = np.asarray(size, float)
+    n = np.maximum(2, np.rint(size / (2 * element_mm))).astype(int)
+    h = size / n
+    rows = n[1] + 1 if plates else n[1]
+    at = np.stack(np.meshgrid(np.arange(n[0]) * h[0], np.arange(rows) * h[1], indexing="ij"), -1).astype(float)
+    value = level(at[..., 0], at[..., 1])
+    inside = value > 0
+
+    # where the outline crosses the grid lines: position along each line between two neighbouring grid points
+    cut = np.full((n[0], rows, 2), np.nan)
+    for axis in range(2):
+        other = np.roll(inside, -1, axis)
+        crosses = inside != other
+        if axis == 1 and plates:
+            crosses[:, -1] = False
+        i, j = np.nonzero(crosses)
+        low, high = np.zeros(len(i)), np.ones(len(i))
+        sign = np.where(inside[i, j], 1.0, -1.0)
+        for _ in range(30):
+            middle = 0.5 * (low + high)
+            p = at[i, j].copy()
+            p[:, axis] += middle * h[axis]
+            same = level(p[:, 0], p[:, 1]) * sign > 0
+            low, high = np.where(same, middle, low), np.where(same, high, middle)
+        cut[i, j, axis] = 0.5 * (low + high)
+
+    # move grid points that are close to the outline onto it
+    state = np.where(inside, 1, -1)
+    moved = at.copy()
+    nearest = np.full(state.shape, np.inf)
+    for axis in range(2):
+        for back in (False, True):
+            t = np.roll(cut[..., axis], 1, axis) if back else cut[..., axis]
+            distance = 1 - t if back else t
+            if plates and axis == 1:
+                distance = distance.copy()
+                distance[:, [0, -1]] = np.nan  # points on a plate stay on it
+            closer = (distance < snap) & (distance < nearest)
+            nearest[closer] = distance[closer]
+            moved[closer] = at[closer]
+            moved[closer, axis] += (-distance[closer] if back else distance[closer]) * h[axis]
+    state[np.isfinite(nearest)] = 0
+    for axis in range(2):  # a line with an end on the outline has no crossing any more
+        cut[..., axis][(state == 0) | (np.roll(state, -1, axis) == 0)] = np.nan
+
+    builder = _Builder(moved, cut, state, h, n, plates, level)
+    mesh = builder.build()
+    if mesh.corner_quality().min() <= 0.05:
+        raise DesignError("The mesh contains a bad element.", source="mesh", advice="Use a smaller element size.")
+    return mesh
+
+
+class _Builder:
+    """Collects polygons and divides them into four-sided elements. A point is (number, shift x, shift y)."""
+
+    def __init__(
+        self,
+        at: np.ndarray,
+        cut: np.ndarray,
+        state: np.ndarray,
+        h: np.ndarray,
+        n: np.ndarray,
+        plates: bool,
+        level: Level,
+    ) -> None:
+        self.at, self.cut, self.state, self.h, self.n, self.plates, self.level = at, cut, state, h, n, plates, level
+        self.size = h * n
+        self.place: list[np.ndarray] = []
+        self.on_outline: list[bool] = []
+        self.known: dict[tuple[int, ...], int] = {}
+
+    def _new(self, position: np.ndarray, on_outline: bool) -> int:
+        self.place.append(np.asarray(position, float))
+        self.on_outline.append(on_outline)
+        return len(self.place) - 1
+
+    def _wrap(self, i: int, j: int) -> tuple[int, int, int, int]:
+        sx, sy = i // self.n[0], 0 if self.plates else j // self.n[1]
+        return i - sx * self.n[0], j - sy * self.n[1], sx, sy
+
+    def grid_point(self, i: int, j: int) -> tuple[int, int, int]:
+        i, j, sx, sy = self._wrap(i, j)
+        key = (0, i, j)
+        if key not in self.known:
+            self.known[key] = self._new(self.at[i, j], self.state[i, j] == 0)
+        return self.known[key], sx, sy
+
+    def crossing(self, i: int, j: int, axis: int) -> tuple[int, int, int]:
+        i, j, sx, sy = self._wrap(i, j)
+        key = (1 + axis, i, j)
+        if key not in self.known:
+            position = np.array([i, j]) * self.h
+            position[axis] += self.cut[i, j, axis] * self.h[axis]
+            self.known[key] = self._new(position, True)
+        return self.known[key], sx, sy
+
+    def position(self, p: tuple[int, int, int]) -> np.ndarray:
+        return self.place[p[0]] + np.array(p[1:]) * self.size
+
+    def middle(self, p: tuple[int, int, int], q: tuple[int, int, int]) -> tuple[int, int, int]:
+        first, last = (p, q) if p <= q else (q, p)
+        key = (3, first[0], last[0], last[1] - first[1], last[2] - first[2])
+        if first[0] == last[0] and (key[3], key[4]) < (0, 0):
+            first, last = last, first
+            key = (3, first[0], last[0], last[1] - first[1], last[2] - first[2])
+        if key not in self.known:
+            home = np.array(first[1:]) * self.size
+            self.known[key] = self._new(0.5 * (self.position(first) + self.position(last)) - home, False)
+        return self.known[key], first[1], first[2]
+
+    def polygons(self) -> list[list[tuple[int, int, int]]]:
+        out = []
+        for i in range(self.n[0]):
+            for j in range(self.n[1]):
+                corner = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                s = [int(self.state[self._wrap(*c)[:2]]) for c in corner]
+                if max(s) <= 0 and (s != [0, 0, 0, 0] or not self._centre_inside(corner)):
+                    continue
+                lines = [(i, j, 0), (i + 1, j, 1), (i, j + 1, 0), (i, j, 1)]
+                points: list[list[tuple[int, int, int]]] = [[]]
+                for k in range(4):
+                    if s[k] >= 0:
+                        points[-1].append(self.grid_point(*corner[k]))
+                    if s[k] * s[(k + 1) % 4] == -1:
+                        points[-1].append(self.crossing(*lines[k]))
+                        if s[k] == 1:
+                            points.append([])
+                parts = [p for p in points if p]
+                if len(parts) > 1 and s[0] >= 0:
+                    parts = [parts[-1] + parts[0], *parts[1:-1]] if parts[-1] is not parts[0] else parts
+                opposite = s[0] == s[2] == -s[1] == -s[3]
+                if opposite and not self._centre_inside(corner):
+                    out += parts
+                else:
+                    out.append([p for part in points for p in part])
+        return [p for p in out if len(p) >= 3]
+
+    def _centre_inside(self, corner: list[tuple[int, int]]) -> bool:
+        c = np.mean([self.position(self.grid_point(*k)) for k in corner], axis=0)
+        return bool(self.level(np.array([c[0]]), np.array([c[1]]))[0] > 0)
+
+    def build(self) -> QuadMesh:
+        quads = []
+        for polygon in self.polygons():
+            x = np.array([self.position(p) for p in polygon])
+            y = np.roll(x, -1, 0)
+            cross = x[:, 0] * y[:, 1] - x[:, 1] * y[:, 0]
+            if cross.sum() <= 1e-9 * self.h.prod():
+                continue
+            c = ((x + y) * cross[:, None]).sum(0) / (3 * cross.sum())
+            centre = (self._new(c, False), 0, 0)
+            sides = [self.middle(p, q) for p, q in zip(polygon, polygon[1:] + polygon[:1])]
+            quads += [[centre, sides[k - 1], polygon[k], sides[k]] for k in range(len(polygon))]
+        if not quads:
+            raise DesignError("The design holds no solid at this element size.", source="mesh")
+        table = np.array(quads)
+        used, number = np.unique(table[..., 0].ravel(), return_inverse=True)
+        mesh = QuadMesh(np.array(self.place)[used], number.reshape(-1, 4), table[..., 1:], self.size, self.plates)
+        return _polish(mesh, np.array(self.on_outline)[used], self.level)
+
+
+def _polish(mesh: QuadMesh, on_outline: np.ndarray, level: Level) -> QuadMesh:
+    """Put the middle points of outline edges onto the outline, then even out the inner nodes."""
+    edge, shift = mesh.edges()
+    nodes = mesh.nodes.copy()
+    free = np.zeros(len(nodes), bool)
+    free[edge] = True
+    # the two outline neighbours of every node on a free edge
+    before = {int(b): (int(a), sa - sb) for (a, b), (sa, sb) in zip(edge, shift)}
+    after = {int(a): (int(b), sb - sa) for (a, b), (sa, sb) in zip(edge, shift)}
+    held = mesh.bottom | mesh.top
+    middles = [k for k in np.unique(edge) if not on_outline[k] and k in before and k in after and not held[k]]
+    if middles:
+        a = np.array([nodes[before[k][0]] + before[k][1] * mesh.size for k in middles])
+        b = np.array([nodes[after[k][0]] + after[k][1] * mesh.size for k in middles])
+        x, along = nodes[middles], b - a
+        normal = np.stack([along[:, 1], -along[:, 0]], 1)  # points out of the solid
+        low, high = np.full(len(x), -0.25), np.full(len(x), 0.25)
+        f = lambda t: level(*(x + t[:, None] * normal).T)  # noqa: E731
+        good = (f(low) > 0) & (f(high) < 0)
+        for _ in range(25):
+            t = 0.5 * (low + high)
+            solid = f(t) > 0
+            low, high = np.where(solid, t, low), np.where(solid, high, t)
+        nodes[np.array(middles)[good]] = (x + 0.5 * (low + high)[:, None] * normal)[good]
+        for _ in range(3):  # take back every move that spoils an element, for example at a sharp corner
+            quality = QuadMesh(nodes, mesh.quads, mesh.shift, mesh.size, mesh.plates).corner_quality().min(1)
+            spoiled = np.unique(mesh.quads[quality < np.minimum(0.4, mesh.corner_quality().min(1))])
+            nodes[spoiled] = mesh.nodes[spoiled]
+    # inner nodes move to the average of their neighbours
+    a, b = mesh.quads.ravel(), np.roll(mesh.quads, -1, 1).ravel()
+    step = (np.roll(mesh.shift, -1, 1) - mesh.shift).reshape(-1, 2) * mesh.size
+    best = QuadMesh(nodes, mesh.quads, mesh.shift, mesh.size, mesh.plates)
+    for _ in range(5):
+        total, count = np.zeros_like(nodes), np.zeros(len(nodes))
+        for p, q, s in ((a, b, step), (b, a, -step)):
+            np.add.at(total, p, best.nodes[q] + s)
+            np.add.at(count, p, 1)
+        new = np.where((free | held)[:, None], best.nodes, total / count[:, None])
+        trial = QuadMesh(new, mesh.quads, mesh.shift, mesh.size, mesh.plates)
+        if trial.corner_quality().min() < min(0.4, best.corner_quality().min()):
+            break
+        best = trial
+    return best
