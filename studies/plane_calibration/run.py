@@ -1,4 +1,4 @@
-"""Both crushing engines and two meshes on 20 plane cells. PLAN.md says what is compared and why.
+"""Both crushing engines and two meshes on 20 plane cells. PLAN.md says what is compared, and why.
 
     python studies/plane_calibration/run.py run out --cell random-101      three runs side by side
     python studies/plane_calibration/run.py report out                     table and summary of all finished cells
