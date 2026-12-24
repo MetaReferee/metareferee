@@ -1,6 +1,8 @@
 # Stage gates
 
-Each stage ends at a gate. A gate is passed only when a person has approved it. "Met" means that the evidence exists.
+Each stage of the plan ends at a gate. A gate is passed only when a person has approved it. "Met" means that the evidence exists.
+
+**An open point about the order.** The plan asks for a person's approval between the stages. The owner asked for the tool to be built without a pause, so the work on Stage 1 and Stage 2 began before the earlier gates were approved. No later stage has been started. The owner can still reject any result below.
 
 ## Stage 0: foundations
 
@@ -9,6 +11,7 @@ Each stage ends at a gate. A gate is passed only when a person has approved it. 
 | Repository, records and automatic checks exist | Met | This repository, `.github/workflows/checks.yml` |
 | Every dataset has a licence entry | Met | `docs/datasets.md` |
 | The search for similar projects was repeated | Met | `docs/related_work.md`, 24 December 2026 |
+| Letters to other groups are drafted | Met | Six letters are ready for the owner to read, change and send. Nobody has been contacted. |
 | Name approved by a person | Met | The owner created the organisation MetaReferee |
 | Licence approved by a person | **Open** | Question 1 in `QUESTIONS.md` |
 | Budget approved by a person | Not needed yet | Nothing has been spent |
@@ -17,14 +20,26 @@ Each stage ends at a gate. A gate is passed only when a person has approved it. 
 
 | Requirement | State | Evidence |
 | --- | --- | --- |
-| Every linear reference case passes | In progress | `tests/test_stiffness_engines.py` |
-| At least 90% of planted errors are caught | Not run | |
-| No hostile file crashes a reader | In progress | `tests/test_readers.py` |
+| Every linear reference case passes | Met | [verification/README.md](../verification/README.md) lists every case with its test. The quick ones run with each change, the larger ones in the [long checks](RUNS/README.md). |
+| At least 90% of planted errors are noticed | Met | In a random sample of 360 errors, the tests noticed 91.9% of the ones in calculations and 90.0% of all. Two earlier samples gave 75.7% and 78.2%, and tests were added after each one. Changes without any effect do not count, see `tools/harmless_changes.json`. |
+| No hostile file crashes a reader | Met | Two runs with a million damaged files for each of eight readers |
 
 ## Stage 2: go or stop
 
 | Requirement | State | Evidence |
 | --- | --- | --- |
-| Median curve error at most 0.08 for 50 published curves, and below 0.15 for four in five | Not run | Needs the published dataset (9.9 GB) |
-| At least one finding beyond the original papers | Not run | |
-| At least three outside groups would use the tool | **Open** | Only people can do this |
+| Median curve error at most 0.08 for 50 published curves, and below 0.15 for four in five | **Not run** | Everything is prepared in [validation/](../validation). The owner has to decide about the download of 9.9 GB, see question 4 in `QUESTIONS.md`. |
+| At least one finding beyond the original papers | Evidence exists | [studies/imperfect_lattices](../studies/imperfect_lattices): small leads in a ranking do not survive printing flaws |
+| At least three outside groups would use the tool | **Open** | Only people can do this. The letters are ready. |
+
+The work of Stage 2 itself:
+
+| Task | State |
+| --- | --- |
+| Plug-in for the second engine fedoo | Done |
+| Own crushing engine on an ordinary processor | Done, also for graphics cards in principle, but never tried on one |
+| Replica R1 (VideoMetamaterials) | Recipe and programs ready, not run with the published data |
+| Replica R4 (stretched rubber sheets) | Not started. The engine cannot stretch and shear a cell at the same time yet. |
+| Ten designs with small flaws, a finer mesh and other rules | [imperfect_crushing](../studies/imperfect_crushing), [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) and [rules_matter](../studies/rules_matter), with 12 to 20 designs each |
+
+**The decision to go on, to change course or to stop belongs to the owner.** Stages 3 to 7 (more materials and lattices in space, the leaderboard, datasets and training, the web service) have not been started.

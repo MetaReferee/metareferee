@@ -26,6 +26,16 @@ def test_grids_get_finer_until_the_doubt_is_small():
     assert thick.verdict == "scored" and thick.uncertainty["numerical"] < 0.05 < thin.uncertainty["numerical"]
 
 
+def test_the_stated_error_counts_the_cubes_along_the_shortest_edge():
+    """A cell that is three times as high as wide gets three times as many cubes along its height."""
+    cross = Struts(np.zeros((1, 2)), np.zeros(2, int), np.zeros(2, int), np.eye(2, dtype=int), np.full(2, 0.1))
+    recipe = small(plane={"quick": 40})
+    card, raw = run_track("L", Design("high", cross, np.diag([1.0, 3.0])), recipe=recipe, quick=True)
+    assert raw[-1].settings["grid"] == [40, 120]
+    rule = recipe.settings["grid"]["expected_error"]["struts"]
+    assert card.uncertainty["expected_error"] == pytest.approx(rule * (1.0 / 40) / 0.2)
+
+
 def test_beams_are_used_when_struts_are_too_thin_for_cubes():
     recipe = small(solid={"quick": 12, "check": 12, "standard": 16, "finest": 20})
     card, raw = run_track("L", textbook("simple-cubic", density=0.004), recipe=recipe)
