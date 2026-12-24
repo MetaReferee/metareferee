@@ -328,6 +328,8 @@ class Crush:
             shortest = np.maximum(w["shortest"].numpy(), 0)
             first_length = first_length if looks else shortest.copy()
             limit = np.maximum(shortest, s.slowest_step * first_length)
+            if s.side == "free":  # the light free side swings faster than a coarse mesh
+                limit = np.minimum(limit, np.sqrt(s.side_mass) * self.size0[:, 0] / s.step)
             w["limit"].assign(limit)
             w["added"].zero_()
             for part in self.weigh:

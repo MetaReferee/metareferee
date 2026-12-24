@@ -79,7 +79,9 @@ def do_score(a: argparse.Namespace) -> int:
     unscored = 0
     for path in a.files:
         design = _read(path, a)
-        card, raw = run_track(a.track, design, recipe=recipe, printer=printer, library=library, quick=a.quick)
+        card, raw = run_track(
+            a.track, design, recipe=recipe, printer=printer, library=library, material=a.material, quick=a.quick
+        )
         name = card.to_dict()["card_id"]
         card.save(folder / f"{name}.card.json")
         for k, r in enumerate(raw):
@@ -194,7 +196,9 @@ def do_rerun(a: argparse.Namespace) -> int:
             source=old.recipe["name"],
             advice=f"Install the version that wrote the card: {old.environment.get('metareferee', 'unknown')}.",
         )
-    new, _ = run_track(old.recipe["track"], design, recipe=recipe, printer=Printer.load(old.printer))
+    new, _ = run_track(
+        old.recipe["track"], design, recipe=recipe, printer=Printer.load(old.printer), material=old.material
+    )
     print(f"verdict: {old.verdict} on the card, {new.verdict} now")
     largest = 0.0
     fresh = new.to_dict()["results"]
@@ -252,7 +256,8 @@ def parser() -> argparse.ArgumentParser:
 
     c = command("score", do_score, "Test designs with the recipe of a track and write a card for each.")
     c.add_argument("files", nargs="+")
-    c.add_argument("--track", default="L", help="letter of the track (default: L, stiffness)")
+    c.add_argument("--track", default="L", help="L: stiffness (default), C: crushing of plane cells")
+    c.add_argument("--material", help="one of the materials of the recipe (default: the first one)")
     c.add_argument("--recipe", help="recipe: a built-in name or a file (default: the newest recipe of the track)")
     c.add_argument("--printer", help="printer profile: a built-in name or a file")
     c.add_argument("--library", help="library of known designs (.npz) for the copy check")

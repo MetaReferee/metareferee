@@ -1,0 +1,28 @@
+schema: metareferee/recipe/1
+name: crush-cell-2d
+track: C
+version: "0.1"
+status: experimental
+test: crushing
+summary: A plane cell is squeezed slowly by up to 60%, with permanent bending or rubber, self-contact and friction.
+materials: [house-plastic-1, house-rubber-1]   # one card per material, the first one is the default
+sampling_points: 101
+settings:
+  cells: [2, 2]                 # copies sideways and along the load that move together as one repeating block
+  strain: 0.6
+  stop_ratio: 10                # stop when the stress exceeds this many times the average up to the second plateau end
+  side: free                    # the average sideways stress is zero
+  friction: 0.4
+  copies: true                  # the block also touches its own copies
+  flaw: {share_of_wall: 0.01, seed: 20260101}
+  outline: smooth               # or pixels: keep the steps of a pixel picture
+  corner_radius: 0.25           # rounding where the walls of a strut design meet, times the wall thickness
+  elements_across_wall: [4, 6, 9]  # check mesh, standard mesh, and a finer one if these two differ by too much
+  smallest_element: 0.004       # times the shorter side of the cell
+  speed: 1.0e-3                 # highest loading speed divided by the speed of sound in the solid
+  compare_until: 2              # curves are compared until the stress exceeds this many times that same average
+quality_limits:
+  motion_energy_share: 0.01
+  energy_account_error: 0.02
+  engine_difference: 0.10
+  mesh_difference: 0.10

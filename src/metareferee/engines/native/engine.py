@@ -1,0 +1,157 @@
+"""The crushing engine behind the common door of all engines: design and recipe in, raw result out."""
+
+from __future__ import annotations
+
+import time
+from typing import Any
+
+import numpy as np
+
+from metareferee import __version__
+from metareferee.checks.printability import thinnest
+from metareferee.core.cards_in import Material, Recipe
+from metareferee.core.design import Design, Grid, Struts
+from metareferee.core.result import RawResult
+from metareferee.engines.interface import Budget, CaseResult, Support
+from metareferee.errors import DesignError, UnsupportedError
+from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline, pixel_mesh
+
+
+def upright(design: Design) -> Design:
+    """The same plane cell, turned so that the load runs along the second repeat direction."""
+    direction = np.abs(np.asarray(design.load_direction, float))
+    if direction[0] < 1e-9:
+        return design
+    if direction[1] > 1e-9:
+        raise UnsupportedError("The load must run along an edge of the cell.", source=design.name)
+    s, cell = design.shape, design.cell_mm[::-1, ::-1]
+    if isinstance(s, Grid):
+        shape: Grid | Struts = Grid(s.solid.T)
+    elif isinstance(s, Struts):
+        shape = Struts(s.nodes_fraction[:, ::-1], s.start, s.end, s.shift[:, ::-1], s.radius_mm)
+    else:
+        raise UnsupportedError("This kind of design cannot be crushed in the plane.", source=design.name)
+    return Design(design.name, shape, cell, design.periodic[::-1], (0.0, 1.0), design.stated, design.origin)
+
+
+def wall_thickness(design: Design) -> float:
+    """Thickness of the thinnest wall of a plane cell in millimetres."""
+    if isinstance(design.shape, Struts):
+        return float(2 * np.min(design.shape.radius_mm))
+    assert isinstance(design.shape, Grid)
+    solid = design.shape.solid
+    return thinnest(solid, np.diag(design.cell_mm) / solid.shape, design.periodic)
+
+
+def cell_mesh(design: Design, rules: dict[str, Any], across: float) -> tuple[QuadMesh, dict[str, float]]:
+    """Mesh of all cells of the recipe, with the starting flaw, and some facts about it."""
+    size = np.diag(design.cell_mm)
+    wall = wall_thickness(design)
+    wanted = wall / across
+    least = rules["smallest_element"] * float(size.min())
+    element = max(wanted, least)
+    if rules["outline"] == "pixels":  # one element per pixel, with all steps of the picture
+        if not isinstance(design.shape, Grid):
+            raise UnsupportedError("Only a pixel design can keep its pixels as elements.", source=design.name)
+        mesh = pixel_mesh(design.shape.solid, size)
+        element = float((size / design.shape.solid.shape).max())
+    else:
+        mesh = fitted_mesh(outline(design, corner_mm=rules["corner_radius"] * wall), size, element)
+    columns, rows = rules["cells"]
+    mesh = mesh.tiled(columns, rows)
+    flaw = rules["flaw"]
+    if flaw["share_of_wall"] > 0:
+        mesh = mesh.flawed(flaw["share_of_wall"] * wall, flaw["seed"])
+    facts = {
+        "wall_mm": wall,
+        "element_mm": element,
+        "elements_across_wall": wall / element,
+        "elements": len(mesh.quads),
+        "solid_share": mesh.solid_share,
+    }
+    return mesh, facts
+
+
+class NativeCrush:
+    """Track C for plane cells: plastic or rubber-like walls that bend, fold, touch and rub."""
+
+    name = "native-crush"
+    version = __version__
+
+    def supports(self, design: Design, recipe: Recipe) -> Support:
+        if recipe.test != "crushing":
+            return Support(False, "This engine only crushes cells.")
+        if design.dim != 2:
+            return Support(False, "This engine can only crush plane cells so far.")
+        if not all(design.periodic):
+            return Support(False, "This engine needs a cell that repeats in every direction.")
+        if not np.allclose(design.cell_mm, np.diag(np.diag(design.cell_mm))):
+            return Support(False, "This engine needs a cell with right angles.")
+        return Support(True)
+
+    def run(
+        self, design: Design, recipe: Recipe, material: Material, budget: Budget | None = None, **options: Any
+    ) -> RawResult:
+        """Options replace single settings of the recipe, for example across=9 for a finer mesh."""
+        from metareferee.core.fingerprint import exact_fingerprint
+        from metareferee.engines.native.crush import Crush, CrushSettings
+
+        began = time.perf_counter()
+        code = exact_fingerprint(design)
+        result = RawResult(code, recipe.fingerprint, self.name, self.version, "unsupported", material=material.name)
+        support = self.supports(design, recipe)
+        if not support.ok:
+            result.reason = support.reason
+            return result
+        rules = {**recipe.settings, **options}
+        across = rules.pop("across", rules["elements_across_wall"][-1])
+        names = ("strain", "friction", "copies", "side", "speed", "stop_ratio", "device")
+        settings = CrushSettings(**{k: rules[k] for k in names if k in rules})
+        kept = (*names, "cells", "flaw", "outline", "corner_radius")
+        result.settings = {k: rules[k] for k in kept if k in rules} | {"across": across}
+        try:
+            mesh, facts = cell_mesh(upright(design), rules, across)
+            r = Crush([mesh], material, settings).run(budget.seconds if budget else None)[0]
+        except (DesignError, UnsupportedError) as problem:
+            result.outcome, result.reason = "failed", problem.problem
+            return result
+        result.outcome, result.reason, result.history, result.log = r.outcome, r.reason, r.history, r.log
+        result.health = {**facts, **r.health}
+        result.final_shape = {
+            "nodes_mm": r.nodes,
+            "quads": mesh.quads,
+            "shift": mesh.shift,
+            "size_mm": r.size,
+            "plastic_strain": r.plastic,
+        }
+        result.steps, result.seconds = r.steps, time.perf_counter() - began
+        return result
+
+    def self_test(self) -> list[CaseResult]:
+        """Solid blocks with free sides, for which the exact answer is known (Appendix A3)."""
+        from metareferee.engines.native import kernels
+        from metareferee.engines.native.crush import Crush, CrushSettings
+
+        block, out = pixel_mesh(np.ones((2, 2), bool), np.ones(2)), []
+        settings = CrushSettings(strain=0.42, contact=False, speed=5e-4)
+        mu, la = 1 / 2.6, 0.3 / (1.3 * 0.4)
+        law = kernels.Law()
+        law.c1, law.log_term, law.average = mu / 2, la, settings.average
+        law.viscosity, law.guard, law.guard_start = settings.viscosity * np.sqrt(la + 2 * mu), 0.05, 0.2
+        unit = Material("test", "elastic", "test", youngs_MPa=1.0, poisson=0.3)
+        h = Crush([block], unit, settings, law=law).run()[0].history
+        for strain, stress, stretch in (
+            (0.05, 0.0574395, 1.021947),
+            (0.20, 0.2686315, 1.094876),
+            (0.40, 0.7146352, 1.214426),
+        ):
+            found = float(np.interp(strain, h["strain"], h["stress_MPa"]))
+            out.append(CaseResult(f"rubber block, {strain:.0%} squeezed: stress", found, stress, 2e-4))
+            found = 1 + float(np.interp(strain, h["strain"], h["side_strain"]))
+            out.append(CaseResult(f"rubber block, {strain:.0%} squeezed: width", found, stretch, 2e-4))
+        h = Crush([block], Material.load("house-plastic-1"), settings).run()[0].history
+        # from an independent solution of the same equations, see tests/test_crushing_engine.py
+        for strain, stress in ((0.02, 51.40347), (0.05, 80.43505), (0.10, 97.89359), (0.20, 117.58159)):
+            found = float(np.interp(strain, h["strain"], h["stress_MPa"]))
+            out.append(CaseResult(f"plastic block, {strain:.0%} squeezed: stress", found, stress, 1e-3))
+        return out
