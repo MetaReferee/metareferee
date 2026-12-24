@@ -1,0 +1,97 @@
+"""Meshes for flat cells: right area, matching sides, good elements and correct free edges."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from metareferee.core.design import Design, Grid, Struts, cube
+from metareferee.errors import UnsupportedError
+from metareferee.geometry.library import textbook
+from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline, pixel_mesh
+
+
+def edge_length(mesh: QuadMesh) -> float:
+    (nodes, shift) = mesh.edges()
+    a, b = (mesh.nodes[nodes[:, k]] + shift[:, k] * mesh.size for k in (0, 1))
+    return float(np.linalg.norm(b - a, axis=1).sum())
+
+
+def test_a_full_cell_has_no_free_edge():
+    m = pixel_mesh(np.ones((3, 4), bool), np.array([3.0, 4.0]))
+    assert len(m.nodes) == 12 and len(m.edges()[0]) == 0 and m.solid_share == pytest.approx(1)
+    p = pixel_mesh(np.ones((3, 4), bool), np.array([3.0, 4.0]), plates=True)
+    assert len(p.nodes) == 15 and p.bottom.sum() == p.top.sum() == 3 and len(p.edges()[0]) == 0
+
+
+def test_pixel_mesh_of_a_hole(rng):
+    a = np.ones((8, 8), bool)
+    a[2:5, 3:7] = False
+    m = pixel_mesh(a, np.array([8.0, 8.0]), refine=2)
+    assert m.solid_share == pytest.approx(a.mean()) and edge_length(m) == pytest.approx(14)
+    moved = pixel_mesh(np.roll(a, (5, 4), (0, 1)), np.array([8.0, 8.0]), refine=2)
+    assert edge_length(moved) == pytest.approx(14) and moved.pieces() == 1
+
+
+def test_free_edges_have_the_solid_on_their_left():
+    a = np.zeros((6, 6), bool)
+    a[1:4, 2:5] = True
+    m = pixel_mesh(a, np.array([6.0, 6.0]))
+    nodes, shift = m.edges()
+    x, y = (m.nodes[nodes[:, k]] + shift[:, k] * m.size for k in (0, 1))
+    assert 0.5 * (x[:, 0] * y[:, 1] - x[:, 1] * y[:, 0]).sum() == pytest.approx(9)  # counter-clockwise means positive
+
+
+@pytest.mark.parametrize("name", ["honeycomb", "square", "triangle", "re-entrant"])
+@pytest.mark.parametrize("plates", [False, True])
+def test_fitted_mesh_follows_the_outline(name, plates):
+    d = textbook(name, density=0.25)
+    assert isinstance(d.shape, Struts)
+    wall = 2 * float(d.shape.radius_mm[0])
+    coarse, fine = (fitted_mesh(outline(d), np.diag(d.cell_mm), wall / k, plates=plates) for k in (3, 8))
+    assert coarse.corner_quality().min() > 0.25 and fine.corner_quality().min() > 0.25
+    assert coarse.solid_share == pytest.approx(fine.solid_share, rel=0.05)
+    assert plates or fine.pieces() == 1  # plates may cut off slivers that hang on them
+    if name == "square":  # two crossing walls count their joint only once
+        assert fine.solid_share == pytest.approx(2 * wall / 10 - (wall / 10) ** 2, rel=0.01)
+        assert plates or edge_length(fine) == pytest.approx(4 * (10 - wall), rel=0.03)
+
+
+def test_mesh_of_a_ring_has_the_exact_area():
+    """An outline with a known area: a ring with radii 2 and 4 in a cell of 10 x 10."""
+    level = lambda x, y: 1 - np.abs(np.hypot(np.mod(x, 10) - 5, np.mod(y, 10) - 5) - 3)  # noqa: E731
+    for size, limit in ((0.5, 0.02), (0.2, 0.004)):
+        m = fitted_mesh(level, np.array([10.0, 10.0]), size)
+        assert m.areas.sum() == pytest.approx(np.pi * 12, rel=limit)
+        assert edge_length(m) == pytest.approx(np.pi * 12, rel=limit)
+
+
+def test_pixel_designs_keep_their_area_and_shift():
+    rng = np.random.default_rng(3)
+    from scipy.ndimage import gaussian_filter
+
+    a = gaussian_filter(rng.normal(size=(64, 64)), 5, mode="wrap") > 0
+    d = Design("random", Grid(a), cube(8, 2))
+    m = fitted_mesh(outline(d), np.diag(d.cell_mm), 8 / 64)
+    assert m.solid_share == pytest.approx(a.mean(), abs=0.01) and m.corner_quality().min() > 0.25
+    b = Design("moved", Grid(np.roll(a, 16, 0)), cube(8, 2))
+    assert fitted_mesh(outline(b), np.diag(b.cell_mm), 8 / 64).solid_share == pytest.approx(m.solid_share, rel=1e-6)
+
+
+def test_tiles_and_flaws(rng):
+    d = textbook("re-entrant", density=0.2)
+    m = fitted_mesh(outline(d), np.diag(d.cell_mm), 0.3)
+    t = m.tiled(2, 3)
+    assert len(t.quads) == 6 * len(m.quads) and t.solid_share == pytest.approx(m.solid_share) and t.pieces() == 1
+    assert edge_length(t) == pytest.approx(6 * edge_length(m)) and np.allclose(t.areas.sum(), 6 * m.areas.sum())
+    f = t.flawed(0.01, seed=5)
+    move = np.linalg.norm(f.nodes - t.nodes, axis=1)
+    assert move.max() == pytest.approx(0.01) and f.corner_quality().min() > 0.2
+    assert (f.nodes == t.flawed(0.01, seed=5).nodes).all() and (f.nodes != t.flawed(0.01, seed=6).nodes).any()
+    p = fitted_mesh(outline(d), np.diag(d.cell_mm), 0.3, plates=True).flawed(0.01, 1)
+    assert np.allclose(p.nodes[p.bottom | p.top, 1] % d.cell_mm[1, 1], 0) or p.nodes[p.top, 1].std() < 1e-12
+
+
+def test_only_flat_designs_can_be_crushed():
+    with pytest.raises(UnsupportedError):
+        outline(textbook("octet", density=0.1))
