@@ -1,0 +1,22 @@
+schema: metareferee/recipe/1
+name: tolerance-stiffness
+track: D
+version: "0.1"
+status: experimental
+test: stiffness
+summary: Stiffness of 100 imperfect copies of a strut lattice, compared with the perfect one.
+materials: [unit-elastic]
+settings:
+  struts: {beams: shear-flexible}
+  cells: 3                 # copies of the cell in every direction, so that neighbouring cells differ
+  copies: 100
+  quick_copies: 20
+  seed: 20260101
+  flaws:
+    # Spread of the thickness: 19% of the mean, measured on 453 struts of laser-cut acrylic sheets
+    # (https://arxiv.org/abs/1904.10362). Printed lattices need their own measurements, so this value is an assumption.
+    thickness: 0.19
+    joints: 0.02           # assumed: spread of the joint positions, as a share of the mean strut length
+    missing: 0.01          # assumed: share of missing struts
+quality_limits:
+  sampling: 0.05           # largest accepted uncertainty of the retention from the limited number of copies
