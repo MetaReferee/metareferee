@@ -83,3 +83,26 @@ def test_a_lattice_without_flaws_keeps_everything():
     perfect = Recipe(**{**r.__dict__, "settings": {**r.settings, "flaws": {"thickness": 0, "joints": 0, "missing": 0}}})
     card, _ = run_track("D", textbook("kelvin", density=0.05), recipe=perfect, quick=True)
     assert card.results["retention"] == pytest.approx(1.0, rel=1e-9) and card.uncertainty["sampling"] < 1e-9
+
+
+def test_an_uneven_outline_moves_flat_and_upright_walls_alike():
+    """The shift is a distance, however fast the function changes and whatever way the wall runs."""
+    x = (np.arange(400) + 0.5) / 400
+    for steep in (0.5, 4.0):
+        for wall in (lambda x, y, s=steep: s * (0.5 - x), lambda x, y, s=steep: s * (0.5 - y)):
+            moved = flawed_outline(wall, np.ones(2), 0.01, 0.2, seed=3)
+            along_x, along_y = (moved(x, np.full(400, 0.31)), moved(np.full(400, 0.31), x))
+            across = along_x if abs(wall(0.0, 0.31) - wall(1.0, 0.31)) > 0 else along_y
+            level = flawed_outline(lambda x, y: x - x, np.ones(2), 0.01, 0.2, seed=3)
+            assert np.all(level(x, x) == pytest.approx(0, abs=1e-12))
+            plain = steep * (0.5 - x)
+            assert 0.001 < np.abs((across - plain) / steep).max() < 0.05
+
+
+def test_the_uneven_outline_also_varies_from_bottom_to_top():
+    """Averaged over each level, the shift must still change with the height."""
+    n = 64
+    x, y = np.meshgrid(*[(np.arange(n) + 0.5) / n] * 2, indexing="ij")
+    shift = flawed_outline(lambda x, y: x, np.ones(2), 0.01, 0.2, seed=5)(x, y) - x
+    assert shift.std() == pytest.approx(0.01, rel=0.5)
+    assert np.abs(shift.mean(0)).max() > 0.001 and np.abs(shift.mean(1)).max() > 0.001

@@ -25,7 +25,8 @@ from metareferee.geometry.quads import pixel_mesh
 from metareferee.metrics.curves import curve_error, grid, resample
 
 CURVES = pathlib.Path(__file__).resolve().parents[2] / "verification/crushing_trial/curves"
-SETTINGS = {"strain": 0.2, "side": "fixed", "copies": False, "plate_friction": 0.4}
+SETTINGS = {"strain": 0.2, "side": "fixed", "copies": False, "plate_friction": 0.4, "damping": 0.02}
+"""The damping is that of the C program. Recipe 0.2 of Track C uses a stronger one."""
 
 
 def stored(name: str) -> tuple[np.ndarray, np.ndarray]:

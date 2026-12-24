@@ -7,12 +7,14 @@ import pytest
 from conftest import body_centred_rows
 from hypothesis import given
 from hypothesis import strategies as st
+from scipy.spatial import cKDTree
 
 from metareferee.core.design import Struts, cube, struts_from_list
 from metareferee.errors import DesignError
 from metareferee.geometry.library import STRUTS, unit_struts
 from metareferee.geometry.struts import (
     _reduce,
+    clearance,
     crossings,
     degrees,
     normalise,
@@ -110,3 +112,37 @@ def test_a_strut_may_cross_a_copy_of_another_strut():
     """The first strut leaves the cell and meets the copy of the second one there."""
     s = struts_from_list([[0.8, 0.5], [0.3, 0.5], [0.05, 0.2], [0.05, 0.8]], [(0, 1, (1, 0)), (2, 3, (0, 0))], 0.01)
     assert crossings(s, np.eye(2)) == 1
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_the_search_for_close_struts_misses_nothing(seed):
+    """Random struts in a large, uneven cell, compared with a slow search through dense points on all copies."""
+    rng = np.random.default_rng(seed)
+    cell = np.diag([10.0, 4.0, 25.0]) + rng.uniform(-1, 1, (3, 3))
+    nodes, rows = rng.random((4, 3)), [(0, 1, (0, 0, 0)), (2, 3, tuple(rng.integers(-2, 3, 3))), (1, 1, (0, 1, 0))]
+    s = struts_from_list(nodes, rows, [0.1, 0.2, 0.15])
+    start, vector, t = nodes[s.start] @ cell, s.vectors_mm(cell), np.linspace(0, 1, 401)
+    steps = np.stack(np.meshgrid(*[np.arange(-4, 5)] * 3, indexing="ij"), -1).reshape(-1, 3)
+    best = np.inf
+    for i in range(3):
+        a = start[i] + t[:, None] * vector[i]
+        for j in range(i, 3):
+            b = start[j] + t[:, None] * vector[j]
+            ends = lambda k: (start[k], start[k] + vector[k])  # noqa: E731
+            for step in steps:
+                move = step @ cell
+                joint = any(np.linalg.norm(p - q - move) < 1e-9 for p in ends(i) for q in ends(j))
+                if joint or (i == j and not step.any()):
+                    continue
+                low = np.maximum(a.min(0), (b + move).min(0)) - np.minimum(a.max(0), (b + move).max(0))
+                if np.linalg.norm(np.maximum(low, 0)) - s.radius_mm[i] - s.radius_mm[j] < best:
+                    near = cKDTree(b + move).query(a)[0].min()
+                    best = min(best, float(near) - s.radius_mm[i] - s.radius_mm[j])
+    found = clearance(s, cell)
+    assert best - 0.02 <= found <= best + 1e-9
+
+
+def test_a_strut_keeps_its_distance_to_its_own_copies():
+    cell = np.diag([10.0, 3.0, 40.0])
+    one = struts_from_list([[0, 0, 0]], [(0, 0, (1, 0, 0))], 0.5)
+    assert clearance(one, cell) == pytest.approx(2.0) and crossings(one, cell) == 0

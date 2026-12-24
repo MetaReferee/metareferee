@@ -94,7 +94,6 @@ def stiffness_figures(
     c = np.asarray(c, float)
     s = np.linalg.inv(c)
     d = {3: 2, 6: 3}[len(c)]
-    pairs = {2: [(0, 1)], 3: [(1, 2), (0, 2), (0, 1)]}[d]
     ratio = {f"{i + 1}{j + 1}": float(-s[i, j] / s[i, i]) for i in range(d) for j in range(d) if i != j}
     if d == 2:
         t = np.linspace(0, np.pi, 721)
@@ -123,7 +122,7 @@ def stiffness_figures(
         share = float(average / upper_limits(density, youngs, poisson)[2])
     return StiffnessFigures(
         tuple(float(1 / s[i, i]) for i in range(d)),
-        tuple(float(1 / s[d + i, d + i]) for i in range(len(pairs))),
+        tuple(float(1 / s[i, i]) for i in range(d, len(c))),
         ratio,
         float(stiff.min()),
         float(stiff.max()),

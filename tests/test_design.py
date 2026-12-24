@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from metareferee.core.cards_in import Material
 from metareferee.core.design import Design, Grid, Mesh, Struts, Surface, cube, struts_from_list
 from metareferee.core.encoding import canonical_json, pack_array, unpack_array
 from metareferee.core.fingerprint import exact_fingerprint, nearest, shape_distance, shape_vector
 from metareferee.errors import DesignError, FileError
-from metareferee.geometry.library import textbook
+from metareferee.geometry.library import random_cell, textbook
 from metareferee.geometry.raster import to_grid
 
 
@@ -179,3 +181,52 @@ def test_a_shifted_lattice_and_its_voxel_version_are_near_copies(rng):
         assert shape_distance(v, shape_vector(d.with_shape(moved))) < 0.01
         assert shape_distance(v, shape_vector(d.with_shape(to_grid(d, 96)))) < 0.05
         assert shape_distance(v, shape_vector(textbook(name, density=0.3))) > 0.05
+
+
+EXACT = ["241bd1f86145", "8594f0eaf74b", "5b05d808faca", "e64cb7535568"]
+SHAPE = [
+    [729, 0.08771, 0.0, 0.0, 2.28181],
+    [81, 0.19, 1e-05, 0.39993, 1.55214],
+    [81, 0.50304, 0.28135, 0.03787, 1.00345],
+]
+"""Length of the shape vector, its first, second and eighth number, and its norm."""
+
+
+def test_fingerprints_never_change_by_accident():
+    """Cards name their designs by fingerprint. If this test fails, old cards no longer find their designs.
+
+    A wanted change needs a new version of the file format and an entry in project/DECISIONS.md.
+    """
+    octet, honeycomb = textbook("octet", density=0.1), textbook("honeycomb", density=0.2)
+    pixels, gyroid = random_cell(0), textbook("gyroid", density=0.1)
+    codes = [exact_fingerprint(d).removeprefix("sha256:")[:12] for d in (octet, honeycomb, pixels, gyroid)]
+    assert codes == EXACT
+    for d, expected in zip((octet, honeycomb, pixels), SHAPE):
+        v = shape_vector(d)
+        assert [len(v), *np.round([v[0], v[1], v[7], np.linalg.norm(v)], 5).tolist()] == pytest.approx(
+            expected, abs=2e-5
+        )
+
+
+@pytest.mark.parametrize(
+    "wrong", [{"periodic": (True, True)}, {"load_direction": (0.0, 1.0)}, {"periodic": (True,) * 4}]
+)
+def test_repeat_and_load_need_one_entry_per_direction(body_centred, wrong):
+    with pytest.raises(DesignError, match="need 3 entries"):
+        replace(body_centred, **wrong)
+
+
+@pytest.mark.parametrize("points, triangles", [((4, 2), (4, 3)), ((4, 3), (4, 4)), ((4, 3), (3, 3))])
+def test_a_mesh_needs_points_in_space_and_enough_triangles(points, triangles):
+    with pytest.raises(DesignError):
+        Mesh(np.random.default_rng(0).random(points), np.zeros(triangles, int) + np.arange(triangles[1]))
+
+
+@pytest.mark.parametrize(
+    "table", [[[40, 0.0], [50, 0.1], [60, 0.05]], [[40, 0.0], [50, 0.1], [45, 0.2]], [[40, 0.01], [50, 0.1]]]
+)
+def test_a_material_table_must_grow(table):
+    data = {"schema": "metareferee/material/1", "name": "a", "law": "plastic", "source": "test", "youngs_MPa": 1000.0,
+            "poisson": 0.3, "hardening": table}  # fmt: skip
+    with pytest.raises(FileError, match="must start at plastic strain 0"):
+        Material.from_dict(data)

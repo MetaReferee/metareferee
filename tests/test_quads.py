@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from metareferee.core.design import Design, Grid, Struts, cube
-from metareferee.errors import UnsupportedError
+from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.library import textbook
 from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline, pixel_mesh
 
@@ -108,3 +108,58 @@ def test_a_coarse_mesh_does_not_fill_the_corners(name):
     exact = float((level(x, y) > 0).mean())
     assert fitted_mesh(level, size, wall / 4).solid_share == pytest.approx(exact, rel=0.015)
     assert fitted_mesh(level, size, wall / 6).solid_share == pytest.approx(exact, rel=0.006)
+
+
+def test_a_block_of_two_by_two_elements_has_no_free_edge():
+    """Two nodes are joined by two different edges here: one inside the cell and one across its border."""
+    m = pixel_mesh(np.ones((2, 2), bool), np.ones(2))
+    assert len(m.nodes) == 4 and len(m.edges()[0]) == 0
+    wall = pixel_mesh(np.array([[1, 1], [0, 0]], bool), np.ones(2))
+    assert len(wall.edges()[0]) == 4 and edge_length(wall) == pytest.approx(2)
+
+
+def test_neighbours_of_edges_run_around_each_part():
+    a = np.zeros((9, 9), bool)
+    a[1:3, 1:3] = a[3:5, 3:5] = True  # two squares that touch in one corner
+    a[6:8, 1:4] = True
+    m = pixel_mesh(a, np.array([9.0, 9.0]))
+    (nodes, _), beside = m.edges(), m.edge_neighbours()
+    assert (beside >= 0).all() and (nodes[beside[:, 1], 0] == nodes[:, 1]).all()
+    assert (beside[beside[:, 1], 0] == np.arange(len(nodes))).all()
+    lengths, seen = [], set()
+    for begin in range(len(nodes)):
+        k, count = begin, 0
+        while k not in seen:
+            seen.add(k)
+            k, count = int(beside[k, 1]), count + 1
+        lengths += [count] if count else []
+    assert sorted(lengths) == [8, 8, 10]  # the outline of a square never jumps to the other one
+
+
+@pytest.mark.parametrize("name", ["honeycomb", "triangle"])
+def test_the_edge_of_the_mesh_lies_on_the_outline(name):
+    d = textbook(name, density=0.25, cell_mm=1.0)
+    wall = 2 * d.shape.radius_mm.min()
+    level = outline(d, corner_mm=0.25 * wall)
+    m = fitted_mesh(level, np.diag(d.cell_mm), wall / 6)
+    away = np.abs(level(*m.nodes[np.unique(m.edges()[0])].T)) / wall
+    assert np.quantile(away, 0.9) < 0.003 and away.max() < 0.15
+
+
+@pytest.mark.parametrize("bridge, pieces", [(0.05, 1), (-0.05, 2)])
+def test_a_narrow_bridge_between_two_corners(bridge, pieces):
+    """Two round parts nearly touch in the middle of a square of the grid. The mesh must know whether they do."""
+    level = lambda x, y: np.sin(2 * np.pi * x) * np.sin(2 * np.pi * y) + bridge  # noqa: E731
+    m = fitted_mesh(level, np.ones(2), 1 / 22)  # 11 squares per side, so the narrow place lies inside a square
+    assert m.pieces() == pieces and m.corner_quality().min() > 0.1
+
+
+def test_a_mesh_with_a_bad_element_is_refused(monkeypatch):
+    def quality(self):
+        out = np.full((len(self.quads), 4), 0.9)
+        out[0, 0] = 0.01
+        return out
+
+    monkeypatch.setattr(QuadMesh, "corner_quality", quality)
+    with pytest.raises(DesignError, match="bad element"):
+        fitted_mesh(outline(textbook("square", density=0.3, cell_mm=1.0)), np.ones(2), 0.05)

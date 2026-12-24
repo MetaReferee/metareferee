@@ -19,6 +19,7 @@ from metareferee.readers import read_design, read_mesh, read_pixel_table, read_s
 from metareferee.readers.grids import mirror_quarter, save_pixel_table, save_voxels
 from metareferee.readers.meshes import save_obj, save_stl
 from metareferee.readers.strut_graphs import cell_from_lengths, save_strut_npz
+from metareferee.readers.surfaces import surface_design
 
 
 def box_mesh(size=(1.0, 2.0, 3.0)) -> Mesh:
@@ -256,3 +257,27 @@ def test_strut_file_needs_exactly_one_thickness(tmp_path):
 
 def test_cube_helper():
     assert np.allclose(cube(2), 2 * np.eye(3))
+
+
+def test_a_surface_with_a_given_wall():
+    d = surface_design("gyroid", wall_mm=0.7, cell_mm=6.0)
+    assert d.shape.wall_mm == 0.7 and d.cell_mm[0, 0] == 6.0
+    for wrong in ({}, {"wall_mm": 0.7, "density": 0.1}):
+        with pytest.raises(RefereeError, match="Exactly one"):
+            surface_design("gyroid", **wrong)
+
+
+def test_only_square_pictures_fit_into_a_pixel_table(tmp_path):
+    flat = Design("flat", Grid(np.ones((4, 6), bool)), np.diag([4.0, 6.0]))
+    with pytest.raises(RefereeError, match="square"):
+        save_pixel_table([flat], tmp_path / "a.csv")
+
+
+def test_a_saved_mesh_states_the_right_directions_of_its_faces(tmp_path):
+    save_stl(Design("box", box_mesh(), cube(3)), tmp_path / "box.stl")
+    data = np.frombuffer((tmp_path / "box.stl").read_bytes()[84:], np.dtype([("n", "<f4", 12), ("k", "<u2")]))["n"]
+    normal, corner = data[:, :3], data[:, 3:].reshape(-1, 3, 3)
+    middle = corner.reshape(-1, 3).mean(0)
+    assert np.allclose(np.linalg.norm(normal, axis=1), 1, atol=1e-6)
+    assert (((corner.mean(1) - middle) * normal).sum(1) > 0).all()  # all of them point out of the box
+    assert np.allclose(((corner - corner[:, :1]) * normal[:, None]).sum(-1), 0, atol=1e-6)

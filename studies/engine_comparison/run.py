@@ -21,7 +21,14 @@ from metareferee.engines.interface import get_engine
 from metareferee.geometry.library import random_cell
 from metareferee.tracks.crushing import distance
 
-OPTIONS = {"cells": [1, 1], "strain": 0.4, "outline": "pixels", "flaw": {"share_of_wall": 0, "seed": 0}}
+OPTIONS = {
+    "cells": [1, 1],
+    "strain": 0.4,
+    "outline": "pixels",
+    "flaw": {"share_of_wall": 0, "seed": 0},
+    "damping": 0.02,
+}
+"""The damping is that of recipe 0.1. Later versions of the recipe use a stronger one."""
 
 
 def main() -> None:

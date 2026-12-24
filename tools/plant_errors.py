@@ -7,9 +7,11 @@ for example a plus into a minus, and runs the tests. An error that no test notic
     python tools/plant_errors.py out.json --count 30 --files metrics/curves.py
     python tools/plant_errors.py out.json --count 400 --part 3/16        the third of 16 equal parts
     python tools/plant_errors.py --summary part1.json part2.json         put finished parts together
+    python tools/plant_errors.py out.json --again former.json            plant only those that nobody noticed before
 
 The result lists every planted error with the first test that noticed it. Some changes have no effect on any result,
-for example a slightly different limit for "almost zero". They have to be sorted out by hand.
+for example a slightly different limit for "almost zero". A person or an assistant has to look at each of them. The
+file harmless_changes.json lists those that were judged, with the reason, so that everybody can disagree.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from collections.abc import Callable, Iterator
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src/metareferee"
+HARMLESS = pathlib.Path(__file__).with_name("harmless_changes.json")
 
 # source file: the tests that are tried first. All other quick tests follow when none of them fails.
 TESTS = {
@@ -176,26 +179,57 @@ def run_tests(folder: pathlib.Path, names: list[str], limit: float) -> str:
     return failed[0].split(" - ")[0].split("tests/")[-1] if failed else "the tests could not start"
 
 
+def reason_why_harmless(r: dict[str, str], known: list[dict[str, str]]) -> str:
+    same = (k for k in known if k["file"] == r["file"] and k["error"] in (r["error"], "any") and k["code"] == r["code"])
+    return next((k["reason"] for k in same), "")
+
+
 def summary(report: list[dict[str, str]]) -> str:
     """One line per file, the errors that no test noticed, and the share of noticed errors."""
+    known = json.loads(HARMLESS.read_text())
     lines = [f"{'file':32s} planted noticed"]
     for name in sorted({r["file"] for r in report}):
         rows = [r for r in report if r["file"] == name]
         lines.append(f"{name:32s} {len(rows):7d} {sum(bool(r['noticed_by']) for r in rows):7d}")
-    lines += [f"NOT NOTICED {r['file']}:{r['line']} {r['error']}: {r['code']}" for r in report if not r["noticed_by"]]
+    missed = [r for r in report if not r["noticed_by"]]
+    for r in sorted(missed, key=lambda r: bool(reason_why_harmless(r, known))):
+        why = reason_why_harmless(r, known)
+        text = f"{r['file']}:{r['line']} {r['error']}: {r['code']}"
+        lines.append(f"harmless    {text}  [{why}]" if why else f"NOT NOTICED {text}")
     for title, rows in (("calculations", [r for r in report if r["file"].startswith(PHYSICS)]), ("all parts", report)):
         if rows:
-            caught = sum(bool(r["noticed_by"]) for r in rows)
+            caught, real = (sum(bool(r["noticed_by"]) for r in rows), 0)
+            real = sum(bool(r["noticed_by"]) or not reason_why_harmless(r, known) for r in rows)
             lines.append(
-                f"In {title}, the tests noticed {caught} of {len(rows)} errors ({100 * caught / len(rows):.1f}%)."
+                f"In {title}, the tests noticed {caught} of {len(rows)} errors ({100 * caught / len(rows):.1f}%). "
+                f"Without the harmless ones: {caught} of {real} ({100 * caught / max(real, 1):.1f}%)."
             )
     return "\n".join(lines)
+
+
+def find_again(former: list[dict[str, str]]) -> list[tuple[str, int]]:
+    """The places of errors that went unnoticed in a former run, also when the lines have moved."""
+    out: list[tuple[str, int]] = []
+    for r in former:
+        if r["noticed_by"]:
+            continue
+        original = (SOURCE / r["file"]).read_text()
+        lines = original.splitlines()
+        for k, (node, what, _) in enumerate(places(ast.parse(original))):
+            text = lines[getattr(node, "lineno", 1) - 1].strip()
+            if what == r["error"] and text == r["code"] and (r["file"], k) not in out:
+                out.append((r["file"], k))
+                break
+        else:
+            print(f"gone: {r['file']}: {r['error']}: {r['code']}")
+    return out
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Plant small errors and count how many the tests notice.")
     p.add_argument("out", nargs="?", default="planted.json")
     p.add_argument("--summary", nargs="+", metavar="FILE", help="put finished parts together, and plant nothing")
+    p.add_argument("--again", metavar="FILE", help="result of a former run; plant only the errors that it missed")
     p.add_argument("--count", type=int, default=100)
     p.add_argument("--part", default="1/1", help="which part of the errors to plant, for example 3/16")
     p.add_argument("--seed", type=int, default=1)
@@ -208,7 +242,11 @@ def main() -> None:
         return
     choices = [(f, k) for f in a.files for k in range(len(places(ast.parse((SOURCE / f).read_text()))))]
     part, parts = map(int, a.part.split("/"))
-    chosen = random.Random(a.seed).sample(choices, min(a.count, len(choices)))[part - 1 :: parts]
+    if a.again:
+        choices = find_again(json.loads(pathlib.Path(a.again).read_text()))
+        chosen = choices[part - 1 :: parts]
+    else:
+        chosen = random.Random(a.seed).sample(choices, min(a.count, len(choices)))[part - 1 :: parts]
     print(f"{len(choices)} possible places, {len(chosen)} errors in this part", flush=True)
     report = []
     with tempfile.TemporaryDirectory() as temporary:

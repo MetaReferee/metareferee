@@ -3,7 +3,8 @@
     python studies/plane_calibration/run.py run out --cell random-101      three runs side by side
     python studies/plane_calibration/run.py report out                     table and summary of all finished cells
 
-Each run also prints its curve in one line that begins with RESULT. The report can be made from such lines alone:
+The first round used recipe 0.1, the second one uses recipe 0.2. Each run also prints its curve in one line that begins
+with RESULT. The report can be made from such lines alone:
 
     python studies/plane_calibration/run.py report out --lines saved_output.txt
 """
@@ -114,9 +115,8 @@ def report(a: argparse.Namespace) -> None:
         table = csv.DictWriter(f, list(rows[0]))
         table.writeheader()
         table.writerows(rows)
-    if a.lines:
-        with (folder / "curves.csv").open("w", newline="") as f:
-            csv.writer(f).writerows([["cell", "run", "strain", "stress_MPa"], *curves])
+    with (folder / "curves.csv").open("w", newline="") as f:
+        csv.writer(f).writerows([["cell", "run", "strain", "stress_MPa"], *curves])
     for name, limits in (("engine_distance", (0.03, 0.08)), ("mesh_distance", (0.05, 0.10))):
         v = np.array([r[name] if r[name] != "" else np.inf for r in rows], float)
         counts = ", ".join(f"{(v < limit).sum()} of {len(v)} below {limit}" for limit in limits)
