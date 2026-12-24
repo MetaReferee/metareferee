@@ -304,3 +304,15 @@ def test_a_strut_file_without_angles_has_a_cell_with_right_angles(tmp_path):
 def test_the_edges_of_a_cell_need_a_length(wrong):
     with pytest.raises(DesignError, match="above zero"):
         cell_from_lengths(np.array(wrong, float), np.full(3, 90.0))
+
+
+def test_obj_files_may_count_points_from_the_end(tmp_path):
+    """-1 is the last point so far. A number that leads before the first point must be refused, and never wrap around."""
+    points = b"v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\n"
+    (tmp_path / "a.obj").write_bytes(points + b"f 1 3 2\nf 1 2 4\nf 2 3 4\nf 1 4 3\n")
+    (tmp_path / "b.obj").write_bytes(points + b"f -4 -2 -3\nf -4 -3 -1\nf -3 -2 -1\nf -4 -1 -2\n")
+    a, b = (read_design(tmp_path / name).shape for name in ("a.obj", "b.obj"))
+    assert np.array_equal(a.vertices_mm[a.triangles], b.vertices_mm[b.triangles])
+    (tmp_path / "c.obj").write_bytes(points + b"f 1 3 2\nf 1 2 4\nf 2 3 4\nf 1 4 -6\n")
+    with pytest.raises(FileError, match="does not exist"):
+        read_design(tmp_path / "c.obj")
