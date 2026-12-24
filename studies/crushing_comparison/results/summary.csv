@@ -1,0 +1,5 @@
+cell,outcome,reached,seconds,elements,stress_at_2,stress_at_5,stress_at_10,stress_at_15,stress_at_20,error_base,error_fedoo,motion_energy_share,energy_account_error,guard_energy_share,damping_share,friction_share,smallest_gap,added_mass_share,largest_side_stress_share,plate_force_difference
+0,completed,0.2,117.3,4636,15.606,21.067,20.916,20.125,21.023,0.0012,0.0123,0.000437,7e-06,0.0,0.000256,0.000965,0.759403,0.0,0.0,0.0
+1,completed,0.2,125.4,4744,15.53,23.927,29.435,33.481,35.178,0.0019,0.0167,0.000136,2e-06,0.000697,0.000126,0.000469,0.696251,0.0,0.0,0.0
+2,completed,0.2,146.5,5184,23.443,35.537,40.146,40.985,41.415,0.0021,0.017,0.00027,2e-06,3.4e-05,0.0002,0.000486,0.722879,0.001009,0.0,0.0
+3,completed,0.2,209.5,5208,9.99,12.811,35.791,43.836,46.425,0.011,0.027,0.002944,2e-06,0.000269,0.001033,0.000578,0.556285,0.0,0.0,2.4e-05

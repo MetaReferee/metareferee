@@ -26,9 +26,11 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Check that a design is connected, carries load and repeats | Works |
 | Check that a printer can make it | Works for right-angled cells. The two printer profiles are assumed values, not measurements. |
 | Track L: stiffness, calculated with two separate methods | Works, still open for changes ("experimental") |
-| Energy figures, curve errors and fair rankings | Works |
-| Track C: crushing with permanent bending, friction and contact | In progress |
-| Tracks for target curves, energy absorption and printing flaws | In progress |
+| Track C: crushing of plane cells with permanent bending, friction and contact | Works, experimental. A full test takes hours without a graphics card. |
+| Track D: how much stiffness is left when a strut lattice is printed imperfectly | Works, experimental. The size of the flaws is partly assumed. |
+| Second crushing engine, based on the free program fedoo | Works as a [separate plug-in](plugins/metareferee-engine-fedoo). It does not always reach the end of a test. |
+| Energy figures from measured curves, curve errors and fair rankings | Works |
+| Tracks for target curves and for energy absorption, crushing of lattices in space | Not started |
 | Public leaderboard and web service | Not started |
 
 [project/STATE.md](project/STATE.md) lists what comes next, and [project/GATES.md](project/GATES.md) shows which requirements are met, with the evidence for each.
@@ -43,7 +45,15 @@ This project is young. The table is kept honest: nothing is listed as working un
 
 [docs/design.md](docs/design.md) explains every step in plain English, with all formulas.
 
-## Installation
+## Do the two crushing engines agree?
+
+They share no physics code, and they were compared on four random plastic cells. The curves differ by 1.2% to 3.1%.
+
+![Four cells and their stress curves. The curves of the two programs lie almost on top of each other. In three cells, the second program stops early.](studies/engine_comparison/engines.png)
+
+Four cells are only a first test. [The study](studies/engine_comparison) says what it proves and what it does not.
+
+## Try it
 
 You need Python 3.12 or newer. A graphics card is not needed.
 
@@ -51,7 +61,20 @@ You need Python 3.12 or newer. A graphics card is not needed.
 git clone https://github.com/MetaReferee/metareferee
 cd metareferee
 pip install .
+metareferee textbook octet --density 0.1 --cell-mm 10 --out octet.json
+metareferee score octet.json --html
 ```
+
+After about a minute, the folder `cards` holds a report that you can open in your web browser.
+
+| Guide | For whom |
+| --- | --- |
+| [Your first score in ten minutes](docs/guides/first-score.md) | Everybody |
+| [Test your own design](docs/guides/own-design.md) | People who design lattices |
+| [Turn a measured test into energy figures](docs/guides/measured-curve.md) | People with a testing machine |
+| [Compare methods that create designs](docs/guides/compare-methods.md) | People who train computer models |
+| [Connect another solver](docs/guides/add-a-solver.md) | People who write simulation programs |
+| [A referee in 200 lines](examples/referee_in_200_lines.py) | People who want to see the idea without the package |
 
 ## A result is not a safety certificate
 

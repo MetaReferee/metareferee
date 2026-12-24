@@ -12,7 +12,8 @@ from metareferee.core.design import Design
 from metareferee.tracks import run_track
 
 ROOT = pathlib.Path(__file__).parents[1]
-PAGES = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md")), *sorted((ROOT / "project").rglob("*.md"))]
+FOLDERS = ("docs", "project", "studies", "verification", "plugins")
+PAGES = [*sorted(ROOT.glob("*.md")), *(p for folder in FOLDERS for p in sorted((ROOT / folder).rglob("*.md")))]
 KINDS = {"design": Design, "recipe": Recipe, "material": Material, "printer": Printer, "target": Target}
 
 
@@ -37,8 +38,13 @@ def test_the_example_recipe_works_with_the_example_design():
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: str(p.relative_to(ROOT)))
 def test_links_inside_the_project_lead_somewhere(page):
-    for link in re.findall(r"\]\((?!https?:|#|mailto:)([^)#]+)", page.read_text()):
-        assert (page.parent / link).exists(), f"{page.name} links to {link}, which does not exist"
+    for link, place in re.findall(r"\]\((?!https?:|mailto:)([^)#]*)#?([^)]*)\)", page.read_text()):
+        target = page.parent / link if link else page
+        assert target.exists(), f"{page.name} links to {link}, which does not exist"
+        if place:
+            headings = re.findall(r"^#+ (.+)$", target.read_text(), re.M)
+            names = [re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in headings]
+            assert place in names, f"{page.name} links to #{place}, but {link} has no such heading"
 
 
 def test_every_command_in_the_texts_exists():
