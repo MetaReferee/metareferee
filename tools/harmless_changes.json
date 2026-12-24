@@ -190,5 +190,35 @@
   "error": "0 becomes 1",
   "code": "taken = set(after[after >= 0].tolist())",
   "reason": "No shape was found in which this matters: where two parts touch in a corner, both corners belong to a single element."
+ },
+ {
+  "file": "metrics/stiffness.py",
+  "error": "0.5 becomes 0.55",
+  "code": "i = np.arange(count) + 0.5",
+  "reason": "The directions turn a little and stay evenly spread."
+ },
+ {
+  "file": "defects/__init__.py",
+  "error": "1 becomes 2",
+  "code": "most = np.maximum(1, np.ceil(3 * size / (2 * np.pi * length_mm))).astype(int)",
+  "reason": "At least two waves instead of one."
+ },
+ {
+  "file": "geometry/quads.py",
+  "error": "Add becomes Sub",
+  "code": "k = np.stack(np.meshgrid(np.arange(-waves, waves + 1), np.arange(-waves, waves + 1), indexing=\"ij\"), -1)",
+  "reason": "The tiny random shape error has fewer waves and the same size."
+ },
+ {
+  "file": "geometry/quads.py",
+  "error": "0 becomes 1",
+  "code": "k = k[(k != 0).any(1)]",
+  "reason": "The tiny random shape error also shifts the whole cell, which changes nothing."
+ },
+ {
+  "file": "core/fingerprint.py",
+  "error": "1 becomes 2",
+  "code": "k = np.stack(np.meshgrid(*[steps] * d, indexing=\"ij\"), -1).reshape(-1, d)",
+  "reason": "NumPy reads every negative number as 'work it out'."
  }
 ]

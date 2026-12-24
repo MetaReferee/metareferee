@@ -215,6 +215,8 @@ def test_the_lattice_that_is_damaged_below_is_valid(tmp_path):
         ("a.stl", b""),
         ("a.obj", b"f 1 2 3\n"),
         ("a.obj", b"v 0 0 0\nf 1 1 1\n"),
+        ("a.obj", b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 0 1 2\n"),
+        ("a.obj", b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 4\n"),
         ("a.txt", b"__import__('os')"),
         ("a.txt", b""),
         ("a.xyz", b""),
@@ -244,6 +246,15 @@ def test_missing_files_and_wrong_options(tmp_path):
     (tmp_path / "a.csv").write_text("1,0,1,1")
     with pytest.raises(FileError, match="option"):
         read_design(tmp_path / "a.csv", density=0.1)
+
+
+@pytest.mark.parametrize("shape", [(6,), (2, 2), (2, 3, 1), (3,)])
+def test_joints_need_three_coordinates(tmp_path, shape):
+    edges, box = np.array([[0, 1], [1, 0]]), {"lengths": np.ones(3), "angles": np.full(3, 90.0)}
+    for name in ("cart_coords", "frac_coords"):
+        np.savez(tmp_path / "a.npz", edge_index=edges, **box, **{name: np.random.default_rng(0).random(shape)})
+        with pytest.raises(FileError, match="nodes x 3"):
+            read_strut_npz(tmp_path / "a.npz", density=0.1)
 
 
 def test_strut_file_needs_exactly_one_thickness(tmp_path):
