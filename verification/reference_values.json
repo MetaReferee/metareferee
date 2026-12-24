@@ -1,0 +1,779 @@
+[
+ {
+  "name": "solid block C11",
+  "value": 1.346153846153846,
+  "expected": 1.3461538,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "solid block C12",
+  "value": 0.5769230769230769,
+  "expected": 0.5769231,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "solid block C44",
+  "value": 0.3846153846153846,
+  "expected": 0.3846154,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "layered block C11",
+  "value": 0.6493506493506493,
+  "expected": 0.6493506,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "layered block C12",
+  "value": 0.22627372627372633,
+  "expected": 0.2262737,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "layered block C13",
+  "value": 0.10489510489510488,
+  "expected": 0.1048951,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "layered block C33",
+  "value": 0.24475524475524477,
+  "expected": 0.2447552,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "layered block C44",
+  "value": 0.06993006993006992,
+  "expected": 0.0699301,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "layered block C66",
+  "value": 0.2115384615384615,
+  "expected": 0.2115385,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "simple cubic struts C11",
+  "value": 0.007853981633974483,
+  "expected": 0.007853982,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "simple cubic struts C12",
+  "value": 0.0,
+  "expected": 0.0,
+  "limit": 1e-09,
+  "ok": true
+ },
+ {
+  "name": "simple cubic struts C44",
+  "value": 2.9452431127404314e-05,
+  "expected": 2.945243e-05,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "octet, pinned: density",
+  "value": 0.02132583810316016,
+  "expected": 0.0213258,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "octet, pinned: C11 / density",
+  "value": 0.16666666666666657,
+  "expected": 0.16666666666666666,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "octet, pinned: C12 / density",
+  "value": 0.08333333333333329,
+  "expected": 0.08333333333333333,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "octet, pinned: C44 / density",
+  "value": 0.08333333333333329,
+  "expected": 0.08333333333333333,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "octet, rigid joints, slender: C11",
+  "value": 0.022547630911153697,
+  "expected": 0.02254763,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "octet, rigid joints, slender: C12",
+  "value": 0.010940599235214971,
+  "expected": 0.0109406,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "octet, rigid joints, slender: C44",
+  "value": 0.011273815455576848,
+  "expected": 0.01127382,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "octet, rigid joints, shear-flexible: C11",
+  "value": 0.022533587315659524,
+  "expected": 0.02253359,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "octet, rigid joints, shear-flexible: C12",
+  "value": 0.010947621032962065,
+  "expected": 0.01094762,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "octet, rigid joints, shear-flexible: C44",
+  "value": 0.01126679365782976,
+  "expected": 0.01126679,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "honeycomb stiffness, direction 1",
+  "value": 0.002242136967726706,
+  "expected": 0.002242137,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "honeycomb stiffness, direction 2",
+  "value": 0.0022421369677267065,
+  "expected": 0.002242137,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "honeycomb Poisson's ratio",
+  "value": 0.9611650485436892,
+  "expected": 0.961165,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "honeycomb, thickness 0.01: stiffness / thickness^3",
+  "value": 2.3087084642190576,
+  "expected": 2.308708,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "stiffness limit at density 0.1: bulk",
+  "value": 0.033840947546531296,
+  "expected": 0.03384095,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "stiffness limit at density 0.1: shear",
+  "value": 0.021153846153846155,
+  "expected": 0.02115385,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "stiffness limit at density 0.1: stiffness",
+  "value": 0.052518500835521606,
+  "expected": 0.0525185,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "same nodes: diagonal struts only",
+  "value": 0.0002286697709902578,
+  "expected": 0.00022867,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "same nodes: diagonal and edge struts",
+  "value": 0.006646975329141922,
+  "expected": 0.00664698,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "same nodes: ratio",
+  "value": 29.068010609172774,
+  "expected": 29.0,
+  "limit": 0.01,
+  "ok": true
+ },
+ {
+  "name": "crossing cylinders, N = 20: density",
+  "value": 0.194,
+  "expected": 0.194,
+  "limit": 1e-09,
+  "ok": true
+ },
+ {
+  "name": "crossing cylinders, N = 20: C11",
+  "value": 0.09010711483436169,
+  "expected": 0.09010711,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "crossing cylinders, N = 20: C12",
+  "value": 0.008163462680049107,
+  "expected": 0.00816346,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "crossing cylinders, N = 20: C44",
+  "value": 0.005171490348662398,
+  "expected": 0.00517149,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "crossing cylinders, N = 40: density",
+  "value": 0.17225,
+  "expected": 0.17225,
+  "limit": 1e-09,
+  "ok": true
+ },
+ {
+  "name": "crossing cylinders, N = 40: C11",
+  "value": 0.07769511311719757,
+  "expected": 0.07769511,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "crossing cylinders, N = 40: C12",
+  "value": 0.006552725299270682,
+  "expected": 0.00655273,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "crossing cylinders, N = 40: C44",
+  "value": 0.003752722058834118,
+  "expected": 0.00375272,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "primitive sheet, N = 20: density",
+  "value": 0.216,
+  "expected": 0.216,
+  "limit": 1e-09,
+  "ok": true
+ },
+ {
+  "name": "primitive sheet, N = 20: C11",
+  "value": 0.08737776487492072,
+  "expected": 0.08737776,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "primitive sheet, N = 20: C12",
+  "value": 0.054475898183668096,
+  "expected": 0.0544759,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "primitive sheet, N = 20: C44",
+  "value": 0.04118929657418936,
+  "expected": 0.0411893,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "primitive sheet, N = 40: density",
+  "value": 0.235,
+  "expected": 0.235,
+  "limit": 1e-09,
+  "ok": true
+ },
+ {
+  "name": "primitive sheet, N = 40: C11",
+  "value": 0.10330096498392075,
+  "expected": 0.10330096,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "primitive sheet, N = 40: C12",
+  "value": 0.06218392067355222,
+  "expected": 0.06218392,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "primitive sheet, N = 40: C44",
+  "value": 0.04683022276783316,
+  "expected": 0.04683022,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "gyroid sheet, N = 20: density",
+  "value": 0.198,
+  "expected": 0.198,
+  "limit": 1e-09,
+  "ok": true
+ },
+ {
+  "name": "gyroid sheet, N = 20: C11",
+  "value": 0.09188202986626302,
+  "expected": 0.09188203,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "gyroid sheet, N = 20: C12",
+  "value": 0.04279876281869331,
+  "expected": 0.04279876,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "gyroid sheet, N = 20: C44",
+  "value": 0.02811483183152237,
+  "expected": 0.02811483,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "gyroid sheet, N = 40: density",
+  "value": 0.1925,
+  "expected": 0.1925,
+  "limit": 1e-09,
+  "ok": true
+ },
+ {
+  "name": "gyroid sheet, N = 40: C11",
+  "value": 0.09190471596251362,
+  "expected": 0.09190472,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "gyroid sheet, N = 40: C12",
+  "value": 0.04339321057126227,
+  "expected": 0.04339321,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "gyroid sheet, N = 40: C44",
+  "value": 0.027323599097196283,
+  "expected": 0.0273236,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "straight strut, pinned ends: buckling load",
+  "value": 9.869624734547587,
+  "expected": 9.869604,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "straight strut, one clamped end: buckling load",
+  "value": 2.4674014184595014,
+  "expected": 2.467401,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "clamped beam, small end load: tip movement",
+  "value": 0.33333333333289017,
+  "expected": 0.333333,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "plastic honeycomb, thickness 0.1, direction 1: collapse",
+  "value": 0.006666666666666668,
+  "expected": 0.00666667,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "plastic honeycomb, thickness 0.1, direction 2: collapse",
+  "value": 0.006666666666666669,
+  "expected": 0.00666667,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "rubber block at 5%: sideways stretch",
+  "value": 1.021946949815255,
+  "expected": 1.021947,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "rubber block at 5%: stress",
+  "value": 0.05743950131026328,
+  "expected": 0.0574395,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "rubber block at 20%: sideways stretch",
+  "value": 1.0948760559937434,
+  "expected": 1.094876,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "rubber block at 20%: stress",
+  "value": 0.2686315278790453,
+  "expected": 0.2686315,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "rubber block at 40%: sideways stretch",
+  "value": 1.214426169323869,
+  "expected": 1.214426,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "rubber block at 40%: stress",
+  "value": 0.714635205601803,
+  "expected": 0.7146352,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "plastic bar at true stress 52.62: strain",
+  "value": 0.026640446027645148,
+  "expected": 0.02664,
+  "limit": 2e-05,
+  "ok": true
+ },
+ {
+  "name": "plastic bar at true stress 52.62: stress",
+  "value": 53.69137581283446,
+  "expected": 53.691,
+  "limit": 2e-05,
+  "ok": true
+ },
+ {
+  "name": "plastic bar at true stress 65.81: strain",
+  "value": 0.04741276890229551,
+  "expected": 0.047413,
+  "limit": 2e-05,
+  "ok": true
+ },
+ {
+  "name": "plastic bar at true stress 65.81: stress",
+  "value": 68.49658013235546,
+  "expected": 68.497,
+  "limit": 2e-05,
+  "ok": true
+ },
+ {
+  "name": "plastic bar at true stress 73.54: strain",
+  "value": 0.08102900615499786,
+  "expected": 0.081029,
+  "limit": 2e-05,
+  "ok": true
+ },
+ {
+  "name": "plastic bar at true stress 73.54: stress",
+  "value": 79.2623296452421,
+  "expected": 79.262,
+  "limit": 2e-05,
+  "ok": true
+ },
+ {
+  "name": "bent column, tip angle 20: load",
+  "value": 1.0153968655396814,
+  "expected": 1.015397,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "bent column, tip angle 20: sideways movement",
+  "value": 0.2194130423955998,
+  "expected": 0.219413,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "bent column, tip angle 60: load",
+  "value": 1.1517196204691387,
+  "expected": 1.15172,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "bent column, tip angle 60: sideways movement",
+  "value": 0.5932076461648851,
+  "expected": 0.593208,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "bent column, tip angle 90: load",
+  "value": 1.3932039296856764,
+  "expected": 1.393204,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "bent column, tip angle 90: sideways movement",
+  "value": 0.7627597635018132,
+  "expected": 0.76276,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "bent column, tip angle 120: load",
+  "value": 1.8848008689780913,
+  "expected": 1.884801,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "bent column, tip angle 120: sideways movement",
+  "value": 0.8031709900074648,
+  "expected": 0.803171,
+  "limit": 2e-06,
+  "ok": true
+ },
+ {
+  "name": "two-bar truss, rise 0.1: peak load",
+  "value": 0.00038108719041808826,
+  "expected": 0.000381087,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "two-bar truss, rise 0.1: drop at the peak",
+  "value": 0.042360746516898855,
+  "expected": 0.0423607,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "two-bar truss, rise 0.25: peak load",
+  "value": 0.00565914116173017,
+  "expected": 0.00565914,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "two-bar truss, rise 0.25: drop at the peak",
+  "value": 0.10712321574399505,
+  "expected": 0.107123,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "square grid buckling, sway, closed formula",
+  "value": 5.687832238649622,
+  "expected": 5.687832,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "square grid buckling, long wave on the axis",
+  "value": 5.68813037548019,
+  "expected": 5.687832,
+  "limit": 0.001,
+  "ok": true
+ },
+ {
+  "name": "square grid buckling, chequerboard",
+  "value": 16.463632552269228,
+  "expected": 16.4636,
+  "limit": 0.0001,
+  "ok": true
+ },
+ {
+  "name": "ball on a rigid plate: force",
+  "value": 0.0014652014652014652,
+  "expected": 0.0014652,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "ball on a rigid plate: peak pressure",
+  "value": 0.06995821674369025,
+  "expected": 0.0699582,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "chain of two masses: lower edge",
+  "value": 1.0,
+  "expected": 1.0,
+  "limit": 1e-09,
+  "ok": true
+ },
+ {
+  "name": "chain of two masses: upper edge",
+  "value": 1.4142135623730951,
+  "expected": 1.414214,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "layered rod: edge of a blocked range",
+  "value": 1.6821373411358607,
+  "expected": 1.682137,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "layered rod: edge of a blocked range",
+  "value": 2.4619188346815495,
+  "expected": 2.461919,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "layered rod: edge of a blocked range",
+  "value": 3.8212664724980367,
+  "expected": 3.821266,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "layered rod: edge of a blocked range",
+  "value": 4.601047966043725,
+  "expected": 4.601048,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "beam grid, wave vector (pi, 0), frequency 1",
+  "value": 0.5752568525781008,
+  "expected": 0.575257,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "beam grid, wave vector (pi, 0), frequency 2",
+  "value": 1.562194782979532,
+  "expected": 1.562195,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "beam grid, wave vector (pi, 0), frequency 3",
+  "value": 2.2275149135287076,
+  "expected": 2.227515,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "beam grid, wave vector (pi, pi), frequency 1",
+  "value": 1.0000010310403367,
+  "expected": 1.000001,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "beam grid, wave vector (pi, pi), frequency 2",
+  "value": 2.2668997710696135,
+  "expected": 2.2669,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "beam grid, wave vector (pi, pi), frequency 3",
+  "value": 5.899357842314785,
+  "expected": 5.899358,
+  "limit": 1e-05,
+  "ok": true
+ },
+ {
+  "name": "energy figures: plateau stress",
+  "value": 1.0,
+  "expected": 1.0,
+  "limit": 0.0001,
+  "ok": true
+ },
+ {
+  "name": "energy figures: plateau end",
+  "value": 0.5299999999999999,
+  "expected": 0.53,
+  "limit": 0.0001,
+  "ok": true
+ },
+ {
+  "name": "energy figures: energy",
+  "value": 0.5094999999999998,
+  "expected": 0.5095,
+  "limit": 0.0001,
+  "ok": true
+ },
+ {
+  "name": "energy figures: efficiency",
+  "value": 0.7394775036284474,
+  "expected": 0.7395,
+  "limit": 0.0001,
+  "ok": true
+ },
+ {
+  "name": "energy figures: energy up to 50% strain",
+  "value": 0.475,
+  "expected": 0.475,
+  "limit": 1e-06,
+  "ok": true
+ },
+ {
+  "name": "energy figures: second plateau end",
+  "value": 0.49999999999999994,
+  "expected": 0.5,
+  "limit": 0.0001,
+  "ok": true
+ },
+ {
+  "name": "energy figures: average stress up to it",
+  "value": 0.95,
+  "expected": 0.95,
+  "limit": 0.0001,
+  "ok": true
+ },
+ {
+  "name": "curve error of a curve that is 10% too high",
+  "value": 0.10000000000000009,
+  "expected": 0.1,
+  "limit": 1e-09,
+  "ok": true
+ },
+ {
+  "name": "shape error of the same curve",
+  "value": 1.8102850282726262e-16,
+  "expected": 0.0,
+  "limit": 1e-09,
+  "ok": true
+ }
+]
