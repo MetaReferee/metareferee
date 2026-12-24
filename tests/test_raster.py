@@ -1,0 +1,90 @@
+"""Turning shapes into cubes: right volumes, right orientation, right behaviour across the cell faces."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from test_readers import box_mesh
+
+from metareferee.core.design import Design, Grid, cube, struts_from_list
+from metareferee.errors import DesignError, UnsupportedError
+from metareferee.geometry.grids import corner_contacts, grid_pieces
+from metareferee.geometry.library import textbook
+from metareferee.geometry.raster import filling, relative_density, to_grid
+
+
+def test_one_bar_has_the_right_volume():
+    d = Design("bar", struts_from_list([[0.3, 0.6, 0.1]], [(0, 0, (1, 0, 0))], 0.2), cube(1))
+    solid = to_grid(d, 100).solid
+    assert solid.mean() == pytest.approx(np.pi * 0.04, rel=0.01)
+    assert (solid == solid[:1]).all()  # it runs along the first direction
+    assert filling(d, 100).mean() == pytest.approx(np.pi * 0.04, rel=0.002)
+
+
+def test_three_crossing_bars_count_the_joint_once():
+    """Volume of three crossing cylinders: 3 pi r^2 L - 8 sqrt(2) r^3, from the volume of the tricylinder."""
+    r = 0.15
+    expected = 3 * np.pi * r**2 - 8 * np.sqrt(2) * r**3
+    d = textbook("simple-cubic", radius_mm=r, cell_mm=1)
+    assert filling(d, 100).mean() == pytest.approx(expected, rel=0.003)
+    assert relative_density(d, 100) == pytest.approx(expected, rel=0.02)
+
+
+def test_slanted_cells_keep_their_volume():
+    cell = np.array([[1.0, 0, 0], [0.4, 0.9, 0], [0.2, 0.3, 0.8]])
+    d = Design("slanted", struts_from_list([[0, 0, 0]], [(0, 0, (0, 1, 0))], 0.1), cell)
+    length = np.linalg.norm(cell[1])
+    assert relative_density(d, 90) == pytest.approx(np.pi * 0.01 * length / np.linalg.det(cell), rel=0.03)
+
+
+def test_longer_edges_get_more_cubes():
+    d = Design("long", struts_from_list([[0, 0, 0]], [(0, 0, (1, 0, 0))], 0.2), np.diag([2.0, 1.0, 1.0]))
+    assert to_grid(d, 20).solid.shape == (40, 20, 20)
+    with pytest.raises(UnsupportedError):
+        to_grid(d, 1000)
+    with pytest.raises(DesignError):
+        to_grid(Design("thin", struts_from_list([[0, 0, 0]], [(0, 0, (1, 0, 0))], 1e-4), cube(1)), 10)
+
+
+def test_a_box_mesh_fills_its_cell():
+    d = Design("box", box_mesh(), np.diag([2.0, 2.0, 3.0]))
+    solid = to_grid(d, (20, 20, 30)).solid
+    assert solid.mean() == pytest.approx(0.5) and solid[:10].all() and not solid[10:].any()
+    with pytest.raises(DesignError):
+        to_grid(Design("box", box_mesh(), cube(1)), 10)
+
+
+def test_resampling_repeats_cubes(rng):
+    a = rng.random((3, 4)) > 0.5
+    a[0, 0] = True
+    d = Design("a", Grid(a), np.eye(2))
+    assert (to_grid(d, (6, 8)).solid == np.repeat(np.repeat(a, 2, 0), 2, 1)).all()
+
+
+# ---- pieces of a grid ---------------------------------------------------
+
+
+def test_pieces_join_across_the_cell_faces():
+    a = np.zeros((6, 6), bool)
+    a[0], a[5] = True, True  # one sheet that is cut by the cell face
+    label, found = grid_pieces(a)
+    assert found.count == 1 and found.rank[0] == 1 and found.endless(0, 1) and not found.endless(0, 0)
+    assert (label[a] == 0).all() and (label[~a] == -1).all()
+    assert grid_pieces(a, (False, True))[1].count == 2
+
+
+def test_touching_at_a_corner_is_no_connection():
+    a = np.array([[1, 0], [0, 1]], bool)
+    big = np.zeros((6, 6), bool)
+    big[1:3, 1:3] = a
+    assert grid_pieces(big)[1].count == 2 and corner_contacts(big) == 1
+    assert corner_contacts(np.ones((4, 4), bool)) == 0
+
+
+def test_a_spiral_ramp_forms_two_networks():
+    """A line that climbs half a cell on each turn: inside one cell it is one piece, in space there are two."""
+    a = np.zeros((4, 4), bool)
+    a[0, :2] = a[1, 1:3] = a[2, 2:4] = True
+    a[3, 3] = a[3, 0] = True
+    _, found = grid_pieces(a)
+    assert found.count == 1 and found.rank[0] == 1
