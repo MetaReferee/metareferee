@@ -1,0 +1,36 @@
+# A second engine for MetaReferee, based on fedoo
+
+MetaReferee asks two separate programs for every crushing result. Its own engine follows the motion of a cell in tiny time steps. This plug-in adds the other way: it finds the balance of all forces, one load step after the other. It uses [fedoo](https://github.com/3MAH/fedoo), a finite element library by other authors.
+
+Both engines use the same mesh and the same material table. They share no code for elements, materials, contact or friction.
+
+## Licence
+
+fedoo is under the GNU General Public License 3, and so is this folder. The main package of MetaReferee is under the Apache License 2.0. It contains nothing from this folder and works without it. fedoo always runs as a separate process.
+
+## Installation
+
+```bash
+pip install .                    # the plug-in itself, in the environment of MetaReferee
+pip install ".[solver]"          # also fedoo and the packages that it needs
+```
+
+fedoo can also live in an environment of its own. Tell the plug-in where to find it:
+
+```bash
+export METAREFEREE_FEDOO_PYTHON=/path/to/that/environment/bin/python
+metareferee selftest fedoo-crush
+```
+
+From then on, `metareferee score --track C` uses both engines automatically.
+
+## What this plug-in adds to fedoo 1.3.0
+
+- **Yield limit for the true stress.** fedoo applies the stiffness and the yield limit to the Kirchhoff stress, which is the true stress times the change of volume. Material tables, and the program Abaqus, use the true stress. For a plastic block that is squeezed by 20% with free sides, the difference is 1.9%. This also explained most of an open difference between our first trial program and fedoo.
+- **Contact with neighbouring copies.** A cell in a repeating lattice can touch its neighbours. fedoo only looks for contact within the cell.
+- **Outlines that cross the cell border.** Elements may reach into the neighbouring cell.
+
+## Known limits
+
+- Only plane cells with a plastic material are possible so far.
+- The search for balance can stop early when many walls snap or rub at the same time. The card then says how far the run came.
