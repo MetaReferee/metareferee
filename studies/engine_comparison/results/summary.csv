@@ -1,0 +1,5 @@
+cell,native-crush reached,native-crush seconds,native-crush stress at 2%,native-crush stress at 5%,native-crush stress at 10%,native-crush stress at 20%,native-crush stress at 30%,native-crush stress at 40%,fedoo-crush reached,fedoo-crush seconds,fedoo-crush stress at 2%,fedoo-crush stress at 5%,fedoo-crush stress at 10%,fedoo-crush stress at 20%,fedoo-crush stress at 30%,fedoo-crush stress at 40%,distance
+cell0,0.4,1139,15.27,20.762,20.699,20.623,28.863,40.915,0.4,639,15.258,20.742,20.506,20.179,27.702,39.889,0.0245
+cell1,0.4,661,14.404,21.162,23.284,28.45,37.028,46.868,0.3486,704,14.477,21.199,23.228,28.196,35.513,,0.0219
+cell2,0.4,791,22.509,34.366,39.385,39.358,40.138,54.967,0.2717,691,22.914,34.807,39.78,38.418,,,0.0313
+cell3,0.4,978,9.872,12.902,33.118,45.994,54.191,66.378,0.2115,475,9.914,12.729,33.12,45.52,,,0.0121

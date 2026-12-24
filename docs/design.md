@@ -76,30 +76,77 @@ A failed check never deletes a design. The card shows the reason, and in a compa
 
 The cell repeats without end in all directions. It is stretched and sheared by a very small amount in every possible way, which gives the full stiffness matrix. Two methods are used:
 
-- **Beams.** Each strut is one straight beam that can stretch, bend and twist. This is fast. It ignores the extra material at the joints, so it is a lower estimate for thick struts.
-- **Cubes.** The cell is built from small cubes. This works for every shape and includes the joints, but thin struts need many cubes.
+- **Beams.** Each strut is one straight beam that can stretch, bend, shear and twist. This is fast. It ignores the extra material at the joints, so it is a lower estimate for thick struts.
+- **Cubes.** The cell is built from small cubes. This works for every shape and includes the joints, but thin struts need many cubes. A cube on the surface is only partly solid, and its stiffness is reduced by the empty share. This makes the result much more precise than cubes that are either full or empty.
 
 The solid has a stiffness of 1, so every result is a share of the stiffness of the solid. The track is experimental at present.
+
+**How precise is the result?** The card states a numerical uncertainty, and the recipe fixes how it is found:
+
+| Method | Stated uncertainty |
+| --- | --- |
+| Cubes | The change between the two finest grids, or 0.5 divided by the number of cubes across the thinnest strut or flat wall, whichever is larger. For curved walls, 0.15 takes the place of 0.5. |
+| Beams | 1.1 times the diameter divided by the length of the stoutest strut |
+
+These rules come from a [study with 48 lattices](../studies/stiffness_resolution). The card uses the method with the smaller uncertainty, and it becomes "unresolved" above 10%.
 
 The average stiffness is compared with the highest value that theory allows for a material with equal stiffness in all directions (Hashin and Shtrikman, 1963). With the bulk stiffness $K$ and shear stiffness $G$ of the solid and the relative density $\rho$:
 
 $$K_{max}=\frac{4GK\rho}{4G+3K(1-\rho)},\qquad G_{max}=\frac{G\rho(9K+8G)}{20G+15K-6(K+2G)\rho},\qquad E_{max}=\frac{9K_{max}G_{max}}{3K_{max}+G_{max}}$$
 
-## 7. Track C: crushing *(in progress)*
+## 7. Track C: crushing
 
-**Question:** How does the lattice collapse?
+**Question:** How does a plane cell collapse?
 
-The cell is squeezed slowly while its material yields, its struts touch each other and friction acts. The planned recipe:
+The cell is squeezed slowly while its material yields, its walls touch each other and friction acts. This track is experimental, and it works for plane cells only. Lattices in space come later.
 
-1. The cell repeats in every direction. It is squeezed along its load direction, and its sides move freely.
-2. Friction is 0.4 everywhere. A cell can also touch its own copies.
-3. A small, fixed shape error makes sure that buckling is not missed.
-4. The test ends at 60% strain, or earlier when all holes are closed.
-5. Two engines run every test. One finds the balance of forces step by step. The other follows the motion in tiny time steps.
+### The recipe
 
-Tracks for target curves (T), energy absorption (E) and tolerance to printing flaws (D) use the same crushing test.
+1. **Block.** Two by two cells move together and repeat in every direction. They are squeezed along the load direction, and the sides move freely.
+2. **Contact.** Friction is 0.4 everywhere. The block can also touch its own copies.
+3. **Shape.** The mesh follows the smooth outline of the walls. Joints between struts are rounded by a quarter of the wall thickness, because a perfectly sharp corner has no definite stress. The outline carries a fixed, random shape error of 1% of the wall thickness, so that buckling is not missed.
+4. **End.** The test ends at 60% strain. It ends earlier when the stress exceeds ten times the average up to the second plateau end, because all holes are closed then.
+5. **Materials.** One hard plastic and one rubber. Each card is for one material.
+6. **Mesh.** The thinnest wall is four and then six elements thick. A third mesh with nine follows if the first two curves differ by more than 10%.
 
-## 8. Measurements
+### Two engines
+
+| | Own engine | fedoo |
+| --- | --- | --- |
+| Idea | Follow the motion in tiny time steps, slowly enough that inertia does not matter | Find the balance of forces, one load step after the other |
+| Contact | A spring pushes when an edge comes closer than a tenth of an element | A barrier whose force grows without limit as the gap closes |
+| Installation | Included | [Separate plug-in](../plugins/metareferee-engine-fedoo), because its licence differs |
+
+The two share no physics code. Both apply the material table to the **true stress**, which is the force divided by the present area. In a [first comparison](../studies/engine_comparison), their curves for four cells differed by 1.2% to 3.1%.
+
+### When is a result refused?
+
+The card says "unresolved" in these cases:
+
+- the two engines, or the two finest meshes, differ by more than 10%;
+- the energy of motion exceeds 1% of the stored energy, which means that the cell was squeezed too fast;
+- the energy account is wrong by more than 2%;
+- the run stops before the end.
+
+Two later tracks will use the same crushing test: target curves (T) and energy absorption (E) *(planned)*.
+
+## 8. Track D: tolerance to printing flaws
+
+**Question:** How much of its stiffness does a lattice keep when it is printed imperfectly?
+
+No printer makes a perfect part. This track builds 100 imperfect copies of a strut lattice. Each copy consists of three cells in every direction, with uneven struts, displaced joints and a few missing struts. The stiffness of each copy is calculated with the beam method.
+
+| Flaw | Size in the recipe | Source |
+| --- | --- | --- |
+| Uneven thickness from strut to strut | 19% of the mean | [Measured on 453 struts](https://arxiv.org/abs/1904.10362) of laser-cut plastic sheets. Prints will differ. |
+| Displaced joints | 2% of the strut length along each axis | Assumed |
+| Missing struts | 1% | Assumed |
+
+The main result is the **retention**: the stiffness that nine in ten copies exceed, divided by the stiffness of the perfect lattice. Every design receives the same sequence of random numbers, which makes comparisons fair.
+
+The track is experimental. It covers only stiffness, and its flaws do not describe a certain printer. Real printer profiles need measurements.
+
+## 9. Measurements
 
 ### Distance between two curves
 
@@ -127,7 +174,7 @@ They follow the ideas of ISO 13314, the standard for pressing porous metals, in 
 
 Many printed lattices close their holes before 40% strain, so the first definition can mislead. The second plateau end is always given, and curves without a real plateau are flagged instead of forced.
 
-## 9. Fair comparison of methods
+## 10. Fair comparison of methods
 
 1. Each target counts as one observation, not each design.
 2. Two methods are compared on the same targets. The targets are drawn again 10,000 times at random, which gives a range for the difference.
@@ -135,17 +182,17 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 4. When many pairs are compared, the Holm correction guards against chance findings.
 5. The number of tries (1, 10 or 100 designs per target) is always stated, with separate tables.
 
-## 10. Three kinds of uncertainty
+## 11. Three kinds of uncertainty
 
 | Kind | Cause | How it is measured |
 | --- | --- | --- |
 | Numerical | Mesh, speed, contact settings and choice of engine | Repeat with a finer mesh and in the other engine |
-| Printing | Uneven struts, bent walls, missing parts | Repeat with imperfect copies of the design *(planned)* |
+| Printing | Uneven struts, displaced joints, missing parts | Repeat with imperfect copies of the design. So far only for stiffness, in Track D. |
 | Sampling | A limited number of targets | Draw the targets again at random |
 
 A result is called **unresolved**, and gets no score, when the engines or two meshes differ by more than the recipe allows.
 
-## 11. Status of a track
+## 12. Status of a track
 
 | Status | Meaning | Condition to move up |
 | --- | --- | --- |

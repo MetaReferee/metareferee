@@ -6,6 +6,7 @@ calculated by the authors with their own beam program. It was made without any k
 good outside check. You need your own copy of the table, because it is not part of this repository.
 
     python verification/compare_truss_catalogue.py data.pkl out.csv --sample 1000
+    python verification/compare_truss_catalogue.py data.pkl out.csv --summary         only evaluate a finished table
 
 The file must be the table of plain lists that the MetamatBench collection uses. A Python pickle file can run code when
 it is opened, so this script opens it with a reader that refuses everything except numbers, texts, lists and tables.
@@ -54,6 +55,26 @@ def calculated(row: dict) -> tuple[np.ndarray, int]:
     return np.concatenate([youngs, shear, poisson]), crossings(s, cell)
 
 
+def summary(path: str) -> None:
+    """The worst of the six stiffness values decides about each truss."""
+    with pathlib.Path(path).open(newline="") as f:
+        rows = [r for r in csv.DictReader(f) if not r["problem"]]
+    own, stated = (np.array([[float(r[f"{k}_{v}"]) for v in VALUES[:6]] for r in rows]) for k in ("own", "stated"))
+    worst = np.abs(own / stated - 1).max(1)
+    crossing = np.array([int(r["crossings"]) > 0 or r["stated_overlap"] == "1" for r in rows])
+    for name, group in (
+        ("all", np.ones(len(rows), bool)),
+        ("with crossing struts", crossing),
+        ("without crossing struts", ~crossing),
+    ):
+        w = worst[group]
+        if len(w):
+            print(
+                f"{name:24s} {len(w):6d} trusses, typical difference {np.median(w):.2%}, within 1%: "
+                f"{(w <= 0.01).mean():.1%}, more than 5%: {(w > 0.05).sum()}"
+            )
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Compare the beam method with a published catalogue of trusses.")
     p.add_argument("catalogue")
@@ -61,7 +82,10 @@ def main() -> None:
     p.add_argument("--sample", type=int, help="number of trusses, chosen at random (default: all)")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--most-struts", type=int, default=400, help="leave out trusses with more struts than this")
+    p.add_argument("--summary", action="store_true", help="only evaluate a finished table")
     a = p.parse_args()
+    if a.summary:
+        return summary(a.out)
     with pathlib.Path(a.catalogue).open("rb") as f:
         rows = PlainReader(f).load()
     chosen = np.arange(len(rows))
@@ -93,6 +117,7 @@ def main() -> None:
             if number % 500 == 0:
                 f.flush()
                 print(f"{number} of {len(chosen)}", flush=True)
+    summary(a.out)
 
 
 if __name__ == "__main__":
