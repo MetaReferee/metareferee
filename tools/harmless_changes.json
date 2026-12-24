@@ -184,5 +184,11 @@
   "error": "Gt becomes LtE",
   "code": "k = k[(k[:, 0] > 0) | ((k[:, 0] == 0) & (k[:, 1] > 0))]  # one of each pair of opposite waves",
   "reason": "The other one of each pair gives the same kind of pattern."
+ },
+ {
+  "file": "geometry/quads.py",
+  "error": "0 becomes 1",
+  "code": "taken = set(after[after >= 0].tolist())",
+  "reason": "No shape was found in which this matters: where two parts touch in a corner, both corners belong to a single element."
  }
 ]

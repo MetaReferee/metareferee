@@ -118,10 +118,16 @@ def test_a_block_of_two_by_two_elements_has_no_free_edge():
     assert len(wall.edges()[0]) == 4 and edge_length(wall) == pytest.approx(2)
 
 
-def test_neighbours_of_edges_run_around_each_part():
+@pytest.mark.parametrize(
+    "squares, expected",
+    [([(1, 3, 1, 3), (3, 5, 3, 5), (6, 8, 1, 4)], [8, 8, 10]), ([(0, 1, 0, 1), (8, 9, 8, 9)], [4, 4])],
+    ids=["inside the cell", "across the border of the cell"],
+)
+def test_neighbours_of_edges_run_around_each_part(squares, expected):
+    """The first two squares touch in one corner. The outline of one must never jump to the other one."""
     a = np.zeros((9, 9), bool)
-    a[1:3, 1:3] = a[3:5, 3:5] = True  # two squares that touch in one corner
-    a[6:8, 1:4] = True
+    for x0, x1, y0, y1 in squares:
+        a[x0:x1, y0:y1] = True
     m = pixel_mesh(a, np.array([9.0, 9.0]))
     (nodes, _), beside = m.edges(), m.edge_neighbours()
     assert (beside >= 0).all() and (nodes[beside[:, 1], 0] == nodes[:, 1]).all()
@@ -133,7 +139,7 @@ def test_neighbours_of_edges_run_around_each_part():
             seen.add(k)
             k, count = int(beside[k, 1]), count + 1
         lengths += [count] if count else []
-    assert sorted(lengths) == [8, 8, 10]  # the outline of a square never jumps to the other one
+    assert sorted(lengths) == expected
 
 
 @pytest.mark.parametrize("name", ["honeycomb", "triangle"])
