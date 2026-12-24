@@ -1,0 +1,14 @@
+schema: metareferee/material/1
+name: house-rubber-1
+law: rubber
+# energy = c1 (I1 - 3) + c2 (I1 - 3)^2 - 2 c1 ln J + bulk/2 (J - 1)^2, the law of Bertoldi and Boyce
+c1_MPa: 0.55
+c2_MPa: 0.3
+bulk_MPa: 55.0
+source: >-
+  Constants used by F. Hendriks and colleagues for the wallpaper-group dataset,
+  https://zenodo.org/records/15849549 and https://arxiv.org/abs/2507.11195
+licence: CC BY 4.0
+notes: >-
+  The paper gives the constants in megapascals, while the guide to its code says kilopascals.
+  Compare only curves that are divided by the stiffness.

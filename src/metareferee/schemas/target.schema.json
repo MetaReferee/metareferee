@@ -1,0 +1,69 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://metareferee.github.io/schemas/target-1.json",
+ "title": "Target",
+ "description": "A wanted curve or property.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "metareferee/target/1"
+  },
+  "name": {
+   "type": "string"
+  },
+  "track": {
+   "type": "string",
+   "pattern": "^[A-Z]$"
+  },
+  "public": {
+   "type": "boolean"
+  },
+  "strain": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   }
+  },
+  "stress_MPa": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   }
+  },
+  "stiffness_MPa": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    }
+   }
+  },
+  "source": {
+   "type": "string"
+  },
+  "licence": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "schema",
+  "name",
+  "track",
+  "public"
+ ],
+ "additionalProperties": false,
+ "anyOf": [
+  {
+   "required": [
+    "strain",
+    "stress_MPa"
+   ]
+  },
+  {
+   "required": [
+    "stiffness_MPa"
+   ]
+  }
+ ]
+}

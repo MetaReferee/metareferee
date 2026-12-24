@@ -1,0 +1,115 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://metareferee.github.io/schemas/result-1.json",
+ "title": "Raw result",
+ "description": "Everything that one engine returned for one design. Nothing is rounded or removed.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "metareferee/result/1"
+  },
+  "design": {
+   "type": "string"
+  },
+  "recipe": {
+   "type": "string"
+  },
+  "material": {
+   "type": "string"
+  },
+  "engine": {
+   "type": "string"
+  },
+  "engine_version": {
+   "type": "string"
+  },
+  "outcome": {
+   "enum": [
+    "completed",
+    "stopped_early",
+    "failed",
+    "unsupported"
+   ]
+  },
+  "reason": {
+   "type": "string"
+  },
+  "history": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "enum": [
+       "bits",
+       "f8",
+       "i8",
+       "i4"
+      ]
+     },
+     "shape": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "maxItems": 4
+     },
+     "zlib_base64": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "shape",
+     "zlib_base64"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "stiffness_MPa": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    }
+   }
+  },
+  "final_shape": {
+   "type": "object"
+  },
+  "health": {
+   "type": "object"
+  },
+  "settings": {
+   "type": "object"
+  },
+  "environment": {
+   "type": "object"
+  },
+  "log": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "seconds": {
+   "type": "number",
+   "minimum": 0
+  },
+  "steps": {
+   "type": "integer",
+   "minimum": 0
+  }
+ },
+ "required": [
+  "schema",
+  "design",
+  "recipe",
+  "engine",
+  "engine_version",
+  "outcome"
+ ],
+ "additionalProperties": false
+}

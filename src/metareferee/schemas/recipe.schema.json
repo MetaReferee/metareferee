@@ -1,0 +1,73 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://metareferee.github.io/schemas/recipe-1.json",
+ "title": "Recipe",
+ "description": "One versioned virtual test. A frozen recipe never changes.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "metareferee/recipe/1"
+  },
+  "name": {
+   "type": "string"
+  },
+  "track": {
+   "type": "string",
+   "pattern": "^[A-Z]$"
+  },
+  "version": {
+   "type": "string"
+  },
+  "status": {
+   "enum": [
+    "experimental",
+    "candidate",
+    "frozen",
+    "replica"
+   ]
+  },
+  "summary": {
+   "type": "string"
+  },
+  "test": {
+   "enum": [
+    "stiffness",
+    "crushing"
+   ]
+  },
+  "settings": {
+   "type": "object"
+  },
+  "materials": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1
+  },
+  "sampling_points": {
+   "type": "integer",
+   "minimum": 2
+  },
+  "quality_limits": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number"
+   }
+  },
+  "source": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "schema",
+  "name",
+  "track",
+  "version",
+  "status",
+  "test",
+  "settings",
+  "materials"
+ ],
+ "additionalProperties": false
+}

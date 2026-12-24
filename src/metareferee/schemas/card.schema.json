@@ -1,0 +1,205 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://metareferee.github.io/schemas/card-1.json",
+ "title": "Referee card",
+ "description": "The record of one design: checks, scores, ranges, versions and fingerprints.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "metareferee/card/1"
+  },
+  "card_id": {
+   "type": "string"
+  },
+  "created": {
+   "type": "string"
+  },
+  "design": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "fingerprint": {
+     "type": "string"
+    },
+    "origin": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "version": {
+       "type": "string"
+      },
+      "target": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "tries": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "licence": {
+       "type": "string"
+      },
+      "source": {
+       "type": "string"
+      },
+      "original_id": {
+       "type": "string"
+      }
+     },
+     "required": [],
+     "additionalProperties": true
+    }
+   },
+   "required": [
+    "name",
+    "kind",
+    "fingerprint"
+   ],
+   "additionalProperties": false
+  },
+  "recipe": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "track": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "fingerprint": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "track",
+    "version",
+    "status",
+    "fingerprint"
+   ],
+   "additionalProperties": false
+  },
+  "verdict": {
+   "enum": [
+    "scored",
+    "rejected",
+    "unresolved",
+    "failed"
+   ]
+  },
+  "checks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "passed": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "value": {
+      "type": [
+       "number",
+       "string",
+       "null"
+      ]
+     },
+     "detail": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "passed",
+     "detail"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "results": {
+   "type": "object"
+  },
+  "uncertainty": {
+   "type": "object"
+  },
+  "engines": {
+   "type": "array",
+   "items": {
+    "type": "object"
+   }
+  },
+  "failures": {
+   "type": "object"
+  },
+  "environment": {
+   "type": "object"
+  },
+  "notes": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "cite": {
+   "type": "string"
+  },
+  "content_hash": {
+   "type": "string"
+  },
+  "signature": {
+   "type": "object",
+   "properties": {
+    "algorithm": {
+     "type": "string"
+    },
+    "public_key": {
+     "type": "string"
+    },
+    "value": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "algorithm",
+    "public_key",
+    "value"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "schema",
+  "card_id",
+  "created",
+  "design",
+  "recipe",
+  "verdict",
+  "checks",
+  "results",
+  "uncertainty",
+  "engines",
+  "environment",
+  "notes",
+  "content_hash"
+ ],
+ "additionalProperties": false
+}

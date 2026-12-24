@@ -1,0 +1,13 @@
+schema: metareferee/printer/1
+name: metal-powder-assumed
+process: laser powder-bed fusion of metal
+assumed: true
+source: No measurement. Round starting values that must be replaced by measured ones.
+smallest_strut_mm: 0.25
+smallest_wall_mm: 0.25
+smallest_gap_mm: 0.4
+steepest_overhang_deg: 45.0
+longest_bridge_mm: 1.0
+needs_open_pockets: true
+samples: null
+notes: Loose powder must be able to fall out, so closed pockets are not allowed.

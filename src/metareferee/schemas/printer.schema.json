@@ -1,0 +1,87 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://metareferee.github.io/schemas/printer-1.json",
+ "title": "Printer profile",
+ "description": "What one printer and material can make, and how imperfect its parts are.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "metareferee/printer/1"
+  },
+  "name": {
+   "type": "string"
+  },
+  "process": {
+   "type": "string"
+  },
+  "assumed": {
+   "type": "boolean"
+  },
+  "source": {
+   "type": "string"
+  },
+  "material": {
+   "type": "string"
+  },
+  "build_direction": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 2,
+   "maxItems": 3
+  },
+  "samples": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "smallest_strut_mm": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "smallest_wall_mm": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "smallest_gap_mm": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "steepest_overhang_deg": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 90
+  },
+  "longest_bridge_mm": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "needs_open_pockets": {
+   "type": "boolean"
+  },
+  "defects": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object"
+   }
+  },
+  "notes": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "schema",
+  "name",
+  "process",
+  "assumed",
+  "source",
+  "smallest_strut_mm",
+  "smallest_wall_mm",
+  "smallest_gap_mm",
+  "steepest_overhang_deg",
+  "needs_open_pockets"
+ ],
+ "additionalProperties": false
+}

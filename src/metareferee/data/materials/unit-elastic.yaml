@@ -1,0 +1,7 @@
+schema: metareferee/material/1
+name: unit-elastic
+law: elastic
+youngs_MPa: 1.0
+poisson: 0.3
+source: Definition. A stiffness of 1 makes every result a share of the solid's stiffness.
+licence: CC0-1.0

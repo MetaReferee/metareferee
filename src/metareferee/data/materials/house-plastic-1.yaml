@@ -1,0 +1,30 @@
+schema: metareferee/material/1
+name: house-plastic-1
+law: plastic
+youngs_MPa: 2306.0
+poisson: 0.35
+# pairs of true stress in MPa and plastic strain
+hardening:
+  - [40.62, 0.0]
+  - [45.24, 0.001133]
+  - [52.62, 0.004183]
+  - [58.00, 0.0080645]
+  - [61.87, 0.012557]
+  - [65.81, 0.020035]
+  - [69.19, 0.030689]
+  - [71.06, 0.038873]
+  - [72.61, 0.047114]
+  - [73.54, 0.052610]
+  - [74.82, 0.06083]
+  - [76.74, 0.074477]
+  - [78.46, 0.08799]
+  - [81.58, 0.11457]
+  - [83.00, 0.1276]
+valid_strain: 0.1276
+source: >-
+  J.-H. Bastek and D. M. Kochmann, script abaqus/abaqus_script.py of the VideoMetamaterials project,
+  https://github.com/jhbastek/VideoMetamaterials
+licence: MIT, copyright 2023 Jan-Hendrik Bastek
+notes: >-
+  The table ends at a plastic strain of 0.1276. Beyond that point the stress stays at its last value.
+  Crushing reaches much larger local strains, so results at large strain rest on that assumption.
