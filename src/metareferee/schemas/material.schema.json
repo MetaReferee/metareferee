@@ -1,0 +1,129 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://metareferee.github.io/schemas/material-1.json",
+ "title": "Material card",
+ "description": "A material law with its constants and its published source. Stress is in megapascals.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "metareferee/material/1"
+  },
+  "name": {
+   "type": "string"
+  },
+  "law": {
+   "enum": [
+    "elastic",
+    "plastic",
+    "rubber"
+   ]
+  },
+  "youngs_MPa": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "poisson": {
+   "type": "number",
+   "exclusiveMinimum": -1,
+   "exclusiveMaximum": 0.5
+  },
+  "hardening": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "minItems": 2,
+    "maxItems": 2
+   },
+   "minItems": 1,
+   "description": "pairs of true stress in MPa and plastic strain"
+  },
+  "c1_MPa": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "c2_MPa": {
+   "type": "number",
+   "minimum": 0
+  },
+  "bulk_MPa": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "density_t_per_mm3": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "source": {
+   "type": "string"
+  },
+  "licence": {
+   "type": "string"
+  },
+  "valid_strain": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "notes": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "schema",
+  "name",
+  "law",
+  "source"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "law": {
+      "enum": [
+       "elastic",
+       "plastic"
+      ]
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "youngs_MPa",
+     "poisson"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "law": {
+      "const": "plastic"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "hardening"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "law": {
+      "const": "rubber"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "c1_MPa",
+     "bulk_MPa"
+    ]
+   }
+  }
+ ]
+}

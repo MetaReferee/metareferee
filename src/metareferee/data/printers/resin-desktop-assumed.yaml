@@ -1,0 +1,13 @@
+schema: metareferee/printer/1
+name: resin-desktop-assumed
+process: desktop resin printer (vat photopolymerisation)
+assumed: true
+source: No measurement. Round starting values that must be replaced by measured ones.
+smallest_strut_mm: 0.3
+smallest_wall_mm: 0.3
+smallest_gap_mm: 0.4
+steepest_overhang_deg: 45.0
+longest_bridge_mm: 5.0
+needs_open_pockets: true
+samples: null
+notes: Liquid resin must be able to flow out, so closed pockets are not allowed.

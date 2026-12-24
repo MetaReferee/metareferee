@@ -1,0 +1,10 @@
+schema: metareferee/printer/1
+name: none
+process: no printer chosen
+assumed: true
+source: Definition. Only closed pockets and sizes are reported, and nothing is rejected.
+smallest_strut_mm: 1.0e-9
+smallest_wall_mm: 1.0e-9
+smallest_gap_mm: 1.0e-9
+steepest_overhang_deg: 90.0
+needs_open_pockets: false

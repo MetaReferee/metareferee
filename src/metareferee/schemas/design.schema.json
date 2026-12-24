@@ -1,0 +1,319 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://metareferee.github.io/schemas/design-1.json",
+ "title": "Design",
+ "description": "A shape, its repeat directions and its history. Lengths are in millimetres, node positions are fractions of the cell.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "metareferee/design/1"
+  },
+  "name": {
+   "type": "string"
+  },
+  "kind": {
+   "enum": [
+    "struts",
+    "pixels",
+    "voxels",
+    "surface",
+    "mesh"
+   ]
+  },
+  "cell_mm": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "minItems": 2,
+    "maxItems": 3
+   },
+   "minItems": 2,
+   "maxItems": 3
+  },
+  "periodic": {
+   "type": "array",
+   "items": {
+    "type": "boolean"
+   },
+   "minItems": 2,
+   "maxItems": 3
+  },
+  "load_direction": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 2,
+   "maxItems": 3
+  },
+  "origin": {
+   "type": "object",
+   "properties": {
+    "method": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "target": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "tries": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "licence": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "original_id": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": true
+  },
+  "stated": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number"
+   }
+  },
+  "nodes_fraction": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "minItems": 2,
+    "maxItems": 3
+   },
+   "minItems": 1
+  },
+  "struts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "to": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "shift": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "minItems": 2,
+      "maxItems": 3
+     },
+     "radius_mm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     }
+    },
+    "required": [
+     "from",
+     "to",
+     "shift",
+     "radius_mm"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 1
+  },
+  "solid": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "enum": [
+      "bits",
+      "f8",
+      "i8",
+      "i4"
+     ]
+    },
+    "shape": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "maxItems": 4
+    },
+    "zlib_base64": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "type",
+    "shape",
+    "zlib_base64"
+   ],
+   "additionalProperties": false
+  },
+  "equation": {
+   "type": "string",
+   "maxLength": 4000
+  },
+  "wall_mm": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "vertices_mm": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "enum": [
+      "bits",
+      "f8",
+      "i8",
+      "i4"
+     ]
+    },
+    "shape": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "maxItems": 4
+    },
+    "zlib_base64": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "type",
+    "shape",
+    "zlib_base64"
+   ],
+   "additionalProperties": false
+  },
+  "triangles": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "enum": [
+      "bits",
+      "f8",
+      "i8",
+      "i4"
+     ]
+    },
+    "shape": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "maxItems": 4
+    },
+    "zlib_base64": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "type",
+    "shape",
+    "zlib_base64"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "schema",
+  "name",
+  "kind",
+  "cell_mm"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "struts"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "nodes_fraction",
+     "struts"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "pixels"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "solid"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "voxels"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "solid"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "surface"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "equation",
+     "wall_mm"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "mesh"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "vertices_mm",
+     "triangles"
+    ]
+   }
+  }
+ ]
+}

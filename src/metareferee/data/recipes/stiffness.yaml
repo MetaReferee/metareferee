@@ -1,0 +1,19 @@
+schema: metareferee/recipe/1
+name: stiffness
+track: L
+version: "0.1"
+status: experimental
+test: stiffness
+summary: Average stiffness of an endless block made of copies of the cell, for very small deformation.
+materials: [unit-elastic]
+settings:
+  struts:
+    beams: shear-flexible      # or slender
+    slender_if_longer_than: 5  # struts shorter than this many diameters are flagged
+  grid:
+    standard: 40               # cubes along the shortest side of the cell
+    check: 20                  # the difference to this coarser grid is reported as numerical uncertainty
+    tolerance: 1.0e-8
+quality_limits:
+  mesh_difference: 0.10
+  method_difference: 0.25

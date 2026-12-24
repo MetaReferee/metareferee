@@ -1,0 +1,106 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "metareferee"
+dynamic = ["version"]
+description = "An open, independent referee for mechanical metamaterial designs"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.12"
+authors = [{ name = "The MetaReferee contributors" }]
+keywords = ["mechanical metamaterials", "architected materials", "lattice", "benchmark", "homogenization", "energy absorption"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+  "numpy>=2.0",
+  "scipy>=1.14",
+  "jsonschema>=4.21",
+  "PyYAML>=6.0",
+  "warp-lang>=1.10",
+]
+
+[project.optional-dependencies]
+sign = ["cryptography>=43"]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=5",
+  "hypothesis>=6.100",
+  "ruff>=0.9",
+  "mypy>=1.13",
+  "types-PyYAML",
+  "types-jsonschema",
+  "cryptography>=43",
+]
+
+[project.scripts]
+metareferee = "metareferee.cli:main"
+
+[project.entry-points."metareferee.engines"]
+beam-stiffness = "metareferee.engines.beams:BeamStiffness"
+block-stiffness = "metareferee.engines.blocks:BlockStiffness"
+
+[project.urls]
+Homepage = "https://github.com/MetaReferee/metareferee"
+Issues = "https://github.com/MetaReferee/metareferee/issues"
+
+[tool.hatch.version]
+path = "src/metareferee/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metareferee"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE", "NOTICE", "CITATION.cff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+  "slow: needs more than a few seconds; run with -m slow",
+  "engine: runs the crushing engine",
+]
+filterwarnings = ["error::RuntimeWarning:metareferee.*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["RUNS"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "E741", "B905"]
+
+[tool.ruff.format]
+skip-magic-trailing-comma = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+"verification/*" = ["B008", "B023", "E731"]
+
+[tool.mypy]
+python_version = "3.12"
+packages = ["metareferee"]
+mypy_path = "src"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true
+disallow_incomplete_defs = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = "metareferee.engines.native.*"
+ignore_errors = true
+
+[tool.coverage.run]
+source = ["metareferee"]
+omit = ["*/engines/native/kernels.py"]
