@@ -13,6 +13,13 @@ Last search: 24 December 2026. The search is repeated at each stage of the proje
 | [EngiBench](https://github.com/IDEALLab/EngiBench) | One programming interface for several engineering design problems | It had no unit-cell or crushing problem at the time of the search |
 | [VideoMetamaterials](https://github.com/jhbastek/VideoMetamaterials), [DiffuMeta](https://github.com/li-zhengz/DiffusionMetamaterials), [GraphMetaMat](https://github.com/marcomau06/GraphMetaMat) | Methods that design cells for a full stress-strain curve | Each uses its own material, friction and software, so their numbers cannot be compared today. Common rules would allow this. |
 
+## Studies of flaws
+
+| Study | What it offers | How MetaReferee relates to it |
+| --- | --- | --- |
+| [Glaesener and colleagues, 2023](https://doi.org/10.1016/j.actamat.2023.118918) | How the stiffness of eleven trusses reacts to displaced joints, missing struts, wavy struts and uneven thickness, also with printed samples | [Our study](../studies/imperfect_lattices) uses smaller flaws and asks which part of a ranking survives. Wavy struts are still missing in Track D. |
+| [Role of defects in brittle honeycombs](https://arxiv.org/abs/1904.10362) | Measured strut thickness of laser-cut sheets, and tensile strength with flaws | The measured spread of 19% is used in Track D |
+
 ## Solvers
 
 | Solver | Licence | Strength |

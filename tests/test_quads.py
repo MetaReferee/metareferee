@@ -152,11 +152,12 @@ def test_the_edge_of_the_mesh_lies_on_the_outline(name):
     assert np.quantile(away, 0.9) < 0.003 and away.max() < 0.15
 
 
+@pytest.mark.parametrize("element", [1 / 22, 1 / 10])
 @pytest.mark.parametrize("bridge, pieces", [(0.05, 1), (-0.05, 2)])
-def test_a_narrow_bridge_between_two_corners(bridge, pieces):
+def test_a_narrow_bridge_between_two_corners(bridge, pieces, element):
     """Two round parts nearly touch in the middle of a square of the grid. The mesh must know whether they do."""
     level = lambda x, y: np.sin(2 * np.pi * x) * np.sin(2 * np.pi * y) + bridge  # noqa: E731
-    m = fitted_mesh(level, np.ones(2), 1 / 22)  # 11 squares per side, so the narrow place lies inside a square
+    m = fitted_mesh(level, np.ones(2), element)  # an odd number of squares, so the narrow place lies inside one
     assert m.pieces() == pieces and m.corner_quality().min() > 0.1
 
 
@@ -182,8 +183,10 @@ def test_rounded_corners_are_as_symmetric_as_the_cell(name):
 
 
 FROZEN = [
+    [74, 52, 0.37851269466, 65.6200862439, 38.8910963783],
     [310, 270, 0.443001945079, 295.349427886, 189.734968245],
     [404, 352, 0.488385629047, 383.021652207, 231.841826776],
+    [422, 360, 0.279563749087, 586.996005503, 604.197085952],
 ]
 
 
@@ -194,6 +197,9 @@ def test_meshes_never_change_by_accident():
     project/DECISIONS.md.
     """
     narrow = lambda x, y: np.sin(2 * np.pi * x) * np.sin(2 * np.pi * y) - 0.05  # noqa: E731
-    meshes = [fitted_mesh(narrow, np.ones(2), 1 / 22), fitted_mesh(outline(random_cell(1, 12)), np.ones(2), 0.04)]
+    meshes = [fitted_mesh(narrow, np.ones(2), element) for element in (0.1, 1 / 22)]
+    meshes.append(fitted_mesh(outline(random_cell(1, 12)), np.ones(2), 0.04))
+    d = textbook("honeycomb", density=0.3, cell_mm=1.0)  # a cell with two different edges and rounded joints
+    meshes.append(fitted_mesh(outline(d, corner_mm=0.04), np.diag(d.cell_mm), 0.04))
     found = [[len(m.nodes), len(m.quads), m.solid_share, np.abs(m.nodes).sum(), (m.nodes**2).sum()] for m in meshes]
     assert np.allclose(found, FROZEN, rtol=1e-9)

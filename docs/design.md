@@ -120,6 +120,15 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 
 The two share no physics code. Both apply the material table to the **true stress**, which is the force divided by the present area. In a [first comparison](../studies/engine_comparison), their curves for four cells differed by 1.4% to 3.4%.
 
+### What to know about thin walls
+
+Thin walls resist strongly at first, then they buckle and the stress falls. Two effects make this first peak uncertain.
+
+1. **Flaws decide its height.** The tiniest shape error lets a wall buckle earlier. Real prints have larger errors than the recipe.
+2. **The speed matters.** The own engine follows the motion of the walls. A wall needs some time to bend sideways, and during this time the stress keeps rising. In a [test with a triangle cell](../studies/plane_calibration), the peak fell from 2.5 to 1.4 MPa when the cell was squeezed four times more slowly. fedoo, which knows no motion, gave 0.9 MPa.
+
+The plateau behind the peak hardly depends on either effect. For eight textbook cells, both engines agree on the plateau stress within 3%. The card therefore compares the first peak and the plateau separately, and it warns if the first peaks differ by more than 5%.
+
 ### When is a result refused?
 
 The card says "unresolved" in these cases:

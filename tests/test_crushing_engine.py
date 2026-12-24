@@ -312,6 +312,21 @@ def test_friction_sticks_first_and_slides_later():
     assert sim.sums.rubbed.numpy()[0] == pytest.approx(2 * lost * (mu * push) ** 2 / kt, rel=1e-9)
 
 
+def test_friction_forgets_a_wall_that_is_no_longer_touched():
+    """The upper corners touch edge 2 of the lower square and remember an old stretch, which still sticks.
+
+    It counts if it belongs to the same edge or to one of its neighbours, but not if it belongs to the opposite edge.
+    """
+    old = 0.02
+    for edge, counts in ((-1, False), (2, True), (1, True), (3, True), (0, False)):
+        sim = sliding_pair(friction=0.5)
+        sim.w["partner"].assign(np.tile([edge, -1, -1, -1], (8, 1)).astype(np.int32))
+        sim.w["slip"].assign(np.tile([old, 0, 0, 0], (8, 1)))
+        sim.step[4].launch()
+        sideways = np.abs(sim.w["f"].numpy()[:, 0]).max()
+        assert sideways == pytest.approx(0.5 * sim.touch.k * old if counts else 0, rel=1e-9, abs=1e-12)
+
+
 def test_friction_on_a_plate_sticks_first_and_slides_later():
     """A square hangs half a contact distance above the lower plate, or below the upper one, and moves sideways."""
     d, mu, k = 0.1, 0.4, PLASTIC.side_restrained_MPa
@@ -531,8 +546,12 @@ def test_the_health_report_counts_every_kind_of_energy():
 
 
 def test_a_solid_block_without_any_edge_can_be_crushed_with_contact():
-    r = crush(block(3), PLASTIC, strain=0.02, speed=5e-3)
-    assert r.outcome == "completed" and r.history["contact"].max() == 0
+    """Alone, and together with a cell that has edges. The two must not disturb each other."""
+    settings = CrushSettings(strain=0.02, speed=5e-3)
+    alone = Crush([block(3)], PLASTIC, settings).run()[0]
+    both = Crush([block(3), pixel_mesh(random_cell(0, 16).shape.solid, np.ones(2))], PLASTIC, settings).run()
+    assert [r.outcome for r in (alone, *both)] == ["completed"] * 3 and alone.history["contact"].max() == 0
+    assert np.array_equal(alone.history["stress_MPa"], both[0].history["stress_MPa"])
 
 
 def test_the_stress_inside_a_solid_block_is_the_stress_outside():
