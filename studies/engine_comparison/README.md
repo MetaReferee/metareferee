@@ -2,7 +2,7 @@
 
 **Question.** MetaReferee crushes plane cells with two programs that share no physics code. Do they give the same curve when friction, permanent bending and contact with neighbouring copies are all included?
 
-**Answer.** Yes for the four cells of this test. The distance between the curves is 1.2% to 3.1%. The recipe allows 10%. However, the second program did not reach the end of the test for three of the four cells.
+**Answer.** Yes for the four cells of this test. The distance between the curves is 1.4% to 3.4%. The recipe allows 10%. However, the second program did not reach the end of the test for three of the four cells.
 
 ![Four random cells and their stress curves. The solid line of the own engine and the dashed line of fedoo lie almost on top of each other. In cells 1, 2 and 3, the dashed line ends early.](engines.png)
 
@@ -23,23 +23,23 @@ Both get the same mesh and the same material table. This test therefore checks t
 
 | Cell | Curve distance | Stress at 20% compression, own engine and fedoo | fedoo reached |
 | --- | --- | --- | --- |
-| 0 | 2.5% | 20.6 and 20.2 MPa | 40.0%, the end of the test |
-| 1 | 2.2% | 28.4 and 28.2 MPa | 34.9% |
-| 2 | 3.1% | 39.4 and 38.4 MPa | 27.2% |
-| 3 | 1.2% | 46.0 and 45.5 MPa | 21.2% |
+| 0 | 2.4% | 20.6 and 20.2 MPa | 40.0%, the end of the test |
+| 1 | 2.2% | 28.4 and 28.1 MPa | 30.5% |
+| 2 | 3.4% | 39.4 and 38.0 MPa | 28.3% |
+| 3 | 1.4% | 46.0 and 45.6 MPa | 22.3% |
 
 The curve distance is the typical gap between two curves, as a share of their typical height ([formula](../../docs/design.md)). It is counted up to the strain that both programs reached.
 
 ## What was learned
 
-1. **An old gap is explained.** The first trial of this project found that fedoo gave 0.1% to 2.1% more stress than our program, at every point up to 10% compression. fedoo applies stiffness and yield limit to a stress that is multiplied by the change in volume. This project applies them to the true stress. Both definitions are in use. The plug-in now calculates with the true stress, and a solid block agrees with the exact answer to one part in 100,000.
-2. **Weak damping helps, but not always.** Without it, fedoo stopped at 7.6%, 27.1% and 22.2% in cells 1 to 3. With it, cell 1 reached 34.9%, while the other two hardly changed. The damping took at most 1.4% of the work.
-3. **The remaining gap grows when parts touch.** fedoo's barrier acts over a distance of one tenth of an element. Our springs act over a similar distance, but follow another law.
+1. **An old gap is explained.** The first trial of this project found that fedoo gave 0.1% to 2.1% more stress than our program, at every point up to 10% compression. fedoo applies stiffness and yield limit to a stress that is multiplied by the change in volume. This project applies them to the true stress. Both definitions are in use. The plug-in now calculates with the true stress, and a solid block agrees with the exact answer to one part in 25,000.
+2. **Weak damping helps the second program only a little.** Without it, fedoo stopped at 7.6%, 27.1% and 22.2% in cells 1 to 3. With it, cell 1 reaches 30.5%, while the other two hardly change. The damping resists only movement that differs from the even deformation of the cell, and it takes at most 0.4% of the work.
+3. **The remaining gap has two sources.** Both programs keep a small distance between surfaces that touch, but not the same one. They also use different elements. A test without friction, on another cell, gave the same gap as with friction, so friction is not the reason.
 
 ## Limits
 
 - Four cells and one plastic are a small sample. The written plan of the project asks for 60 designs in three materials before this track can count as tested.
-- The cells were tested alone and not as a block of 2 × 2, with 4 elements across the thinnest wall. The recipe asks for more.
+- The cells were tested alone and not as a block of 2 × 2, and the mesh kept the steps of the pixels. The recipe uses smooth outlines. The larger study [plane_calibration](../plane_calibration) follows the recipe more closely.
 - Nobody knows the exact answer. Two programs can share a wrong assumption, for example about the material.
 
 ## Repeat it

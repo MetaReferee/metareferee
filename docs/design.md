@@ -107,7 +107,8 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 3. **Shape.** The mesh follows the smooth outline of the walls. Joints between struts are rounded by a quarter of the wall thickness, because a perfectly sharp corner has no definite stress. The outline carries a fixed, random shape error of 1% of the wall thickness, so that buckling is not missed.
 4. **End.** The test ends at 60% strain. It ends earlier when the stress exceeds ten times the average up to the second plateau end, because all holes are closed then.
 5. **Materials.** One hard plastic and one rubber. Each card is for one material.
-6. **Mesh.** The thinnest wall is four and then six elements thick. A third mesh with nine follows if the first two curves differ by more than 10%.
+6. **Mesh.** The thinnest wall is four and then six elements thick. The cell is also at least 53 and then 80 elements wide, because thick walls can enclose narrow holes. A third, finer mesh follows if the first two curves differ by more than 10%.
+7. **Damping.** A weak resistance against fast movement calms the cell after a sudden change of shape.
 
 ### Two engines
 
@@ -117,14 +118,15 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 | Contact | A spring pushes when an edge comes closer than a tenth of an element | A barrier whose force grows without limit as the gap closes |
 | Installation | Included | [Separate plug-in](../plugins/metareferee-engine-fedoo), because its licence differs |
 
-The two share no physics code. Both apply the material table to the **true stress**, which is the force divided by the present area. In a [first comparison](../studies/engine_comparison), their curves for four cells differed by 1.2% to 3.1%.
+The two share no physics code. Both apply the material table to the **true stress**, which is the force divided by the present area. In a [first comparison](../studies/engine_comparison), their curves for four cells differed by 1.4% to 3.4%.
 
 ### When is a result refused?
 
 The card says "unresolved" in these cases:
 
 - the two engines, or the two finest meshes, differ by more than 10%;
-- the energy of motion exceeds 1% of the stored energy, which means that the cell was squeezed too fast;
+- the energy of motion exceeds 1% of the stored energy. Then the cell was squeezed too fast, or it snapped to a new shape. The card tells these two cases apart;
+- the thinnest wall is too thin for the smallest element that the recipe allows;
 - the energy account is wrong by more than 2%;
 - the run stops before the end.
 
