@@ -99,6 +99,9 @@ def test_the_curve_picture():
     picture = curve_svg(raw)
     assert picture.count("<polyline") == 2 and "50%" in picture and "stress in MPa" in picture
     assert curve_svg([]) == ""
+    three = curve_svg([raw[0], raw[0], raw[1]])  # two meshes of the first engine, then the second engine
+    assert three == picture and ">two<" in three
+    assert ">one, coarser mesh<" in curve_svg([raw[0], raw[0]]) and curve_svg(raw[:1]).count("<polyline") == 1
 
 
 @pytest.mark.parametrize("name", ["octet", "gyroid", "honeycomb"])

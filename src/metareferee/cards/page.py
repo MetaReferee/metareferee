@@ -114,10 +114,12 @@ def _ticks(end: float) -> np.ndarray:
 
 
 def curve_svg(raw: list[RawResult]) -> str:
-    """Stress against strain for every engine that has a curve."""
+    """Stress against strain of the main run and of one more: the other engine if there is one, else a coarser mesh."""
     curves = [(r.engine, r.history["strain"], r.history["stress_MPa"]) for r in raw if "stress_MPa" in r.history]
     if not curves:
         return ""
+    others = [c for c in curves[1:] if c[0] != curves[0][0]] or [(f"{n}, coarser mesh", x, y) for n, x, y in curves[1:]]
+    curves = [curves[0], *others[:1]]
     wide, high, left, low = 640, 360, 64, 48
     right = max(float(x.max()) for _, x, _ in curves) or 1.0
     top = max(float(np.nanmax(y)) for _, _, y in curves) * 1.05 or 1.0
@@ -129,7 +131,7 @@ def curve_svg(raw: list[RawResult]) -> str:
         y = high - low - v * sy
         out.append(f'<line class="axis" x1="{left}" x2="{wide - 16}" y1="{y:.1f}" y2="{y:.1f}"/>')
         out.append(f'<text x="{left - 8}" y="{y + 4:.1f}" text-anchor="end">{v:g}</text>')
-    for k, (name, x, s) in enumerate(curves[:2]):
+    for k, (name, x, s) in enumerate(curves):
         pick = np.unique(np.linspace(0, len(x) - 1, 400).astype(int))
         points = " ".join(f"{left + a * sx:.1f},{high - low - b * sy:.1f}" for a, b in zip(x[pick], s[pick]))
         style = "second" if k else "first"
