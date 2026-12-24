@@ -151,6 +151,12 @@
  },
  {
   "file": "geometry/equations.py",
+  "error": "50 becomes 51",
+  "code": "MAX_DEPTH = 50",
+  "reason": "One more bracket inside a bracket is accepted."
+ },
+ {
+  "file": "geometry/equations.py",
   "error": "1 becomes 2",
   "code": "self.depth += 1",
   "reason": "Only the limit for nested brackets changes."
