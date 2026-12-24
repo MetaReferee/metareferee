@@ -60,6 +60,7 @@ def one(folder: pathlib.Path, cell: str, job: str, changes: dict) -> None:
         "strain_reached": round(float(x[-1]), 5),
         "seconds": round(r.seconds),
         "health": keep,
+        "changes": changes,
         "stress_MPa": points,
     }
     print("RESULT " + json.dumps(line), flush=True)

@@ -95,13 +95,16 @@ def distance(a: RawResult, b: RawResult, ratio: float) -> float:
     """Curve error of a against b. The steep end, where the holes are closed, is left out.
 
     There, a tiny shift in strain gives a huge difference in stress. The comparison therefore ends when the stress
-    of b exceeds `ratio` times its average up to the second plateau end.
+    of b exceeds `ratio` times its average up to the second plateau end. An early peak of the same height does not end
+    it, because it lies before that point.
     """
     (x, y), (u, v) = curve(a), curve(b)
-    level = energy_figures(u, v).second_average_MPa
+    figures = energy_figures(u, v)
     end = float(min(x[-1], u[-1]))
-    if level is not None and (v > ratio * level).any():
-        end = min(end, float(u[np.argmax(v > ratio * level)]))
+    if figures.second_end is not None and figures.second_average_MPa is not None:
+        steep = (u > figures.second_end) & (v > ratio * figures.second_average_MPa)
+        if steep.any():
+            end = min(end, float(u[np.argmax(steep)]))
     at = grid(end)
     return float(curve_error(resample(x, y, at), resample(u, v, at)))
 
@@ -122,6 +125,22 @@ def _too_much_motion(r: RawResult, limit: float) -> str:
     )
 
 
+def _compare_figures(card: Card, other: RawResult) -> dict[str, float]:
+    """Two curves can differ at one point and still agree on the numbers that matter most."""
+    theirs, out = energy_figures(*curve(other)), {}
+    for name, key in (("plateau_MPa", "plateau_difference"), ("first_peak_MPa", "first_peak_difference")):
+        mine, second = card.results.get(name), getattr(theirs, name)
+        if mine and second:
+            out[key] = abs(second / mine - 1)
+    if out.get("first_peak_difference", 0) > 0.05:
+        card.notes.append(
+            f"The first peak is {card.results['first_peak_MPa']:.3g} MPa in the main engine and "
+            f"{theirs.first_peak_MPa:.3g} MPa in the other one. The peak of thin walls depends on tiny flaws and on "
+            "the speed of the test, so do not rely on it."
+        )
+    return out
+
+
 def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
     """The first run gives the result. The others show how much of it depends on the mesh and on the engine."""
     limits, main = recipe.quality_limits, raw[0]
@@ -140,14 +159,23 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
         "stress_MPa": resample(x, y, at),
     }
     doubt: dict[str, float] = {}
+    figure_doubt: dict[str, float] = {}
     for r in raw[1:]:
         kind = "mesh_difference" if r.engine == main.engine else "engine_difference"
         if not _has_curve(r):
             card.notes.append(f"The engine {r.engine} gave no curve: {r.reason}")
         elif kind not in doubt:  # the next coarser mesh counts, not the coarsest one
             doubt[kind] = distance(r, main, recipe.settings["compare_until"])
+            reached = curve(r)[0][-1]
+            if kind == "engine_difference":
+                figure_doubt = _compare_figures(card, r)
+            if kind == "engine_difference" and reached < 0.99 * x[-1]:
+                card.notes.append(
+                    f"The engine {r.engine} came only to a strain of {reached:.1%}. "
+                    "From there on, no second engine confirms the curve."
+                )
     if doubt:
-        card.uncertainty = {**doubt, "numerical": max(doubt.values())}
+        card.uncertainty = {**doubt, "numerical": max(doubt.values()), **figure_doubt}
     for name, value, text in (
         ("mesh_difference", doubt, "A coarser mesh changes the curve by more than the recipe allows."),
         ("engine_difference", doubt, "The two engines disagree by more than the recipe allows."),

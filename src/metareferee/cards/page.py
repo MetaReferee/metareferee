@@ -60,7 +60,9 @@ DOUBTS = {
     "expected_error": "Expected error of the finest grid",
     "expected_error_of_beams": "Expected error of the beam method",
     "numerical": "Numerical uncertainty of the main result",
-    "engine_difference": "Difference between the two engines",
+    "engine_difference": "Difference between the curves of the two engines",
+    "plateau_difference": "Difference between their plateau stresses",
+    "first_peak_difference": "Difference between their first peaks",
     "sampling": "Uncertainty from the limited number of copies",
     "method_difference": "Difference between the two methods",
 }

@@ -22,7 +22,7 @@ settings:
   smallest_element: 0.004       # times the shorter side of the cell
   speed: 1.0e-3                 # highest loading speed divided by the speed of sound in the solid
   damping: 0.1                  # weak resistance against fast movement, times the speed of sound divided by the cell height
-  compare_until: 2              # curves are compared until the stress exceeds this many times that same average
+  compare_until: 2              # behind the second plateau end, curves are compared until the stress exceeds this many times that same average
 quality_limits:
   motion_energy_share: 0.01
   energy_account_error: 0.02

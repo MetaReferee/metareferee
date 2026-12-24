@@ -10,6 +10,7 @@ from metareferee.engines.interface import Budget
 from metareferee.engines.native.engine import NativeCrush, cell_mesh, upright, wall_thickness
 from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import random_cell, textbook
+from metareferee.metrics.energy import energy_figures
 from metareferee.tracks import run_track
 from metareferee.tracks.crushing import curve, distance
 
@@ -65,8 +66,12 @@ def test_two_engines_are_compared(recipe, monkeypatch):
             return r
 
     monkeypatch.setattr("metareferee.tracks.crushing._second_engine", Copy)
-    card, raw = run_track("C", textbook("square", density=0.3, cell_mm=1.0), recipe=recipe)
+    longer = Recipe(**{**recipe.__dict__, "settings": {**recipe.settings, "strain": 0.42}})
+    card, raw = run_track("C", textbook("square", density=0.3, cell_mm=1.0), recipe=longer)
     assert [r.engine for r in raw] == ["native-crush", "native-crush", "fedoo-crush"]
+    assert card.uncertainty["plateau_difference"] == pytest.approx(0.5, abs=1e-6)
+    assert card.uncertainty["first_peak_difference"] == pytest.approx(0.5, abs=1e-6)
+    assert any("do not rely on it" in t for t in card.notes)
     assert card.uncertainty["engine_difference"] == pytest.approx(0.5, abs=1e-6)
     assert card.verdict == "unresolved" and any("engines disagree" in t for t in card.reasons)
 
@@ -121,6 +126,31 @@ def test_the_distance_ignores_the_steep_end():
     assert 0 < distance(b, a, 2) < distance(b, a, 3) < distance(b, a, 100)
     assert distance(b, a, 2) < 0.12
     assert curve(a)[0][0] == 0
+
+
+def test_a_high_first_peak_does_not_end_the_comparison():
+    """Thin walls resist strongly until they buckle. The curve behind the peak must still be compared."""
+    x = np.linspace(0, 0.6, 601)
+    peak = np.interp(x, [0, 0.01, 0.02, 0.45, 0.5, 0.6], [0, 5, 1, 1, 3, 30])
+    lower = np.where(x > 0.015, 0.8 * peak, peak)
+    a, b = (RawResult("d", "r", "e", "1", "completed", history={"strain": x, "stress_MPa": s}) for s in (peak, lower))
+    level = energy_figures(x, peak).second_average_MPa
+    assert peak[10] > 2 * level > peak[400]
+    assert 0.05 < distance(b, a, 2) < 0.2
+
+
+def test_the_card_says_how_far_the_second_engine_came(recipe, monkeypatch):
+    class Short(NativeCrush):
+        name = "fedoo-crush"
+
+        def run(self, *a, **options):
+            r = super().run(*a, **{**options, "strain": 0.05})
+            r.engine = self.name
+            return r
+
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", Short)
+    card, _ = run_track("C", textbook("square", density=0.3, cell_mm=1.0), recipe=recipe)
+    assert any("came only to a strain of 5.0%" in t and "no second engine confirms" in t for t in card.notes)
 
 
 def test_the_engine_refuses_what_it_cannot_do(recipe):
