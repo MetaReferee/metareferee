@@ -24,7 +24,7 @@ from metareferee.core.result import RawResult
 from metareferee.engines.beams import PAIRS, unit_strains
 from metareferee.engines.interface import Budget, CaseResult, Support
 from metareferee.errors import RefereeError
-from metareferee.geometry.raster import to_grid
+from metareferee.geometry.raster import filling
 
 
 def _corners(d: int) -> np.ndarray:
@@ -73,10 +73,11 @@ def element_matrix(edge_mm: np.ndarray, c: np.ndarray) -> tuple[np.ndarray, np.n
 class _Cell:
     """The linked cubes of one cell, with fast ways to apply the stiffness and the guide."""
 
-    def __init__(self, solid: np.ndarray, k: np.ndarray) -> None:
-        self.d, self.shape, self.k = solid.ndim, solid.shape, k
-        d, corners = self.d, _corners(solid.ndim)
-        cubes = np.argwhere(solid)
+    def __init__(self, share: np.ndarray, k: np.ndarray) -> None:
+        self.d, self.shape, self.k = share.ndim, share.shape, k
+        d, corners = self.d, _corners(share.ndim)
+        cubes = np.argwhere(share > 0)
+        self.share = share[share > 0].astype(float)
         nodes = (cubes[:, None, :] + corners[None]) % np.array(self.shape)
         flat = np.ravel_multi_index(tuple(np.moveaxis(nodes, -1, 0)), self.shape)
         self.used, inverse = np.unique(flat.ravel(), return_inverse=True)
@@ -98,8 +99,12 @@ class _Cell:
         out[zero] = 0  # a shift of the whole cell costs nothing
         return out
 
+    def forces(self, inside: np.ndarray) -> np.ndarray:
+        """Sum of the corner forces of all cubes, given one row of forces for a full cube each."""
+        return np.bincount(self.dof.ravel(), weights=(inside * self.share[:, None]).ravel(), minlength=self.count)
+
     def apply(self, u: np.ndarray) -> np.ndarray:
-        return np.bincount(self.dof.ravel(), weights=(u[self.dof] @ self.k).ravel(), minlength=self.count)
+        return self.forces(u[self.dof] @ self.k)
 
     def guide(self, r: np.ndarray) -> np.ndarray:
         d = self.d
@@ -146,34 +151,52 @@ def _balance(cell: _Cell, b: np.ndarray, scale: float, tolerance: float, limit: 
 
 
 def block_stiffness(
-    solid: np.ndarray,
+    share: np.ndarray,
     cell_mm: np.ndarray,
     youngs: float = 1.0,
     poisson: float = 0.3,
     *,
     tolerance: float = 1e-8,
     limit: int = 5000,
+    cubic: bool = False,
 ) -> tuple[np.ndarray, dict[str, Any]]:
-    """Average stiffness matrix of a cell made of squares or cubes, and the number of steps it took."""
-    d = solid.ndim
-    edge = np.asarray(cell_mm, float) / np.array(solid.shape)[:, None]
+    """Average stiffness matrix of a cell made of squares or cubes, and the number of steps it took.
+
+    share: True or 1 for a solid cube, False or 0 for an empty one. A value between 0 and 1 is a cube on the
+    border of the solid that is only partly filled. Its stiffness is reduced in proportion.
+    cubic: the caller knows that the three directions are equal, so two load cases are enough instead of six.
+    """
+    d = share.ndim
+    edge = np.asarray(cell_mm, float) / np.array(share.shape)[:, None]
     c = elastic_matrix(youngs, poisson, d)
     k, _, movement = element_matrix(edge, c)
-    cell = _Cell(solid, k)
+    cell = _Cell(share, k)
     steps, response = [], []
-    for u0 in movement:
-        inside = k @ u0
-        force = np.bincount(cell.dof.ravel(), weights=np.tile(inside, len(cell.dof)), minlength=cell.count)
-        u, used = _balance(cell, -force, float(np.linalg.norm(inside)) * len(cell.dof) ** 0.5, tolerance, limit)
+    for u0 in movement[[0, 3]] if cubic else movement:
+        inside = np.tile(k @ u0, (len(cell.dof), 1))
+        u, used = _balance(cell, -cell.forces(inside), float(np.linalg.norm(inside)), tolerance, limit)
         steps.append(used)
         response.append(u[cell.dof] + u0)
     n = len(movement)
     out = np.zeros((n, n))
-    pushed = [w @ k for w in response]
+    pushed = [(w @ k) * cell.share[:, None] for w in response]
+    if cubic:
+        out[:3, :3] = (pushed[0] @ movement[1]).sum()
+        out[range(3), range(3)] = (pushed[0] * response[0]).sum()
+        out[range(3, 6), range(3, 6)] = (pushed[1] * response[1]).sum()
+        return out / abs(np.linalg.det(cell_mm)), {"steps": steps, "cubes": len(cell.dof), "unknowns": cell.count}
     for i in range(n):
         for j in range(i, n):
             out[i, j] = out[j, i] = float((pushed[i] * response[j]).sum())
-    return out / abs(np.linalg.det(cell_mm)), {"steps": steps, "cubes": int(solid.sum()), "unknowns": cell.count}
+    info = {"steps": steps, "cubes": len(cell.dof), "unknowns": cell.count}
+    return out / abs(np.linalg.det(cell_mm)), info
+
+
+def _is_cubic(share: np.ndarray, cell_mm: np.ndarray) -> bool:
+    """Does the shape look the same along all three axes? Then two load cases are enough instead of six."""
+    if share.ndim != 3 or len(set(share.shape)) > 1 or not np.allclose(cell_mm, cell_mm[0, 0] * np.eye(3)):
+        return False
+    return np.allclose(share, share.transpose(1, 2, 0)) and np.allclose(share, share[::-1])
 
 
 class BlockStiffness:
@@ -192,41 +215,40 @@ class BlockStiffness:
     def run(
         self, design: Design, recipe: Recipe, material: Material, budget: Budget | None = None, **options: Any
     ) -> RawResult:
+        """Options: `grid` is the number of cubes along the shortest side of the cell."""
         from metareferee.core.fingerprint import exact_fingerprint
 
         began = time.perf_counter()
-        result = RawResult(
-            exact_fingerprint(design),
-            recipe.fingerprint,
-            self.name,
-            self.version,
-            "unsupported",
-            material=material.name,
-        )
+        code = exact_fingerprint(design)
+        result = RawResult(code, recipe.fingerprint, self.name, self.version, "unsupported", material=material.name)
         support = self.supports(design, recipe)
         if not support.ok:
             result.reason = support.reason
             return result
-        settings: dict[str, Any] = {}
-        settings |= {
-            "grid": recipe.settings.get("grid", {}).get("standard", 40),
-            "tolerance": recipe.settings.get("grid", {}).get("tolerance", 1e-8),
-        } | options
-        grid = (
-            design.shape
-            if isinstance(design.shape, Grid) and "grid" not in options
-            else to_grid(design, settings["grid"])
-        )
-        settings["grid"] = list(grid.solid.shape)
-        result.settings = settings
+        rules = {"least_share": 0.2, "tolerance": 1e-8} | recipe.settings.get("grid", {})
+        if isinstance(design.shape, Grid) and "grid" not in options:
+            share = design.shape.solid.astype(float)
+        else:
+            share = filling(design, int(options.get("grid", 64)))
+            share[share < rules["least_share"]] = 0
+        result.settings = {k: rules[k] for k in ("least_share", "tolerance")} | {"grid": list(share.shape)}
         youngs, poisson = material.small_strain
         try:
-            c, info = block_stiffness(grid.solid, design.cell_mm, youngs, poisson, tolerance=settings["tolerance"])
+            if not share.any():
+                raise RefereeError("At this grid size no cube lies inside the material.")
+            c, info = block_stiffness(
+                share,
+                design.cell_mm,
+                youngs,
+                poisson,
+                tolerance=rules["tolerance"],
+                cubic=_is_cubic(share, design.cell_mm),
+            )
         except RefereeError as problem:
             result.outcome, result.reason = "failed", problem.problem
             return result
         result.outcome, result.stiffness_MPa = "completed", c
-        result.health = {"solid_share": float(grid.solid.mean()), **info}
+        result.health = {"solid_share": float(share.mean()), **info}
         result.steps, result.seconds = int(sum(info["steps"])), time.perf_counter() - began
         return result
 
