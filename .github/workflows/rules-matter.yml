@@ -1,4 +1,4 @@
-# The study in studies/rules_matter: 20 plane cells, crushed under up to eight sets of rules.
+# The study in studies/rules_matter: 20 plane cells, crushed under up to ten sets of rules.
 # It runs on request, and when its own program changes. Each curve is also printed in the log.
 name: study of the rules of a test
 

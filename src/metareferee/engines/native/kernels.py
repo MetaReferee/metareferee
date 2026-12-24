@@ -138,9 +138,8 @@ def plastic_step(
     for k in range(rows - 1):
         if p < strain[k + 1] and q - g3 * (strain[k + 1] - p) <= stress[k + 1]:
             slope = (stress[k + 1] - stress[k]) / (strain[k + 1] - strain[k])
-            begin = wp.max(p, strain[k])
-            at_begin = stress[k] + slope * (begin - strain[k])
-            return (q - at_begin + slope * (begin - p)) / (g3 + slope)
+            here = stress[k] + slope * (p - strain[k])  # the straight line of this row, continued to the strain p
+            return (q - here) / (g3 + slope)
     return (q - stress[rows - 1]) / g3
 
 
@@ -626,6 +625,10 @@ class Clock:
     duration: wp.array(dtype=wp.float64)
     dt: wp.array(dtype=wp.float64)
     strain_max: wp.array(dtype=wp.float64)
+    slow_strain: wp.array(dtype=wp.float64)  # up to this strain, the cell is squeezed slowly
+    slow_speed: wp.array(dtype=wp.float64)  # strain per time
+    slow_ramp: wp.array(dtype=wp.float64)  # time in which this speed is reached
+    slow_end: wp.array(dtype=wp.float64)  # time at which the slow part ends
     size_start: wp.array(dtype=V2)
     size_old: wp.array(dtype=V2)
     size_new: wp.array(dtype=V2)
@@ -652,6 +655,19 @@ def smooth(t: wp.float64) -> wp.float64:
     return s * s * s * (f64(10.0) - f64(15.0) * s + f64(6.0) * s * s)
 
 
+@wp.func
+def loading_curve(clock: Clock, c: int, t: wp.float64) -> wp.float64:
+    """Average strain at the time t. First comes a slow part with an even speed, if the cell needs one."""
+    if t < clock.slow_end[c]:
+        s = wp.min(t / clock.slow_ramp[c], ONE)
+        begun = clock.slow_ramp[c] * s * s * s * (ONE - HALF * s)  # the speed rises like 3 s^2 - 2 s^3
+        return clock.slow_speed[c] * (begun + wp.max(t - clock.slow_ramp[c], ZERO))
+    later, rest = t - clock.slow_end[c], clock.duration[c] - clock.slow_end[c]
+    even = clock.slow_strain[c] + clock.slow_speed[c] * wp.min(later, rest)
+    whole = clock.slow_strain[c] + clock.slow_speed[c] * rest
+    return even + (clock.strain_max[c] - whole) * smooth(later / rest)
+
+
 @wp.kernel
 def advance_cells(clock: Clock, sums: Sums, rubber: int):
     """Move the walls of each cell: the height follows the loading curve, the width follows the push sideways."""
@@ -671,7 +687,7 @@ def advance_cells(clock: Clock, sums: Sums, rubber: int):
     clock.mean_bottom[c] += sums.bottom[c]
     clock.steps[c] += 1
     clock.time[c] += dt
-    height = clock.size_start[c][1] * (ONE - clock.strain_max[c] * smooth(clock.time[c] / clock.duration[c]))
+    height = clock.size_start[c][1] * (ONE - loading_curve(clock, c, clock.time[c]))
     width = size[0]
     if clock.side_free[c] == 1:
         a = HALF * clock.side_damping[c] * dt

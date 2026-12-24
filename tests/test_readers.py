@@ -316,3 +316,13 @@ def test_obj_files_may_count_points_from_the_end(tmp_path):
     (tmp_path / "c.obj").write_bytes(points + b"f 1 3 2\nf 1 2 4\nf 2 3 4\nf 1 4 -6\n")
     with pytest.raises(FileError, match="does not exist"):
         read_design(tmp_path / "c.obj")
+
+
+def test_a_tiny_part_keeps_its_directions(tmp_path):
+    """A box with a volume of 0.006 cubic millimetres. Its triangles already point outwards and must stay so."""
+    m = box_mesh()
+    small = Mesh(m.vertices_mm * 0.1, m.triangles)
+    save_stl(Design("tiny", small, cube(0.4)), tmp_path / "tiny.stl")
+    d = read_mesh(tmp_path / "tiny.stl", cell_mm=(0.4, 0.4, 0.4))
+    a, b, c = (d.shape.vertices_mm[d.shape.triangles[:, k]] for k in range(3))
+    assert np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6 == pytest.approx(0.006)

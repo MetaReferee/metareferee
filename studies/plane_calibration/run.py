@@ -3,8 +3,8 @@
     python studies/plane_calibration/run.py run out --cell random-101      three runs side by side
     python studies/plane_calibration/run.py report out                     table and summary of all finished cells
 
-The first round used recipe 0.1, the second one uses recipe 0.2. Each run also prints its curve in one line that begins
-with RESULT. The report can be made from such lines alone:
+The first round used recipe 0.1, the second one recipe 0.2, and the third one uses recipe 0.3. Each run also prints its
+curve in one line that begins with RESULT. The report can be made from such lines alone:
 
     python studies/plane_calibration/run.py report out --lines saved_output.txt
 """
@@ -25,6 +25,7 @@ from metareferee.core.design import Design
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget, get_engine
 from metareferee.geometry.library import random_cell, textbook
+from metareferee.metrics.energy import energy_figures
 from metareferee.tracks.crushing import curve, distance
 
 CELLS = [f"random-{k}" for k in range(101, 113)]
@@ -40,12 +41,22 @@ def design(name: str) -> Design:
     return random_cell(int(number)) if kind == "random" else textbook(kind, density=int(number) / 100, cell_mm=1.0)
 
 
+def exact_figures(r: RawResult) -> dict[str, float | None]:
+    """First peak and plateau of the complete curve. The printed points are too far apart for a sharp peak."""
+    if "figures" in r.health:
+        return r.health["figures"]
+    e = energy_figures(*curve(r)) if curve(r)[0][-1] > 0.01 else None
+    names = ("first_peak_MPa", "first_peak_strain", "plateau_MPa")
+    return {n: getattr(e, n) and float(f"{getattr(e, n):.5g}") for n in names} if e else dict.fromkeys(names)
+
+
 def one(folder: pathlib.Path, cell: str, job: str, changes: dict) -> None:
     """One run in this process."""
     engine, across = job.split(":")
+    recipe = Recipe.load("crush-cell-2d")
     r = get_engine(engine).run(
         design(cell),
-        Recipe.load("crush-cell-2d"),
+        recipe,
         Material.load("house-plastic-1"),
         Budget(LONGEST_SECONDS),
         across=int(across),
@@ -57,6 +68,8 @@ def one(folder: pathlib.Path, cell: str, job: str, changes: dict) -> None:
     points = [float(f"{np.interp(e, x, y):.5g}") for e in AT[AT <= x[-1] + 1e-9]]
     line = {"cell": cell, "engine": engine, "across": int(across), "outcome": r.outcome, "reason": r.reason}
     line |= {
+        "recipe": recipe.version,
+        "figures": exact_figures(r),
         "strain_reached": round(float(x[-1]), 5),
         "seconds": round(r.seconds),
         "health": keep,
@@ -92,6 +105,8 @@ def report(a: argparse.Namespace) -> None:
             "", "", d["engine"], "", d["outcome"], reason=d["reason"], seconds=d["seconds"], health=d["health"]
         )
         r.history = {"strain": AT[: len(y)], "stress_MPa": y}
+        if "figures" in d:
+            r.health["figures"] = d["figures"]
         found[d["cell"], f"{d['engine']}:{d['across']}"] = r
     ratio, rows, curves = Recipe.load("crush-cell-2d").settings["compare_until"], [], []
     for cell in CELLS:
@@ -106,8 +121,11 @@ def report(a: argparse.Namespace) -> None:
             row[f"{job} reached"] = round(float(curve(r)[0][-1]), 3) if r else ""
             row[f"{job} seconds"] = round(r.seconds) if r else ""
             row[f"{job} motion"] = round(r.health.get("motion_energy_share", float("nan")), 4) if r else ""
+            peak = exact_figures(r)["first_peak_MPa"] if r else None
+            row[f"{job} first peak MPa"] = "" if peak is None else peak
             for e, s in zip(*curve(r)) if r else ():
                 curves.append([cell, job, round(float(e), 4), round(float(s), 4)])
+        row["buckling stress of theory MPa"] = coarse.health.get("buckling_MPa", "")
         long = [r is not None and curve(r)[0][-1] > 0.05 for r in runs]
         row["engine_distance"] = round(distance(other, coarse, ratio), 4) if long[0] and long[2] else ""
         row["mesh_distance"] = round(distance(coarse, fine, ratio), 4) if long[0] and long[1] else ""

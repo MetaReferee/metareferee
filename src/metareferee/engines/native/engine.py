@@ -6,6 +6,7 @@ import time
 from typing import Any
 
 import numpy as np
+from scipy.optimize import brentq
 
 from metareferee import __version__
 from metareferee.checks.printability import thinnest
@@ -13,6 +14,7 @@ from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid, Struts
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget, CaseResult, Support
+from metareferee.engines.modes import buckling
 from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline, pixel_mesh
 
@@ -43,7 +45,9 @@ def wall_thickness(design: Design) -> float:
     return thinnest(solid, np.diag(design.cell_mm) / solid.shape, design.periodic)
 
 
-def cell_mesh(design: Design, rules: dict[str, Any], across: float) -> tuple[QuadMesh, dict[str, float]]:
+def cell_mesh(
+    design: Design, rules: dict[str, Any], across: float, material: Material | None = None
+) -> tuple[QuadMesh, dict[str, float]]:
     """Mesh of all cells of the recipe, with the starting flaw, and some facts about it.
 
     across: elements across the thinnest wall. The recipe also asks for a number of elements along the cell
@@ -51,6 +55,7 @@ def cell_mesh(design: Design, rules: dict[str, Any], across: float) -> tuple[Qua
     second one in elements_across_wall, and grows with `across`.
     A recipe can instead fix the element size as a share of the cell (element_share), which replicas of published tests
     need. It can also put the cell between two rigid plates (support: plates).
+    material: if given, the first buckling pattern is calculated, and the starting flaw also has a share of its shape.
     """
     size = np.diag(design.cell_mm)
     wall, plates, side = wall_thickness(design), rules.get("support", "periodic") == "plates", float(size.min())
@@ -83,7 +88,31 @@ def cell_mesh(design: Design, rules: dict[str, Any], across: float) -> tuple[Qua
         "elements": len(mesh.quads),
         "solid_share": mesh.solid_share,
     }
+    if material is not None and not plates:
+        free = rules.get("side", "free") == "free"
+        b = buckling(mesh, material.lame_MPa, material.shear_MPa, free_sides=free, seed=flaw["seed"])
+        if np.isfinite(b.strain):
+            move = flaw.get("buckling_share_of_wall", 0) * wall * b.shape
+            mesh = QuadMesh(mesh.nodes + move, mesh.quads, mesh.shift, mesh.size, mesh.plates)
+            facts |= {"buckling_strain": b.strain, "buckling_MPa": b.stress, "buckling_period": b.period}
     return mesh, facts
+
+
+def slow_start(facts: dict[str, float], rules: dict[str, Any]) -> tuple[float, float] | None:
+    """Strain up to which a cell with thin walls is squeezed slowly, and the speed divided by that of sound.
+
+    A wall that starts to buckle needs time to bend sideways. The recipe asks for a number of free swings of the
+    buckling pattern before the buckling strain is reached (swings_before_buckling). Most cells need no slow start,
+    because the normal loading curve begins slowly enough for them.
+    """
+    strain, swings = facts.get("buckling_strain", float("inf")), rules.get("swings_before_buckling", 0)
+    if not swings or strain >= rules["strain"]:
+        return None
+    needed = swings * facts["buckling_period"]  # times are counted in passages of sound along the cell
+    share = brentq(lambda t: t**3 * (10 - 15 * t + 6 * t**2) - strain / rules["strain"], 0, 1)
+    if share * 1.875 * rules["strain"] / rules["speed"] >= needed:
+        return None
+    return 1.5 * strain, strain / needed
 
 
 class NativeCrush:
@@ -123,10 +152,12 @@ class NativeCrush:
         names += ("speed", "damping", "stop_ratio", "device")
         settings = CrushSettings(**{k: rules[k] for k in names if k in rules})
         kept = (*names, "support", "element_share", "elements_along_cell", "cells", "flaw", "outline", "corner_radius")
+        kept += ("swings_before_buckling",)
         result.settings = {k: rules[k] for k in kept if k in rules} | {"across": across}
         try:
-            mesh, facts = cell_mesh(upright(design), rules, across)
-            r = Crush([mesh], material, settings).run(budget.seconds if budget else None)[0]
+            mesh, facts = cell_mesh(upright(design), rules, across, material)
+            slow = slow_start(facts, rules)
+            r = Crush([mesh], material, settings, slow=[slow]).run(budget.seconds if budget else None)[0]
         except (DesignError, UnsupportedError) as problem:
             result.outcome, result.reason = "failed", problem.problem
             return result

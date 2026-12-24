@@ -1,0 +1,111 @@
+"""First buckling of plane cells: against beam theory, and in both ways of using it in the crushing test."""
+
+import numpy as np
+import pytest
+from scipy.spatial import cKDTree
+
+from metareferee.core.cards_in import Material, Recipe
+from metareferee.engines.frames import Frame
+from metareferee.engines.modes import buckling
+from metareferee.engines.native.engine import cell_mesh, slow_start, upright
+from metareferee.geometry.library import random_cell, textbook, unit_struts
+from metareferee.geometry.quads import pixel_mesh
+
+PLASTIC = Material.load("house-plastic-1")
+E, NU = PLASTIC.small_strain
+RULES = {**Recipe.load("crush-cell-2d").settings, "corner_radius": 0.0, "flaw": {"share_of_wall": 0, "seed": 0}}
+
+
+def theory(name: str, wall: float, waves) -> float:
+    """Stress at first buckling for walls of unit depth, from exact beam theory. The smallest value of all waves counts."""
+    struts, cell = unit_struts(name, wall / 2)
+    f = Frame(struts, cell, E / (1 - NU**2), NU, parts=8)
+    squeezed = np.where(np.abs(f.along[:, 1]) > 0.5, -1.0, 0.0)  # a square grid under a stress of 1
+    return min(f.buckling(squeezed, np.array(q)) for q in waves)
+
+
+def test_a_block_of_cells_buckles_earlier_than_one_cell():
+    """In a block of 2 x 2 cells of a square grid, neighbouring columns can sway in opposite ways. A single cell cannot.
+
+    Beam theory gives pi^2 E I / L^2 for the block and four times as much for the single cell. The mesh has solid joints,
+    which make the walls a little shorter and therefore stronger.
+    """
+    wall = 0.04
+    design = textbook("square", radius_mm=wall / 2, cell_mm=1.0)
+    rules = {**RULES, "elements_along_cell": 10}
+    one, four = (
+        buckling(cell_mesh(design, {**rules, "cells": [n, n]}, 4)[0], PLASTIC.lame_MPa, PLASTIC.shear_MPa)
+        for n in (1, 2)
+    )
+    exact = theory("square", wall, [(0.5, 0), (0, 0.5), (0.5, 0.5)])
+    assert exact == pytest.approx(np.pi**2 * E / (1 - NU**2) * wall**3 / 12, rel=1e-4)
+    assert exact < four.stress < 1.05 * exact
+    assert one.stress == pytest.approx(4 * four.stress, rel=0.03)
+    assert four.strain == pytest.approx(four.stress / (E / (1 - NU**2) * wall), rel=0.05)
+
+
+def test_thinner_walls_buckle_earlier_and_swing_more_slowly():
+    """Buckling strain and stress of the walls fall with the square of the thickness, the period grows with 1 / thickness."""
+    found = []
+    for wall in (0.04, 0.02):
+        mesh, _ = cell_mesh(textbook("square", radius_mm=wall / 2, cell_mm=1.0), {**RULES, "cells": [1, 1]}, 4)
+        found.append(buckling(mesh, PLASTIC.lame_MPa, PLASTIC.shear_MPa))
+    thick, thin = found
+    assert thick.strain / thin.strain == pytest.approx(4, rel=0.08)
+    assert thick.stress / thin.stress == pytest.approx(8, rel=0.08)
+    assert thin.period / thick.period == pytest.approx(2, rel=0.08)
+
+
+@pytest.mark.parametrize("cells", [1, 2])
+@pytest.mark.parametrize("name", ["triangle", "re-entrant", "honeycomb"])
+def test_the_flaw_has_the_same_shape_in_every_mesh(name, cells):
+    """Several patterns can need the same stress. The mixture and its sign must not depend on the mesh or on chance."""
+    rules = {**Recipe.load("crush-cell-2d").settings, "cells": [cells, cells], "elements_along_cell": 10}
+    design, found = upright(textbook(name, density=0.25, cell_mm=1.0)), []
+    for across in (4, 6):
+        mesh, _ = cell_mesh(design, {**rules, "flaw": {"share_of_wall": 0, "seed": 0}}, across)
+        found.append((mesh.nodes, buckling(mesh, PLASTIC.lame_MPa, PLASTIC.shear_MPa, seed=20260101).shape))
+    (a, coarse), (b, fine) = found
+    assert np.linalg.norm(coarse, axis=1).max() == pytest.approx(1)
+    distance, near = cKDTree(b).query(a)
+    same = distance < 0.3 * np.median(distance)
+    assert same.sum() > 50
+    difference = np.linalg.norm(coarse[same] - fine[near[same]]) / np.linalg.norm(coarse[same])
+    assert difference < 0.1
+
+
+def test_the_flaw_grows_in_the_first_pattern():
+    """The walls of a square cell bend in a cosine wave, all others in another shape. This follows from beam theory."""
+    wall = 0.03
+    design = textbook("square", radius_mm=wall / 2, cell_mm=1.0)
+    rules = {**RULES, "elements_along_cell": 10, "cells": [2, 2]}
+    mesh, _ = cell_mesh(design, rules, 4)
+    shape = buckling(mesh, PLASTIC.lame_MPa, PLASTIC.shear_MPa).shape
+    upright_walls = np.abs((mesh.nodes[:, 0] + 0.25) % 0.5 - 0.25) < 1e-6
+    x, y = mesh.nodes[upright_walls].T
+    sideways = shape[upright_walls, 0]
+    row = np.abs(x - x[0]) < 0.1
+    wave = np.stack([np.cos(np.pi * y[row]), np.sin(np.pi * y[row]), np.ones(row.sum())], 1)
+    fit, *_ = np.linalg.lstsq(wave, sideways[row], rcond=None)
+    assert np.linalg.norm(wave @ fit - sideways[row]) < 0.05 * np.linalg.norm(sideways[row])
+
+
+def test_the_size_of_the_cell_does_not_matter():
+    a, b = (
+        buckling(pixel_mesh(random_cell(0, 16).shape.solid, np.full(2, s)), PLASTIC.lame_MPa, PLASTIC.shear_MPa)
+        for s in (1.0, 20.0)
+    )
+    assert a.strain == pytest.approx(b.strain, rel=1e-6) and a.period == pytest.approx(b.period, rel=1e-6)
+
+
+def test_only_thin_walls_get_a_slow_start():
+    """The time until the buckling strain is reached must last for the wanted number of free swings."""
+    rules = {**Recipe.load("crush-cell-2d").settings, "cells": [1, 1], "swings_before_buckling": 5}
+    thick, thin = (textbook("re-entrant", density=d, cell_mm=1.0) for d in (0.4, 0.1))
+    _, facts = cell_mesh(upright(thick), rules, 4, PLASTIC)
+    assert slow_start(facts, rules) is None
+    _, facts = cell_mesh(upright(thin), rules, 4, PLASTIC)
+    until, speed = slow_start(facts, rules)
+    assert until == pytest.approx(1.5 * facts["buckling_strain"])
+    assert facts["buckling_strain"] / speed == pytest.approx(5 * facts["buckling_period"])
+    assert slow_start(facts, {**rules, "swings_before_buckling": 0}) is None

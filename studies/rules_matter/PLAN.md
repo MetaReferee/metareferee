@@ -1,6 +1,6 @@
 # Plan: how much do the rules of a crushing test change its result?
 
-Written on 24 December 2026, before the study started.
+Written on 24 December 2026, before the study started. A first start with recipe 0.2 was cancelled after a few minutes, because an error in the recipe had been found (see the third round of the study [plane_calibration](../plane_calibration/PLAN.md)). No result of it was used. The rules about the flaw were added then.
 
 ## Question
 
@@ -14,7 +14,7 @@ The same 20 plane cells as in the study [plane_calibration](../plane_calibration
 
 ## Calculation
 
-Recipe `crush-cell-2d` 0.2 with the check mesh, 40% strain and the own engine. The normal rules are: one cell that repeats in all directions, free sides, friction 0.4, and contact with neighbouring copies. Then one rule is changed at a time:
+Recipe `crush-cell-2d` 0.3 with the check mesh, 40% strain and the own engine. The normal rules are: one cell that repeats in all directions, free sides, friction 0.4, and contact with neighbouring copies. Then one rule is changed at a time:
 
 | Name | Change |
 | --- | --- |
@@ -23,6 +23,8 @@ Recipe `crush-cell-2d` 0.2 with the check mesh, 40% strain and the own engine. T
 | fixed sides | The cell cannot become wider or narrower on average |
 | no neighbours | Walls pass through the walls of neighbouring copies |
 | two plates | One cell between two smooth, rigid plates, instead of endless copies above each other |
+| hardly any flaw | A random waviness of 1% of the wall thickness, without the flaw of 5% in the shape of the buckling pattern |
+| larger flaw | The flaw in the shape of the buckling pattern has a size of 20% of the wall thickness instead of 5% |
 | four cells | A block of 2 × 2 cells that repeats, as the official recipe asks |
 | sixteen cells | A block of 4 × 4 cells that repeats. Only for the 14 cells that have fewer than 4,000 elements, because the others would take longer than the time limit. |
 
@@ -36,6 +38,8 @@ Recipe `crush-cell-2d` 0.2 with the check mesh, 40% strain and the own engine. T
 ## What was known beforehand
 
 One cell, the square with 15% solid, was calculated to test the program. The block of four cells took in 59% less energy than the single cell. A single repeating cell can only fold in a pattern that is the same in every cell, while a larger block may also use patterns that alternate from cell to cell. The block of sixteen cells was added to the plan because of this trial, before any other cell was calculated.
+
+A small mirror-symmetric cell of the test suite showed the influence of the flaw. At 20% strain, its stress was 25.9 MPa without the flaw in the shape of the buckling pattern, 21.4 MPa with the official size of 5%, 18.0 MPa with 10%, and 10.3 MPa with 20% of the wall thickness. A perfectly symmetric cell folds in a symmetric way, which costs more energy than the way that a real part finds.
 
 ## Rules
 

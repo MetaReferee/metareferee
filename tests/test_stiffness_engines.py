@@ -271,3 +271,18 @@ def test_the_short_cut_for_equal_directions_changes_nothing():
     full, _ = block_stiffness(share, np.eye(3))
     quick, _ = block_stiffness(share, np.eye(3), cubic=True)
     assert np.allclose(quick, full, atol=1e-7 * np.abs(full).max())
+
+
+def test_two_separate_nets_add_up():
+    """Two copies of a simple cubic lattice that never touch carry the load side by side."""
+    rows = [(0, 0, tuple(row)) for row in np.eye(3, dtype=int)]
+    one = Struts(np.zeros((1, 3)), np.zeros(3, int), np.zeros(3, int), np.eye(3, dtype=int), np.full(3, 0.05))
+    both = Struts(
+        np.array([[0.0, 0, 0], [0.5, 0.5, 0.5]]),
+        np.repeat([0, 1], 3),
+        np.repeat([0, 1], 3),
+        np.vstack([np.eye(3, dtype=int)] * 2),
+        np.full(6, 0.05),
+    )
+    a, b = (lattice_stiffness(s, cube(1.0), 1.0, 0.3) for s in (one, both))
+    assert len(rows) == 3 and np.allclose(b, 2 * a, rtol=1e-9, atol=1e-12)

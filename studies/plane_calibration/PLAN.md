@@ -21,7 +21,7 @@ They cover low and high density, walls that bend and walls that are pressed, and
 
 | | Setting |
 | --- | --- |
-| Recipe | `crush-cell-2d`, version 0.1 (second round: 0.2), with two changes that save time: one cell instead of a block of 2 × 2, and 40% strain instead of 60% |
+| Recipe | `crush-cell-2d`, version 0.1 (second round: 0.2, third round: 0.3), with two changes that save time: one cell instead of a block of 2 × 2, and 40% strain instead of 60% |
 | Material | The hard plastic `house-plastic-1` |
 | Runs for each cell | Own engine with 4 and with 6 elements across the thinnest wall; fedoo with 4 elements |
 | Longest time | Three hours for each run. A run that is stopped then counts up to the strain that it reached. |
@@ -50,3 +50,24 @@ The first round used recipe 0.1. It was stopped after 11 of 20 cells, because th
 3. **Long swinging after a snap.** Cells that snap to a new shape went on swinging for a long time, because the damping was very weak.
 
 Recipe 0.2 corrects all three. The cells, the material, the limits and the main results stay as planned above. All 20 cells are calculated again. The results of the first round are kept in `results/round_1.csv`.
+
+## Added later on the same day: a third round
+
+The second round looked good, but one number in it was wrong for a reason that the comparison of two engines cannot show. The study [speed_and_contact](../speed_and_contact) gave the hint: in cells with thin walls, the first peak of the stress fell by up to 49% when the cell was squeezed at half the speed. A check against classical buckling theory then showed the full size of the error. For the re-entrant cell with 15% solid, the walls should buckle at about 0.22 MPa. The own engine gave 0.65 MPa and fedoo gave 0.64 MPa. **Both engines agreed, and both were wrong by a factor of three.**
+
+The two reasons were different, and their equal size was a coincidence:
+
+1. The own engine squeezed the cell so fast that the walls had no time to bend sideways.
+2. The plug-in for fedoo used weak artificial damping, which also holds the walls back. Without damping, fedoo gives 0.224 MPa.
+
+The own damping had earlier been chosen so that a snapping cell agrees with fedoo. This choice had the same fault.
+
+Recipe 0.3 corrects this in three ways:
+
+1. **A slow start.** Before each test, the program calculates at which strain the walls begin to buckle and how fast this pattern swings. The cell is then squeezed so slowly that the pattern could swing ten times before it is reached.
+2. **A flaw in the shape of the buckling pattern.** Its size is 5% of the wall thickness. It decides in the same way for every engine and every mesh to which side a wall bends.
+3. **No damping in fedoo.** Only if fedoo finds no balance of forces, a second run with ten times weaker damping than before adds the rest of the curve. The card says where this happened.
+
+The cells, the material, the limits and the main results stay as planned above. All 20 cells are calculated again. One result is added as an extra: the first peak of both engines beside the buckling stress of the theory. The results of the second round are kept in `results/round_2.csv`. One cell of that round, random-104, had not finished after three hours, when the third round replaced it.
+
+The distance between two curves is also calculated in a corrected way since the second round, see `project/DECISIONS.md`. The table of the first round was made again from its stored curves with this corrected rule.

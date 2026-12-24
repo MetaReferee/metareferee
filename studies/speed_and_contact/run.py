@@ -20,16 +20,16 @@ import numpy as np
 
 from metareferee.core.cards_in import Recipe
 from metareferee.core.result import RawResult
-from metareferee.metrics.energy import energy_figures
 from metareferee.tracks.crushing import curve, distance
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "plane_calibration"))
-from run import AT, CELLS, one  # noqa: E402  (the 20 cells and the run itself are those of the study plane_calibration)
+from run import AT, CELLS, exact_figures, one  # noqa: E402  (the same 20 cells and runs as in plane_calibration)
 
+SLOWLY = Recipe.load("crush-cell-2d").settings
 CHANGES: dict[str, dict[str, float]] = {
     "normal": {},
-    "half the speed": {"speed": 0.5 * Recipe.load("crush-cell-2d").settings["speed"]},
+    "half the speed": {"speed": 0.5 * SLOWLY["speed"], "swings_before_buckling": 2 * SLOWLY["swings_before_buckling"]},
     "stiffer contact": {"contact_stiffness": 2.0},
 }
 
@@ -58,6 +58,7 @@ def report(a: argparse.Namespace) -> None:
         y = np.array(d["stress_MPa"])
         r = RawResult("", "", d["engine"], "", d["outcome"], reason=d["reason"], health=d["health"])
         r.history = {"strain": AT[: len(y)], "stress_MPa": y}
+        r.health["figures"] = d["figures"]
         found[d["cell"], kind] = r
     ratio, rows = Recipe.load("crush-cell-2d").settings["compare_until"], []
     for cell in CELLS:
@@ -70,13 +71,10 @@ def report(a: argparse.Namespace) -> None:
             if other is None or curve(base)[0][-1] < 0.05 or curve(other)[0][-1] < 0.05:
                 row |= {f"{kind}: {name}": "" for name in ("distance", "first peak", "plateau", "reached")}
                 continue
-            mine, theirs = energy_figures(*curve(base)), energy_figures(*curve(other))
+            mine, theirs = exact_figures(base), exact_figures(other)
             row[f"{kind}: distance"] = round(distance(other, base, ratio), 4)
-            for name, x, y in (
-                ("first peak", mine.first_peak_MPa, theirs.first_peak_MPa),
-                ("plateau", mine.plateau_MPa, theirs.plateau_MPa),
-            ):
-                row[f"{kind}: {name}"] = round(y / x - 1, 4) if x and y else ""
+            for name, key in (("first peak", "first_peak_MPa"), ("plateau", "plateau_MPa")):
+                row[f"{kind}: {name}"] = round(theirs[key] / mine[key] - 1, 4) if mine[key] and theirs[key] else ""
             row[f"{kind}: reached"] = round(float(curve(other)[0][-1]), 3)
         rows.append(row)
         print(row)

@@ -62,18 +62,78 @@ def test_two_engines_are_compared(recipe, monkeypatch):
 
         def run(self, *a, **options):
             r = super().run(*a, **options)
-            r.engine, r.history["stress_MPa"] = self.name, 1.5 * r.history["stress_MPa"]
+            r.engine, r.history["stress_MPa"] = self.name, 1.3 * r.history["stress_MPa"]
             return r
 
     monkeypatch.setattr("metareferee.tracks.crushing._second_engine", Copy)
     longer = Recipe(**{**recipe.__dict__, "settings": {**recipe.settings, "strain": 0.42}})
     card, raw = run_track("C", textbook("square", density=0.3, cell_mm=1.0), recipe=longer)
     assert [r.engine for r in raw] == ["native-crush", "native-crush", "fedoo-crush"]
-    assert card.uncertainty["plateau_difference"] == pytest.approx(0.5, abs=1e-6)
-    assert card.uncertainty["first_peak_difference"] == pytest.approx(0.5, abs=1e-6)
+    assert card.uncertainty["plateau_difference"] == pytest.approx(0.3, abs=1e-6)
+    assert card.uncertainty["first_peak_difference"] == pytest.approx(0.3, abs=1e-6)
     assert any("do not rely on it" in t for t in card.notes)
-    assert card.uncertainty["engine_difference"] == pytest.approx(0.5, abs=1e-6)
+    assert card.uncertainty["engine_difference"] == pytest.approx(0.3, abs=1e-6)
     assert card.verdict == "unresolved" and any("engines disagree" in t for t in card.reasons)
+
+
+class MadeUp(NativeCrush):
+    """Returns ready-made curves at once. The coarse mesh is too stiff by `error`, and finer ones have less error."""
+
+    error = 0.0
+
+    def run(self, design, recipe, material, budget=None, **options):
+        across = options["across"]
+        x = np.linspace(0, 0.6, 121)
+        stress = np.interp(x, [0, 0.02, 0.45, 0.6], [0, 1, 1, 8]) * (1 + self.error * (4 / across) ** 2)
+        history = {"strain": x, "stress_MPa": stress}
+        health = {"solid_share": 0.2, "elements_across_wall": across, "motion_energy_share": 0.0}
+        health |= {"energy_account_error": 0.0, "buckling_MPa": 0.7}
+        r = RawResult("d", recipe.fingerprint, self.name, "1", "completed", history=history, health=health)
+        r.settings = {"across": across}
+        return r
+
+
+@pytest.mark.parametrize("error, meshes", [(0.02, [6, 4]), (0.5, [9, 6, 4])])
+def test_a_third_mesh_is_only_used_when_the_first_two_differ(monkeypatch, error, meshes):
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    monkeypatch.setattr("metareferee.tracks.crushing.get_engine", lambda name: MadeUp())
+    monkeypatch.setattr(MadeUp, "error", error)
+    card, raw = run_track("C", textbook("square", density=0.2, cell_mm=1.0))
+    assert [r.settings["across"] for r in raw] == meshes
+    assert card.results["strain_reached"] == 0.6
+
+
+def test_a_first_peak_above_the_buckling_stress_is_pointed_out(monkeypatch):
+    """The made-up curve has no peak at first, and then one that is far above the theory of 0.7 MPa."""
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    monkeypatch.setattr("metareferee.tracks.crushing.get_engine", lambda name: MadeUp())
+    words = "begin to buckle"
+    card, _ = run_track("C", textbook("square", density=0.2, cell_mm=1.0))
+    assert not any(words in t for t in card.notes)
+    usual = MadeUp.run
+
+    def with_peak(self, *a, **k):
+        r = usual(self, *a, **k)
+        r.history["stress_MPa"] = r.history["stress_MPa"] + 0.5 * np.exp(-(((r.history["strain"] - 0.03) / 0.01) ** 2))
+        return r
+
+    monkeypatch.setattr(MadeUp, "run", with_peak)
+    card, _ = run_track("C", textbook("square", density=0.2, cell_mm=1.0))
+    assert any(words in t and "2.1 times" in t for t in card.notes)
+
+
+def test_the_distance_does_not_depend_on_the_unit_of_the_stress():
+    x = np.linspace(0, 0.6, 601)
+    one = np.minimum(x / 0.02, 1.0) + 300 * np.maximum(x - 0.4, 0) ** 2
+    other = np.minimum(x / 0.02, 1.0) + 300 * np.maximum(x - 0.42, 0) ** 2
+    found = []
+    for unit in (0.01, 1.0, 100.0):
+        a, b = (
+            RawResult("d", "r", "e", "1", "completed", history={"strain": x, "stress_MPa": unit * s})
+            for s in (one, other)
+        )
+        found.append(distance(b, a, 2))
+    assert found[0] == pytest.approx(found[1], rel=1e-9) and found[2] == pytest.approx(found[1], rel=1e-9)
 
 
 def test_rubber_is_a_second_material_with_its_own_card(recipe):

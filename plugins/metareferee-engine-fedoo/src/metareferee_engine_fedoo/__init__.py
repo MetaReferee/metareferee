@@ -32,10 +32,13 @@ CONTACT_DISTANCE = 0.1
 """Surfaces begin to push at this share of the typical element size."""
 STEPS = (0.001, 0.002)
 """First and largest load step, as strain."""
-DAMPING = (1e-4, 1e-3)
-"""Weak resistance against fast movement, as a share of the stiffness. It lets walls snap to a new shape.
+DAMPING = 1e-5
+"""Weak resistance against fast movement, as a share of the stiffness. It helps walls to snap to a new shape.
 
-The second value is used only if the run stops early with the first one."""
+It also delays the buckling of thin walls, which makes the first peak of the stress too high. So the first run has no
+damping at all. Only if it stops early, a second run with damping adds the rest of the curve."""
+LARGEST_JUMP = 0.05
+"""The rest is only added if both runs give nearly the same stress at the point where they are joined."""
 TOLERANCE = 5e-4
 """Largest accepted imbalance of the forces, as a share of the forces."""
 
@@ -67,7 +70,7 @@ def make_job(mesh: QuadMesh, material: Material, rules: dict[str, Any]) -> dict[
         "first_step": STEPS[0],
         "largest_step": STEPS[1],
         "tolerance": TOLERANCE,
-        "damping": DAMPING[0],
+        "damping": 0.0,
     }
 
 
@@ -87,6 +90,25 @@ def run_job(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str
         out: dict[str, Any] = json.loads((folder / "result.json").read_text())
         with np.load(folder / "result.npz", allow_pickle=False) as f:
             out |= dict(f.items())
+    return out
+
+
+def joined(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any] | None:
+    """The first run, continued with the second one from the strain at which the first one stopped."""
+    stop = float(first["strain"][-1])
+    if second["strain"][-1] <= stop or stop <= 0:
+        return None
+    there = float(np.interp(stop, second["strain"], second["stress_MPa"]))
+    jump = abs(there / float(first["stress_MPa"][-1]) - 1)
+    if jump > LARGEST_JUMP:
+        return None
+    later = second["strain"] > stop
+    out = dict(second) | {"joint_strain": stop, "joint_jump": jump}
+    before = float(first["damped"][-1] - np.interp(stop, second["strain"], second["damped"]))
+    for name in ("strain", "stress_MPa", "side_strain", "side_stress_MPa", "gap", "damped"):
+        rest = second[name][later] + (before if name == "damped" else 0)
+        out[name] = np.concatenate([first[name], rest])
+    out["steps"] = int(first["steps"]) + int(later.sum())
     return out
 
 
@@ -125,15 +147,17 @@ class FedooCrush:
         names = ("strain", "friction", "copies", "side", "stop_ratio", "cells", "flaw", "outline")
         result.settings = {k: rules[k] for k in names} | {"across": across}
         try:
-            mesh, facts = cell_mesh(upright(design), rules, across)
+            mesh, facts = cell_mesh(upright(design), rules, across, material)
             job, limit = make_job(mesh, material, rules), budget.seconds if budget else None
             r = run_job(job, limit)
-            for more in DAMPING[1:]:
-                if r["outcome"] == "completed" or "balance" not in r["reason"]:
-                    break
-                again = run_job(job | {"damping": more}, limit)
-                result.log.append(f"Repeated with a damping of {more:g}, because the first run stopped early.")
-                r = again if again["strain"][-1] > r["strain"][-1] else r
+            if r["outcome"] != "completed" and "balance" in r["reason"]:
+                both = joined(r, run_job(job | {"damping": DAMPING}, limit))
+                if both is not None:
+                    r = both
+                    result.log.append(
+                        f"From a strain of {r['joint_strain']:.1%} on, the curve comes from a second run with weak "
+                        "damping, because the first run found no balance of forces there."
+                    )
         except (DesignError, UnsupportedError) as problem:
             result.outcome, result.reason = "failed", problem.problem
             return result
@@ -144,6 +168,7 @@ class FedooCrush:
         result.health = {**facts, "smallest_gap": float(r["gap"].min()), "fedoo": r["version"]}
         work = float(np.trapezoid(r["stress_MPa"], r["strain"]))
         result.health["damping_share"] = float(r["damped"][-1]) / work if work > 0 else 0.0
+        result.health |= {k: r[k] for k in ("joint_strain", "joint_jump") if k in r}
         result.seconds = time.perf_counter() - began
         return result
 

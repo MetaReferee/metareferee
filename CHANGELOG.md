@@ -4,6 +4,10 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- Recipe `crush-cell-2d` 0.3: thin walls are squeezed slowly until they buckle, and every cell gets a small flaw in the shape in which its walls bend first. The first peaks of thin-walled cells become much lower. Versions 0.1 and 0.2 gave peaks that were up to three times too high.
+- The plug-in for fedoo uses no artificial damping any more, except for the end of a curve that it cannot reach otherwise.
+- The card compares the first peak with the buckling stress of classical theory.
+- The thickness of walls in long, narrow cells is measured correctly. Before, the program did not look far enough beyond the cell border. In a test, 3 of 300 random cells got a value that was up to a quarter too small.
 - First version of the core objects, file formats and fingerprints.
 - Safe readers for strut graphs, pixel tables, voxel arrays, surface equations, STL and OBJ files.
 - Checks for connection, load paths, thickness, gaps, closed pockets, overhangs and copies.

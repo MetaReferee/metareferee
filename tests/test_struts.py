@@ -153,3 +153,15 @@ def test_two_thick_struts_further_apart_can_have_the_smaller_gap():
     rows = [(k, k, (1, 0, 0)) for k in range(4)]
     s = struts_from_list([[0, 0, 0], [0, 0.39, 0], [0, 0.1, 0.5], [0, 0.6, 0.5]], rows, [0.01, 0.01, 0.15, 0.15])
     assert clearance(s, cube(1)) == pytest.approx(0.2, abs=1e-9)
+
+
+@pytest.mark.parametrize("size", [0.01, 1.0, 100.0])
+def test_struts_that_miss_each_other_by_a_rounding_error_still_cross(size):
+    """The allowed distance grows with the cell, because rounding errors do so as well."""
+    for miss, count in ((0.5e-6, 1), (3e-6, 0)):
+        s = struts_from_list(
+            [[0.1, 0.5, 0.5], [0.9, 0.5, 0.5], [0.5, 0.1, 0.5 + miss], [0.5, 0.9, 0.5 + miss]],
+            [(0, 1, (0, 0, 0)), (2, 3, (0, 0, 0))],
+            0.01 * size,
+        )
+        assert crossings(s, cube(size), tolerance=1e-6) == count
