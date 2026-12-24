@@ -1,0 +1,267 @@
+"""Engine B against exact answers, against a second program and against rules that must always hold."""
+
+from __future__ import annotations
+
+import pathlib
+
+import numpy as np
+import pytest
+from scipy.integrate import solve_ivp
+
+from metareferee.core.cards_in import Material
+from metareferee.engines.native import kernels
+from metareferee.engines.native.crush import Crush, CrushSettings, crush
+from metareferee.geometry.library import random_cell
+from metareferee.geometry.quads import QuadMesh, pixel_mesh
+from metareferee.metrics.curves import curve_error
+
+PLASTIC, RUBBER = Material.load("house-plastic-1"), Material.load("house-rubber-1")
+DATA = pathlib.Path(__file__).parent / "data"
+
+
+def block(n: int, uneven: float = 0.25, seed: int = 1) -> QuadMesh:
+    """A solid block that repeats in all directions, made of irregular elements."""
+    m = pixel_mesh(np.ones((n, n), bool), np.ones(2))
+    move = uneven / n * np.random.default_rng(seed).uniform(-1, 1, m.nodes.shape)
+    return QuadMesh(m.nodes + move, m.quads, m.shift, m.size)
+
+
+def at(history: dict, name: str, strain: float) -> float:
+    return float(np.interp(strain, history["strain"], history[name]))
+
+
+# ---- exact answers ------------------------------------------------------
+
+
+def test_rubber_block_with_free_sides():
+    """Reference case A3. The limit is wider than in the brief, because the block is squeezed at a finite speed."""
+    mu, la = 1 / 2.6, 0.3 / (1.3 * 0.4)
+    settings, law = CrushSettings(strain=0.45, contact=False), kernels.Law()
+    law.c1, law.log_term, law.average = mu / 2, la, settings.average
+    law.viscosity, law.guard, law.guard_start = settings.viscosity * np.sqrt(la + 2 * mu), 0.05, 0.2
+    unit = Material("test", "elastic", "test", youngs_MPa=1.0, poisson=0.3)
+    r = Crush([block(5)], unit, settings, law=law).run()[0]
+    for strain, stress, stretch in (
+        (0.05, 0.0574395, 1.021947),
+        (0.2, 0.2686315, 1.094876),
+        (0.4, 0.7146352, 1.214426),
+    ):
+        assert at(r.history, "stress_MPa", strain) == pytest.approx(stress, rel=2e-4)
+        assert 1 + at(r.history, "side_strain", strain) == pytest.approx(stretch, rel=2e-4)
+    uneven = r.nodes - block(5).nodes * r.size
+    assert np.abs(uneven - uneven.mean(0)).max() < 1e-9  # irregular elements stretch evenly
+    assert r.health["energy_account_error"] < 1e-6
+
+
+def plastic_block(ends: np.ndarray) -> np.ndarray:
+    """Engineering stress of a plastic block with free sides and no strain in depth.
+
+    An independent solution: the equations of the material are followed in logarithmic strains with a general
+    solver for differential equations. No part of the engine is used.
+    """
+    lam, g = PLASTIC.lame_MPa, PLASTIC.shear_MPa
+    stress, plastic = np.array(PLASTIC.hardening).T
+    c = np.full((3, 3), lam) + 2 * g * np.eye(3)
+
+    def rate(_: float, y: np.ndarray, yielding: bool) -> np.ndarray:
+        d = y[:3] - y[:3].mean()
+        n = 1.5 * d / max(np.sqrt(1.5 * d @ d), 1e-30)
+        k = min(np.searchsorted(plastic, y[3], side="right") - 1, len(plastic) - 2)
+        h = (stress[k + 1] - stress[k]) / (plastic[k + 1] - plastic[k]) if y[3] < plastic[-1] else 0.0
+        tangent = c - (2 * g) ** 2 / (3 * g + h) * np.outer(n, n) if yielding else c
+        side = tangent[0, 1] / tangent[0, 0]  # keeps the stress on the free side at zero
+        e = np.array([side, -1.0, 0.0])
+        return np.r_[tangent @ e, n @ (c @ e) / (3 * g + h) if yielding else 0.0, side]
+
+    def reaches_yield(_: float, y: np.ndarray, yielding: bool) -> float:
+        d = y[:3] - y[:3].mean()
+        return float(np.sqrt(1.5 * d @ d) - stress[0])
+
+    reaches_yield.terminal = True
+    end = -np.log(1 - ends.max()) + 1e-3
+    first = solve_ivp(
+        rate, (0, end), np.zeros(5), args=(False,), events=reaches_yield, rtol=1e-10, atol=1e-10, dense_output=True
+    )
+    start = first.t[-1]
+    second = solve_ivp(
+        rate, (start, end), first.y[:, -1], args=(True,), rtol=1e-9, atol=1e-9, max_step=1e-4, dense_output=True
+    )
+    t = -np.log(1 - ends)
+    y = np.where(t < start, first.sol(np.minimum(t, start)), second.sol(np.maximum(t, start)))
+    return -y[1] * np.exp(y[4])
+
+
+def test_plastic_block_with_free_sides():
+    r = crush(block(5), PLASTIC, strain=0.4, contact=False)
+    strain = np.array([0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.38])
+    exact = plastic_block(strain)
+    found = np.array([at(r.history, "stress_MPa", e) for e in strain])
+    assert np.abs(found / exact - 1).max() < 1e-3
+    assert r.health["energy_account_error"] < 1e-4 and r.health["largest_side_stress_share"] < 1e-3
+
+
+def test_turning_a_loaded_element_turns_its_stress():
+    """The stress must follow a rigid turn exactly, however large the steps are."""
+    x = np.array([[4, 4], [5.1, 4.1], [5.2, 5.3], [3.9, 5.0]])
+    mesh = QuadMesh(x, np.array([[0, 1, 2, 3]]), np.zeros((1, 4, 2), int), np.array([10.0, 10.0]))
+    sim = Crush([mesh], PLASTIC, CrushSettings(contact=False))
+    start = np.array([20.0, -10.0, 5.0, 8.0])
+    sim.w["stress"].assign(np.tile(start, (1, 4, 1)))
+    sim.clock.dt.fill_(1.0)
+    turn = lambda a: np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])  # noqa: E731
+    steps, centre = 7, x.mean(0)
+    for k in range(steps):
+        a, b = turn(k * np.pi / 2 / steps), turn((k + 1) * np.pi / 2 / steps)
+        sim.w["x_old"].assign((x - centre) @ a.T + centre)
+        sim.w["x_new"].assign((x - centre) @ b.T + centre)
+        sim.step[2].launch()
+    found = sim.w["stress"].numpy()[0]
+    assert np.allclose(found, [start[1], start[0], start[2], -start[3]], atol=1e-8 * 20)
+    assert sim.w["plastic"].numpy().max() == 0
+
+
+# ---- contact and friction -----------------------------------------------
+
+
+def test_a_gap_closes_and_then_carries_load():
+    """A block with a slit of 5% of the height, sides held. Afterwards it is as stiff as the solid."""
+    solid = np.ones((10, 40), bool)
+    solid[:, :2] = False
+    mesh = pixel_mesh(solid, np.array([0.25, 1.0]))
+    unit = Material("test", "elastic", "test", youngs_MPa=1.0, poisson=0.3)
+    r = crush(mesh, unit, strain=0.12, side="fixed", friction=0.4, stop_ratio=1e9)
+    gap = 0.1 / 40  # the surfaces begin to push at this distance
+    assert at(r.history, "stress_MPa", 0.04) == pytest.approx(0, abs=1e-5)
+    short = np.log(0.95 / (0.90 - gap / 2))  # logarithmic strain of the solid at 10% squeeze
+    assert at(r.history, "stress_MPa", 0.10) == pytest.approx(unit.side_restrained_MPa * short, rel=0.02)
+    assert 0 < r.health["smallest_gap"] < 1 and r.health["energy_account_error"] < 0.005
+
+
+def sliding_pair(friction: float) -> Crush:
+    """Two squares on top of each other whose surfaces are half a contact distance apart."""
+    lower, d = np.array([[3, 3], [4, 3], [4, 4], [3, 4]], float), 0.1
+    upper = lower * [0.5, 1] + [1.75, 1 + 0.5 * d]  # a narrower square rests on a wider one
+    mesh = QuadMesh(
+        np.vstack([lower, upper]), np.arange(8).reshape(2, 4), np.zeros((2, 4, 2), int), np.array([10.0, 10.0])
+    )
+    sim = Crush([mesh], PLASTIC, CrushSettings(friction=friction, contact_distance=d / np.sqrt(0.75)))
+    sim.clock.dt.fill_(1.0)
+    sim._search(sim.x0, sim.size0)
+    return sim
+
+
+def test_friction_sticks_first_and_slides_later():
+    sim, mu = sliding_pair(0.4), 0.4
+    k = PLASTIC.side_restrained_MPa
+    push, kt, x = k * 0.05 * 0.1 / 0.05, 0.5 * k, sim.x0.copy()  # k (d - g) d / g with g = d / 2
+    total, lost = 0.0, 0.0
+    for step in (0.3, 0.5, 0.4, -0.3):  # movement in units of the distance at which sliding begins
+        new = x.copy()
+        new[4:, 0] += step * mu * push / kt
+        for name, value in (("x_old", x), ("x_new", new)):
+            sim.w[name].assign(value)
+        for name in ("f", "stiffness"):
+            sim.w[name].zero_()
+        sim.step[4].launch()
+        f = sim.w["f"].numpy()
+        total += step
+        lost += max(0.0, abs(total) - 1)
+        total = float(np.clip(total, -1, 1))
+        assert np.allclose(
+            f[4:6], [[-total * mu * push, push]] * 2, rtol=1e-9
+        )  # both lower corners of the upper square
+        assert np.allclose(f.sum(0), 0, atol=1e-9 * push)  # action equals reaction
+        x = new
+    assert sim.sums.rubbed.numpy()[0] == pytest.approx(2 * lost * (mu * push) ** 2 / kt, rel=1e-9)
+
+
+def test_the_push_is_the_slope_of_its_energy():
+    """Force and stiffness must be the first and second derivative of the contact energy."""
+    import warp as wp
+
+    gaps = np.linspace(-0.02, 0.11, 400)
+    out = wp.zeros(len(gaps), dtype=wp.vec3d, device="cpu")
+    wp.launch(_push, dim=len(gaps), inputs=[wp.array(gaps, dtype=wp.float64, device="cpu"), out], device="cpu")
+    force, stiffness, energy = out.numpy().T
+    step, middle = 2 * (gaps[1] - gaps[0]), gaps[1:-1]
+    smooth = (np.abs(middle - 0.1) > step) & (
+        np.abs(middle - 0.03) > step
+    )  # the push has a kink at both ends of its law
+    assert np.allclose((energy[:-2] - energy[2:]) / step, force[1:-1], rtol=1e-3, atol=1e-3 * force.max())
+    assert np.allclose(((force[:-2] - force[2:]) / step)[smooth], stiffness[1:-1][smooth], rtol=2e-3)
+    assert (force[gaps >= 0.1] == 0).all() and (np.diff(force) <= 0).all()
+
+
+# ---- against the second program -----------------------------------------
+
+
+def small_cell() -> QuadMesh:
+    return pixel_mesh(random_cell(0, 16).shape.solid, np.ones(2), plates=True)
+
+
+def test_small_plastic_cell_matches_the_trial_program():
+    """The same model in the older C program of verification/crushing_trial, written with other data structures."""
+    reference = np.genfromtxt(DATA / "trial_small_cell.csv", delimiter=",", names=True)
+    r = crush(small_cell(), PLASTIC, strain=0.2, side="fixed", copies=False, plate_friction=0.4)
+    stress = np.interp(reference["strain"], r.history["strain"], r.history["stress_MPa"])
+    assert curve_error(stress, reference["stress_MPa"]) < 0.01
+    assert r.health["motion_energy_share"] < 0.01 and r.health["energy_account_error"] < 0.005
+    assert r.health["plate_force_difference"] < 0.01
+
+
+# ---- rules that must always hold ----------------------------------------
+
+
+def test_a_batch_gives_the_same_result_as_single_runs():
+    a, b = small_cell(), pixel_mesh(random_cell(1, 16).shape.solid, np.ones(2), plates=True)
+    settings = CrushSettings(strain=0.06, side="fixed", speed=5e-3)
+    both = Crush([a, b], PLASTIC, settings).run()
+    for mesh, together in zip((a, b), both):
+        alone = Crush([mesh], PLASTIC, settings).run()[0]
+        assert np.array_equal(alone.history["stress_MPa"], together.history["stress_MPa"])
+
+
+def test_size_and_unit_do_not_matter():
+    """A cell that is ten times larger gives the same stress."""
+    solid = random_cell(2, 16).shape.solid
+    a, b = (crush(pixel_mesh(solid, np.full(2, s)), RUBBER, strain=0.1, speed=5e-3) for s in (1.0, 10.0))
+    assert np.allclose(a.history["stress_MPa"], b.history["stress_MPa"], rtol=1e-6, atol=1e-9)
+
+
+def test_mirrored_cells_give_the_same_curve():
+    solid = random_cell(3, 16).shape.solid[:20]
+    a, b = (
+        crush(pixel_mesh(s, np.array([20 / 32, 1.0]), plates=True), PLASTIC, strain=0.05, side="fixed", speed=4e-3)
+        for s in (np.pad(solid, ((0, 0), (0, 0))), solid[::-1])
+    )
+    end = min(len(a.history["strain"]), len(b.history["strain"]))
+    assert np.allclose(a.history["stress_MPa"][:end], b.history["stress_MPa"][:end], rtol=1e-6)
+
+
+def test_elements_do_not_turn_inside_out():
+    """This cell stopped the trial program at 17.6% strain, because an element turned inside out."""
+    r = crush(small_cell(), PLASTIC, strain=0.45, side="fixed", friction=0.0, copies=False, speed=3e-3, stop_ratio=1e9)
+    assert r.outcome == "completed" and r.history["strain"][-1] > 0.449
+    assert r.health["guard_energy_share"] < 0.02 and r.health["energy_account_error"] < 0.02
+
+
+def test_a_lattice_folds_and_touches_itself():
+    """Rubber cell with free sides far into contact: the energy stays accounted for."""
+    mesh = pixel_mesh(random_cell(0, 16).shape.solid, np.ones(2)).flawed(0.002, 3)
+    r = crush(mesh, RUBBER, strain=0.5, speed=4e-3, stop_ratio=1e9)
+    assert r.outcome == "completed" and r.health["energy_account_error"] < 0.02
+    assert 0 < r.health["smallest_gap"] < 0.9
+
+
+def test_the_time_limit_stops_a_run():
+    r = Crush([block(12)], PLASTIC, CrushSettings()).run(seconds=0.2)[0]
+    assert r.outcome == "stopped_early" and "time limit" in r.reason and len(r.history["strain"]) > 0
+
+
+import warp as wp  # noqa: E402
+
+
+@wp.kernel
+def _push(gap: wp.array(dtype=wp.float64), out: wp.array(dtype=wp.vec3d)):
+    i = wp.tid()
+    out[i] = kernels.push_away(gap[i], wp.float64(0.1), wp.float64(3.0))
