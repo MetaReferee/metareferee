@@ -1,0 +1,37 @@
+# The exact versions with which the tests ran and the studies of December 2026 were made (Python 3.13).
+# Use them to repeat a result to the last digit:
+#
+#     pip install . -c constraints.txt
+
+attrs==26.1.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+numpy==2.5.5
+pyyaml==6.0.5
+referencing==0.37.0
+rpds-py==2026.9.1
+scipy==1.18.1
+warp-lang==1.20.1
+
+# only for development
+ast-serialize==0.13.1
+cffi==2.1.1
+coverage==7.18.0
+cryptography==51.0.1
+hypothesis==6.178.0
+iniconfig==2.3.1
+librt==0.17.0
+mypy==2.5.0
+mypy-extensions==1.2.0
+packaging==26.4
+pathspec==1.1.1
+pluggy==1.7.0
+pycparser==3.12
+pygments==2.21.1
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.8
+sortedcontainers==2.4.0
+types-jsonschema==4.26.0.20261224
+types-pyyaml==6.0.12.20261223
+typing-extensions==4.16.0

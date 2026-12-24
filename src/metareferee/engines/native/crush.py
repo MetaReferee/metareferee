@@ -78,11 +78,16 @@ _started = False
 
 
 def _start_warp() -> None:
+    """Start the calculation library quietly. Its real errors still appear."""
     global _started
-    if not _started:
-        wp.config.quiet = True
-        wp.init()
-        _started = True
+    if _started:
+        return
+    if hasattr(wp, "LOG_ERROR"):
+        wp.config.log_level = wp.LOG_ERROR  # no greeting, and no warning that there is no graphics card
+    else:
+        wp.config.quiet = True  # the same switch in older versions
+    wp.init()
+    _started = True
 
 
 def _law(material: Material, s: CrushSettings) -> K.Law:
