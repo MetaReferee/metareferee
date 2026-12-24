@@ -48,6 +48,15 @@ You may use these numbers to test your own solver. Please tell us if one of them
 
 These calculations have no track of their own yet.
 
+The crushing track also needs to know when a cell with solid walls begins to buckle. It calculates this with its own mesh of small elements. The tests in `test_modes.py` compare the result with the beam method above:
+
+| Case | Allowed difference | Test |
+| --- | --- | --- |
+| Square grid, one cell and a block of 2 × 2 cells | Up to 5% above beam theory, because solid joints shorten the walls | `test_a_block_of_cells_buckles_earlier_than_one_cell` |
+| Walls of half the thickness | 8% | `test_thinner_walls_buckle_earlier_and_swing_more_slowly` |
+| Shape of the bent walls | 5% | `test_the_flaw_grows_in_the_first_pattern` |
+| First peak of a re-entrant honeycomb, crushed with fedoo | 5% | `test_a_thin_walled_cell_buckles_at_the_stress_of_classical_theory`, in the plug-in |
+
 ## Large deformation, contact and friction
 
 | Case | Allowed difference | Test in `test_crushing_engine.py` |

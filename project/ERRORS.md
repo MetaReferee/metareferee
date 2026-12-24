@@ -2,4 +2,19 @@
 
 A referee must be open about its mistakes. This page lists every error that affected a published result, with the date, the cause, the affected cards and the correction.
 
-No result has been published yet, so the list is empty.
+## Errors in published results
+
+No card has been published yet, so this list is empty.
+
+## Errors that were found before the first release
+
+They changed results of experimental tracks. Nobody else had used these results, but the errors teach something about this kind of work.
+
+| Found | Error | Effect | How it was found | Correction |
+| --- | --- | --- | --- | --- |
+| 24 December 2026 | The own crushing engine squeezed cells with thin walls too fast, and the plug-in for fedoo used damping that was too strong. | The first peak of thin-walled cells was up to three times too high, in both engines alike. The cards of these cells said "unresolved" for another reason, so no wrong number was ever called reliable. | A study at half the speed, and a comparison with classical buckling theory | Recipe `crush-cell-2d` 0.3 |
+| 24 December 2026 | The comparison of two crushing curves ended at a high first peak. | For two of 20 cells, only the first 1% to 2% of strain were compared. | Reading the curves of a study | The comparison now ends only when the holes are closed |
+| 24 December 2026 | A fixed number of missing struts was rounded to a whole number. | Small blocks of a square grid lost no strut at all, others lost twice as many as planned. | Reading the results of a study | Recipe `tolerance-stiffness` 0.2 |
+| 24 December 2026 | The check of the wall thickness did not look far enough beyond the border of long, narrow cells. | In a test, 3 of 300 random cells got a thickness that was up to a quarter too small. | A planted error that no test noticed | The search now reaches half of the longest side |
+
+**What we learned.** Two programs that agree can both be wrong, if their errors happen to have the same size. A third view is needed: a known limit, a formula from a textbook, or a real experiment.

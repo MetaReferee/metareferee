@@ -176,6 +176,7 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
                 )
     if doubt:
         card.uncertainty = {**doubt, "numerical": max(doubt.values()), **figure_doubt}
+    card.notes += dict.fromkeys(f"Remark of the engine {r.engine}: {text}" for r in raw for text in r.log)
     peak, theory = figures["first_peak_MPa"], main.health.get("buckling_MPa", float("inf"))
     if peak is not None and peak > 1.25 * theory:
         card.notes.append(
