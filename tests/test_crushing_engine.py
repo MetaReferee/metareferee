@@ -260,6 +260,8 @@ def test_a_block_between_plates_touches_both_of_them():
     solid[3:5, :2] = solid[7:9, 10:] = True  # the necks are not above each other, so the block also turns
     mesh = pixel_mesh(solid, np.ones(2), plates=True)
     r = crush(mesh, PLASTIC, strain=0.36, side="fixed", plate_friction=0.4, speed=3e-3, stop_ratio=1e9)
+    height = r.nodes[~(mesh.bottom | mesh.top), 1]
+    assert 0 < height.min() < 0.1 / 12 and 0 < r.size[1] - height.max() < 0.1 / 12  # close to both, through neither
     top, bottom, strain = r.history["top_MPa"], r.history["bottom_MPa"], r.history["strain"]
     assert r.outcome == "completed" and r.health["smallest_gap"] < 1
     late = strain > 0.05
@@ -291,6 +293,32 @@ def test_friction_sticks_first_and_slides_later():
         assert np.allclose(f.sum(0), 0, atol=1e-9 * push)  # action equals reaction
         x = new
     assert sim.sums.rubbed.numpy()[0] == pytest.approx(2 * lost * (mu * push) ** 2 / kt, rel=1e-9)
+
+
+def test_friction_on_a_plate_sticks_first_and_slides_later():
+    """A square hangs half a contact distance above the lower plate, or below the upper one, and moves sideways."""
+    d, mu, k = 0.1, 0.4, PLASTIC.side_restrained_MPa
+    for low, corners, away in ((0.5 * d, [0, 1], 1), (9 - 0.5 * d, [2, 3], -1)):
+        x = np.array([[3, 0], [4, 0], [4, 1], [3, 1]], float) + [0, low]
+        mesh = QuadMesh(x, np.array([[0, 1, 2, 3]]), np.zeros((1, 4, 2), int), np.array([10.0, 10.0]), plates=True)
+        sim = Crush([mesh], PLASTIC, CrushSettings(plate_friction=mu, contact_distance=d))
+        sim.clock.dt.fill_(1.0)
+        sim._search(sim.x0, sim.size0)
+        push, kt, total, lost = k * 0.05 * d / 0.05, 0.5 * k, 0.0, 0.0
+        for step in (0.3, 0.5, 0.4, -0.3):  # movement in units of the distance at which sliding begins
+            new = x + [step * mu * push / kt, 0]
+            sim.w["x_old"].assign(x)
+            sim.w["x_new"].assign(new)
+            for name in ("f", "stiffness"):
+                sim.w[name].zero_()
+            sim.step[4].launch()
+            total += step
+            lost += max(0.0, abs(total) - 1)
+            total = float(np.clip(total, -1, 1))
+            assert np.allclose(sim.w["f"].numpy()[corners], [[-total * mu * push, away * push]] * 2, rtol=1e-9)
+            x = new
+        assert sim.sums.rubbed.numpy()[0] == pytest.approx(2 * lost * (mu * push) ** 2 / kt, rel=1e-9)
+        assert (sim.sums.bottom if away > 0 else sim.sums.top).numpy()[0] == pytest.approx(4 * 2 * push, rel=1e-9)
 
 
 def test_the_push_is_the_slope_of_its_energy():
