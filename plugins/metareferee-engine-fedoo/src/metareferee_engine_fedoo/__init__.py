@@ -105,6 +105,8 @@ class FedooCrush:
             return Support(False, "This engine needs a cell that repeats in every direction.")
         if not np.allclose(design.cell_mm, np.diag(np.diag(design.cell_mm))):
             return Support(False, "This engine needs a cell with right angles.")
+        if recipe.settings.get("support", "periodic") != "periodic":
+            return Support(False, "This engine cannot put a cell between plates yet.")
         return Support(True)
 
     def run(
