@@ -1,0 +1,198 @@
+"""One web page per card, for people. It loads nothing from the internet and runs no script."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from html import escape
+from typing import Any
+
+import numpy as np
+
+from metareferee.cards.card import Card
+from metareferee.cards.picture import design_image
+from metareferee.core.design import Design
+from metareferee.core.result import RawResult
+
+MEANING = {
+    "scored": "The design passed all checks, and the results are precise enough to use.",
+    "rejected": "The design failed a check, so it was not tested any further.",
+    "unresolved": "There is a result, but it is not certain enough to be ranked.",
+    "failed": "No method gave a result. This says nothing about the design itself.",
+}
+# name on the page, unit, and what it means, for every number that a track can write
+FIGURES = {
+    "method": ("Method", "", "How the main result was calculated."),
+    "relative_density": ("Relative density", "", "Share of the space that is solid."),
+    "youngs_MPa": ("Stiffness along the edges", "MPa", "Stress per unit of strain when pressed along each cell edge."),
+    "shear_MPa": ("Shear stiffness", "MPa", "Resistance to sliding one face over the opposite face."),
+    "lowest_MPa": ("Lowest stiffness", "MPa", "Stiffness in the softest direction."),
+    "highest_MPa": ("Highest stiffness", "MPa", "Stiffness in the stiffest direction."),
+    "average_youngs_MPa": ("Average stiffness", "MPa", "Mean over all directions."),
+    "average_bulk_MPa": ("Resistance to equal pressure", "MPa", "Pressure per unit of volume lost."),
+    "average_shear_MPa": ("Average shear stiffness", "MPa", "Mean resistance to a change of shape."),
+    "anisotropy": ("Difference between directions", "", "0 means that all directions are equally stiff."),
+    "limit_share": ("Share of the theoretical limit", "", "1 is the stiffest possible material with this density."),
+    "plateau_MPa": ("Plateau stress", "MPa", "Mean stress between 20% and 40% strain."),
+    "plateau_end": ("End of the plateau", "", "Strain at which the holes have closed and the stress rises steeply."),
+    "energy_MPa": ("Energy up to the end of the plateau", "MJ/m³", "Work taken up per volume."),
+    "energy_to_50_MPa": ("Energy up to 50% strain", "MJ/m³", "Work taken up per volume."),
+    "efficiency": ("Efficiency", "", "1 would be a perfectly level stress."),
+    "first_peak_MPa": ("First peak", "MPa", "Highest stress before the first drop."),
+    "first_peak_strain": ("Strain at the first peak", "", ""),
+    "peak_ratio": ("First peak / plateau", "", "Values far above 1 mean a hard first blow."),
+    "flatness": ("Unevenness of the plateau", "", "0 would be perfectly level."),
+    "second_end": ("End of the plateau, from efficiency", "", "Strain at which the part works most efficiently."),
+    "second_average_MPa": ("Mean stress up to that strain", "MPa", ""),
+    "curve_error": ("Curve error", "", "0 is a perfect match with the wanted curve, 1 is as bad as no stress at all."),
+    "shape_error": ("Shape error", "", "The same after the best scaling of the stress."),
+}
+DOUBTS = {
+    "mesh_difference": "Change between the last two grids",
+    "expected_error": "Expected error of the finest grid",
+    "expected_error_of_beams": "Expected error of the beam method",
+    "numerical": "Numerical uncertainty of the main result",
+    "method_difference": "Difference between the two methods",
+}
+STYLE = """
+:root{color-scheme:light dark;--paper:#fbfaf7;--card:#fff;--ink:#1d2430;--soft:#5b6575;--line:#dcdfe5;--blue:#265f96;
+--good:#1f6b45;--warn:#8a5a00;--bad:#a32d22}
+@media (prefers-color-scheme:dark){:root{--paper:#14171c;--card:#1c2027;--ink:#e8eaee;--soft:#a3acba;--line:#343b46;
+--blue:#7fb2e5;--good:#7ccba0;--warn:#e6b65c;--bad:#f0968a}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:58rem;margin:0 auto;padding:2rem 1.25rem 4rem}h1{font-size:1.7rem;line-height:1.25;margin:.2rem 0 .4rem;
+overflow-wrap:anywhere}h2{font-size:1.1rem;margin:2.2rem 0 .6rem}p{margin:.4rem 0;max-width:42rem}
+.soft{color:var(--soft)}
+.top{display:flex;flex-wrap:wrap;gap:1.5rem;align-items:flex-start}.top>div{flex:1 1 20rem}
+.top img{background:var(--card);border:1px solid var(--line);border-radius:6px;object-fit:contain;padding:10px}
+.verdict{display:inline-block;border:2px solid;border-radius:4px;padding:.1rem .6rem;font-weight:650}
+.scored{color:var(--good)}.unresolved{color:var(--warn)}.rejected,.failed{color:var(--bad)}
+.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card)}
+th,td{text-align:left;vertical-align:top;padding:.45rem .6rem;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}thead th{color:var(--soft);font-weight:600}
+code{font-size:.86em;overflow-wrap:anywhere}
+svg{max-width:100%;height:auto;background:var(--card);border:1px solid var(--line)}
+svg text{fill:var(--soft);font:12px system-ui,sans-serif}svg .axis{stroke:var(--line)}
+svg polyline{fill:none;stroke-width:2.2;stroke:var(--blue)}svg .second{stroke:var(--warn);stroke-dasharray:7 4}
+"""
+
+
+def number(x: Any) -> str:
+    if x is None or (isinstance(x, float) and x != x):
+        return "not reached"
+    if isinstance(x, (list, tuple, np.ndarray)):
+        return ", ".join(number(v) for v in x)
+    return f"{x:.4g}" if isinstance(x, (int, float)) else str(x)
+
+
+def _table(head: Sequence[str], rows: Sequence[Sequence[str]], numeric: tuple[int, ...] = ()) -> str:
+    def line(cells: Sequence[str]) -> str:
+        return "".join(f'<td class="n">{c}</td>' if k in numeric else f"<td>{c}</td>" for k, c in enumerate(cells))
+
+    top = "".join(f'<th class="n">{h}</th>' if k in numeric else f"<th>{h}</th>" for k, h in enumerate(head))
+    body = "".join(f"<tr>{line(r)}</tr>" for r in rows)
+    return f'<div class="wide"><table><thead><tr>{top}</tr></thead><tbody>{body}</tbody></table></div>'
+
+
+def _ticks(end: float) -> np.ndarray:
+    step = 10 ** np.floor(np.log10(max(end, 1e-12) / 2))
+    step *= next(m for m in (1, 2, 2.5, 5, 10) if end / (m * step) <= 6)
+    return np.arange(0, end + 1e-9 * end, step)
+
+
+def curve_svg(raw: list[RawResult]) -> str:
+    """Stress against strain for every engine that has a curve."""
+    curves = [(r.engine, r.history["strain"], r.history["stress_MPa"]) for r in raw if "stress_MPa" in r.history]
+    if not curves:
+        return ""
+    wide, high, left, low = 640, 360, 64, 48
+    right = max(float(x.max()) for _, x, _ in curves) or 1.0
+    top = max(float(np.nanmax(y)) for _, _, y in curves) * 1.05 or 1.0
+    sx, sy = (wide - left - 16) / right, (high - low - 16) / top
+    out = [f'<svg viewBox="0 0 {wide} {high}" role="img" aria-label="Stress against strain">']
+    for v in _ticks(right):
+        out.append(f'<text x="{left + v * sx:.1f}" y="{high - 28}" text-anchor="middle">{v * 100:g}%</text>')
+    for v in _ticks(top):
+        y = high - low - v * sy
+        out.append(f'<line class="axis" x1="{left}" x2="{wide - 16}" y1="{y:.1f}" y2="{y:.1f}"/>')
+        out.append(f'<text x="{left - 8}" y="{y + 4:.1f}" text-anchor="end">{v:g}</text>')
+    for k, (name, x, s) in enumerate(curves[:2]):
+        pick = np.unique(np.linspace(0, len(x) - 1, 400).astype(int))
+        points = " ".join(f"{left + a * sx:.1f},{high - low - b * sy:.1f}" for a, b in zip(x[pick], s[pick]))
+        style = "second" if k else "first"
+        out.append(f'<polyline class="{style}" points="{points}"/>')
+        out.append(f'<line x1="{left + 12}" x2="{left + 40}" y1="{26 + 18 * k}" y2="{26 + 18 * k}" class="{style}"')
+        out.append(f' stroke="var(--{"warn" if k else "blue"})" stroke-width="2.2"/>')
+        out.append(f'<text x="{left + 48}" y="{30 + 18 * k}">{escape(name)}</text>')
+    out.append(f'<text x="{(wide + left) / 2}" y="{high - 8}" text-anchor="middle">strain</text>')
+    out.append(f'<text x="16" y="{high / 2}" text-anchor="middle" transform="rotate(-90 16 {high / 2})">')
+    out.append("stress in MPa</text></svg>")
+    return "".join(out)
+
+
+def card_page(card: Card, raw: list[RawResult] | None = None, design: Design | None = None) -> str:
+    data = card.to_dict()
+    about, rules, code = data["design"], data["recipe"], data["card_id"]
+    name = escape(about["name"])
+    reasons = "".join(f"<p><strong>Reason:</strong> {escape(t)}</p>" for t in data["reasons"])
+    picture = f"<div style='flex:0 0 auto'>{design_image(design)}</div>" if design is not None else ""
+    parts = [
+        f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>{name}: referee card {code}</title>",
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>",
+        f"<style>{STYLE}</style></head><body><main><p class='soft'>MetaReferee card {code}</p>",
+        f"<div class='top'><div><h1>{name}</h1><p><span class='verdict {card.verdict}'>{card.verdict}</span></p>",
+        f"<p>{MEANING[card.verdict]}</p>{reasons}<p class='soft'>Track {escape(rules['track'])}, recipe ",
+        f"{escape(rules['name'])} {escape(rules['version'])} ({escape(rules['status'])}), material ",
+        f"{escape(data['material'])}. Tested on {escape(data['created'][:10])}.</p></div>{picture}</div>",
+    ]
+    rows = []
+    for key, value in data["results"].items():
+        label, unit, meaning = FIGURES.get(key, (key.replace("_", " "), "", ""))
+        if key != "stiffness_MPa" and not isinstance(value, dict):
+            shown = number(value) + (f" {unit}" if unit and value is not None else "")
+            rows.append((escape(label), escape(shown), escape(meaning)))
+    if rows:
+        parts += ["<h2>Results</h2>", _table(("Figure", "Value", "Meaning"), rows, (1,))]
+    parts.append(curve_svg(raw or []))
+    doubts = [
+        (escape(DOUBTS.get(k, k.replace("_", " "))), f"{100 * v:.1f}%")
+        for k, v in data["uncertainty"].items()
+        if isinstance(v, (int, float))
+    ]
+    if doubts:
+        parts += ["<h2>How certain is this?</h2>", _table(("Source of doubt", "Size"), doubts, (1,))]
+    checks = [(escape(c["check"]), escape(c["verdict"]), escape(c["message"])) for c in data["checks"]]
+    parts += ["<h2>Checks</h2>", _table(("Check", "Verdict", "What was found"), checks)]
+    runs = [
+        (
+            f"{escape(e['engine'])} {escape(e['version'])}",
+            escape(e["outcome"]) + (f": {escape(e['reason'])}" if e["reason"] else ""),
+            escape(", ".join(f"{k.replace('_', ' ')} {number(v)}" for k, v in e["health"].items())),
+            f"{e['seconds']:.3g} s",
+        )
+        for e in data["engines"]
+    ]
+    if runs:
+        parts += ["<h2>Engine runs</h2>", _table(("Engine", "Outcome", "Health of the run", "Time"), runs, (3,))]
+    notes = "".join(f"<li>{escape(t)}</li>" for t in data["notes"])
+    parts += [
+        f"<h2>Notes</h2><ul>{notes}</ul><h2>Repeat this result</h2>",
+        f"<p><code>metareferee rerun {code}.card.json design.json</code></p>",
+        f"<p class='soft'>Design <code>{escape(about['fingerprint'])}</code><br>Recipe ",
+        f"<code>{escape(rules['fingerprint'])}</code><br>Content of this card <code>{data['content_hash']}</code></p>",
+        f"<p class='soft'>Please cite: {escape(data['cite'])}</p></main></body></html>\n",
+    ]
+    return "".join(parts)
+
+
+def badge(card: Card) -> str:
+    """A small label for a project page. It names the recipe and never stands for safety."""
+    left, right = "MetaReferee", f"{card.recipe['track']} {card.recipe['version']}: {card.verdict}"
+    a, b = 12 + 6.6 * len(left), 12 + 6.6 * len(right)
+    colour = {"scored": "#1f6b45", "unresolved": "#8a5a00"}.get(card.verdict, "#a32d22")
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{a + b:.0f}" height="20" role="img" '
+        f'aria-label="{escape(left)}, {escape(right)}"><rect width="{a:.0f}" height="20" fill="#3c4350"/>'
+        f'<rect x="{a:.0f}" width="{b:.0f}" height="20" fill="{colour}"/>'
+        f'<g fill="#fff" font-family="Verdana,sans-serif" font-size="11"><text x="6" y="14">{escape(left)}</text>'
+        f'<text x="{a + 6:.0f}" y="14">{escape(right)}</text></g></svg>\n'
+    )

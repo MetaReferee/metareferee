@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: stiffness
 track: L
-version: "0.1"
+version: "0.2"
 status: experimental
 test: stiffness
 summary: Average stiffness of an endless block made of copies of the cell, for very small deformation.
@@ -10,10 +10,14 @@ settings:
   struts:
     beams: shear-flexible      # or slender
     slender_if_longer_than: 5  # struts shorter than this many diameters are flagged
-  grid:
-    standard: 40               # cubes along the shortest side of the cell
-    check: 20                  # the difference to this coarser grid is reported as numerical uncertainty
-    tolerance: 1.0e-8
+    expected_error: 1.1        # times diameter / length of the stoutest strut. From the same study as below.
+  grid:                        # number of cubes along the shortest side of the cell
+    solid: {quick: 32, check: 48, standard: 64, finest: 96}
+    plane: {quick: 64, check: 128, standard: 192, finest: 384}
+    finest_above: 0.05         # use the finest grid when the numerical uncertainty at the standard grid is larger
+    least_share: 0.2           # border cubes that are filled less than this are left out
+    tolerance: 1.0e-7
+    # Expected error = this number / cubes across the thinnest part. Taken from studies/stiffness_resolution.
+    expected_error: {struts: 0.5, surface: 0.15, mesh: 0.5}
 quality_limits:
-  mesh_difference: 0.10
-  method_difference: 0.25
+  numerical: 0.10              # above this the card says "unresolved"
