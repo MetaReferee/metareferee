@@ -204,6 +204,12 @@
   "reason": "The guard itself is zero as long as no corner is squeezed too far. The question only saves time."
  },
  {
+  "file": "engines/native/kernels.py",
+  "error": "1 becomes 2",
+  "code": "new_partner, new_slip = wp.vec4i(-1, -1, -1, -1), V4(ZERO)",
+  "reason": "Every negative number means 'no partner'."
+ },
+ {
   "file": "geometry/equations.py",
   "error": "50 becomes 51",
   "code": "MAX_DEPTH = 50",
@@ -280,6 +286,12 @@
   "error": "ceil becomes floor",
   "code": "n = np.ceil(size / (radius / 10)).astype(int)",
   "reason": "The grid for the rounding of corners has one point less."
+ },
+ {
+  "file": "geometry/quads.py",
+  "error": "1 becomes 2",
+  "code": "out = np.full((len(side), 2), -1)",
+  "reason": "Every negative number means 'no neighbour'."
  },
  {
   "file": "geometry/quads.py",
@@ -364,6 +376,12 @@
   "error": "3 becomes 4",
   "code": "own, mixed = np.trace(c[:3, :3]), c[0, 1] + c[0, 2] + c[1, 2]",
   "reason": "The trace of a block with one more row has the same three terms."
+ },
+ {
+  "file": "metrics/stiffness.py",
+  "error": "721 becomes 722",
+  "code": "t = np.linspace(0, np.pi, 721)",
+  "reason": "One more direction in the search for the stiffest and the softest one."
  },
  {
   "file": "metrics/stiffness.py",

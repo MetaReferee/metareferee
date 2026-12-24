@@ -103,6 +103,8 @@ def test_a_third_mesh_is_only_used_when_the_first_two_differ(monkeypatch, error,
     card, raw = run_track("C", textbook("square", density=0.2, cell_mm=1.0))
     assert [r.settings["across"] for r in raw] == meshes
     assert card.results["strain_reached"] == 0.6
+    quick, _ = run_track("C", textbook("square", density=0.2, cell_mm=1.0), quick=True)
+    assert quick.verdict == "scored"  # the wall is exactly as many elements thick as the recipe asks for
 
 
 def test_a_first_peak_above_the_buckling_stress_is_pointed_out(monkeypatch):
