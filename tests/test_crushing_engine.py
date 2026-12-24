@@ -258,6 +258,18 @@ def test_in_a_flat_valley_the_second_side_pushes_a_little():
     assert stiff[6] == pytest.approx(slope(near) * (1 + share) + slope(deep), rel=1e-9)
 
 
+def test_the_numbering_of_the_elements_does_not_matter():
+    """A small part whose walls lie close to each other. Every element takes the first place in the list once."""
+    solid = random_cell(3, 8).shape.solid.copy()
+    solid[[0, 1, -2, -1]] = solid[:, [0, 1, -2, -1]] = False
+    mesh = pixel_mesh(solid, np.full(2, 10.0))
+    x = mesh.nodes + np.random.default_rng(1).uniform(-0.2, 0.2, mesh.nodes.shape)
+    force = pressed_together(x, mesh.quads, 0.7)[0]
+    assert (np.abs(force).sum(1) > 0).sum() > 4
+    for first in range(1, len(mesh.quads)):
+        assert np.allclose(pressed_together(x, np.roll(mesh.quads, first, axis=0), 0.7)[0], force, rtol=1e-9)
+
+
 def test_a_block_between_plates_touches_both_of_them():
     """Thin necks hold a block between two plates. They are squashed until the free faces press and rub on the plates."""
     solid = np.zeros((12, 12), bool)
