@@ -1,0 +1,25 @@
+file,cell_seed,what_changed,command,solid_share,strain_reached,curve_difference_to_base_up_to_20_percent,stress_MPa_at_2_percent,stress_MPa_at_5_percent,stress_MPa_at_10_percent,stress_MPa_at_15_percent,stress_MPa_at_20_percent,stress_MPa_at_30_percent,stress_MPa_at_40_percent,stress_MPa_at_50_percent,motion_energy_share_max,energy_account_error,seconds_on_one_core,elements
+cell0_base.csv,0,base settings,python crush2d.py --seed 0,0.503,0.2,0.0,15.614,21.071,20.926,20.161,21.012,,,,0.00104,0.0014,173,4828
+cell1_base.csv,1,base settings,python crush2d.py --seed 1,0.5148,0.2,0.0,15.538,23.926,29.359,33.457,35.158,,,,0.00084,0.00184,156,4936
+cell2_base.csv,2,base settings,python crush2d.py --seed 2,0.5625,0.2,0.0,23.457,35.536,40.148,40.901,41.268,,,,0.00074,0.00098,253,5376
+cell3_base.csv,3,base settings,python crush2d.py --seed 3,0.5651,0.2,0.0,9.98,12.928,35.75,43.722,47.246,,,,0.0016,0.00034,259,5400
+cell0_double_speed.csv,0,double loading speed,python crush2d.py --seed 0 --speed 2e-3,0.503,0.2,0.0019,15.647,21.106,20.949,20.117,21.013,,,,0.00415,0.00141,134,4828
+cell0_fine_mesh.csv,0,"four elements per pixel, double loading speed",python crush2d.py --seed 0 --refine 2 --speed 2e-3,0.503,0.2,0.0133,15.576,20.935,20.67,20.927,20.813,,,,0.00419,0.00189,936,18928
+cell0_plain_elements.csv,0,plain elements that lock,python crush2d.py --seed 0 --plain-elements,0.503,0.2,0.0651,15.803,21.966,22.751,22.137,22.262,,,,0.00103,0.00013,122,4828
+cell1_plain_elements.csv,1,plain elements that lock,python crush2d.py --seed 1 --plain-elements,0.5148,0.2,0.0584,15.72,24.883,31.463,35.54,37.188,,,,0.00084,0.00052,158,4936
+cell0_rough_edges_1001.csv,0,random edge flaws,python crush2d.py --seed 0 --rough-edges 1001,0.4976,0.2,0.0913,15.973,21.864,22.748,23.01,23.41,,,,0.00093,0.00313,151,4778
+cell0_rough_edges_1002.csv,0,random edge flaws,python crush2d.py --seed 0 --rough-edges 1002,0.509,0.2,0.0577,15.955,21.334,21.906,22.194,22.534,,,,0.00098,0.00186,167,4883
+cell1_rough_edges_1001.csv,1,random edge flaws,python crush2d.py --seed 1 --rough-edges 1001,0.5163,0.2,0.1,13.711,19.688,25.976,31.045,34.63,,,,0.00068,0.00224,364,4950
+cell1_rough_edges_1002.csv,1,random edge flaws,python crush2d.py --seed 1 --rough-edges 1002,0.5189,0.2,0.0708,17.348,27.081,31.613,32.99,37.723,,,,0.00078,0.00511,226,4974
+cell0_with_copies.csv,0,"contact with neighbouring copies, double loading speed",python crush2d.py --seed 0 --copies --speed 2e-3,0.503,0.2,0.0019,15.647,21.106,20.949,20.117,21.013,,,,,,,4828
+cell1_with_copies.csv,1,"contact with neighbouring copies, double loading speed",python crush2d.py --seed 1 --copies --speed 2e-3,0.5148,0.2,0.0014,15.556,23.943,29.326,33.514,35.205,,,,,,,4936
+cell2_with_copies.csv,2,"contact with neighbouring copies, double loading speed",python crush2d.py --seed 2 --copies --speed 2e-3,0.5625,0.2,0.0013,23.489,35.571,40.163,40.958,41.312,,,,,,,5376
+cell3_with_copies.csv,3,"contact with neighbouring copies, double loading speed",python crush2d.py --seed 3 --copies --speed 2e-3,0.5651,0.2,0.1119,10.025,12.914,35.728,48.1,54.956,,,,,,,5400
+cell0_fedoo.csv,0,solved with fedoo 1.3.0,python compare_with_fedoo.py --seed 0,0.503,0.2,0.0122,15.767,21.365,21.009,20.726,21.168,,,,,,,4828
+cell1_fedoo.csv,1,solved with fedoo 1.3.0,python compare_with_fedoo.py --seed 1,0.5148,0.2,0.0176,15.696,24.352,29.978,34.159,35.021,,,,,,,4936
+cell2_fedoo.csv,2,solved with fedoo 1.3.0,python compare_with_fedoo.py --seed 2,0.5625,0.2,0.017,23.68,36.102,40.743,41.061,39.274,,,,,,,5376
+cell3_fedoo.csv,3,solved with fedoo 1.3.0,python compare_with_fedoo.py --seed 3,0.5651,0.181,0.022,10.118,13.155,36.163,43.556,,,,,,,,5400
+cell0_until_dense.csv,0,"squeezed until it stopped, contact with neighbouring copies, double loading speed",python crush2d.py --seed 0 --strain 0.6 --copies --speed 2e-3,0.503,0.536,0.0012,15.617,21.081,20.926,20.146,20.991,36.801,71.296,156.876,0.00114,0.00814,273,4828
+cell1_until_dense.csv,1,"squeezed until it stopped, contact with neighbouring copies, double loading speed",python crush2d.py --seed 1 --strain 0.6 --copies --speed 2e-3,0.5148,0.504,0.0018,15.541,23.93,29.27,33.521,35.269,56.717,78.156,136.25,0.00096,0.01282,279,4936
+cell2_until_dense.csv,2,"squeezed until it stopped, contact with neighbouring copies, double loading speed",python crush2d.py --seed 2 --strain 0.6 --copies --speed 2e-3,0.5625,0.468,0.0011,23.46,35.544,40.131,40.951,41.343,61.752,105.613,,0.00082,0.00871,340,5376
+cell3_until_dense.csv,3,"squeezed until it stopped, contact with neighbouring copies, double loading speed",python crush2d.py --seed 3 --strain 0.6 --copies --speed 2e-3,0.5651,0.328,0.1128,9.984,12.961,35.858,48.045,55.035,69.796,,,0.00175,0.00573,158,5400
