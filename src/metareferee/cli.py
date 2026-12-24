@@ -1,0 +1,316 @@
+"""The `metareferee` command. Every subcommand explains itself with --help."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import sys
+from dataclasses import asdict
+from typing import Any
+
+import numpy as np
+
+from metareferee import __version__
+from metareferee.cards.card import Card, sign, signature_ok
+from metareferee.checks import Library, check_design
+from metareferee.core.cards_in import Printer, Recipe, built_in
+from metareferee.core.design import Design
+from metareferee.core.fingerprint import exact_fingerprint
+from metareferee.engines.interface import get_engine
+from metareferee.errors import RefereeError
+from metareferee.geometry.library import NAMES, textbook
+from metareferee.readers import read_design
+
+MARK = {"pass": "ok     ", "warning": "warning", "fail": "FAIL   ", "not checked": "-      "}
+
+
+def _add_reading(p: argparse.ArgumentParser) -> None:
+    g = p.add_argument_group("how to read the file (only some file types need these)")
+    g.add_argument("--density", type=float, help="wanted share of solid, for strut graphs and equations")
+    g.add_argument("--radius-mm", type=float, help="strut radius, instead of a density")
+    g.add_argument("--wall-mm", type=float, help="wall thickness of a surface, instead of a density")
+    g.add_argument("--unit-mm", type=float, help="how many millimetres one unit of the file stands for")
+    g.add_argument("--cell-mm", type=float, help="edge length of the cell, for equations and pixel tables")
+    g.add_argument("--voxel-mm", type=float, help="edge length of one cube, for voxel arrays")
+    g.add_argument("--row", type=int, help="which line of a pixel table to read, counted from 0")
+    g.add_argument("--line", type=int, help="which line of an equation file to read, counted from 0")
+    g.add_argument("--full-cell", action="store_true", help="the pixel table holds full cells, not quarters")
+
+
+def _read(path: str, a: argparse.Namespace) -> Design:
+    names = ("density", "radius_mm", "wall_mm", "unit_mm", "cell_mm", "voxel_mm", "row", "line")
+    options: dict[str, Any] = {n: getattr(a, n) for n in names if getattr(a, n) is not None}
+    if a.full_cell:
+        options["quarter"] = False
+    return read_design(path, **options)
+
+
+def _number(x: Any) -> str:
+    return "-" if x is None else f"{x:.4g}" if isinstance(x, float) else str(x)
+
+
+# ---- subcommands --------------------------------------------------------
+
+
+def do_check(a: argparse.Namespace) -> int:
+    printer = Printer.load(a.printer) if a.printer else None
+    library = Library.load(a.library) if a.library else None
+    worst = 0
+    for path in a.files:
+        design = _read(path, a)
+        report = check_design(design, printer, library)
+        verdict = "can be tested" if report.ok else "cannot be tested"
+        print(f"{design.name}: {verdict}  ({exact_fingerprint(design)[:19]}...)")
+        for f in report.findings:
+            print(f"  {MARK[f.verdict]} {f.check}: {f.message}")
+        worst |= not report.ok
+    return int(worst)
+
+
+def do_score(a: argparse.Namespace) -> int:
+    from metareferee.tracks import run_track
+
+    printer = Printer.load(a.printer) if a.printer else None
+    library = Library.load(a.library) if a.library else None
+    recipe = Recipe.load(a.recipe) if a.recipe else None
+    folder = pathlib.Path(a.out)
+    folder.mkdir(parents=True, exist_ok=True)
+    unscored = 0
+    for path in a.files:
+        design = _read(path, a)
+        card, raw = run_track(a.track, design, recipe=recipe, printer=printer, library=library, quick=a.quick)
+        name = card.to_dict()["card_id"]
+        card.save(folder / f"{name}.card.json")
+        for k, r in enumerate(raw):
+            r.save(folder / f"{name}.{r.engine}.{k}.result.json")
+        if a.html:
+            from metareferee.cards.page import card_page
+
+            (folder / f"{name}.html").write_text(card_page(card, raw, design), encoding="utf-8")
+        show_card(card)
+        print(f"  saved as {folder / f'{name}.card.json'}")
+        unscored += card.verdict != "scored"
+    return int(unscored > 0)
+
+
+def show_card(card: Card) -> None:
+    r = card.recipe
+    print(
+        f"{card.design['name']}: {card.verdict}  (track {r['track']}, recipe {r['name']} {r['version']}, {r['status']})"
+    )
+    for text in card.reasons:
+        print(f"  reason: {text}")
+    for key, value in card.results.items():
+        if isinstance(value, (list, dict, np.ndarray, tuple)):
+            continue
+        print(f"  {key}: {_number(value)}")
+    for key, value in card.uncertainty.items():
+        print(f"  uncertainty, {key.replace('_', ' ')}: {_number(value)}")
+    for text in card.notes:
+        print(f"  note: {text}")
+
+
+def do_curve(a: argparse.Namespace) -> int:
+    from metareferee.metrics.energy import energy_figures
+    from metareferee.metrics.testdata import read_test
+
+    strain, stress = read_test(a.file, height_mm=a.height_mm, area_mm2=a.area_mm2, machine_N_per_mm=a.machine_n_per_mm)
+    figures = asdict(energy_figures(strain, stress))
+    print(f"{a.file}: {len(strain)} points up to a strain of {strain[-1]:.3f}")
+    for key, value in figures.items():
+        if key != "flags":
+            print(f"  {key}: {'not reached' if value is None else _number(value)}")
+    for text in figures["flags"]:
+        print(f"  note: {text}")
+    if a.json:
+        pathlib.Path(a.json).write_text(json.dumps(figures, indent=1), encoding="utf-8")
+    return 0
+
+
+def do_compare(a: argparse.Namespace) -> int:
+    from metareferee.metrics.curves import curve_error, grid, overlap, resample, shape_error
+    from metareferee.metrics.testdata import read_test
+
+    (x, y), (x2, y2) = read_test(a.curve), read_test(a.target)
+    end = min(x[-1], x2[-1], a.up_to or np.inf)
+    at = grid(float(end))
+    first, second = resample(np.append(0, x), np.append(0, y), at), resample(np.append(0, x2), np.append(0, y2), at)
+    error, (shape, scale) = curve_error(first, second), shape_error(first, second)
+    print(f"Compared at {len(at)} points up to a strain of {end:.3f}")
+    print(f"  curve error: {error:.4f}   (0 is perfect, 1 is as bad as no stress at all)")
+    print(f"  shape error: {shape:.4f}   after multiplying the first curve by {scale:.4f}")
+    print(f"  shared area: {overlap(first, second):.4f}")
+    return 0
+
+
+def do_textbook(a: argparse.Namespace) -> int:
+    if a.name == "list":
+        print("\n".join(NAMES))
+        return 0
+    design = textbook(a.name, density=a.density, radius_mm=a.radius_mm, cell_mm=a.cell_mm)
+    design.save(a.out)
+    print(f"Saved {a.name} as {a.out}")
+    return 0
+
+
+def do_convert(a: argparse.Namespace) -> int:
+    design = _read(a.file, a)
+    if a.name:
+        design = Design(
+            a.name, design.shape, design.cell_mm, design.periodic, design.load_direction, design.stated, design.origin
+        )
+    design.save(a.out)
+    print(f"Saved {design.name} ({design.kind}) as {a.out}\n  fingerprint {exact_fingerprint(design)}")
+    return 0
+
+
+def do_card(a: argparse.Namespace) -> int:
+    card = Card.load(a.file)  # this also proves that the content has not been changed
+    if a.sign:
+        sign(card, a.sign)
+        card.save(a.file)
+    show_card(card)
+    print("  The content belongs to its hash.")
+    if card.signature:
+        good = signature_ok(card)
+        print(f"  signature: {'valid' if good else 'NOT VALID'}, public key {card.signature['public_key']}")
+        return int(not good)
+    print("  signature: none")
+    return 0
+
+
+def do_rerun(a: argparse.Namespace) -> int:
+    """Repeat a card with the design file and compare the main numbers."""
+    from metareferee.tracks import run_track
+
+    old, design = Card.load(a.card), Design.load(a.design)
+    if exact_fingerprint(design) != old.design["fingerprint"]:
+        raise RefereeError("This design is not the one on the card.", source=a.design)
+    recipe = Recipe.load(a.recipe or old.recipe["name"])
+    if recipe.fingerprint != old.recipe["fingerprint"]:
+        raise RefereeError(
+            "The recipe on the card is not the installed one.",
+            source=old.recipe["name"],
+            advice=f"Install the version that wrote the card: {old.environment.get('metareferee', 'unknown')}.",
+        )
+    new, _ = run_track(old.recipe["track"], design, recipe=recipe, printer=Printer.load(old.printer))
+    print(f"verdict: {old.verdict} on the card, {new.verdict} now")
+    largest = 0.0
+    fresh = new.to_dict()["results"]
+    for key, value in old.results.items():
+        a_, b_ = np.asarray(value, object), np.asarray(fresh.get(key), object)
+        if a_.shape == b_.shape and all(isinstance(v, (int, float)) for v in np.append(a_.ravel(), b_.ravel())):
+            x, y = a_.astype(float), b_.astype(float)
+            off = float(np.abs(x - y).max() / max(np.abs(x).max(), 1e-300))
+            largest = max(largest, off)
+            print(f"  {key}: largest difference {off:.2e}")
+    print(f"The largest difference is {largest:.2e} of the value.")
+    return int(old.verdict != new.verdict or largest > a.limit)
+
+
+def do_selftest(a: argparse.Namespace) -> int:
+    wrong = 0
+    for name in a.engines or ("beam-stiffness", "block-stiffness"):
+        for case in get_engine(name).self_test():
+            print(
+                f"{'ok  ' if case.ok else 'FAIL'} {name}: {case.name}: {case.value:.7g} (expected {case.expected:.7g})"
+            )
+            wrong += not case.ok
+    print("All reference cases pass." if not wrong else f"{wrong} reference cases fail.")
+    return int(wrong > 0)
+
+
+def do_list(a: argparse.Namespace) -> int:
+    print("Recipes:")
+    for name in built_in("recipes"):
+        r = Recipe.load(name)
+        print(f"  {name}: track {r.track}, version {r.version}, {r.status}. {r.summary}")
+    print("Materials:  " + ", ".join(built_in("materials")))
+    print("Printers:   " + ", ".join(built_in("printers")))
+    print("Textbook lattices:  " + ", ".join(NAMES))
+    return 0
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="metareferee", description="An open, independent referee for mechanical metamaterial designs."
+    )
+    p.add_argument("--version", action="version", version=f"metareferee {__version__}")
+    sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
+    def command(name: str, run: Any, text: str) -> argparse.ArgumentParser:
+        c = sub.add_parser(name, help=text, description=text)
+        c.set_defaults(run=run)
+        return c
+
+    c = command("check", do_check, "Check that designs make sense and can be printed.")
+    c.add_argument("files", nargs="+")
+    c.add_argument("--printer", help="printer profile: a built-in name or a file")
+    c.add_argument("--library", help="library of known designs (.npz) for the copy check")
+    _add_reading(c)
+
+    c = command("score", do_score, "Test designs with the recipe of a track and write a card for each.")
+    c.add_argument("files", nargs="+")
+    c.add_argument("--track", default="L", help="letter of the track (default: L, stiffness)")
+    c.add_argument("--recipe", help="recipe: a built-in name or a file (default: the newest recipe of the track)")
+    c.add_argument("--printer", help="printer profile: a built-in name or a file")
+    c.add_argument("--library", help="library of known designs (.npz) for the copy check")
+    c.add_argument("--out", default="cards", help="folder for the cards (default: cards)")
+    c.add_argument("--html", action="store_true", help="also write a web page for each card")
+    c.add_argument("--quick", action="store_true", help="one coarse run without uncertainty, never valid for a ranking")
+    _add_reading(c)
+
+    c = command("curve", do_curve, "Turn a measured compression test into energy figures.")
+    c.add_argument("file", help="table with the columns displacement_mm and force_N, or strain and stress_MPa")
+    c.add_argument("--height-mm", type=float, help="original height of the sample")
+    c.add_argument("--area-mm2", type=float, help="original outer area of the sample")
+    c.add_argument("--machine-n-per-mm", type=float, help="stiffness of the test machine, if known")
+    c.add_argument("--json", help="also save the figures in this file")
+
+    c = command("compare", do_compare, "Compare two stress-strain curves.")
+    c.add_argument("curve")
+    c.add_argument("target")
+    c.add_argument("--up-to", type=float, help="compare only up to this strain")
+
+    c = command("textbook", do_textbook, "Write a textbook lattice to a file. 'textbook list' shows all names.")
+    c.add_argument("name")
+    c.add_argument("--density", type=float)
+    c.add_argument("--radius-mm", type=float)
+    c.add_argument("--cell-mm", type=float, default=10.0)
+    c.add_argument("--out", default="design.json")
+
+    c = command("convert", do_convert, "Turn any supported file into a design file (.json).")
+    c.add_argument("file")
+    c.add_argument("out")
+    c.add_argument("--name", help="name of the design")
+    _add_reading(c)
+
+    c = command("card", do_card, "Show a card and check that it was not changed.")
+    c.add_argument("file")
+    c.add_argument("--sign", metavar="KEY.pem", help="sign the card with your private Ed25519 key")
+
+    c = command("rerun", do_rerun, "Repeat the test of a card and compare the results.")
+    c.add_argument("card")
+    c.add_argument("design")
+    c.add_argument("--recipe", help="recipe file, if the card used one that is not built in")
+    c.add_argument("--limit", type=float, default=0.005, help="largest accepted difference (default: 0.005)")
+
+    c = command("selftest", do_selftest, "Run the reference cases of the engines on this computer.")
+    c.add_argument("engines", nargs="*")
+
+    command("list", do_list, "Show all built-in recipes, materials, printers and textbook lattices.")
+    return p
+
+
+def main(arguments: list[str] | None = None) -> int:
+    a = parser().parse_args(arguments)
+    try:
+        return int(a.run(a))
+    except RefereeError as problem:
+        print(f"Problem: {problem}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
