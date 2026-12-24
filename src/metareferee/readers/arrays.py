@@ -10,6 +10,7 @@ import io
 import math
 import pathlib
 import struct
+import tokenize
 import zipfile
 import zlib
 from typing import BinaryIO
@@ -36,6 +37,7 @@ _PROBLEMS = (
     TypeError,
     MemoryError,
     KeyError,
+    tokenize.TokenError,  # NumPy looks at the text at the start of a file with Python's own word splitter
 )
 
 
