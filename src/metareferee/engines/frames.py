@@ -1,0 +1,162 @@
+"""Waves in lattices made of slender struts: vibration and the start of buckling.
+
+A wave can stretch over many cells. Its wave vector q states how far it moves on from one cell to the next, as a
+share of a full turn. With q = (0.5, 0), cells that are neighbours along the first direction move in opposite ways.
+One cell is enough to calculate every such wave (Bloch's theorem).
+
+All struts are slender: shear and the turning inertia of a cross-section are left out. In the plane, a strut is a wall
+of unit depth. For a wall that cannot move sideways out of the plane, give E / (1 - poisson^2) as its stiffness.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+from scipy.linalg import eigh
+
+from metareferee.core.design import Struts
+from metareferee.errors import RefereeError
+from metareferee.geometry.struts import normalise
+
+# one strut with a sideways shape of third order: end positions and end slopes, for length 1
+_BEND = np.array([[12, 6, -12, 6], [6, 4, -6, 2], [-12, -6, 12, -6], [6, 2, -6, 4]], float)
+_MASS = np.array([[156, 22, 54, -13], [22, 4, 13, -3], [54, 13, 156, -22], [-13, -3, -22, 4]], float) / 420
+_PULL = np.array([[36, 3, -36, 3], [3, 4, -3, -1], [-36, -3, 36, -3], [3, -1, -3, 4]], float) / 30
+_BAR = np.array([[1, -1], [-1, 1]], float)
+_BAR_MASS = np.array([[2, 1], [1, 2]], float) / 6
+
+
+def assemble(parts: np.ndarray, dof: np.ndarray, shift: np.ndarray, q: np.ndarray, size: int) -> np.ndarray:
+    """Add up part matrices. shift tells for each degree of freedom of a part in which cell it lies."""
+    turn = np.exp(2j * np.pi * (shift @ np.asarray(q, float)))
+    out = np.zeros((size, size), complex)
+    np.add.at(out, (dof[:, :, None], dof[:, None, :]), turn.conj()[:, :, None] * parts * turn[:, None, :])
+    return 0.5 * (out + out.conj().T)
+
+
+def own_frequencies(stiffness: np.ndarray, mass: np.ndarray, count: int | None = None) -> np.ndarray:
+    """Lowest angular frequencies of a system, in radians per unit of time."""
+    last = None if count is None else (0, min(count, len(mass)) - 1)
+    return np.sqrt(np.maximum(eigh(stiffness, mass, eigvals_only=True, subset_by_index=last), 0))
+
+
+class Frame:
+    """A periodic lattice of round struts (space) or walls of unit depth (plane), all rigidly joined."""
+
+    def __init__(
+        self,
+        struts: Struts,
+        cell_mm: np.ndarray,
+        youngs: float = 1.0,
+        poisson: float = 0.3,
+        density: float = 1.0,
+        parts: int = 6,
+    ) -> None:
+        """parts: number of pieces that each strut is cut into. More pieces resolve shorter waves."""
+        s = normalise(struts)
+        self.d, self.cell = s.dim, np.asarray(cell_mm, float)
+        d, n, joints = self.d, len(s.start), len(s.nodes_fraction)
+        turns = 1 if d == 2 else 3
+        self.per_node = d + turns
+        between = joints + np.arange(n * (parts - 1)).reshape(n, parts - 1)
+        chain = np.concatenate([s.start[:, None], between, s.end[:, None]], 1)
+        self.start, self.end = chain[:, :-1].ravel(), chain[:, 1:].ravel()
+        self.size = self.per_node * (joints + between.size)
+        moved = np.zeros((n, parts, d))
+        moved[:, -1] = s.shift  # only the last piece of a strut leaves the cell
+        self.vector = np.repeat(s.vectors_mm(self.cell) / parts, parts, 0)
+        self.length = np.linalg.norm(self.vector, axis=1)
+        r = np.repeat(s.radius_mm, parts)
+        area, bend = (2 * r, (2 * r) ** 3 / 12) if d == 2 else (np.pi * r**2, np.pi * r**4 / 4)
+        self.pull = youngs * area / self.length
+
+        def expand(x: np.ndarray) -> np.ndarray:
+            return x[:, None, None]
+
+        length, line = expand(self.length), expand(density * area * self.length)
+        self.along = self.vector / self.length[:, None]
+        axial = self._rows(self.along, None)
+        k = expand(self.pull) * self._square(axial, _BAR)
+        m = line * self._square(axial, _BAR_MASS)
+        self.tension = np.zeros_like(k)
+        for sideways, axis in self._planes():
+            q = self._rows(sideways, axis)
+            q[:, 1::2] *= length  # slopes become lengths, so that the matrices above fit any length
+            k += expand(youngs * bend / self.length**3) * self._square(q, _BEND)
+            m += line * self._square(q, _MASS)
+            self.tension += self._square(q, _PULL) / length
+        if d == 3:
+            twist = np.roll(self._rows(self.along, None), d, axis=2)
+            shear = youngs / (2 + 2 * poisson)
+            k += expand(shear * 2 * bend / self.length) * self._square(twist, _BAR)
+            m += expand(density * 2 * bend * self.length) * self._square(twist, _BAR_MASS)
+        self.k, self.m = k, m
+        own = np.arange(self.per_node)
+        self.dof = np.concatenate([self.per_node * e[:, None] + own for e in (self.start, self.end)], 1)
+        self.shift = np.zeros((*self.dof.shape, d))
+        self.shift[:, self.per_node :] = moved.reshape(-1, 1, d)
+
+    def _planes(self) -> list[tuple[np.ndarray, np.ndarray]]:
+        """Pairs of a sideways direction and the axis that a strut turns around when it bends that way."""
+        t = self.along
+        if self.d == 2:
+            return [(np.stack([-t[:, 1], t[:, 0]], 1), np.ones((len(t), 1)))]
+        other = np.eye(3)[np.argmin(np.abs(t), axis=1)]
+        a = np.cross(t, other)
+        a /= np.linalg.norm(a, axis=1)[:, None]
+        b = np.cross(t, a)
+        return [(a, b), (b, -a)]
+
+    def _rows(self, move: np.ndarray, turn: np.ndarray | None) -> np.ndarray:
+        """Matrix that picks the movement along `move`, and the turn around `turn`, at both ends of each part."""
+        p, d = self.per_node, self.d
+        out = np.zeros((len(move), 2 if turn is None else 4, 2 * p))
+        step = 1 if turn is None else 2
+        out[:, 0, :d] = out[:, step, p : p + d] = move
+        if turn is not None:
+            out[:, 1, d:p] = out[:, 3, p + d :] = turn
+        return out
+
+    @staticmethod
+    def _square(q: np.ndarray, middle: np.ndarray) -> np.ndarray:
+        return np.asarray(np.einsum("nai,ab,nbj->nij", q, middle, q))
+
+    def _matrix(self, parts: np.ndarray, q: np.ndarray) -> np.ndarray:
+        return assemble(parts, self.dof, self.shift, q, self.size)
+
+    def frequencies(self, q: np.ndarray, count: int = 8) -> np.ndarray:
+        """The lowest angular frequencies of waves with the wave vector q."""
+        return own_frequencies(self._matrix(self.k, q), self._matrix(self.m, q), count)
+
+    def _stretched(self, strain: np.ndarray) -> np.ndarray:
+        """Movement of both ends of every part when the whole lattice gets a small average strain."""
+        out = np.zeros((len(self.dof), 2 * self.per_node))
+        out[:, self.per_node : self.per_node + self.d] = self.vector @ np.asarray(strain, float)
+        load = np.zeros(self.size)
+        np.add.at(load, self.dof, -np.einsum("nij,nj->ni", self.k, out))
+        u = np.linalg.lstsq(self._matrix(self.k, np.zeros(self.d)).real, load, rcond=1e-12)[0]
+        return np.asarray(out + u[self.dof])
+
+    def energy(self, strain: np.ndarray) -> float:
+        """Stored energy per volume of the cell for a small average strain."""
+        u = self._stretched(strain)
+        return float(0.5 * np.einsum("ni,nij,nj->", u, self.k, u) / abs(np.linalg.det(self.cell)))
+
+    def forces(self, strain: np.ndarray) -> np.ndarray:
+        """Force along each part for a small average strain. Tension is positive."""
+        move = self._stretched(strain).reshape(len(self.dof), 2, self.per_node)[:, :, : self.d]
+        return np.asarray(self.pull * np.einsum("ni,ni->n", move[:, 1] - move[:, 0], self.along))
+
+    def buckling(self, forces: np.ndarray, q: np.ndarray) -> float:
+        """Factor by which the forces must grow until the lattice buckles in a wave q. Infinite if it never does.
+
+        The slopes and forces before buckling count as small, as in the classical theory.
+        """
+        q = np.asarray(q, float)
+        if not np.any(np.abs(q - np.rint(q)) > 1e-9):
+            raise RefereeError(
+                "Buckling needs a wave vector that is not zero.", advice="Use a small one, such as 0.001."
+            )
+        k = self._matrix(self.k, q)
+        push = self._matrix(-forces[:, None, None] * self.tension, q)
+        largest = eigh(push, k, eigvals_only=True, subset_by_index=(len(k) - 1, len(k) - 1))[0]
+        return float(1 / largest) if largest > 0 else float("inf")
