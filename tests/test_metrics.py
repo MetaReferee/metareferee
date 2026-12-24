@@ -1,0 +1,161 @@
+"""Curve errors, energy figures and stiffness figures against answers worked out by hand."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from metareferee.engines.blocks import elastic_matrix
+from metareferee.errors import RefereeError
+from metareferee.metrics.curves import curve_error, grid, mean_absolute, overlap, resample, shape_error, summarise
+from metareferee.metrics.energy import energy_figures, first_peak
+from metareferee.metrics.stiffness import along, full_tensor, matrix_error, stiffness_figures, turned, upper_limits
+
+# ---- curves -------------------------------------------------------------
+
+
+def test_curve_error_of_a_scaled_curve():
+    target = np.sin(np.linspace(0, 3, 101))
+    assert curve_error(1.1 * target, target) == pytest.approx(0.1, rel=1e-12)
+    error, scale = shape_error(1.1 * target, target)
+    assert error == pytest.approx(0, abs=1e-12) and scale == pytest.approx(1 / 1.1)
+    assert curve_error(0 * target, target) == 1 and curve_error(target, target) == 0
+    assert overlap(2 * abs(target), abs(target)) == pytest.approx(0.5)
+    assert mean_absolute(target + 0.5, target) == pytest.approx(0.5)
+    with pytest.raises(RefereeError):
+        curve_error(target, 0 * target)
+
+
+@given(st.integers(0, 2**32 - 1), st.floats(0.01, 100))
+def test_curve_errors_do_not_depend_on_the_unit(seed, unit):
+    rng = np.random.default_rng(seed)
+    a, b = rng.normal(size=(2, 101))
+    assert curve_error(unit * a, unit * b) == pytest.approx(curve_error(a, b), rel=1e-9)
+    best, scale = shape_error(a, b)
+    assert best <= curve_error(a, b) + 1e-12
+    for factor in (0.9 * scale, 1.1 * scale):
+        assert best <= curve_error(factor * a, b) + 1e-12
+
+
+def test_resampling_refuses_to_guess_missing_parts():
+    x = np.array([0, 0.1, 0.2])
+    assert resample(x, 10 * x, grid(0.2, 5)) == pytest.approx([0, 0.5, 1, 1.5, 2])
+    with pytest.raises(RefereeError, match="covers strains"):
+        resample(x, x, grid(0.3))
+    with pytest.raises(RefereeError):
+        resample(x[::-1], x, grid(0.1))
+
+
+def test_silence_does_not_improve_a_score():
+    s = summarise([0.05, 0.2, None, 3.0, float("nan")])
+    assert s.capped == pytest.approx((0.05 + 0.2 + 3) / 5) and s.failed == 2 and s.targets == 5
+    assert s.median == 1.0 and s.share_below_10_percent == pytest.approx(0.2)
+
+
+# ---- energy -------------------------------------------------------------
+
+
+def test_energy_figures_of_the_reference_curve():
+    """Appendix A5 of the brief: rise to 1 at 5% strain, level until 50%, then a slope of 10."""
+    x = np.array([0, 0.05, 0.5, 0.6])
+    f = energy_figures(x, np.array([0, 1, 1, 2.0]))
+    assert f.plateau_MPa == pytest.approx(1.0, abs=1e-12)
+    assert f.plateau_end == pytest.approx(0.53, abs=1e-12)
+    assert f.energy_MPa == pytest.approx(0.5095, abs=1e-12)
+    assert f.efficiency == pytest.approx(0.7395, abs=5e-5)
+    assert f.energy_to_50_MPa == pytest.approx(0.475, abs=1e-12)
+    assert f.second_end == pytest.approx(0.5, abs=1e-9) and f.second_average_MPa == pytest.approx(0.95, abs=1e-9)
+    assert f.flatness == pytest.approx(0, abs=1e-9) and f.first_peak_MPa is None and not f.flags
+
+
+def test_curves_without_a_plateau_are_flagged_and_not_forced():
+    x = np.linspace(0, 0.6, 200)
+    rising = energy_figures(x, x**3)
+    assert any("no real plateau" in t for t in rising.flags)
+    short = energy_figures(x[:60], np.ones(60))
+    assert short.plateau_MPa is None and any("before the end" in t for t in short.flags)
+    level = energy_figures(x, np.minimum(1, 20 * x))
+    assert level.plateau_end is None and level.second_end is None and len(level.flags) == 2
+
+
+def test_holes_that_close_early_are_flagged():
+    x = np.array([0, 0.02, 0.22, 0.6])
+    f = energy_figures(x, np.array([0, 1, 1, 30.0]))
+    assert f.second_end == pytest.approx(0.22, abs=1e-3)
+    assert any("second plateau end" in t for t in f.flags)
+
+
+def test_first_peak_needs_a_real_drop():
+    x = np.arange(6) / 10
+    assert first_peak(x, np.array([0, 2, 1.99, 2.5, 1.0, 3])) == (0.3, 2.5)
+    assert first_peak(x, np.array([0, 1, 2, 3, 4, 5.0])) is None
+
+
+@given(st.integers(0, 2**32 - 1), st.floats(0.01, 100))
+def test_energy_figures_scale_with_the_stress(seed, unit):
+    rng = np.random.default_rng(seed)
+    x = np.linspace(0, 0.6, 61)
+    y = np.minimum(1, 25 * x) + 0.1 * rng.random(61) + np.maximum(0, 12 * (x - 0.45))
+    y[0] = 0
+    a, b = energy_figures(x, y), energy_figures(x, unit * y)
+    assert b.plateau_MPa == pytest.approx(unit * a.plateau_MPa) and b.energy_MPa == pytest.approx(unit * a.energy_MPa)
+    assert b.plateau_end == pytest.approx(a.plateau_end) and b.efficiency == pytest.approx(a.efficiency)
+
+
+# ---- stiffness ----------------------------------------------------------
+
+
+def rotation(rng):
+    q, r = np.linalg.qr(rng.normal(size=(3, 3)))
+    q *= np.sign(np.diag(r))
+    return q * np.sign(np.linalg.det(q))
+
+
+def random_stiffness(rng):
+    a = rng.normal(size=(6, 6))
+    return a @ a.T + 3 * np.eye(6)
+
+
+def test_upper_limits_at_ten_percent():
+    assert upper_limits(0.1, 1.0, 0.3) == pytest.approx((0.03384095, 0.02115385, 0.05251850), rel=1e-6)
+    assert upper_limits(1.0, 2.0, 0.25) == pytest.approx((2 / 1.5, 0.8, 2.0))
+    assert upper_limits(0.0, 1.0, 0.3)[2] == 0
+
+
+def test_equal_directions():
+    f = stiffness_figures(elastic_matrix(2.0, 0.3, 3), density=1.0, youngs=2.0, poisson=0.3)
+    assert f.youngs_MPa == pytest.approx((2, 2, 2)) and f.lowest_MPa == pytest.approx(f.highest_MPa)
+    assert f.shear_MPa == pytest.approx((2 / 2.6,) * 3) and f.poisson["12"] == pytest.approx(0.3)
+    assert f.average_youngs_MPa == pytest.approx(2) and f.anisotropy == pytest.approx(0, abs=1e-12)
+    assert f.average_bulk_MPa == pytest.approx(2 / 1.2) and f.limit_share == pytest.approx(1)
+    flat = stiffness_figures(elastic_matrix(1.0, 0.3, 2))
+    assert flat.youngs_MPa == pytest.approx((1 / 0.91,) * 2) and flat.anisotropy == pytest.approx(0, abs=1e-12)
+    assert flat.average_youngs_MPa == pytest.approx(1 / 0.91)
+
+
+@given(st.integers(0, 2**32 - 1))
+def test_turning_the_material(seed):
+    rng = np.random.default_rng(seed)
+    c, r = random_stiffness(rng), rotation(rng)
+    d = turned(c, r)
+    n = rng.normal(size=3)
+    assert along(d, r @ n) == pytest.approx(along(c, n), rel=1e-9)
+    assert np.allclose(turned(d, r.T), c)
+    a, b = stiffness_figures(c), stiffness_figures(d)
+    assert b.anisotropy == pytest.approx(a.anisotropy, rel=1e-8) and b.average_youngs_MPa == pytest.approx(
+        a.average_youngs_MPa
+    )
+    e = random_stiffness(rng)
+    assert matrix_error(turned(e, r), d) == pytest.approx(matrix_error(e, c), rel=1e-9)
+
+
+def test_energy_of_the_tensor_and_the_matrix_agree(rng):
+    """Half of strain times stress must not depend on the notation, which fixes the factor 2 in the shear terms."""
+    c = random_stiffness(rng)
+    e = rng.normal(size=(3, 3))
+    e = 0.5 * (e + e.T)
+    v = np.array([e[0, 0], e[1, 1], e[2, 2], 2 * e[1, 2], 2 * e[0, 2], 2 * e[0, 1]])
+    assert np.einsum("ij,ijkl,kl", e, full_tensor(c), e) == pytest.approx(v @ c @ v)
+    assert matrix_error(1.1 * c, c) == pytest.approx(0.1) and matrix_error(0 * c, c) == 1

@@ -1,0 +1,235 @@
+"""Validity and printability checks on designs with known answers."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from conftest import body_centred_rows
+from test_readers import box_mesh
+
+from metareferee.checks import Library, check_copy, check_design, check_printability, check_validity
+from metareferee.checks.printability import overhang, thinnest
+from metareferee.core.cards_in import Printer
+from metareferee.core.design import Design, Grid, Mesh, cube, struts_from_list
+from metareferee.geometry.library import NAMES, textbook
+from metareferee.geometry.raster import to_grid
+
+ALWAYS = (True, True, True)
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_textbook_lattices_pass(name):
+    report = check_validity(textbook(name, density=0.15))
+    assert report.ok, report.reasons
+
+
+def lattice(rows, nodes=((0, 0, 0), (0.5, 0.5, 0.5)), radius=0.5, **more):
+    return Design("test", struts_from_list(np.array(nodes), rows, radius), cube(10), **more)
+
+
+def test_the_way_a_lattice_is_written_never_changes_the_verdict():
+    """The four lattices of docs/design.md that confuse simpler checks."""
+    once = body_centred_rows()
+    both = once + [(b, a, tuple(-c for c in k)) for a, b, k in once]
+    for rows in (once, both):
+        report = check_validity(lattice(rows))
+        assert report.ok and all(f.verdict == "pass" for f in report.findings)
+    loose = check_validity(
+        lattice([*both, (0, 2, (0, 0, 0)), (2, 0, (0, 0, 0))], [[0, 0, 0], [0.5, 0.5, 0.5], [0.2, 0.1, 0.3]])
+    )
+    assert loose["loose ends"].verdict == "warning" and loose["loose ends"].value == 1
+    cubic = check_validity(lattice([(0, 0, (1, 0, 0)), (0, 0, (0, 1, 0)), (0, 0, (0, 0, 1))], [[0, 0, 0]]))
+    assert cubic.ok and all(f.verdict == "pass" for f in cubic.findings)
+
+
+def test_separate_pieces_and_interlocking_networks_fail():
+    apart = lattice(
+        [
+            (0, 0, (1, 0, 0)),
+            (0, 0, (0, 1, 0)),
+            (0, 0, (0, 0, 1)),
+            (1, 1, (1, 0, 0)),
+            (1, 1, (0, 1, 0)),
+            (1, 1, (0, 0, 1)),
+        ]
+    )
+    assert "2 separate pieces" in check_validity(apart).reasons[0]
+    woven = check_validity(lattice([(0, 0, (2, 0, 0)), (0, 0, (0, 2, 0)), (0, 0, (0, 0, 1))], [[0, 0, 0]]))
+    assert "4 networks" in woven.reasons[0]
+
+
+def test_no_load_path():
+    rows = [(0, 0, (1, 0, 0)), (0, 0, (0, 1, 0))]
+    flat = lattice(rows, [[0, 0, 0]])
+    assert check_validity(flat)["carries load"].verdict == "fail"
+    turned = Design("t", flat.shape, flat.cell_mm, load_direction=(1, 0, 0))
+    report = check_validity(turned)
+    assert report.ok and report["load paths"].verdict == "warning"
+
+
+def test_crossing_struts_give_a_warning():
+    d = Design(
+        "x",
+        struts_from_list([[0, 0], [0.5, 0.5]], [(0, 0, (1, 1)), (0, 0, (-1, 1)), (0, 0, (1, 0))], 0.2),
+        np.eye(2) * 10,
+    )
+    assert check_validity(d)["clean shape"].verdict == "warning"
+
+
+def test_wrong_density_is_reported():
+    d = textbook("octet", density=0.1)
+    right = Design("a", d.shape, d.cell_mm, stated={"relative_density": 0.1015})
+    wrong = Design("b", d.shape, d.cell_mm, stated={"relative_density": 0.12})
+    assert check_validity(right)["density"].verdict == "pass"
+    assert check_validity(wrong)["density"].verdict == "warning"
+
+
+def test_open_meshes_fail():
+    m = box_mesh((1, 1, 1))
+    assert check_validity(Design("closed", m, cube(1))).ok
+    hole = Mesh(m.vertices_mm, m.triangles[1:])
+    assert not check_validity(Design("open", hole, cube(1))).ok
+    flipped = m.triangles.copy()
+    flipped[0] = flipped[0][::-1]
+    assert not check_validity(Design("flipped", Mesh(m.vertices_mm, flipped), cube(1))).ok
+
+
+# ---- thickness ----------------------------------------------------------
+
+
+@pytest.mark.parametrize("wall, n", [(6, 48), (10, 48), (5, 40)])
+def test_thickness_of_a_flat_wall(wall, n):
+    a = np.zeros((n, n), bool)
+    a[:, 7 : 7 + wall] = True
+    assert thinnest(a, np.ones(2), (True, True)) == pytest.approx(wall, abs=1.1)
+    assert thinnest(~a, np.ones(2), (True, True)) == pytest.approx(n - wall, abs=1.1)
+
+
+def test_the_thinnest_part_decides():
+    """A thick wall with one thin neck: the neck counts, the sharp corners do not."""
+    a = np.zeros((60, 60), bool)
+    a[:, 10:30] = True
+    a[25:35, 10:30] = False
+    a[25:35, 17:22] = True
+    assert thinnest(a, np.ones(2), (True, True), limit=3) == 3
+    assert thinnest(a, np.ones(2), (True, True)) == pytest.approx(5, abs=1.1)
+
+
+def test_a_short_pinch_between_two_round_holes():
+    n, r, gap = 96, 30, 6
+    x, y = np.meshgrid(np.arange(n) + 0.5, np.arange(n) + 0.5, indexing="ij")
+    a = np.ones((n, n), bool)
+    for cx in (n / 2 - r - gap / 2, n / 2 + r + gap / 2):
+        a &= (np.abs(x - cx) > r) | ((x - cx) ** 2 + (y - n / 2) ** 2 > r * r)
+    a[:4] = a[-4:] = True
+    assert thinnest(a, np.ones(2), (True, True)) == pytest.approx(gap, abs=1.6)
+
+
+def test_a_thin_fin_counts():
+    a = np.zeros((60, 60), bool)
+    a[10:40] = True
+    a[40:52, 28:32] = True
+    assert thinnest(a, np.ones(2), (True, True)) == pytest.approx(4, abs=1.1)
+
+
+def test_a_square_block_is_as_thick_as_its_side():
+    a = np.zeros((50, 50), bool)
+    a[15:35, 15:35] = True
+    assert thinnest(a, np.ones(2), (True, True)) == pytest.approx(20, abs=1.5)
+
+
+@pytest.mark.parametrize("name, radius", [("simple-cubic", 0.8), ("octet", 0.5)])
+def test_thickness_of_round_struts_on_a_grid(name, radius):
+    """A strut made of cubes has steps, so it is up to three cubes thinner than the round one."""
+    solid, size = to_grid(textbook(name, radius_mm=radius), 64).solid, 10 / 64
+    value = thinnest(solid, np.full(3, size), ALWAYS)
+    assert 2 * radius - 3 * size <= value <= 2 * radius + 0.5 * size
+    assert thinnest(solid, np.full(3, size), ALWAYS, limit=0.5) == 0.5
+
+
+def test_surface_walls_have_the_stated_thickness():
+    d = textbook("gyroid", density=0.25)
+    solid, size, wall = to_grid(d, 64).solid, 10 / 64, d.shape.wall_mm
+    assert wall - 3 * size <= thinnest(solid, np.full(3, size), ALWAYS) <= wall + 0.5 * size
+
+
+def test_gaps_between_struts_are_exact():
+    """Two struts pass each other with a slit of 0.6 mm. One printer needs 0.4 mm, the other one 0.8 mm."""
+    rows = [(0, 0, (0, 0, 1)), (1, 1, (0, 0, 1)), (0, 0, (0, 1, 0)), (0, 0, (1, 0, 0))]
+    d = Design("slit", struts_from_list([[0, 0, 0], [0.5, 0.26, 0]], rows, 1.0), cube(10))
+    printer = Printer.load("resin-desktop-assumed")
+    found = check_printability(d, printer)["smallest gap"]
+    assert found.verdict == "pass" and found.value == pytest.approx(0.6, abs=1e-9)
+    strict = Printer(**{**printer.__dict__, "smallest_gap_mm": 0.8})
+    assert check_printability(d, strict)["smallest gap"].verdict == "fail"
+    joined = Design("overlap", struts_from_list([[0, 0, 0], [0.5, 0.15, 0]], rows, 1.0), cube(10))
+    found = check_printability(joined, printer)["smallest gap"]
+    assert found.verdict == "warning" and found.value == pytest.approx(-0.5, abs=1e-9)
+
+
+# ---- overhangs and pockets ----------------------------------------------
+
+
+def test_a_bridge_and_an_island():
+    a = np.zeros((40, 40, 40), bool)
+    a[5:9] = a[31:35] = True  # two walls
+    a[9:31, :, 26:30] = True  # a roof that spans 22 cubes
+    share, bridge, islands = overhang(a, 0.5, 2, 45)
+    assert islands == 0 and bridge == pytest.approx(22 * 0.5, abs=2) and share > 0
+    a[18:22, 18:22, 12:16] = True  # a block that floats
+    assert overhang(a, 0.5, 2, 45)[2] == 1
+    floor = np.zeros((20, 20, 20), bool)
+    floor[:, :, :4] = True
+    assert overhang(floor, 1, 2, 45)[2] == 1 and overhang(floor, 1, 2, 45, plate=True)[2] == 0
+
+
+def test_walls_with_an_allowed_slope_need_no_support():
+    n = 48
+    x, _, z = np.meshgrid(*[np.arange(n)] * 3, indexing="ij")
+    slope = lambda deg: ((x - z * np.tan(np.radians(deg))) % n) < 12  # noqa: E731
+    assert overhang(slope(0), 1, 2, 45) == (0, 0, 0)
+    assert overhang(slope(30)[:, :, :20], 1, 2, 45)[0] < 0.1
+    steep = ((x - z * 2.5) % n) < 12
+    assert overhang(steep[:, :, :18], 1, 2, 45)[1] > 0
+
+
+def test_closed_pockets_are_found():
+    a = np.ones((20, 20, 20), bool)
+    a[5:15, 5:15, 5:15] = False
+    d = Design("hollow", Grid(a), cube(20))
+    printer = Printer.load("resin-desktop-assumed")
+    report = check_printability(d, printer)
+    assert report["open pockets"].verdict == "fail" and report["open pockets"].value == 1
+    a[9:11, 9:11, :] = False
+    assert check_printability(Design("drained", Grid(a), cube(20)), printer)["open pockets"].verdict == "pass"
+
+
+def test_the_smallest_printable_cell():
+    printer = Printer.load("resin-desktop-assumed")
+    d = textbook("octet", radius_mm=0.1, cell_mm=5)
+    report = check_printability(d, printer)
+    assert report["thinnest strut"].verdict == "fail" and report["smallest gap"].verdict == "pass"
+    assert report["smallest cell"].value == pytest.approx(5 * 0.3 / 0.2, rel=1e-6)
+    assert "assumed" in report["thinnest strut"].message
+
+
+def test_copy_check_names_the_nearest_design():
+    library = Library.from_designs([textbook(n, density=0.1) for n in ("octet", "kelvin", "gyroid")])
+    assert check_copy(textbook("kelvin", density=0.1), library)["copy check"].verdict == "warning"
+    other = check_copy(textbook("simple-cubic", density=0.1), library)["copy check"]
+    assert other.verdict == "pass" and other.value > 0.3
+    assert check_copy(textbook("honeycomb", density=0.1), library)["copy check"].verdict == "not checked"
+    assert check_copy(textbook("kelvin", density=0.1), None)["copy check"].verdict == "not checked"
+
+
+def test_library_there_and_back(tmp_path):
+    library = Library.from_designs([textbook(n, density=0.1) for n in ("octet", "kelvin")])
+    library.save(tmp_path / "library.npz")
+    again = Library.load(tmp_path / "library.npz")
+    assert again.names == library.names and np.allclose(again.vectors, library.vectors)
+
+
+def test_all_checks_together(body_centred):
+    report = check_design(body_centred, Printer.load("resin-desktop-assumed"))
+    assert report.ok and {f.check for f in report.findings} >= {"connected", "thinnest strut", "overhang", "copy check"}
+    assert all(set(f) >= {"check", "verdict", "message"} for f in report.to_list())

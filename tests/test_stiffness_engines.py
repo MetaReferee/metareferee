@@ -1,0 +1,202 @@
+"""The two stiffness methods against exact answers and against each other.
+
+The expected numbers come from verification/reference_values.json. They were calculated by a separate script that
+uses other formulas, and the exact cases follow from textbook theory.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from test_metrics import rotation
+
+from metareferee.core.cards_in import Material, Recipe
+from metareferee.core.design import Design, Grid, Struts, cube
+from metareferee.engines.beams import BeamStiffness, lattice_stiffness
+from metareferee.engines.blocks import BlockStiffness, block_stiffness, elastic_matrix, element_matrix
+from metareferee.engines.interface import Engine, get_engine
+from metareferee.geometry.library import STRUTS, textbook, unit_struts
+from metareferee.geometry.raster import to_grid
+from metareferee.geometry.struts import radius_for_density, relative_density
+from metareferee.metrics.stiffness import turned, upper_limits
+
+
+@pytest.mark.parametrize("engine", [BeamStiffness(), BlockStiffness()], ids=lambda e: e.name)
+def test_every_engine_passes_its_own_reference_cases(engine):
+    assert isinstance(engine, Engine)
+    cases = engine.self_test()
+    assert len(cases) >= 6
+    for case in cases:
+        assert case.ok, f"{case.name}: {case.value} instead of {case.expected}"
+
+
+# ---- exact cases --------------------------------------------------------
+
+
+def test_layered_block():
+    """Two layers of equal thickness. Exact averages for layers stacked along direction 3 (G. W. Milton, 2002)."""
+    e, nu, soft = 1.0, 0.3, 0.1
+    c1, c2 = elastic_matrix(e, nu, 3), elastic_matrix(soft * e, nu, 3)
+    mean = lambda f: 0.5 * (f(c1) + f(c2))  # noqa: E731
+    c33 = 1 / mean(lambda c: 1 / c[2, 2])
+    c13 = c33 * mean(lambda c: c[0, 2] / c[2, 2])
+    c11 = mean(lambda c: c[0, 0] - c[0, 2] ** 2 / c[2, 2]) + c33 * mean(lambda c: c[0, 2] / c[2, 2]) ** 2
+    assert (c11, c13, c33) == pytest.approx((0.6493506, 0.1048951, 0.2447552), rel=1e-6)
+    # the block method knows one solid only, so a layer of ten times softer solid is compared through its limit
+    solid = np.zeros((4, 4, 8), bool)
+    solid[:, :, :4] = True
+    c, _ = block_stiffness(solid, np.eye(3))
+    plate = 0.5 * (c1[0, 0] - c1[0, 2] ** 2 / c1[2, 2])  # an empty second layer leaves free plates
+    assert (
+        c[0, 0] == pytest.approx(plate, rel=1e-7)
+        and abs(c[2, 2]) < 1e-9
+        and c[5, 5] == pytest.approx(0.5 / 2.6, rel=1e-7)
+    )
+
+
+def test_octet_with_pinned_joints():
+    struts, cell = unit_struts("octet", 0.02)
+    density = relative_density(struts, cell)
+    assert density == pytest.approx(0.0213258, rel=1e-5)
+    c = lattice_stiffness(struts, cell, pinned=True)
+    assert (c[0, 0], c[0, 1], c[3, 3]) == pytest.approx((density / 6, density / 12, density / 12), rel=1e-6)
+
+
+@pytest.mark.parametrize("t, expected, limit", [(0.1, 2.242137, 1e-6), (0.01, 2.308708, 1e-6)])
+def test_honeycomb_grows_with_the_cube_of_its_thickness(t, expected, limit):
+    struts, cell = unit_struts("honeycomb", t / 2)
+    s = np.linalg.inv(lattice_stiffness(struts, cell * np.sqrt(3), beams="slender", plane="stress"))
+    assert 1 / s[0, 0] / t**3 == pytest.approx(expected, rel=limit)
+    assert 1 / s[1, 1] / t**3 == pytest.approx(expected, rel=limit)
+
+
+@pytest.mark.parametrize(
+    "beams, first, second, ratio", [("slender", 0.000228670, 0.00664698, 29.07), ("shear-flexible", None, None, 29.8)]
+)
+def test_same_nodes_but_29_times_stiffer(beams, first, second, ratio):
+    """The example on the front page. Both lattices have the same nodes and the same weight."""
+    out = {}
+    for name in ("body-centred", "body-centred-edges"):
+        struts, cell = unit_struts(name, 1.0)
+        r = radius_for_density(struts, cell, 0.05)
+        struts = Struts(struts.nodes_fraction, struts.start, struts.end, struts.shift, np.full(len(struts.start), r))
+        out[name] = r, 1 / np.linalg.inv(lattice_stiffness(struts, cell, beams=beams))[0, 0]
+    assert (out["body-centred"][0], out["body-centred-edges"][0]) == pytest.approx((0.04793, 0.04004), abs=1e-5)
+    if first:
+        assert (out["body-centred"][1], out["body-centred-edges"][1]) == pytest.approx((first, second), rel=1e-5)
+    assert out["body-centred-edges"][1] / out["body-centred"][1] == pytest.approx(ratio, abs=0.1)
+
+
+# ---- rules that must always hold ----------------------------------------
+
+
+@given(st.integers(0, 2**32 - 1))
+@settings(max_examples=15)
+def test_turning_a_lattice_turns_its_stiffness(seed):
+    rng = np.random.default_rng(seed)
+    struts, cell = unit_struts(rng.choice(["octet", "kelvin", "body-centred-edges"]), 0.05)
+    c, r = lattice_stiffness(struts, cell), rotation(rng)
+    assert np.allclose(lattice_stiffness(struts, cell @ r.T), turned(c, r), atol=1e-12)
+
+
+@given(st.integers(0, 2**32 - 1))
+@settings(max_examples=15)
+def test_the_way_a_lattice_is_written_does_not_change_its_stiffness(seed):
+    rng = np.random.default_rng(seed)
+    struts, cell = unit_struts("kelvin", 0.04)
+    c = lattice_stiffness(struts, cell)
+    whole = rng.integers(-1, 2, struts.nodes_fraction.shape)
+    moved = Struts(
+        struts.nodes_fraction + whole + rng.random(3),
+        struts.start,
+        struts.end,
+        struts.shift + whole[struts.start] - whole[struts.end],
+        struts.radius_mm,
+    )
+    assert np.allclose(lattice_stiffness(moved, cell), c, rtol=1e-9, atol=1e-12)
+
+
+@pytest.mark.parametrize("name", [n for n in STRUTS if unit_struts(n, 0.1)[0].dim == 3])
+def test_beams_stay_below_the_theoretical_limit(name):
+    struts, cell = unit_struts(name, 0.02)
+    c = lattice_stiffness(struts, cell)
+    bulk = c[:3, :3].sum() / 9
+    assert np.linalg.eigvalsh(c).min() > 0
+    assert bulk <= upper_limits(relative_density(struts, cell), 1.0, 0.3)[0] * (1 + 1e-9)
+
+
+@given(st.integers(0, 2**32 - 1))
+@settings(max_examples=10)
+def test_blocks_do_not_care_where_the_cell_begins(seed):
+    rng = np.random.default_rng(seed)
+    solid = to_grid(textbook("kelvin", density=0.3), 12).solid
+    a, _ = block_stiffness(solid, np.eye(3))
+    b, _ = block_stiffness(np.roll(solid, tuple(rng.integers(0, 12, 3)), (0, 1, 2)), np.eye(3))
+    assert np.allclose(a, b, atol=1e-8)
+    turned_cell, _ = block_stiffness(np.rot90(solid, 1, (0, 1)), np.eye(3))
+    r = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.0]])
+    assert np.allclose(turned_cell, turned(a, r), atol=1e-8)
+
+
+def test_a_cube_resists_no_free_motion():
+    k, position, movement = element_matrix(
+        np.array([[1.0, 0, 0], [0.2, 0.9, 0], [0.1, 0.3, 1.1]]), elastic_matrix(1, 0.3, 3)
+    )
+    turn = np.array([[0, -0.3, 0.2], [0.3, 0, -0.5], [-0.2, 0.5, 0]])
+    free = np.vstack([np.tile(np.eye(3), 8).reshape(3, -1), (position @ turn.T).reshape(1, -1)])
+    assert np.abs(free @ k).max() < 1e-14
+    volume = abs(np.linalg.det([[1.0, 0, 0], [0.2, 0.9, 0], [0.1, 0.3, 1.1]]))
+    assert np.allclose(movement @ k @ movement.T, volume * elastic_matrix(1, 0.3, 3))
+    assert (np.linalg.eigvalsh(k) > 1e-9).sum() == 18
+
+
+def test_flat_cells_match_their_long_blocks():
+    """A 2D cell in plane strain equals a 3D cell that is one cube deep."""
+    flat = to_grid(textbook("honeycomb", density=0.4), 16).solid
+    cell = np.diag([1.0, flat.shape[1] / flat.shape[0]])
+    a, _ = block_stiffness(flat, cell)
+    b, _ = block_stiffness(flat[:, :, None], np.diag([cell[0, 0], cell[1, 1], 1 / 16]))
+    assert np.allclose(a, b[np.ix_([0, 1, 5], [0, 1, 5])], atol=1e-8)
+
+
+# ---- the two methods against each other ---------------------------------
+
+
+def test_both_methods_agree_on_a_slender_lattice():
+    """Struts ten times longer than thick. The joints make the block model stiffer, so only 10% is asked for."""
+    design = textbook("simple-cubic", radius_mm=0.05, cell_mm=1)
+    beams = lattice_stiffness(design.shape, design.cell_mm)
+    blocks, _ = block_stiffness(to_grid(design, 80).solid, design.cell_mm)
+    assert blocks[0, 0] == pytest.approx(beams[0, 0], rel=0.1)
+    assert blocks[0, 0] > beams[0, 0] * 0.99
+
+
+# ---- running through the common door ------------------------------------
+
+
+def test_engines_answer_through_the_same_door():
+    recipe, material = Recipe.load("stiffness"), Material.load("unit-elastic")
+    design = textbook("octet", density=0.1)
+    r = get_engine("beam-stiffness").run(design, recipe, material)
+    assert r.ok and r.stiffness_MPa.shape == (6, 6) and r.health["asymmetry"] < 1e-9
+    b = get_engine("block-stiffness").run(design, recipe, material, grid=16)
+    assert b.ok and b.settings["grid"] == [16, 16, 16]
+    voxels = Design("v", Grid(to_grid(design, 12).solid), cube(10))
+    assert get_engine("beam-stiffness").run(voxels, recipe, material).outcome == "unsupported"
+    assert get_engine("block-stiffness").run(voxels, recipe, material).settings["grid"] == [12, 12, 12]
+    with pytest.raises(Exception, match="no engine"):
+        get_engine("magic")
+
+
+def test_results_there_and_back(tmp_path):
+    from metareferee.core.result import RawResult
+
+    recipe, material = Recipe.load("stiffness"), Material.load("unit-elastic")
+    r = BeamStiffness().run(textbook("kelvin", density=0.1), recipe, material)
+    r.history["strain"] = np.linspace(0, 1, 5)
+    r.save(tmp_path / "r.json")
+    again = RawResult.load(tmp_path / "r.json")
+    assert np.allclose(again.stiffness_MPa, r.stiffness_MPa) and (again.history["strain"] == r.history["strain"]).all()
+    assert again.environment["metareferee"] and again.to_dict() == r.to_dict()
