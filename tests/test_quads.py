@@ -7,7 +7,7 @@ import pytest
 
 from metareferee.core.design import Design, Grid, Struts, cube
 from metareferee.errors import DesignError, UnsupportedError
-from metareferee.geometry.library import textbook
+from metareferee.geometry.library import random_cell, textbook
 from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline, pixel_mesh
 
 
@@ -179,3 +179,21 @@ def test_rounded_corners_are_as_symmetric_as_the_cell(name):
     x, y = np.random.default_rng(1).random((2, 4000)) * size[:, None]
     assert np.abs(level(x, y) - level(size[0] - x, y)).max() < 2e-3
     assert np.abs(level(x, y) - level(x + size[0] / 2, y + size[1] / 2)).max() < 2e-3
+
+
+FROZEN = [
+    [310, 270, 0.443001945079, 295.349427886, 189.734968245],
+    [404, 352, 0.488385629047, 383.021652207, 231.841826776],
+]
+
+
+def test_meshes_never_change_by_accident():
+    """Number of nodes and elements, area, and two sums over all node positions. The numbers came from this program.
+
+    A changed mesh changes every result a little. A wanted change needs new numbers and an entry in
+    project/DECISIONS.md.
+    """
+    narrow = lambda x, y: np.sin(2 * np.pi * x) * np.sin(2 * np.pi * y) - 0.05  # noqa: E731
+    meshes = [fitted_mesh(narrow, np.ones(2), 1 / 22), fitted_mesh(outline(random_cell(1, 12)), np.ones(2), 0.04)]
+    found = [[len(m.nodes), len(m.quads), m.solid_share, np.abs(m.nodes).sum(), (m.nodes**2).sum()] for m in meshes]
+    assert np.allclose(found, FROZEN, rtol=1e-9)

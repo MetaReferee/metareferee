@@ -2,8 +2,10 @@
 
 import numpy as np
 import pytest
+from numpy.polynomial import Polynomial
 
 from metareferee.core.design import struts_from_list
+from metareferee.engines import frames
 from metareferee.engines.beams import lattice_stiffness, unit_strains
 from metareferee.engines.frames import Frame, assemble, own_frequencies
 from metareferee.errors import RefereeError
@@ -99,3 +101,21 @@ def test_long_waves_travel_at_the_speed_of_sound(name):
     q = 1e-3
     speeds = Frame(struts, cell, parts=2).frequencies([q, 0, 0], 3) / (2 * np.pi * q)
     assert np.allclose(speeds**2 * mass, [c[3, 3], c[3, 3], c[0, 0]], rtol=1e-3)
+
+
+def test_the_matrices_of_one_strut_are_exact_integrals():
+    """The sideways shape of a strut is a sum of four curves of third order. Integrate them exactly."""
+    shapes = [Polynomial(c) for c in ([1, 0, -3, 2], [0, 1, -2, 1], [0, 0, 3, -2], [0, 0, -1, 1])]
+    for order, matrix in ((0, frames._MASS), (1, frames._PULL), (2, frames._BEND)):
+        parts = [p.deriv(order) if order else p for p in shapes]
+        exact = [[(a * b).integ()(1.0) for b in parts] for a in parts]
+        assert np.allclose(matrix, exact, atol=1e-12)
+
+
+def test_a_twisting_wave_runs_with_the_speed_of_shear():
+    """A straight round bar without end: a wave of length 4 swings with w = 2 pi / 4 * sqrt(G / density)."""
+    f = Frame(struts_from_list([[0, 0, 0]], [(0, 0, (1, 0, 0))], 0.01), np.eye(3), density=2.0, parts=40)
+    k, m = (f._matrix(x, np.array([0.25, 0, 0])) for x in (f.k, f.m))
+    twist = np.arange(3, len(k), 6)  # turning around the axis of the bar
+    found = own_frequencies(k[np.ix_(twist, twist)], m[np.ix_(twist, twist)], 1)[0]
+    assert found == pytest.approx(np.pi / 2 * np.sqrt(1 / 2.6 / 2.0), rel=2e-4)

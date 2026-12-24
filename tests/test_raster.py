@@ -111,3 +111,31 @@ def test_a_slanted_mesh_fills_exactly_the_cubes_inside():
     depth = np.minimum(share.min(-1), 1 - share.sum(-1))
     clear = np.abs(depth) > 1e-9  # one centre lies exactly on a face
     assert np.array_equal(solid[clear], (depth > 0)[clear]) and (~clear).sum() <= 1
+
+
+def test_a_mirrored_pattern_gives_a_mirrored_copy(rng):
+    """Both numbers of squares have no common half-way points, so nothing depends on rounding."""
+    a = rng.random((17, 23)) > 0.5
+    fine = lambda x: to_grid(Design("a", Grid(x), np.eye(2)), (64, 100)).solid  # noqa: E731
+    assert np.array_equal(fine(a[::-1]), fine(a)[::-1]) and np.array_equal(fine(a[:, ::-1]), fine(a)[:, ::-1])
+
+
+@pytest.mark.parametrize("name", ["gyroid", "primitive"])
+def test_the_filled_shares_of_a_curved_wall_add_up(name):
+    """The shares at a coarse grid give nearly the same solid volume as counting very small cubes."""
+    d = textbook(name, density=0.2, cell_mm=1.0)
+    coarse = filling(d, 24)
+    assert coarse.min() == 0 and coarse.max() == 1 and ((coarse > 0) & (coarse < 1)).mean() > 0.1
+    assert coarse.mean() == pytest.approx(relative_density(d, 120), abs=0.003)
+
+
+@pytest.mark.parametrize("first", [0, 1, 2])
+def test_the_order_of_the_corners_of_a_triangle_does_not_matter(first):
+    """An octahedron, whose inside is |x| + |y| + |z| < 0.4. Each triangle begins with another corner."""
+    tips = 0.5 + 0.4 * np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]])
+    faces = [(a, b, c) for a in (0, 1) for b in (2, 3) for c in (4, 5)]
+    faces = np.array([f if sum(f) % 2 else f[::-1] for f in faces])
+    solid = to_grid(Design("octahedron", Mesh(tips, np.roll(faces, first, axis=1)), cube(1)), 41).solid
+    x = np.abs((np.arange(41) + 0.5) / 41 - 0.5)
+    distance = x[:, None, None] + x[None, :, None] + x[None, None, :]
+    assert np.array_equal(solid, distance < 0.4)

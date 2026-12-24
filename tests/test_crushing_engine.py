@@ -8,9 +8,12 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-from metareferee.core.cards_in import Material
+from metareferee.core.cards_in import Material, Recipe
+from metareferee.core.design import Design
+from metareferee.engines.interface import Budget
 from metareferee.engines.native import kernels
 from metareferee.engines.native.crush import Crush, CrushSettings, crush
+from metareferee.engines.native.engine import NativeCrush
 from metareferee.geometry.library import random_cell
 from metareferee.geometry.quads import QuadMesh, pixel_mesh
 from metareferee.metrics.curves import curve_error
@@ -435,3 +438,135 @@ def _guard(p: kernels.M24, law: kernels.Law, out: wp.array(dtype=wp.float64)):
         out[k] = g.fx[k]
         out[4 + k] = g.fy[k]
     out[8] = g.energy
+
+
+# ---- single building blocks ---------------------------------------------
+
+
+@wp.kernel
+def _back_to_the_curve(
+    trial: wp.array(dtype=wp.float64),
+    before: wp.array(dtype=wp.float64),
+    three_g: wp.float64,
+    strain: wp.array(dtype=wp.float64),
+    stress: wp.array(dtype=wp.float64),
+    out: wp.array(dtype=wp.float64),
+):
+    k = wp.tid()
+    out[k] = kernels.plastic_step(trial[k], before[k], three_g, strain.shape[0], strain, stress)
+
+
+def test_every_plastic_step_ends_on_the_yield_curve():
+    """Also a large step that jumps over several rows of the table, and one that starts in the middle of a row."""
+    stress, strain = np.array(PLASTIC.hardening).T
+    before = np.repeat([0.0, 0.0005, 0.003, 0.02, 0.6 * strain[-1], strain[-1], 1.5 * strain[-1]], 40)
+    jump = np.tile(np.geomspace(1e-4, 3.0, 40), 7)
+    three_g = 3 * PLASTIC.shear_MPa
+    trial = np.interp(before, strain, stress) + jump * three_g * strain[-1]
+    out = wp.zeros(len(before), dtype=wp.float64, device="cpu")
+    wp.launch(_back_to_the_curve, len(before), inputs=[trial, before, three_g, strain, stress, out], device="cpu")
+    grown = out.numpy()
+    assert (grown > 0).all()
+    assert np.allclose(trial - three_g * grown, np.interp(before + grown, strain, stress), rtol=1e-9)
+
+
+def test_the_length_that_limits_the_time_step():
+    """L^2 = area / sum(J |grad N|^2) for uneven elements, compared with a plain calculation of the same formula."""
+    mesh = block(5, uneven=0.3)
+    sim = Crush([mesh], PLASTIC, CrushSettings(contact=False))
+    sim.measure.launch()
+    g, expected = 1 / np.sqrt(3), []
+    for x in mesh.corners:
+        area = total = 0.0
+        for s, t in ((-g, -g), (g, -g), (g, g), (-g, g)):
+            slope = np.array([[t - 1, 1 - t, 1 + t, -1 - t], [s - 1, -1 - s, 1 + s, 1 - s]]) / 4
+            j = slope @ x
+            area += np.linalg.det(j)
+            total += np.linalg.det(j) * (np.linalg.solve(j, slope) ** 2).sum()
+        expected.append(np.sqrt(area / total))
+    assert np.allclose(sim.w["length"].numpy(), expected, rtol=1e-12)
+
+
+def test_short_elements_get_more_mass():
+    mesh = block(5, uneven=0.3)
+    sim = Crush([mesh], PLASTIC, CrushSettings(contact=False))
+    sim.measure.launch()
+    length = sim.w["length"].numpy()
+    limit = float(np.median(length))
+    sim.w["limit"].fill_(limit)
+    sim.w["added"].zero_()
+    for part in sim.weigh:
+        part.launch()
+    expected = mesh.areas * np.maximum(1, (limit / length) ** 2)
+    assert np.allclose(sim.w["element_mass"].numpy(), expected, rtol=1e-12) and expected.sum() > 1.05 * mesh.areas.sum()
+    assert sim.w["added"].numpy()[0] == pytest.approx(expected.sum() - mesh.areas.sum(), rel=1e-9)
+
+
+def test_the_health_report_counts_every_kind_of_energy():
+    """Made-up energies of 1, 2, 4, 8 and so on: a forgotten or doubled one cannot hide behind the others."""
+    names = ("stored", "guard", "contact", "motion", "side_motion", "viscous", "damped", "friction", "side_lost")
+    h = {name: np.array([0.0, 0.0, 1.0, 1.0]) * 2.0**k for k, name in enumerate(names)}
+    h |= {"strain": np.array([0, 0.005, 0.02, 0.03]), "work": np.array([0, 0, 511.0, 511.0]), "gap": np.ones(4)}
+    h |= {"side_stress_MPa": np.array([0, 9.0, -3.0, 1.0]), "stress_MPa": np.array([0, 1.0, 12.0, 8.0])}
+    sim = Crush([block(3)], PLASTIC, CrushSettings(contact=False))
+    sim.most_added = np.zeros(1)
+    out = sim._health(0, h)
+    assert out["energy_account_error"] == 0
+    shares = {"motion_energy_share": 8 + 16, "guard_energy_share": 2, "damping_share": 32 + 64 + 256}
+    for name, value in (shares | {"friction_share": 128}).items():
+        assert out[name] == pytest.approx(value / 511)
+    assert out["largest_side_stress_share"] == pytest.approx(3 / 12)  # the start of the test does not count
+
+
+def test_a_solid_block_without_any_edge_can_be_crushed_with_contact():
+    r = crush(block(3), PLASTIC, strain=0.02, speed=5e-3)
+    assert r.outcome == "completed" and r.history["contact"].max() == 0
+
+
+def test_the_stress_inside_a_solid_block_is_the_stress_outside():
+    r = crush(block(4), PLASTIC, strain=0.1, contact=False, speed=2e-3)
+    load = r.history["stress_MPa"][-1] / (1 + r.history["side_strain"][-1])  # force divided by the present width
+    assert r.stress.shape == (16, 4) and np.allclose(r.stress[:, 1], -load, rtol=2e-3)
+    assert np.abs(r.stress[:, [0, 3]]).max() < 5e-3 * load
+
+
+def test_plates_feel_the_same_stress_as_a_wide_block():
+    """The cell is twice as wide as high, so a mix-up of its two sides would show."""
+    mesh = pixel_mesh(np.ones((8, 4), bool), np.array([2.0, 1.0]), plates=True)
+    r = crush(mesh, PLASTIC, strain=0.05, side="fixed", speed=1e-3, friction=0.0)
+    late = r.history["strain"] > 0.02
+    for name in ("top_MPa", "bottom_MPa"):
+        assert np.allclose(r.history[name][late], r.history["stress_MPa"][late], rtol=5e-3)
+
+
+# ---- one small run that must never change by accident -------------------
+
+FROZEN = {
+    "stress_MPa": [5.831075235, 16.05043198, 21.43732387, 25.8753237, 30.77804264, 33.7115594],
+    "side_strain": 0.06647291846,
+    "work": 5.983292914,
+    "stored": 5.920421597,
+    "guard": 0.0001454065117,
+    "contact": 0.03231173508,
+    "damped": 0.00612973553,
+    "friction": 0.02366628675,
+    "side_lost": 0.0004817488123,
+    "gap": 0.5694666443,
+    "plastic_strain": 78.97870325,
+}
+
+
+def test_a_frozen_run_never_changes_by_accident():
+    """A small cell that bends, touches itself and rubs. Its stored numbers came from this program itself.
+
+    So this test does not say that the numbers are right. It only makes sure that nobody changes them without noticing.
+    A wanted change needs new numbers here, and an entry in project/DECISIONS.md.
+    """
+    cell = Design("small", random_cell(6, quarter=10).shape, np.diag([1.0, 1.2]))
+    options = {"across": 2, "cells": [1, 1], "strain": 0.3, "speed": 4e-3}
+    r = NativeCrush().run(cell, Recipe.load("crush-cell-2d"), PLASTIC, Budget(600), **options)
+    stress = np.interp([0.05, 0.1, 0.15, 0.2, 0.25, 0.29], r.history["strain"], r.history["stress_MPa"])
+    assert np.allclose(stress, FROZEN["stress_MPa"], rtol=1e-6)
+    for name in list(FROZEN)[1:-1]:
+        assert r.history[name][-1] == pytest.approx(FROZEN[name], rel=1e-5), name
+    assert r.final_shape["plastic_strain"].sum() == pytest.approx(FROZEN["plastic_strain"], rel=1e-6)
