@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pathlib
+from typing import Any
 
 import numpy as np
 
@@ -21,46 +22,65 @@ lattice one fifth denser moves it by about 0.02 for thin walls and by 0.06 to 0.
 
 
 class Library:
-    """Shape vectors of known designs. Only the vectors are stored, not the designs."""
+    """Shape vectors of known designs. Only the vectors are stored, not the designs.
 
-    def __init__(self, vectors: np.ndarray, names: list[str]) -> None:
-        if len(vectors) != len(names):
-            raise FileError("The library needs one name for each design.", source="library")
-        self.vectors, self.names = vectors, names
+    Plane cells and cells in space have vectors of different length and are kept apart.
+    """
+
+    def __init__(self, groups: list[tuple[np.ndarray, list[str]]]) -> None:
+        self.groups: dict[int, tuple[np.ndarray, list[str]]] = {}
+        for vectors, names in groups:
+            if vectors.ndim != 2 or len(vectors) != len(names) or vectors.shape[1] in self.groups:
+                raise FileError("The library needs one name for each design.", source="library")
+            self.groups[vectors.shape[1]] = vectors, names
 
     @classmethod
     def from_designs(cls, designs: list[Design]) -> Library:
-        return cls(np.array([shape_vector(d) for d in designs]), [d.name for d in designs])
+        found: dict[int, tuple[list[np.ndarray], list[str]]] = {}
+        for d in designs:
+            v = shape_vector(d)
+            vectors, names = found.setdefault(len(v), ([], []))
+            vectors.append(v)
+            names.append(d.name)
+        return cls([(np.array(vectors), names) for vectors, names in found.values()])
 
     def save(self, path: str | pathlib.Path) -> None:
-        text = np.frombuffer("\n".join(n.replace("\n", " ") for n in self.names).encode("utf-8"), np.uint8)
-        np.savez_compressed(path, vectors=self.vectors, names_utf8=text)
+        out: dict[str, Any] = {}
+        for k, (vectors, names) in enumerate(self.groups.values()):
+            text = "\n".join(n.replace("\n", " ") for n in names)
+            out |= {f"vectors_{k}": vectors, f"names_utf8_{k}": np.frombuffer(text.encode("utf-8"), np.uint8)}
+        np.savez_compressed(path, **out)
 
     @classmethod
     def load(cls, path: str | pathlib.Path) -> Library:
         a = read_arrays(path)
-        if "vectors" not in a or "names_utf8" not in a or a["vectors"].ndim != 2:
+        groups: list[tuple[np.ndarray, list[str]]] = []
+        while f"vectors_{len(groups)}" in a and f"names_utf8_{len(groups)}" in a:
+            text = a[f"names_utf8_{len(groups)}"].astype(np.uint8).tobytes().decode("utf-8", "replace")
+            groups.append((a[f"vectors_{len(groups)}"], text.split("\n")))
+        if not groups:
             raise FileError("This is not a library of shape vectors.", source=str(path))
-        return cls(a["vectors"], a["names_utf8"].astype(np.uint8).tobytes().decode("utf-8", "replace").split("\n"))
+        return cls(groups)
 
 
 def check_copy(design: Design, library: Library | None) -> Report:
     report = Report()
-    if library is None or len(library.names) == 0:
+    if library is None or not library.groups:
         report.add(
             "copy check", SKIP, "No library of known designs was given, so the design was not compared with any."
         )
         return report
     v = shape_vector(design)
-    if library.vectors.shape[1] != len(v):
-        report.add("copy check", SKIP, "The library holds designs with another number of dimensions.")
+    if len(v) not in library.groups:
+        report.add("copy check", SKIP, "The library holds only designs with another number of dimensions.")
         return report
-    i, distance = nearest(v, library.vectors)
+    vectors, names = library.groups[len(v)]
+    i, distance = nearest(v, vectors)
     close = distance < NEAR_COPY
     report.add(
         "copy check",
         WARN if close else PASS,
-        f"The most similar known design is '{library.names[i]}' at a distance of "
+        f"The most similar known design is '{names[i]}' at a distance of "
         f"{distance:.3f}." + (" This is practically a copy." if close else ""),
         distance,
     )
