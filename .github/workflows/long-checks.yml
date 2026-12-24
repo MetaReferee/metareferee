@@ -37,6 +37,7 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: python -m pip install -e ".[dev]"
+      # After tests were added because of missed errors, the next sample must be a new one. So the seed grows by one.
       - name: Plant errors, one at a time, and run the tests
         run: python tools/plant_errors.py planted-${{ matrix.part }}.json --count 360 --seed 3 --part ${{ matrix.part }}/12
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -84,7 +85,7 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: python -m pip install -e .
       - name: One million damaged files
-        run: python tools/fuzz_readers.py --count 1000000 --seed 3 --only ${{ matrix.reader }} --keep failures
+        run: python tools/fuzz_readers.py --count 1000000 --seed 4 --only ${{ matrix.reader }} --keep failures
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

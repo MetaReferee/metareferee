@@ -1,0 +1,61 @@
+# The study in studies/rules_matter: 20 plane cells, crushed under up to eight sets of rules.
+# It runs on request, and when its own program changes. Each curve is also printed in the log.
+name: study of the rules of a test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/rules-matter.yml
+      - studies/rules_matter/run.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rules-matter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        cell:
+          - random-101
+          - random-102
+          - random-103
+          - random-104
+          - random-105
+          - random-106
+          - random-107
+          - random-108
+          - random-109
+          - random-110
+          - random-111
+          - random-112
+          - honeycomb-15
+          - honeycomb-30
+          - square-15
+          - square-30
+          - triangle-15
+          - triangle-30
+          - re-entrant-15
+          - re-entrant-30
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Crush the cell under all sets of rules
+        run: python studies/rules_matter/run.py run out --cell ${{ matrix.cell }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: cell-${{ matrix.cell }}
+          path: out
