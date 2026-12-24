@@ -1,0 +1,53 @@
+"""The examples in the documentation must work as written."""
+
+import json
+import pathlib
+import re
+
+import pytest
+import yaml
+
+from metareferee.core.cards_in import Material, Printer, Recipe, Target
+from metareferee.core.design import Design
+from metareferee.tracks import run_track
+
+ROOT = pathlib.Path(__file__).parents[1]
+PAGES = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md")), *sorted((ROOT / "project").rglob("*.md"))]
+KINDS = {"design": Design, "recipe": Recipe, "material": Material, "printer": Printer, "target": Target}
+
+
+def blocks(language):
+    text = (ROOT / "docs/formats.md").read_text()
+    return re.findall(rf"```{language}\n(.*?)```", text, re.S)
+
+
+@pytest.mark.parametrize("text", blocks("json") + blocks("yaml"))
+def test_the_example_files_are_valid(text):
+    data = json.loads(text) if text.startswith("{") else yaml.safe_load(text)
+    thing = KINDS[data["schema"].split("/")[1]].from_dict(data)
+    assert thing.name == data["name"]
+
+
+def test_the_example_recipe_works_with_the_example_design():
+    recipe = Recipe.from_dict(yaml.safe_load(blocks("yaml")[0]))
+    for text in blocks("json"):
+        card, _ = run_track("L", Design.from_dict(json.loads(text)), recipe=recipe)
+        assert card.results["highest_MPa"] > 0
+
+
+@pytest.mark.parametrize("page", PAGES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_links_inside_the_project_lead_somewhere(page):
+    for link in re.findall(r"\]\((?!https?:|#|mailto:)([^)#]+)", page.read_text()):
+        assert (page.parent / link).exists(), f"{page.name} links to {link}, which does not exist"
+
+
+def test_every_command_in_the_texts_exists():
+    """A command with an option that does not exist would frustrate every new user."""
+    from metareferee.cli import parser
+
+    known = parser()
+    for page in PAGES:
+        for block in re.findall(r"```bash\n(.*?)```", page.read_text(), re.S):
+            for line in block.splitlines():
+                if line.startswith("metareferee "):
+                    known.parse_args(line.split("#")[0].split()[1:])
