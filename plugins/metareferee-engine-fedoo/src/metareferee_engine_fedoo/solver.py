@@ -78,6 +78,36 @@ class TrueStressPlasticity(fd.constitutivelaw.ElastoPlasticity):
         return StressTensorList(volume * stress), StrainTensorList(after), p0 + dp, volume * tangent
 
 
+class LocalDamping(fd.weakform.ArtificialDamping):
+    """Weak resistance against fast movement, measured from the average movement of the cell.
+
+    Walls that snap to a new shape have no balance on the way, and this resistance carries them over. fedoo resists
+    every movement, which would also make an evenly squeezed block a little too strong. Here, a block that deforms
+    evenly feels nothing.
+    """
+
+    def __init__(self, strength: float, points: np.ndarray, size: np.ndarray, right: int, up: int) -> None:
+        super().__init__(c_stab=strength, energy_fraction=False)
+        self._share, self._right, self._up = points / size, right, up
+
+    def local(self, move: np.ndarray) -> np.ndarray:
+        """Movement of all nodes (one row per direction) without the even part, which the control nodes hold."""
+        even = np.stack([self._share[:, 0] * move[0, self._right], self._share[:, 1] * move[1, self._up]])
+        return np.asarray(move[:2] - even)
+
+    def get_weak_equation(self, assembly: Any, pb: Any) -> Any:
+        if pb.dtime == 0:
+            return 0
+        step = pb._dU
+        names = [self.space.variable(v) for v in self.damped_variables]
+        tangent = sum(v.virtual * v * (self._c_stab / pb.dtime) for v in names if v != 0)
+        if np.array_equal(step, 0):
+            return tangent
+        n, step = len(self._share), np.array(step, float)
+        step[: 2 * n] = self.local(step[: 2 * n].reshape(2, n)).ravel()
+        return tangent + assembly.operator_apply(tangent, step)
+
+
 class CellContact(IPCSelfContact):
     """Contact of a cell with itself and with its neighbouring copies.
 
@@ -207,11 +237,11 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
         job["youngs"], job["poisson"], np.asarray(job["table_stress"], float), np.asarray(job["table_plastic"], float)
     )
     form = fd.weakform.StressEquilibrium(law, nlgeom="UL", incompressibility="fbar")
-    # Walls that snap to a new shape have no balance on the way. A very weak resistance against fast movement carries
-    # them over. `damping` is its share of the stiffness, and the energy that it takes away is reported.
+    # `damping` is a share of the stiffness, and the energy that it takes away is reported
     thickness = float(job["damping"]) * float(job["youngs"]) / (strain * size[1] ** 2)
+    damping = LocalDamping(thickness, points, size, right, up)
     if thickness > 0:
-        form = form + fd.weakform.ArtificialDamping(c_stab=thickness, energy_fraction=False)
+        form = form + damping
     solid = fd.Assembly.create(form, mesh)
     corners = points[corner.reshape(-1, 4)]
     a1, a2 = corners[:, 2] - corners[:, 0], corners[:, 3] - corners[:, 1]
@@ -262,7 +292,10 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
                 move[0, right] / size[0],
                 -force[0, right] / size[1],
                 min(float(gap), 1.0),
-                rows[-1][5] + float(thickness * (weight * (move[:2] - last["move"]) ** 2).sum() / passed / size.prod()),
+                rows[-1][5]
+                + float(
+                    thickness * (weight * damping.local(move[:2] - last["move"]) ** 2).sum() / passed / size.prod()
+                ),
             )
         )
         last["move"], last["time"] = move[:2].copy(), p.time

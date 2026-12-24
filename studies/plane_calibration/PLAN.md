@@ -2,7 +2,7 @@
 
 Written on 24 December 2026, before the study started. The plan must not change after the first result. Anything that is added later is marked as an extra.
 
-Two of the cells, the honeycomb and the square with 30% solid, were calculated beforehand to test the program. This trial showed that a coarse mesh filled the inner corners too much: the square cell became 4% too heavy, and its two meshes differed by 17%. The program that builds the meshes was repaired before the study started, and the limits below were not changed.
+Two of the cells, the honeycomb and the square with 30% solid, were calculated beforehand to test the program. This trial showed that a coarse mesh filled the inner corners too much: the square cell became 4% too heavy, and its two meshes differed by 17%. The program that builds the meshes was repaired before the study started, and the limits below were not changed. A first start of the study was stopped after a minute, before any cell was calculated, because the plug-in for fedoo did not pass its own reference cases: its weak damping also acted on blocks that deform evenly. This was repaired as well.
 
 ## Question
 
