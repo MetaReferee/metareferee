@@ -1,0 +1,44 @@
+# Runs on every change. If one step fails, the change shows a red cross on GitHub.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: One common form of the code
+        run: ruff format --check .
+      - name: Common mistakes
+        run: ruff check .
+      - name: Types
+        run: mypy
+      - name: No GPL or AGPL code in the main package
+        run: python tools/check_licences.py
+      - name: Tests
+        run: pytest -m "not slow" --cov=metareferee --cov-report=term

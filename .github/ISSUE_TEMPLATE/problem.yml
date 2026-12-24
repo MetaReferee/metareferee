@@ -1,0 +1,19 @@
+name: Something does not work or is hard to understand
+description: Error messages, installation problems and confusing texts.
+labels: ["problem"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, what did you expect, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: Full error message
+      render: text
+  - type: input
+    id: system
+    attributes:
+      label: Operating system, Python version and version of MetaReferee
