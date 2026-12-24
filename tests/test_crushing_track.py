@@ -1,0 +1,103 @@
+"""Track C from the design to the card, with small and coarse models."""
+
+import numpy as np
+import pytest
+
+from metareferee.core.cards_in import Recipe
+from metareferee.core.design import Design, Grid
+from metareferee.core.result import RawResult
+from metareferee.engines.native.engine import NativeCrush, cell_mesh, upright, wall_thickness
+from metareferee.errors import UnsupportedError
+from metareferee.geometry.library import random_cell, textbook
+from metareferee.tracks import run_track
+from metareferee.tracks.crushing import curve, distance
+
+
+@pytest.fixture(scope="module")
+def recipe():
+    """The official recipe with one cell, coarse meshes and a short, fast test."""
+    r = Recipe.load("crush-cell-2d")
+    changes = {"cells": [1, 1], "strain": 0.12, "elements_across_wall": [4, 5], "speed": 4e-3, "smallest_element": 0.02}
+    return Recipe(**{**r.__dict__, "settings": {**r.settings, **changes}})
+
+
+def test_the_engine_passes_its_own_reference_cases():
+    cases = NativeCrush().self_test()
+    assert len(cases) == 10 and [c.name for c in cases if not c.ok] == []
+
+
+def test_from_design_to_card(recipe, monkeypatch):
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    card, raw = run_track("C", textbook("honeycomb", density=0.3, cell_mm=1.0), recipe=recipe)
+    assert len(raw) == 2 and {r.outcome for r in raw} == {"completed"}
+    assert len(card.results["stress_MPa"]) == 101 and card.results["strain_reached"] == pytest.approx(0.12, abs=1e-3)
+    assert card.results["relative_density"] == pytest.approx(0.27, abs=0.03)  # overlaps at the joints count once
+    assert 0 < card.uncertainty["mesh_difference"] < 0.3
+    assert any("Only one engine" in t for t in card.notes) and any("experimental" in t for t in card.notes)
+    raw[0].history["motion"][:] = 1e9
+    assert raw[0].health["energy_account_error"] < 1e-3
+
+
+def test_two_engines_are_compared(recipe, monkeypatch):
+    class Copy(NativeCrush):
+        name = "fedoo-crush"
+
+        def run(self, *a, **options):
+            r = super().run(*a, **options)
+            r.engine, r.history["stress_MPa"] = self.name, 1.5 * r.history["stress_MPa"]
+            return r
+
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", Copy)
+    card, raw = run_track("C", textbook("square", density=0.3, cell_mm=1.0), recipe=recipe)
+    assert [r.engine for r in raw] == ["native-crush", "native-crush", "fedoo-crush"]
+    assert card.uncertainty["engine_difference"] == pytest.approx(0.5, abs=1e-6)
+    assert card.verdict == "unresolved" and any("engines disagree" in t for t in card.reasons)
+
+
+def test_rubber_is_a_second_material_with_its_own_card(recipe):
+    card, _ = run_track(
+        "C", textbook("honeycomb", density=0.3, cell_mm=1.0), recipe=recipe, material="house-rubber-1", quick=True
+    )
+    assert card.material == "house-rubber-1" and card.results["stress_MPa"][-1] > 0
+    with pytest.raises(UnsupportedError, match="does not use the material"):
+        run_track("C", textbook("honeycomb", density=0.3), recipe=recipe, material="unit-elastic")
+
+
+def test_space_cells_are_refused_with_a_reason():
+    card, raw = run_track("C", textbook("octet", density=0.2), quick=True)
+    assert card.verdict == "failed" and "plane cells" in card.reasons[0] and raw[0].outcome == "unsupported"
+
+
+def test_the_load_direction_turns_the_cell():
+    """Pressing a cell along its first direction is the same as pressing the turned cell along its second one."""
+    solid = random_cell(1, 16).shape.solid[:, :24]
+    size = np.diag([2.0, 1.5])
+    a = upright(Design("a", Grid(solid), size, load_direction=(1.0, 0.0)))
+    assert np.array_equal(a.shape.solid, solid.T) and np.allclose(a.cell_mm, np.diag([1.5, 2.0]))
+    b = textbook("re-entrant", density=0.2, cell_mm=1.0)
+    turned = upright(Design("b", b.shape, b.cell_mm, load_direction=(1.0, 0.0)))
+    assert np.allclose(np.diag(turned.cell_mm), np.diag(b.cell_mm)[::-1])
+    assert wall_thickness(turned) == wall_thickness(b)
+    with pytest.raises(UnsupportedError, match="edge of the cell"):
+        upright(Design("c", b.shape, b.cell_mm, load_direction=(1.0, 1.0)))
+
+
+def test_the_mesh_follows_the_recipe():
+    rules = Recipe.load("crush-cell-2d").settings
+    design = textbook("honeycomb", density=0.2, cell_mm=10.0)
+    mesh, facts = cell_mesh(design, rules, 4)
+    assert facts["elements_across_wall"] == pytest.approx(4) and facts["wall_mm"] == pytest.approx(1.0)
+    assert np.allclose(mesh.size, 2 * np.diag(design.cell_mm)) and mesh.pieces() == 1
+    perfect, _ = cell_mesh(design, {**rules, "flaw": {"share_of_wall": 0, "seed": 0}}, 4)
+    assert np.linalg.norm(mesh.nodes - perfect.nodes, axis=1).max() == pytest.approx(0.01, rel=1e-6)
+
+
+def test_the_distance_ignores_the_steep_end():
+    x = np.linspace(0, 0.6, 601)
+    level = np.minimum(x / 0.02, 1.0)
+    steep = level + 300 * np.maximum(x - 0.4, 0) ** 2
+    late = level + 300 * np.maximum(x - 0.42, 0) ** 2  # the holes close a little later
+    a, b = (RawResult("d", "r", "e", "1", "completed", history={"strain": x, "stress_MPa": s}) for s in (steep, late))
+    assert 0 < distance(b, a, 2) < distance(b, a, 3) < distance(b, a, 100)
+    assert distance(b, a, 2) < 0.12
+    assert curve(a)[0][0] == 0

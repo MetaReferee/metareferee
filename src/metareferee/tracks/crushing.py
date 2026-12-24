@@ -1,0 +1,144 @@
+"""Track C: how does a cell collapse? Tracks T and E use the same virtual test and add a score."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import Any
+
+import numpy as np
+
+from metareferee.cards.card import Card
+from metareferee.checks import Library, check_design
+from metareferee.core.cards_in import Material, Printer, Recipe
+from metareferee.core.design import Design
+from metareferee.core.result import RawResult
+from metareferee.engines.interface import Engine, get_engine
+from metareferee.errors import UnsupportedError
+from metareferee.metrics.curves import curve_error, grid, resample
+from metareferee.metrics.energy import energy_figures
+
+FIRST, SECOND = "native-crush", "fedoo-crush"
+
+
+def run_crushing(
+    design: Design,
+    recipe: Recipe | None = None,
+    printer: Printer | None = None,
+    library: Library | None = None,
+    *,
+    material: str | None = None,
+    quick: bool = False,
+) -> tuple[Card, list[RawResult]]:
+    """Check one design, crush it with every engine that is installed, and fill in a card.
+
+    material: one of the materials of the recipe. The first one is the default.
+    quick:    only the coarser mesh and one engine. Such a card is never valid for a ranking.
+    """
+    recipe = recipe or Recipe.load("crush-cell-2d")
+    chosen = material or recipe.materials[0]
+    if chosen not in recipe.materials:
+        raise UnsupportedError(
+            f"The recipe does not use the material '{chosen}'.", advice=f"Choose from: {', '.join(recipe.materials)}."
+        )
+    solid = Material.load(chosen)
+    report = check_design(design, printer, library)
+    card = Card.begin(design, recipe, solid, report, printer)
+    if not report.ok:
+        return card, []
+    engine, second = get_engine(FIRST), None if quick else _second_engine()
+    raw: list[RawResult] = []
+    for across in recipe.settings["elements_across_wall"][: 1 if quick else None]:  # from coarse to fine
+        raw.insert(0, engine.run(design, recipe, solid, across=across))
+        if not _has_curve(raw[0]) or (len(raw) > 1 and not mesh_matters(raw, recipe)):
+            break
+    if second is not None and _has_curve(raw[0]):
+        raw.append(second.run(design, recipe, solid, across=raw[0].settings["across"]))
+    for r in raw:
+        card.add_engine(r)
+    judge(card, raw, recipe)
+    if quick:
+        card.notes.append("Quick run on a coarse mesh. It is not valid for a ranking.")
+    elif second is None:
+        card.notes.append("Only one engine was installed, so no second opinion exists for this result.")
+    return card, raw
+
+
+def _has_curve(r: RawResult) -> bool:
+    return len(r.history.get("strain", ())) > 2
+
+
+def mesh_matters(raw: list[RawResult], recipe: Recipe) -> bool:
+    """Does the finest curve still differ from the one before by more than the recipe allows?"""
+    if not _has_curve(raw[1]):
+        return True
+    return distance(raw[1], raw[0], recipe.settings["compare_until"]) > recipe.quality_limits["mesh_difference"]
+
+
+def _second_engine() -> Engine | None:
+    try:
+        return get_engine(SECOND)
+    except UnsupportedError:
+        return None
+
+
+def curve(r: RawResult) -> tuple[np.ndarray, np.ndarray]:
+    """Strain and stress of a run. The strain never falls, and the curve begins at zero."""
+    strain, stress = r.history.get("strain", np.zeros(0)), r.history.get("stress_MPa", np.zeros(0))
+    rises = np.concatenate([[True], np.diff(np.maximum.accumulate(strain)) > 0]) if len(strain) else np.zeros(0, bool)
+    x, y = strain[rises], stress[rises]
+    return (x, y) if len(x) and x[0] == 0 else (np.append(0.0, x), np.append(0.0, y))
+
+
+def distance(a: RawResult, b: RawResult, ratio: float) -> float:
+    """Curve error of a against b. The steep end, where the holes are closed, is left out.
+
+    There, a tiny shift in strain gives a huge difference in stress. The comparison therefore ends when the stress
+    of b exceeds `ratio` times its average up to the second plateau end.
+    """
+    (x, y), (u, v) = curve(a), curve(b)
+    level = energy_figures(u, v).second_average_MPa
+    end = float(min(x[-1], u[-1]))
+    if level is not None and (v > ratio * level).any():
+        end = min(end, float(u[np.argmax(v > ratio * level)]))
+    at = grid(end)
+    return float(curve_error(resample(x, y, at), resample(u, v, at)))
+
+
+def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
+    """The first run gives the result. The others show how much of it depends on the mesh and on the engine."""
+    limits, main = recipe.quality_limits, raw[0]
+    if not _has_curve(main):
+        card.verdict, card.reasons = "failed", [main.reason or "The engine gave no curve."]
+        return
+    x, y = curve(main)
+    at = np.linspace(0, x[-1], recipe.sampling_points)
+    figures: dict[str, Any] = asdict(energy_figures(x, y))
+    card.notes += figures.pop("flags")
+    card.results = {
+        "relative_density": main.health["solid_share"],
+        "strain_reached": float(x[-1]),
+        **figures,
+        "strain": at,
+        "stress_MPa": resample(x, y, at),
+    }
+    doubt: dict[str, float] = {}
+    for r in raw[1:]:
+        kind = "mesh_difference" if r.engine == main.engine else "engine_difference"
+        if not _has_curve(r):
+            card.notes.append(f"The engine {r.engine} gave no curve: {r.reason}")
+        elif kind not in doubt:  # the next coarser mesh counts, not the coarsest one
+            doubt[kind] = distance(r, main, recipe.settings["compare_until"])
+    if doubt:
+        card.uncertainty = {**doubt, "numerical": max(doubt.values())}
+    for name, value, text in (
+        ("mesh_difference", doubt, "A coarser mesh changes the curve by more than the recipe allows."),
+        ("engine_difference", doubt, "The two engines disagree by more than the recipe allows."),
+        ("motion_energy_share", main.health, "The cell was squeezed too fast for a slow test."),
+        ("energy_account_error", main.health, "The energy account of the run does not close."),
+    ):
+        if value.get(name, 0) > limits[name]:
+            card.reasons.append(text)
+    if main.outcome != "completed":
+        card.reasons.append(f"The run ended at a strain of {x[-1]:.1%}. {main.reason}")
+    if card.reasons:
+        card.verdict = "unresolved"

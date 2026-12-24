@@ -176,10 +176,12 @@ def pixel_mesh(solid: np.ndarray, size: np.ndarray, *, refine: int = 1, plates: 
 # ---- the outline of a design --------------------------------------------
 
 
-def outline(design: Design, smooth: float = 0.7) -> Level:
+def outline(design: Design, smooth: float = 0.7, corner_mm: float = 0.0) -> Level:
     """A function that is above zero inside a flat design and changes sign on its outline.
 
-    The steps of a pixel design are rounded with a soft filter whose width is `smooth` pixels.
+    smooth:    the steps of a pixel design are rounded with a soft filter whose width is this many pixels.
+    corner_mm: radius of the roundings where the walls of a strut design meet. Printed joints are never sharp, and
+               perfectly sharp corners would need an endlessly fine mesh.
     """
     if design.dim != 2 or not np.allclose(design.cell_mm, np.diag(np.diag(design.cell_mm))):
         raise UnsupportedError("Crushing needs a flat design in a cell with right angles.", source=design.name)
@@ -204,18 +206,45 @@ def outline(design: Design, smooth: float = 0.7) -> Level:
         reach = 1 + int(np.abs(shape.shift).max(initial=0))
         steps = np.stack(np.meshgrid(*[np.arange(-reach, reach + 1)] * 2, indexing="ij"), -1).reshape(-1, 2) * size
 
+        # copies of the struts that come near the cell
+        begin = (start[:, None] + steps).reshape(-1, 2)
+        run, thick = np.repeat(vector, len(steps), 0), np.repeat(radius, len(steps))
+        low, high = np.minimum(begin, begin + run), np.maximum(begin, begin + run)
+        near = ((low < 1.5 * size) & (high > -0.5 * size)).all(1)
+
         def from_struts(x: np.ndarray, y: np.ndarray) -> np.ndarray:
             p = np.stack([np.mod(np.ravel(x), size[0]), np.mod(np.ravel(y), size[1])], 1)
             best = np.full(len(p), -np.inf)
-            for s, v, r in zip(start, vector, radius):
-                for step in steps:
-                    d = p - s - step
-                    t = np.clip(d @ v / (v @ v), 0, 1)
-                    best = np.maximum(best, r - np.linalg.norm(d - t[:, None] * v, axis=1))
+            for s, v, r in zip(begin[near], run[near], thick[near]):
+                d = p - s
+                t = np.clip(d @ v / (v @ v), 0, 1)
+                best = np.maximum(best, r - np.sqrt(((d - t[:, None] * v) ** 2).sum(1)))
             return best.reshape(np.shape(x))
 
-        return from_struts
+        return _rounded(from_struts, size, corner_mm) if corner_mm > 0 else from_struts
     raise UnsupportedError("Crushing in 2D needs a pixel design or a strut design.", source=design.name)
+
+
+def _rounded(distance: Level, size: np.ndarray, radius: float) -> Level:
+    """Fill every inner corner with a rounding: a disc of this radius can then touch the outline everywhere.
+
+    distance: outside of the solid, this function must return minus the distance to the solid.
+    """
+    n = np.ceil(size / (radius / 10)).astype(int)
+    h = size / n
+    at = np.stack(np.meshgrid(*[np.arange(k) * step for k, step in zip(n, h)], indexing="ij"), -1)
+    free = distance(at[..., 0], at[..., 1]) <= -radius  # places where the middle of the disc may lie
+    pad = np.minimum(np.ceil(3 * radius / h).astype(int) + 2, n)
+    wide = np.pad(free, [(p, p) for p in pad], mode="wrap")
+    away = np.asarray(ndimage.distance_transform_edt(~wide, sampling=h))[pad[0] : pad[0] + n[0], pad[1] : pad[1] + n[1]]
+    filled = away - radius - h.max()  # one grid step less, so that straight walls keep their exact thickness
+
+    def rounded(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        where = np.stack([np.ravel(x) / h[0], np.ravel(y) / h[1]])
+        corner = ndimage.map_coordinates(filled, where, order=1, mode="grid-wrap").reshape(np.shape(x))
+        return np.asarray(np.maximum(distance(x, y), corner))
+
+    return rounded
 
 
 # ---- the fitted mesh ----------------------------------------------------

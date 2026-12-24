@@ -17,6 +17,7 @@ def run_track(
     recipe: Recipe | None = None,
     printer: Printer | None = None,
     library: Library | None = None,
+    material: str | None = None,
     quick: bool = False,
 ) -> tuple[Card, list[RawResult]]:
     """Test one design in one track. Returns the card and the raw results of every engine run."""
@@ -24,4 +25,8 @@ def run_track(
         from metareferee.tracks.stiffness import run_stiffness
 
         return run_stiffness(design, recipe, printer, library, quick=quick)
-    raise UnsupportedError(f"Track {track} does not exist yet.", advice="Available: L (stiffness).")
+    if track == "C":
+        from metareferee.tracks.crushing import run_crushing
+
+        return run_crushing(design, recipe, printer, library, material=material, quick=quick)
+    raise UnsupportedError(f"Track {track} does not exist yet.", advice="Available: L (stiffness) and C (crushing).")
