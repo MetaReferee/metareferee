@@ -48,6 +48,8 @@ def run_crushing(
     engine, second = get_engine(FIRST), None if quick else _second_engine()
     raw: list[RawResult] = []
     for across in recipe.settings["elements_across_wall"][: 1 if quick else None]:  # from coarse to fine
+        if raw and raw[0].health.get("elements_across_wall", across) < 0.99 * raw[0].settings["across"]:
+            break  # the smallest element that the recipe allows is reached, so a finer mesh is not possible
         raw.insert(0, engine.run(design, recipe, solid, across=across))
         if not _has_curve(raw[0]) or (len(raw) > 1 and not mesh_matters(raw, recipe)):
             break
@@ -138,6 +140,12 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
     ):
         if value.get(name, 0) > limits[name]:
             card.reasons.append(text)
+    least = recipe.settings["elements_across_wall"][0]
+    if main.health["elements_across_wall"] < 0.99 * least:
+        card.reasons.append(
+            f"The thinnest wall is only {main.health['elements_across_wall']:.1f} elements thick instead of {least}, "
+            "because the recipe limits how small an element may be."
+        )
     if main.outcome != "completed":
         card.reasons.append(f"The run ended at a strain of {x[-1]:.1%}. {main.reason}")
     if card.reasons:

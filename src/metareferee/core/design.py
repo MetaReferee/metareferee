@@ -25,8 +25,8 @@ MAX_FILE_BYTES = 200 * 1024 * 1024
 def _array(value: Any, dtype: type, ndim: int, name: str) -> np.ndarray:
     try:
         a: np.ndarray = np.array(value, dtype=dtype)
-    except (TypeError, ValueError) as problem:
-        raise DesignError(f"The field '{name}' does not hold numbers: {problem}.", source=name) from None
+    except (TypeError, ValueError, OverflowError) as problem:
+        raise DesignError(f"The field '{name}' does not hold usable numbers: {problem}.", source=name) from None
     if a.ndim != ndim:
         raise DesignError(f"The field '{name}' has {a.ndim} dimensions, but {ndim} are needed.", source=name)
     if a.dtype.kind == "f" and not np.isfinite(a).all():
@@ -268,16 +268,16 @@ class Design:
         if kind == "struts":
             rows = data["struts"]
             shape = Struts(
-                np.array(data["nodes_fraction"], object),
-                np.array([r["from"] for r in rows]),
-                np.array([r["to"] for r in rows]),
-                np.array([r["shift"] for r in rows], int).reshape(len(rows), -1),
-                np.array([r["radius_mm"] for r in rows], float),
+                _array(data["nodes_fraction"], float, 2, "nodes_fraction"),
+                _array([r["from"] for r in rows], int, 1, "from"),
+                _array([r["to"] for r in rows], int, 1, "to"),
+                _array([r["shift"] for r in rows], int, 2, "shift"),
+                _array([r["radius_mm"] for r in rows], float, 1, "radius_mm"),
             )
         elif kind in ("pixels", "voxels"):
             shape = Grid(unpack_array(data["solid"], source=source))
         elif kind == "surface":
-            shape = Surface(data["equation"], float(data["wall_mm"]))
+            shape = Surface(data["equation"], float(_array(data["wall_mm"], float, 0, "wall_mm")))
         else:
             shape = Mesh(
                 unpack_array(data["vertices_mm"], source=source), unpack_array(data["triangles"], source=source)

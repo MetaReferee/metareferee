@@ -38,6 +38,15 @@ def test_from_design_to_card(recipe, monkeypatch):
     assert raw[0].health["energy_account_error"] < 1e-3
 
 
+def test_a_wall_that_is_too_thin_for_the_mesh_is_never_scored(recipe, monkeypatch):
+    """Two equal meshes would agree perfectly and pretend a precision that does not exist."""
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    rough = Recipe(**{**recipe.__dict__, "settings": {**recipe.settings, "strain": 0.03, "smallest_element": 0.05}})
+    card, raw = run_track("C", textbook("square", density=0.3, cell_mm=1.0), recipe=rough)
+    assert len(raw) == 1 and "mesh_difference" not in card.uncertainty
+    assert card.verdict == "unresolved" and "elements thick instead of 4" in " ".join(card.reasons)
+
+
 def test_two_engines_are_compared(recipe, monkeypatch):
     class Copy(NativeCrush):
         name = "fedoo-crush"

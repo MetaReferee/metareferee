@@ -183,6 +183,16 @@ def test_a_tiny_zip_cannot_fill_the_memory(tmp_path):
         read_voxels(tmp_path / "many.npz", voxel_mm=1)
 
 
+LATTICE = b"""{"schema": "metareferee/design/1", "name": "a", "kind": "struts", "nodes_fraction": [[0, 0, 0]],
+ "cell_mm": [[1, 0, 0], [0, 1, 0], [0, 0, 1]], "struts": [{"from": 0, "to": 0, "shift": [1, 0, 0], "radius_mm": 0.1},
+ {"from": 0, "to": 0, "shift": %s, "radius_mm": %s}]}"""
+
+
+def test_the_lattice_that_is_damaged_below_is_valid(tmp_path):
+    (tmp_path / "a.json").write_bytes(LATTICE % (b"[0, 0, 1]", b"0.1"))
+    assert len(read_design(tmp_path / "a.json").shape.start) == 2
+
+
 @pytest.mark.parametrize(
     "name, content",
     [
@@ -190,6 +200,9 @@ def test_a_tiny_zip_cannot_fill_the_memory(tmp_path):
         ("a.json", b"{"),
         ("a.json", b"\xff\xfe"),
         ("a.json", b"[" * 100_000),
+        ("a.json", LATTICE % (b"[0, 0, 99999999999999999999]", b"1.0")),
+        ("a.json", LATTICE % (b"[0, 1]", b"1.0")),
+        ("a.json", LATTICE % (b"[0, 0, 1]", b"1" + b"0" * 400)),
         ("a.npz", b"PK"),
         ("a.npy", b"\x93NUMPY"),
         ("a.npy", b"\x93NUMPY\x01\x00\x14\x00{'descr\x00': '<f8L', \n"),

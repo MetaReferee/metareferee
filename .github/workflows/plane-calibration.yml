@@ -1,0 +1,61 @@
+# The study in studies/plane_calibration: both crushing engines and two meshes on 20 plane cells.
+# It runs on request, and when its own program or its plan changes.
+name: study of 20 plane cells
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/plane-calibration.yml
+      - studies/plane_calibration/run.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plane-calibration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [random-101, random-102, random-103, random-104, random-105, random-106, random-107, random-108, random-109, random-110, random-111, random-112, honeycomb-15, honeycomb-30, square-15, square-30, triangle-15, triangle-30, re-entrant-15, re-entrant-30]
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install MetaReferee, the plug-in and fedoo
+        run: |
+          python -m pip install -e .
+          python -m pip install -e "./plugins/metareferee-engine-fedoo[solver]"
+      - name: Both engines repeat their reference cases
+        run: metareferee selftest native-crush fedoo-crush
+      - name: Crush the cell
+        run: python studies/plane_calibration/run.py run out --cell ${{ matrix.cell }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.cell }}
+          path: out
+
+  report:
+    needs: cell
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - run: python studies/plane_calibration/run.py report out | tee -a "$GITHUB_STEP_SUMMARY"

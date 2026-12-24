@@ -400,9 +400,31 @@ class _Builder:
         c = np.mean([self.position(self.grid_point(*k)) for k in corner], axis=0)
         return bool(self.level(np.array([c[0]]), np.array([c[1]]))[0] > 0)
 
+    def _mostly_solid(self, polygons: list[list[tuple[int, int, int]]]) -> list[list[tuple[int, int, int]]]:
+        """Leave out polygons that lie mostly outside of the solid.
+
+        They appear in inner corners, where the outline turns within one square. Kept, they would fill the corner.
+        """
+        inner = np.array([[4, 1, 1], [1, 4, 1], [1, 1, 4], [2, 2, 2]]) / 6
+        edge = [any(self.on_outline[p[0]] for p in polygon) for polygon in polygons]
+        points, weights, owner = [], [], []
+        for k in np.flatnonzero(edge):
+            x = np.array([self.position(p) for p in polygons[k]])
+            y, c = np.roll(x, -1, 0), x.mean(0)
+            area = np.abs((x - c)[:, 0] * (y - c)[:, 1] - (x - c)[:, 1] * (y - c)[:, 0])
+            points.append(np.einsum("st,ktd->ksd", inner, np.stack([x, y, np.broadcast_to(c, x.shape)], 1)))
+            weights.append(np.repeat(area, len(inner)))
+            owner.append(np.full(weights[-1].shape, k))
+        if not points:
+            return polygons
+        at, w, o = np.concatenate([p.reshape(-1, 2) for p in points]), np.concatenate(weights), np.concatenate(owner)
+        solid = np.bincount(o, w * (self.level(at[:, 0], at[:, 1]) > 0), len(polygons))
+        full = np.bincount(o, w, len(polygons))
+        return [p for k, p in enumerate(polygons) if not edge[k] or solid[k] >= 0.5 * full[k]]
+
     def build(self) -> QuadMesh:
         quads = []
-        for polygon in self.polygons():
+        for polygon in self._mostly_solid(self.polygons()):
             x = np.array([self.position(p) for p in polygon])
             y = np.roll(x, -1, 0)
             cross = x[:, 0] * y[:, 1] - x[:, 1] * y[:, 0]
@@ -421,34 +443,45 @@ class _Builder:
 
 
 def _polish(mesh: QuadMesh, on_outline: np.ndarray, level: Level) -> QuadMesh:
-    """Put the middle points of outline edges onto the outline, then even out the inner nodes."""
+    """Put the middle points of outline edges onto the outline, and even out the inner nodes."""
     edge, shift = mesh.edges()
-    nodes = mesh.nodes.copy()
-    free = np.zeros(len(nodes), bool)
-    free[edge] = True
+    held = mesh.bottom | mesh.top
+    fixed = held.copy()
+    fixed[edge] = True
     # the two outline neighbours of every node on a free edge
     before = {int(b): (int(a), sa - sb) for (a, b), (sa, sb) in zip(edge, shift)}
     after = {int(a): (int(b), sb - sa) for (a, b), (sa, sb) in zip(edge, shift)}
-    held = mesh.bottom | mesh.top
-    middles = [k for k in np.unique(edge) if not on_outline[k] and k in before and k in after and not held[k]]
-    if middles:
-        a = np.array([nodes[before[k][0]] + before[k][1] * mesh.size for k in middles])
-        b = np.array([nodes[after[k][0]] + after[k][1] * mesh.size for k in middles])
-        x, along = nodes[middles], b - a
-        normal = np.stack([along[:, 1], -along[:, 0]], 1)  # points out of the solid
-        low, high = np.full(len(x), -0.25), np.full(len(x), 0.25)
-        f = lambda t: level(*(x + t[:, None] * normal).T)  # noqa: E731
-        good = (f(low) > 0) & (f(high) < 0)
-        for _ in range(25):
-            t = 0.5 * (low + high)
-            solid = f(t) > 0
-            low, high = np.where(solid, t, low), np.where(solid, high, t)
-        nodes[np.array(middles)[good]] = (x + 0.5 * (low + high)[:, None] * normal)[good]
-        for _ in range(3):  # take back every move that spoils an element, for example at a sharp corner
-            quality = QuadMesh(nodes, mesh.quads, mesh.shift, mesh.size, mesh.plates).corner_quality().min(1)
-            spoiled = np.unique(mesh.quads[quality < np.minimum(0.4, mesh.corner_quality().min(1))])
-            nodes[spoiled] = mesh.nodes[spoiled]
-    # inner nodes move to the average of their neighbours
+    middles = np.array(
+        [k for k in np.unique(edge) if not on_outline[k] and k in before and k in after and not held[k]], int
+    )
+    plain = _even(mesh, mesh.nodes, fixed)
+    if not len(middles):
+        return plain
+    a = np.array([mesh.nodes[before[k][0]] + before[k][1] * mesh.size for k in middles])
+    b = np.array([mesh.nodes[after[k][0]] + after[k][1] * mesh.size for k in middles])
+    x, along = mesh.nodes[middles], b - a
+    normal = np.stack([along[:, 1], -along[:, 0]], 1)  # points out of the solid
+    low, high = np.full(len(x), -0.4), np.full(len(x), 0.4)
+    f = lambda t: level(*(x + t[:, None] * normal).T)  # noqa: E731
+    good = (f(low) > 0) & (f(high) < 0)
+    for _ in range(25):
+        t = 0.5 * (low + high)
+        solid = f(t) > 0
+        low, high = np.where(solid, t, low), np.where(solid, high, t)
+    nodes, middles = mesh.nodes.copy(), middles[good]
+    nodes[middles] = (x + 0.5 * (low + high)[:, None] * normal)[good]
+    limit = np.minimum(0.4, plain.corner_quality().min(1))
+    for _ in range(8):  # take back every move that spoils an element
+        best = _even(mesh, nodes, fixed)
+        spoiled = np.intersect1d(mesh.quads[best.corner_quality().min(1) < limit], middles)
+        if not len(spoiled):
+            return best
+        nodes[spoiled], middles = mesh.nodes[spoiled], np.setdiff1d(middles, spoiled)
+    return plain
+
+
+def _even(mesh: QuadMesh, nodes: np.ndarray, fixed: np.ndarray) -> QuadMesh:
+    """The same mesh with new node positions. Inner nodes move towards the average of their neighbours."""
     a, b = mesh.quads.ravel(), np.roll(mesh.quads, -1, 1).ravel()
     step = (np.roll(mesh.shift, -1, 1) - mesh.shift).reshape(-1, 2) * mesh.size
     best = QuadMesh(nodes, mesh.quads, mesh.shift, mesh.size, mesh.plates)
@@ -457,7 +490,7 @@ def _polish(mesh: QuadMesh, on_outline: np.ndarray, level: Level) -> QuadMesh:
         for p, q, s in ((a, b, step), (b, a, -step)):
             np.add.at(total, p, best.nodes[q] + s)
             np.add.at(count, p, 1)
-        new = np.where((free | held)[:, None], best.nodes, total / count[:, None])
+        new = np.where(fixed[:, None], best.nodes, total / count[:, None])
         trial = QuadMesh(new, mesh.quads, mesh.shift, mesh.size, mesh.plates)
         if trial.corner_quality().min() < min(0.4, best.corner_quality().min()):
             break
