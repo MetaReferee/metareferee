@@ -1,0 +1,70 @@
+# MetaReferee
+
+**MetaReferee is a free, open and independent referee for mechanical metamaterials.** It takes a design from anyone, checks that the design makes sense, tests it in a virtual test with fixed rules, and returns a small report called a card. The rules are the same for every design and every method, so that results from different groups can finally be compared.
+
+*New to the topic?* A mechanical metamaterial, also called an architected material, is a material with a designed inner structure, such as a lattice of thin struts. Its stiffness, strength and energy absorption come mostly from that structure and not from the base material alone. Computers can now propose thousands of such structures. Somebody has to check them, and that is the job of this project.
+
+## Why a referee is needed
+
+These two lattices have the same corner points and the same weight. Only the way in which the points are joined differs. The second one is 29 times stiffer along its edges.
+
+| | Struts along the diagonals only | Diagonal and edge struts |
+| --- | --- | --- |
+| Share of the space that is solid | 5% | 5% |
+| Strut radius, as a share of the cell size | 0.0479 | 0.0400 |
+| Stiffness, as a share of the solid's stiffness | 0.000229 | 0.00665 |
+
+A comparison of the points alone would call these designs almost equal. Only a calculation with real mechanics shows the difference. The test `test_same_nodes_but_29_times_stiffer` repeats this example each time the code changes.
+
+## What works today
+
+This project is young. The table is kept honest: nothing is listed as working unless a test proves it.
+
+| Part | State |
+| --- | --- |
+| Read strut graphs, pixel tables, voxel arrays, surface equations, STL and OBJ files | Works. No file can run code on your computer. |
+| Check that a design is connected, carries load and repeats | Works |
+| Check that a printer can make it | Works for right-angled cells. The two printer profiles are assumed values, not measurements. |
+| Track L: stiffness, calculated with two separate methods | Works, still open for changes ("experimental") |
+| Energy figures, curve errors and fair rankings | Works |
+| Track C: crushing with permanent bending, friction and contact | In progress |
+| Tracks for target curves, energy absorption and printing flaws | In progress |
+| Public leaderboard and web service | Not started |
+
+[project/STATE.md](project/STATE.md) lists what comes next, and [project/GATES.md](project/GATES.md) shows which requirements are met, with the evidence for each.
+
+## How it works
+
+1. **A reader** turns the file into one common description. Struts, pixels, voxels, equations and meshes are all welcome.
+2. **Checks** find designs that fall apart, carry no load, or cannot be printed. A failed design is never deleted. It gets a card with the reason.
+3. **A recipe** fixes everything about the virtual test: material, loading, friction, mesh and limits. Each recipe has a version and a fingerprint.
+4. **Two separate engines** calculate the answer in different ways. If they disagree too much, the card says "unresolved" instead of giving a number.
+5. **The card** holds the result, its uncertainty, every setting and all versions, so that anybody can repeat it.
+
+[docs/design.md](docs/design.md) explains every step in plain English, with all formulas.
+
+## Installation
+
+You need Python 3.12 or newer. A graphics card is not needed.
+
+```bash
+git clone https://github.com/MetaReferee/metareferee
+cd metareferee
+pip install .
+```
+
+## A result is not a safety certificate
+
+All results are simulations. Do not use them as proof that a helmet, a vehicle, a building or an implant is safe.
+
+## How this project is made
+
+The first version of the code and of these texts was written by an AI assistant (Claude, made by Anthropic) on behalf of the owner of this project. Therefore, nothing here asks for blind trust. The physics is tested against exact answers from textbooks, against values from a separate script, and by two methods that share no physics code. [project/CLAIMS.md](project/CLAIMS.md) links every claim to its evidence. Critical reviews by people are very welcome, and an issue on this page is the best way to give one.
+
+## Taking part
+
+You do not need to be a programmer. Reports of wrong or confusing results are the most valuable contribution. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to begin.
+
+## Licence and citation
+
+The main package is free under the [Apache License 2.0](LICENSE). A separate plug-in for the solver fedoo is under the GNU General Public License 3, because fedoo is. [CITATION.cff](CITATION.cff) tells you how to cite the project, and [THIRD_PARTY.md](THIRD_PARTY.md) lists the work of others that it builds on.

@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+htmlcov/
+.DS_Store
+.idea/
+.vscode/
+# large or private inputs never belong in the repository
+data_in/
+*.pkl
+*.key
+# written by verification/reference_checks.py
+reference_run.json

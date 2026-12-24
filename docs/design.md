@@ -1,0 +1,154 @@
+# How MetaReferee works
+
+This page explains the ideas, the rules and the formulas. It is written for a reader who has never run a simulation. Parts that do not exist yet are marked with *(planned)*.
+
+## 1. Words that you will need
+
+| Word | Meaning |
+| --- | --- |
+| Unit cell | The small block that is repeated, like one tile of a floor |
+| Strut, wall | A thin bar, or a thin plate, inside the cell |
+| Relative density | The share of the space that is solid. A value of 0.1 means that 90% is empty. |
+| Stress | Force divided by area, in megapascals (MPa). One megapascal is one newton per square millimetre. |
+| Strain | Change of length divided by the original length. A strain of 0.2 means 20% shorter. |
+| Stiffness | How much stress is needed for a given small strain |
+| Plastic | The material stays bent after the load is gone |
+| Stress-strain curve | A line that shows how hard a block pushes back while it is squeezed |
+| Finite element method | A calculation that cuts a part into many small pieces and balances the forces between them |
+
+## 2. The path of a design
+
+1. A **reader** turns a file into one common description. It never runs code from a file.
+2. **Checks** decide whether the design makes sense and can be printed.
+3. A **recipe** with a version fixes the virtual test completely.
+4. **Two engines** calculate the answer separately.
+5. **Measurements** turn the raw results into a few numbers.
+6. A **card** stores the result, its uncertainty, all settings and all versions.
+
+The description of a design never contains solver settings, and a solver never changes a design. Either side can therefore be replaced later without breaking old results.
+
+## 3. Fixed conventions
+
+- Lengths are in millimetres, forces in newtons and stresses in megapascals. The unit is part of each field name, such as `cell_mm`.
+- Stress and strain always refer to the original size of the block. Compression counts as positive in crushing tests.
+- Curves are compared at 101 evenly spaced strain points. The raw history is kept as well.
+- A density, stiffness or curve that comes with a file is never trusted. It is calculated again, and any difference is reported.
+
+## 4. Fingerprints
+
+- The **exact fingerprint** is a short code (SHA-256) for one geometry. It does not change when nodes are listed in another order, when a strut is listed twice or backwards, or when the name changes.
+- The **shape vector** describes the pattern by the strength of its longest waves. It stays the same when a design is shifted, mirrored or turned by a quarter. A small distance between two shape vectors reveals a near-copy.
+
+## 5. Checks
+
+### Does the design make sense?
+
+| Check | Rule | If it fails |
+| --- | --- | --- |
+| Connected | One single solid piece after the cell is repeated. Networks that pass through each other without touching count as separate. | No score |
+| Carries load | The solid runs through the cell along the load | No score |
+| Closed surface | For meshes: every edge belongs to exactly two triangles | No score |
+| Loose ends | Struts that end in empty space | Warning |
+| Clean shape | Struts that cross without a joint, or squares that touch only at a corner | Warning |
+| Density | Within 2% of the stated value. Otherwise the calculated value is used. | Warning |
+| Copy check | Distance to the nearest known design | Shown on the card |
+
+The way in which a lattice is written down must never change the verdict. These four examples look harmless, but a program that only counts the connections in the file gets some of them wrong. They are part of the tests.
+
+| Lattice | Correct verdict |
+| --- | --- |
+| Body-centred cell, each strut listed once | Valid |
+| Body-centred cell, each strut listed in both directions | Valid |
+| Body-centred cell with one truly loose strut, listed in both directions | One loose end |
+| Cubic cell with one node and three struts to its own copies | Valid and repeating |
+
+### Can it be printed?
+
+A printer profile states the thinnest strut, wall and gap, the steepest overhang and the longest bridge. Strut and wall thickness are taken from the design itself where possible. Otherwise a ball is rolled through the solid, and the thinnest place is where the ball cannot grow. The result names the smallest cell size at which the design becomes printable, because many designs fail only at one scale.
+
+The two built-in profiles contain **assumed** values, and every report says so. Real profiles need measurements.
+
+A failed check never deletes a design. The card shows the reason, and in a comparison of methods the design counts as an error of 1.
+
+## 6. Track L: stiffness
+
+**Question:** How stiff is the lattice for its weight?
+
+The cell repeats without end in all directions. It is stretched and sheared by a very small amount in every possible way, which gives the full stiffness matrix. Two methods are used:
+
+- **Beams.** Each strut is one straight beam that can stretch, bend and twist. This is fast. It ignores the extra material at the joints, so it is a lower estimate for thick struts.
+- **Cubes.** The cell is built from small cubes. This works for every shape and includes the joints, but thin struts need many cubes.
+
+The solid has a stiffness of 1, so every result is a share of the stiffness of the solid. The track is experimental at present.
+
+The average stiffness is compared with the highest value that theory allows for a material with equal stiffness in all directions (Hashin and Shtrikman, 1963). With the bulk stiffness $K$ and shear stiffness $G$ of the solid and the relative density $\rho$:
+
+$$K_{max}=\frac{4GK\rho}{4G+3K(1-\rho)},\qquad G_{max}=\frac{G\rho(9K+8G)}{20G+15K-6(K+2G)\rho},\qquad E_{max}=\frac{9K_{max}G_{max}}{3K_{max}+G_{max}}$$
+
+## 7. Track C: crushing *(in progress)*
+
+**Question:** How does the lattice collapse?
+
+The cell is squeezed slowly while its material yields, its struts touch each other and friction acts. The planned recipe:
+
+1. The cell repeats in every direction. It is squeezed along its load direction, and its sides move freely.
+2. Friction is 0.4 everywhere. A cell can also touch its own copies.
+3. A small, fixed shape error makes sure that buckling is not missed.
+4. The test ends at 60% strain, or earlier when all holes are closed.
+5. Two engines run every test. One finds the balance of forces step by step. The other follows the motion in tiny time steps.
+
+Tracks for target curves (T), energy absorption (E) and tolerance to printing flaws (D) use the same crushing test.
+
+## 8. Measurements
+
+### Distance between two curves
+
+$$e=\sqrt{\frac{\sum_i(\sigma_i-\sigma_i^{*})^2}{\sum_i(\sigma_i^{*})^2}}$$
+
+Here $\sigma_i$ is the simulated stress and $\sigma_i^{*}$ the target stress at the same strain. An error of 0 is perfect, and an error of 1 is as bad as predicting no stress at all.
+
+For a ranking, every error above 1 counts as 1, and so does every design that is invalid, unprintable or cannot be simulated. A method cannot improve its score by staying silent on hard targets.
+
+The **shape error** is the error after the best rescaling of the curve. It separates "wrong level" from "wrong shape".
+
+### Energy figures
+
+They follow the ideas of ISO 13314, the standard for pressing porous metals, in our own words.
+
+| Figure | Definition |
+| --- | --- |
+| Plateau stress | Average stress between 20% and 40% strain |
+| Plateau end | First strain after 40% at which the stress reaches 1.3 times the plateau stress |
+| Energy absorbed | Area under the curve up to the plateau end |
+| Efficiency | Energy absorbed, divided by the product of the highest stress and the strain reached |
+| Peak ratio | First peak stress divided by the plateau stress |
+| Flatness | Typical distance of the stress from its average inside the plateau, divided by that average |
+| Second plateau end | The strain at which the energy absorbed so far, divided by the current stress, is highest |
+
+Many printed lattices close their holes before 40% strain, so the first definition can mislead. The second plateau end is always given, and curves without a real plateau are flagged instead of forced.
+
+## 9. Fair comparison of methods
+
+1. Each target counts as one observation, not each design.
+2. Two methods are compared on the same targets. The targets are drawn again 10,000 times at random, which gives a range for the difference.
+3. If the range includes zero, both methods are shown as tied. Ranks are given as ranges, such as "rank 2 to 4".
+4. When many pairs are compared, the Holm correction guards against chance findings.
+5. The number of tries (1, 10 or 100 designs per target) is always stated, with separate tables.
+
+## 10. Three kinds of uncertainty
+
+| Kind | Cause | How it is measured |
+| --- | --- | --- |
+| Numerical | Mesh, speed, contact settings and choice of engine | Repeat with a finer mesh and in the other engine |
+| Printing | Uneven struts, bent walls, missing parts | Repeat with imperfect copies of the design *(planned)* |
+| Sampling | A limited number of targets | Draw the targets again at random |
+
+A result is called **unresolved**, and gets no score, when the engines or two meshes differ by more than the recipe allows.
+
+## 11. Status of a track
+
+| Status | Meaning | Condition to move up |
+| --- | --- | --- |
+| Experimental | Results may change. No public ranking. | Reference cases pass and the guide is written |
+| Candidate | Open for comments and trial submissions | Both engines agree, a published result is matched, and two outside groups have commented |
+| Frozen | The recipe never changes. Improvements become a new version. | A person approves the freeze |

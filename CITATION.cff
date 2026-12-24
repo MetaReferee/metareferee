@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "MetaReferee: an open, independent referee for mechanical metamaterial designs"
+message: "If you use this software, please cite it as below, and name the version and the track recipe that you used."
+type: software
+authors:
+  - name: "The MetaReferee contributors"
+version: 0.1.0.dev0
+license: Apache-2.0
+repository-code: "https://github.com/MetaReferee/metareferee"
+abstract: >-
+  MetaReferee reads designs of architected materials in many formats, checks them, tests them with versioned
+  virtual tests in two separate engines, and reports the results with their uncertainty.
+keywords:
+  - mechanical metamaterials
+  - architected materials
+  - benchmark
+  - finite element method

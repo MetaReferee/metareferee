@@ -1,0 +1,52 @@
+# Work of others that this project builds on
+
+Versions and licences were read from the installed packages and from the source pages on 24 December 2026. Every row names the licence and the credit that it asks for.
+
+## Software that the main package needs
+
+| Package | Version used for testing | Licence | Role |
+| --- | --- | --- | --- |
+| [NumPy](https://numpy.org) | 2.5.5 | BSD-3-Clause and other free licences for small parts | Calculations with arrays |
+| [SciPy](https://scipy.org) | 1.18.1 | BSD | Equation solvers, distances and statistics |
+| [NVIDIA Warp](https://github.com/NVIDIA/warp) | 1.20.1 | Apache-2.0 | Fast simulation on processors and graphics cards |
+| [jsonschema](https://github.com/python-jsonschema/jsonschema) | 4.26.0 | MIT | Checks files against the published formats |
+| [PyYAML](https://pyyaml.org) | 6.0.5 | MIT | Reads recipes and material cards |
+
+`tools/check_licences.py` runs on every change. It stops the build if software under the GPL or AGPL enters the main package.
+
+## Software for optional functions, tests and development
+
+| Package | Version | Licence | Role |
+| --- | --- | --- | --- |
+| [cryptography](https://cryptography.io) | 51.0.1 | Apache-2.0 or BSD-3-Clause | Optional signatures on cards |
+| [pytest](https://pytest.org), pytest-cov | 9.2.0, 7.1.0 | MIT | Tests |
+| [Hypothesis](https://hypothesis.works) | 6.178.0 | MPL-2.0 | Tests with random inputs |
+| [Ruff](https://github.com/astral-sh/ruff), [mypy](https://mypy-lang.org) | 0.17.8, 2.5.0 | MIT | Checks of the code |
+
+## Separate programs
+
+| Program | Version | Licence | Role |
+| --- | --- | --- | --- |
+| [fedoo](https://github.com/3MAH/fedoo) and [simcoon](https://github.com/3MAH/simcoon) | 1.3.0 and 2.7.1 | GPL-3.0, and GPL-3.0 or later | Second engine for crushing. It runs as a separate program and exchanges files only. The plug-in in `plugins/metareferee-engine-fedoo` is therefore under the GPL as well. |
+
+## Data and recipes
+
+| Item | Source | Licence | Where it is used |
+| --- | --- | --- | --- |
+| Plastic material table | [VideoMetamaterials](https://github.com/jhbastek/VideoMetamaterials), file `abaqus/abaqus_script.py`, by J.-H. Bastek and D. M. Kochmann | MIT, copyright 2023 Jan-Hendrik Bastek | `house-plastic-1` |
+| Recipe for random pixel cells | The same project | MIT | Test cells for crushing. This is our own program after their description, and it draws other random numbers. |
+| Constants of the rubber law | [Wallpaper-group dataset](https://zenodo.org/records/15849549) and its [paper](https://arxiv.org/abs/2507.11195) | CC BY 4.0 | `house-rubber-1` |
+
+## Notices
+
+The MIT licence asks that its text travels with the material that it covers. For the parts named above:
+
+> Copyright (c) 2023 Jan-Hendrik Bastek
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Product names such as Abaqus, Ansys, COMSOL and LS-DYNA belong to their owners. Naming them here does not mean that their owners support this project.
