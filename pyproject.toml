@@ -84,6 +84,7 @@ ignore = ["RUF001", "RUF002", "RUF003", "E741", "B905"]
 skip-magic-trailing-comma = true
 
 [tool.ruff.lint.per-file-ignores]
+"src/metareferee/engines/native/*" = ["E501", "RUF046", "UP018", "E731"]  # Warp needs int(0) for a number that changes in a loop
 "tests/*" = ["E501"]
 "verification/*" = ["B008", "B023", "E731"]
 
