@@ -1,0 +1,1 @@
+"""Ranges, ties and rankings."""
