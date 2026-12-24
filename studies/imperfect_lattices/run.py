@@ -2,6 +2,7 @@
 
 python studies/imperfect_lattices/run.py calculate out --part 1/2      one half of the work, continues where it ended
 python studies/imperfect_lattices/run.py report out                    tables and summary
+python studies/imperfect_lattices/run.py two out                       extra: 1,000 copies each of two lattices
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ from metareferee.tracks.tolerance import run_tolerance
 RANDOM, HALF_OF_THEM, DENSITY = 120, 60, 0.05
 KINDS = {"all": {}, "thickness": {"joints": 0, "missing": 0}, "joints": {"thickness": 0, "missing": 0}}
 KINDS |= {"missing": {"thickness": 0, "joints": 0}}
+LEADS = (0, 0.02, 0.05, 0.1, 0.2, np.inf)
+"""Classes of pairs: by how much the better perfect lattice is ahead."""
 
 
 def random_lattice(seed: int) -> Design | None:
@@ -104,6 +107,15 @@ def safe_lead(lead: np.ndarray, changed: np.ndarray) -> float:
     return float(lead[order][bad[0]]) if len(bad) else 0.0
 
 
+def shares_by_lead(perfect: np.ndarray, kept: np.ndarray, times: np.ndarray) -> np.ndarray:
+    """Share of the pairs in each class of leads that change their order. times: how often each lattice counts."""
+    i, j = np.triu_indices(len(perfect), 1)
+    lead, changed = order_changes(perfect, kept)
+    weight, kind = times[i] * times[j], np.digitize(lead, LEADS) - 1
+    pairs = np.bincount(kind, weight, len(LEADS) - 1)
+    return np.bincount(kind, weight * changed, len(LEADS) - 1) / np.maximum(pairs, 1e-300)
+
+
 def report(folder: pathlib.Path) -> None:
     rows = [json.loads(line) for p in sorted(folder.glob("part*.jsonl")) for line in p.read_text().splitlines()]
     for r in rows:
@@ -137,24 +149,58 @@ def report(folder: pathlib.Path) -> None:
         print(f"Random lattices with {size} times the flaws: {len(group)} lattices, {len(lead)} pairs")
         print(f"  retention {np.quantile(kept, 0.1):.2f} to {np.quantile(kept, 0.9):.2f}, middle {np.median(kept):.2f}")
         print(f"  {changed.mean():.1%} of the pairs change their order, safe lead {safe_lead(lead, changed):.0%}")
-        for low, high in ((0, 0.02), (0.02, 0.05), (0.05, 0.1), (0.1, 0.2), (0.2, 0.5), (0.5, np.inf)):
-            here = (lead >= low) & (lead < high)
-            share = changed[here].mean() if here.any() else float("nan")
-            out.append([size, low, high, int(here.sum()), int(changed[here].sum())])
-            print(f"  lead {low:.0%} to {high:.0%}: {share:.0%} of {here.sum()} pairs")
+        # pairs share lattices, so the range comes from drawing whole lattices again
+        rng, n = np.random.default_rng(1), len(group)
+        again = [np.bincount(rng.integers(0, n, n), minlength=n).astype(float) for _ in range(1000)]
+        span = np.quantile([shares_by_lead(perfect, kept, w) for w in again], [0.025, 0.975], axis=0)
+        best, kind = shares_by_lead(perfect, kept, np.ones(n)), np.digitize(lead, LEADS) - 1
+        for k, share in enumerate(best):
+            low, high, here = LEADS[k], LEADS[k + 1], kind == k
+            row = [size, low, high, int(here.sum()), int(changed[here].sum())]
+            out.append([*row, *(round(float(v), 4) for v in (share, span[0, k], span[1, k]))])
+            print(
+                f"  lead {low:.0%} to {high:.0%}: {share:.1%} of {here.sum()} pairs "
+                f"(95% range {span[0, k]:.1%} to {span[1, k]:.1%})"
+            )
+    names = ["size_of_flaws", "lead_from", "lead_to", "pairs", "order_changes", "share", "range_low", "range_high"]
     with (folder / "pairs.csv").open("w", newline="") as f:
-        csv.writer(f).writerows([["size_of_flaws", "lead_from", "lead_to", "pairs", "order_changes"], *out])
+        csv.writer(f).writerows([names, *out])
+
+
+def two_lattices(folder: pathlib.Path, first: str = "simple-cubic", second: str = "body-centred") -> None:
+    """Added later: is the change of order of two textbook lattices more than chance? 1,000 copies of each."""
+    r = Recipe.load("tolerance-stiffness")
+    r, rows = Recipe(**{**r.__dict__, "settings": {**r.settings, "copies": 1000}}), []
+    for density in (0.05, 0.1, 0.2):
+        real = []
+        for name in (first, second):
+            _, raw = run_tolerance(textbook(name, density=density, cell_mm=1.0), r)
+            card, _ = run_tolerance(textbook(name, density=density, cell_mm=1.0), r, quick=True)
+            real.append((card.results["average_youngs_MPa"], np.asarray(raw[0].history["average_youngs_MPa"])))
+        (a, x), (b, y) = real
+        rng = np.random.default_rng(1)
+        low_x, low_y = (np.quantile(v[rng.integers(0, len(v), (4000, len(v)))], 0.1, axis=1) for v in (x, y))
+        span = np.quantile(low_x / low_y - 1, [0.025, 0.975])
+        flawed = np.quantile(x, 0.1) / np.quantile(y, 0.1) - 1
+        rows.append([density, *(round(float(v), 5) for v in (a / b - 1, flawed, *span))])
+        print(f"{density}: {first} against {second}: perfect {a / b - 1:+.2%}, with flaws {flawed:+.2%} ({span})")
+    with (folder / "two_lattices.csv").open("w", newline="") as f:
+        names = ["density", "lead_perfect", "lead_with_flaws", "range_low", "range_high"]
+        csv.writer(f).writerows([names, *rows])
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Stiffness of imperfect lattices.")
-    p.add_argument("action", choices=["calculate", "report"])
+    p.add_argument("action", choices=["calculate", "report", "two"])
     p.add_argument("out")
     p.add_argument("--part", default="1/1")
     a = p.parse_args()
     folder = pathlib.Path(a.out)
     folder.mkdir(parents=True, exist_ok=True)
-    calculate(folder, *map(int, a.part.split("/"))) if a.action == "calculate" else report(folder)
+    if a.action == "calculate":
+        calculate(folder, *map(int, a.part.split("/")))
+    else:
+        report(folder) if a.action == "report" else two_lattices(folder)
 
 
 if __name__ == "__main__":

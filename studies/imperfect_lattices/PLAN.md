@@ -13,7 +13,7 @@ Papers often rank designs by the stiffness of a perfect model. Real prints have 
 
 ## Calculation
 
-Track D with recipe `tolerance-stiffness` 0.1: 100 imperfect copies of 3 × 3 × 3 cells, with 19% spread of the strut thickness, 2% spread of the joint positions, and 1% missing struts. The first number was measured on laser-cut plastic sheets. The other two are assumed.
+Track D with recipe `tolerance-stiffness` 0.1 (later 0.2, see below): 100 imperfect copies of 3 × 3 × 3 cells, with 19% spread of the strut thickness, 2% spread of the joint positions, and 1% missing struts. The first number was measured on laser-cut plastic sheets. The other two are assumed.
 
 For the textbook lattices, each kind of flaw is also applied alone.
 
@@ -22,6 +22,12 @@ For the textbook lattices, each kind of flaw is also applied alone.
 1. For all pairs of random lattices: the share of pairs whose order changes when the value that 90% of the copies exceed takes the place of the perfect stiffness, sorted by the lead of the better perfect lattice.
 2. **The safe lead:** the smallest lead above which fewer than 5% of the pairs change their order.
 3. For the textbook lattices: the retention, and every change of order within the same density.
+
+## Changed after the first calculation: recipe 0.2
+
+The first calculation used recipe 0.1. It removed a fixed number of struts, namely 1% of all struts, rounded to a whole number. For small blocks, this rounding is unfair: the simple cubic block has 81 struts and lost 1.2% of them, the square block has 18 walls and lost none, and the honeycomb block has 54 walls and lost 1.9%. In recipe 0.2, each strut has a chance of 1% to be missing, so every lattice loses the same share on average. The whole study was calculated again. The sample and the main results stayed the same.
+
+A later addition compares the simple cubic and the body-centred lattice with 1,000 copies each, because the first calculation showed that they change places.
 
 ## Limits that are known beforehand
 

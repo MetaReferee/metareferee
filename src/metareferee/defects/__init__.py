@@ -20,7 +20,7 @@ class Flaws:
 
     thickness: spread (standard deviation) of the thickness, divided by the mean thickness
     joints:    spread of the position of each joint along every axis, divided by the mean strut length
-    missing:   share of the struts that are missing
+    missing:   chance of each strut to be missing
     """
 
     thickness: float = 0.0
@@ -67,7 +67,9 @@ def flawed_struts(design: Design, flaws: Flaws, seed: int) -> Design:
     radius = s.radius_mm * np.maximum(1 + flaws.thickness * thicker, THINNEST)
     length = float(np.linalg.norm(s.vectors_mm(design.cell_mm), axis=1).mean())
     nodes = s.nodes_fraction + flaws.joints * length * moved @ np.linalg.inv(design.cell_mm)
-    keep = np.argsort(np.argsort(order)) >= round(flaws.missing * len(order))
+    # each strut has its own chance, so small lattices lose the same share as large ones on average
+    keep = order >= flaws.missing
+    keep[np.argmax(order)] = True  # a design needs at least one strut
     return design.with_shape(Struts(nodes, s.start[keep], s.end[keep], s.shift[keep], radius[keep]))
 
 
