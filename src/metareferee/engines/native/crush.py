@@ -109,10 +109,17 @@ class Crush:
     """
 
     def __init__(
-        self, meshes: list[QuadMesh], material: Material, settings: CrushSettings, law: K.Law | None = None
+        self,
+        meshes: list[QuadMesh],
+        material: Material,
+        settings: CrushSettings,
+        law: K.Law | None = None,
+        slow: list[tuple[float, float] | None] | None = None,
     ) -> None:
+        """slow: for each cell the strain up to which it is squeezed slowly, and the speed divided by that of sound."""
         _start_warp()
         self.meshes, self.material, self.s = meshes, material, settings
+        self.slow = [(0.0, 0.0) if x is None else x for x in slow or [None] * len(meshes)]
         self.cells = len(meshes)
         self.rubber = material.law == "rubber" or law is not None
         self.law = law or _law(material, settings)
@@ -195,10 +202,18 @@ class Crush:
             setattr(self.sums, name, zeros(c))
         self.sums.out, self.sums.gap, self.sums.broken = zeros(c, K.V2), put(np.ones(c), f8), zeros(c, wp.int32)
 
-        duration = 1.875 * s.strain * self.size0[:, 1] / (s.speed * self.sound)  # the loading curve peaks at 1.875 / T
+        until, speed = np.array(self.slow, float).T
+        until = np.minimum(until, 0.9 * s.strain)
+        swift = 1.875 * (s.strain - until) * self.size0[:, 1] / (s.speed * self.sound)  # its speed peaks at 1.875 / T
+        speed = speed * self.sound / self.size0[:, 1]  # strain per time
+        even = np.divide(until, speed, out=np.zeros(c), where=speed > 0)
+        ramp = 0.1 * even
+        slow_end = even + 0.5 * ramp
+        duration = slow_end + swift
         mass = np.bincount(self.quad_owner, weights=self.area0, minlength=c)
         self.clock = k = K.Clock()
         k.time, k.duration, k.dt, k.strain_max = zeros(c), put(duration, f8), zeros(c), put(np.full(c, s.strain), f8)
+        k.slow_strain, k.slow_speed, k.slow_ramp, k.slow_end = (put(a, f8) for a in (until, speed, ramp, slow_end))
         k.size_start, k.size_old, k.size_new = (put(self.size0, K.V2) for _ in range(3))
         k.side_free = put(np.full(c, int(s.side == "free"), np.int32), wp.int32)
         k.side_mass, k.side_speed, k.side_lost = put(s.side_mass * mass, f8), zeros(c), zeros(c)

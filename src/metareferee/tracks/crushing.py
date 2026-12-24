@@ -176,6 +176,13 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
                 )
     if doubt:
         card.uncertainty = {**doubt, "numerical": max(doubt.values()), **figure_doubt}
+    peak, theory = figures["first_peak_MPa"], main.health.get("buckling_MPa", float("inf"))
+    if peak is not None and peak > 1.25 * theory:
+        card.notes.append(
+            f"The first peak of {peak:.3g} MPa is {peak / theory:.1f} times as high as the stress at which the walls "
+            f"of a perfect elastic cell begin to buckle ({theory:.3g} MPa). Either the walls carry more after they "
+            "buckle, or the test was too fast for them."
+        )
     for name, value, text in (
         ("mesh_difference", doubt, "A coarser mesh changes the curve by more than the recipe allows."),
         ("engine_difference", doubt, "The two engines disagree by more than the recipe allows."),

@@ -138,6 +138,12 @@ class QuadMesh:
 
         A perfectly symmetric model can miss buckling, because nothing tells it to which side it should fall.
         """
+        return QuadMesh(
+            self.nodes + amplitude_mm * self.waviness(seed, waves), self.quads, self.shift, self.size, self.plates
+        )
+
+    def waviness(self, seed: int, waves: int = 3) -> np.ndarray:
+        """Shift of every node in a smooth random wave, which is the same for every mesh. The largest one is 1."""
         rng = np.random.default_rng(seed)
         k = np.stack(np.meshgrid(np.arange(-waves, waves + 1), np.arange(-waves, waves + 1), indexing="ij"), -1)
         k = k.reshape(-1, 2)
@@ -146,8 +152,8 @@ class QuadMesh:
         move = (rng.normal(size=(len(k), 2)) * np.cos(phase)).sum(1)
         if self.plates:  # nothing moves at the plates
             move *= np.sin(np.pi * self.nodes[:, 1] / self.size[1])[:, None]
-        move *= amplitude_mm / np.linalg.norm(move, axis=1).max()
-        return QuadMesh(self.nodes + move, self.quads, self.shift, self.size, self.plates)
+        largest: float = np.linalg.norm(move, axis=1).max()
+        return np.asarray(move / largest)
 
     def pieces(self) -> int:
         """Number of separate parts, counted without the plates."""

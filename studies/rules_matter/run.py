@@ -1,6 +1,6 @@
 """How much do the rules of a crushing test change its result? PLAN.md explains the question.
 
-    python studies/rules_matter/run.py run out --cell random-101       up to eight runs, four side by side
+    python studies/rules_matter/run.py run out --cell random-101       up to ten runs, four side by side
     python studies/rules_matter/run.py report out                      table of all finished cells
     python studies/rules_matter/run.py report out --lines saved_output.txt
 
@@ -37,6 +37,8 @@ RULES: dict[str, dict[str, Any]] = {  # the longest runs come first
     "fixed sides": {"side": "fixed"},
     "no neighbours": {"copies": False},
     "two plates": {"support": "plates"},
+    "hardly any flaw": {"flaw": {"share_of_wall": 0.01, "seed": 20260101, "buckling_share_of_wall": 0.0}},
+    "larger flaw": {"flaw": {"share_of_wall": 0.01, "seed": 20260101, "buckling_share_of_wall": 0.2}},
 }
 MOST_ELEMENTS = 4000
 """Larger cells are not calculated in a block of sixteen, because that would take longer than the time limit."""
@@ -124,7 +126,7 @@ def report(a: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Crush 20 plane cells under seven sets of rules.")
+    p = argparse.ArgumentParser(description="Crush 20 plane cells under ten sets of rules.")
     p.add_argument("action", choices=["run", "report"])
     p.add_argument("out")
     p.add_argument("--cell", choices=base.CELLS)

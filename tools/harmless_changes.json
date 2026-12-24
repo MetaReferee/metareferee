@@ -1,5 +1,11 @@
 [
  {
+  "file": "cards/card.py",
+  "error": "3 becomes 4",
+  "code": "\"seconds\": round(result.seconds, 3),",
+  "reason": "One more digit of the computing time."
+ },
+ {
   "file": "checks/copies.py",
   "error": "0.03 becomes 0.033",
   "code": "NEAR_COPY = 0.03",
@@ -49,6 +55,12 @@
  },
  {
   "file": "core/design.py",
+  "error": "200 becomes 201",
+  "code": "MAX_FILE_BYTES = 200 * 1024 * 1024",
+  "reason": "The largest accepted file grows by half a percent."
+ },
+ {
+  "file": "core/design.py",
   "error": "0 becomes 1",
   "code": "if np.abs(shift).max(initial=0) > 1000 or np.abs(nodes).max(initial=0) > 1000:",
   "reason": "The start value of a maximum lies far below the limit of 1000."
@@ -58,6 +70,12 @@
   "error": "1 becomes 2",
   "code": "k = np.stack(np.meshgrid(*[steps] * d, indexing=\"ij\"), -1).reshape(-1, d)",
   "reason": "NumPy reads every negative number as 'work it out'."
+ },
+ {
+  "file": "core/result.py",
+  "error": "0 becomes 1",
+  "code": "steps: int = 0",
+  "reason": "A starting value that every engine replaces."
  },
  {
   "file": "defects/__init__.py",
@@ -92,6 +110,12 @@
  {
   "file": "engines/blocks.py",
   "error": "1 becomes 2",
+  "code": "for step in range(1, limit + 1):",
+  "reason": "One round more or less before the search gives up. It never comes that far."
+ },
+ {
+  "file": "engines/blocks.py",
+  "error": "1 becomes 2",
   "code": "self.dof = (d * inverse.reshape(flat.shape)[..., None] + np.arange(d)).reshape(len(cubes), -1)",
   "reason": "NumPy reads every negative number as 'work it out'."
  },
@@ -100,6 +124,18 @@
   "error": "0.5 becomes 0.55",
   "code": "x = (np.arange(20) + 0.5) / 20 - 0.5",
   "reason": "The self-test fills exactly the same cubes."
+ },
+ {
+  "file": "engines/frames.py",
+  "error": "1 becomes 2",
+  "code": "self.shift[:, self.per_node :] = moved.reshape(-1, 1, d)",
+  "reason": "NumPy treats every negative number in a shape as 'find it out yourself'."
+ },
+ {
+  "file": "engines/native/crush.py",
+  "error": "1 becomes 2",
+  "code": "\"segment_shift\": put(self.segment_shift.reshape(-1, 4), wp.vec4d),",
+  "reason": "NumPy treats every negative number in a shape as 'find it out yourself'."
  },
  {
   "file": "engines/native/crush.py",
@@ -154,6 +190,18 @@
   "error": "4 becomes 5",
   "code": "for k in range(4):",
   "reason": "An element has no fifth corner. The empty value that is read there adds nothing."
+ },
+ {
+  "file": "engines/native/kernels.py",
+  "error": "1 becomes 2",
+  "code": "ids, gaps, ats = wp.vec4i(-1, -1, -1, -1), V4(d0, d0, d0, d0), V4(ZERO)",
+  "reason": "Every negative number means 'no partner'."
+ },
+ {
+  "file": "engines/native/kernels.py",
+  "error": "And becomes Or",
+  "code": "if law.guard > ZERO and smallest < law.guard_start:",
+  "reason": "The guard itself is zero as long as no corner is squeezed too far. The question only saves time."
  },
  {
   "file": "geometry/equations.py",
@@ -277,6 +325,12 @@
  },
  {
   "file": "geometry/struts.py",
+  "error": "max becomes min",
+  "code": "size, thickest = float(np.linalg.norm(cell_mm, axis=1).max()), float(2 * np.max(s.radius_mm))",
+  "reason": "Every strut has a copy of itself one or two cells away along the shortest edge. So nothing beyond this distance can be the nearest strut."
+ },
+ {
+  "file": "geometry/struts.py",
   "error": "Mult becomes Div",
   "code": "skew = det > 1e-9 * aa * bb",
   "reason": "A limit for 'almost zero'."
@@ -312,6 +366,12 @@
   "reason": "The trace of a block with one more row has the same three terms."
  },
  {
+  "file": "metrics/stiffness.py",
+  "error": "Add becomes Sub",
+  "code": "z, turn = i / count, np.pi * (1 + 5**0.5) * i",
+  "reason": "The spiral of directions turns the other way round and is just as even."
+ },
+ {
   "file": "readers/arrays.py",
   "error": "1 becomes 2",
   "code": "raw = f.read(m.file_size + 1)",
@@ -324,6 +384,12 @@
   "reason": "The largest accepted picture grows by 0.02%."
  },
  {
+  "file": "readers/meshes.py",
+  "error": "min becomes max",
+  "code": "key = np.rint((flat - flat.min(0)) / (tolerance * size)).astype(np.int64)",
+  "reason": "The grid for joining equal points begins at the other end of the part."
+ },
+ {
   "file": "readers/strut_graphs.py",
   "error": "1.0 becomes 1.1",
   "code": "struts = Struts(nodes, edges[0], edges[1], np.zeros((count, 3), int), np.full(count, float(radius_mm or 1.0)))",
@@ -334,6 +400,12 @@
   "error": "10000 becomes 10001",
   "code": "SAMPLES = 10_000",
   "reason": "One more random draw."
+ },
+ {
+  "file": "tracks/crushing.py",
+  "error": "0 becomes 1",
+  "code": "return (x, y) if len(x) and x[0] == 0 else (np.append(0.0, x), np.append(0.0, y))",
+  "reason": "The starting point is listed twice, which changes neither an area nor a comparison."
  },
  {
   "file": "tracks/tolerance.py",

@@ -41,7 +41,7 @@ def thinnest(filled: np.ndarray, size_mm: np.ndarray, periodic: tuple[bool, ...]
     if filled.all():
         return float("inf")
     n, step = np.array(filled.shape), float(size_mm.max())
-    pad = int(min(n.min(), n.max() // 2 + 1, limit / float(size_mm.min()) + 6))
+    pad = int(min(n.max() // 2 + 1, limit / float(size_mm.min()) + 6))
     core = tuple(slice(pad, pad + k) for k in n)
     # the border of the solid lies half a cube before the centre of the next empty cube
     inner = (

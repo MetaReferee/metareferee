@@ -3,7 +3,7 @@
 
 import numpy as np
 import pytest
-from metareferee_engine_fedoo import FedooCrush, make_job, run_job
+from metareferee_engine_fedoo import FedooCrush, joined, make_job, run_job
 
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid, cube
@@ -52,6 +52,41 @@ def test_both_engines_agree_on_a_small_cell_with_contact():
     end = second.history["strain"][-1]
     wide = [float(np.interp(end, r.history["strain"], r.history["side_strain"])) for r in (first, second)]
     assert wide[0] == pytest.approx(wide[1], abs=0.01)
+
+
+def test_a_thin_walled_cell_buckles_at_the_stress_of_classical_theory():
+    """Damping would delay the buckling. An earlier version of this plug-in gave a first peak three times too high.
+
+    After buckling, the walls of this cell carry a nearly constant stress. The theory is only for perfect elastic walls.
+    """
+    design = textbook("re-entrant", density=0.15, cell_mm=1.0)
+    r = FedooCrush().run(design, RECIPE, PLASTIC, cells=[1, 1], strain=0.05, elements_along_cell=20)
+    assert r.outcome == "completed" and "joint_strain" not in r.health
+    assert np.interp(0.05, r.history["strain"], r.history["stress_MPa"]) == pytest.approx(
+        r.health["buckling_MPa"], rel=0.05
+    )
+
+
+def _run(strain, stress, **more):
+    strain, stress = np.asarray(strain, float), np.asarray(stress, float)
+    rest = {k: np.zeros(len(strain)) for k in ("side_strain", "side_stress_MPa", "gap")}
+    return {"strain": strain, "stress_MPa": stress, "damped": 0.1 * strain, "steps": len(strain), **rest, **more}
+
+
+def test_a_second_run_with_damping_only_adds_the_end_of_the_curve():
+    first = _run([0.1, 0.2], [1.0, 2.0], outcome="stopped", reason="No balance")
+    second = _run([0.1, 0.15, 0.25, 0.4], [1.5, 1.55, 2.45, 3.0], outcome="completed", reason="")
+    r = joined(first, second)
+    assert r["strain"].tolist() == [0.1, 0.2, 0.25, 0.4] and r["stress_MPa"].tolist() == [1.0, 2.0, 2.45, 3.0]
+    assert r["outcome"] == "completed" and r["steps"] == 4
+    assert r["joint_strain"] == 0.2 and r["joint_jump"] == pytest.approx(0.0, abs=1e-12)
+    assert r["damped"].tolist() == pytest.approx([0.01, 0.02, 0.025, 0.04])  # the lost energy keeps growing
+
+
+def test_two_runs_that_do_not_fit_together_are_not_joined():
+    first = _run([0.1, 0.2], [1.0, 2.0])
+    assert joined(first, _run([0.1, 0.4], [3.0, 3.0])) is None  # another stress at the joint
+    assert joined(first, _run([0.1, 0.15], [1.0, 1.5])) is None  # the second run came less far
 
 
 def test_jobs_that_are_not_possible_are_refused_with_a_reason():

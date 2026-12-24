@@ -240,7 +240,8 @@ def test_a_joint_between_two_segments_pushes_only_once():
     assert np.allclose(f.sum(0), 0, atol=1e-9 * push)
 
 
-def test_in_a_flat_valley_the_second_side_pushes_a_little():
+@pytest.mark.parametrize("order", [[0, 1, 2], [1, 0, 2]], ids=["left side first", "right side first"])
+def test_in_a_flat_valley_the_second_side_pushes_a_little(order):
     """Two segments meet at an angle of 20 degrees, and a corner has the same distance to both of them.
 
     The first one pushes fully, the second one with a share of 2 (1 - cos 20). A flat valley is thus treated almost
@@ -250,7 +251,8 @@ def test_in_a_flat_valley_the_second_side_pushes_a_little():
     deep, rise = near / np.cos(tilt), np.tan(tilt)
     lower = np.array([[3, 3], [4, 3], [4, 4], [3, 4 + rise], [5, 3], [5, 4 + rise]])
     upper = np.array([[4, 4 + deep], [4.5, 5], [4, 5.5], [3.5, 5]])
-    f, stiff = pressed_together(np.vstack([lower, upper]), np.array([[0, 1, 2, 3], [1, 4, 5, 2], [6, 7, 8, 9]]), d)
+    quads = np.array([[0, 1, 2, 3], [1, 4, 5, 2], [6, 7, 8, 9]])[order]
+    f, stiff = pressed_together(np.vstack([lower, upper]), quads, d)
     push, share = lambda gap: k * (d - gap) * d / gap, 2 * (1 - np.cos(2 * tilt))
     assert abs(f[6, 0]) == pytest.approx(push(near) * (1 - share) * np.sin(tilt), rel=1e-9)
     assert f[6, 1] == pytest.approx(push(near) * (1 + share) * np.cos(tilt) + push(deep), rel=1e-9)
@@ -270,12 +272,17 @@ def test_the_numbering_of_the_elements_does_not_matter():
         assert np.allclose(pressed_together(x, np.roll(mesh.quads, first, axis=0), 0.7)[0], force, rtol=1e-9)
 
 
-def test_a_block_between_plates_touches_both_of_them():
-    """Thin necks hold a block between two plates. They are squashed until the free faces press and rub on the plates."""
+def block_on_necks(size: float = 1.0) -> QuadMesh:
+    """Thin necks hold a block between two plates. They are not above each other, so the block also turns."""
     solid = np.zeros((12, 12), bool)
     solid[1:11, 2:10] = True
-    solid[3:5, :2] = solid[7:9, 10:] = True  # the necks are not above each other, so the block also turns
-    mesh = pixel_mesh(solid, np.ones(2), plates=True)
+    solid[3:5, :2] = solid[7:9, 10:] = True
+    return pixel_mesh(solid, np.full(2, size), plates=True)
+
+
+def test_a_block_between_plates_touches_both_of_them():
+    """The necks are squashed until the free faces of the block press and rub on the plates."""
+    mesh = block_on_necks()
     r = crush(mesh, PLASTIC, strain=0.36, side="fixed", plate_friction=0.4, speed=3e-3, stop_ratio=1e9)
     height = r.nodes[~(mesh.bottom | mesh.top), 1]
     assert 0 < height.min() < 0.1 / 12 and 0 < r.size[1] - height.max() < 0.1 / 12  # close to both, through neither
@@ -406,6 +413,50 @@ def test_size_and_unit_do_not_matter():
     assert np.allclose(a.history["stress_MPa"], b.history["stress_MPa"], rtol=1e-6, atol=1e-9)
 
 
+def test_the_place_of_the_cell_border_does_not_matter():
+    """The same endless pattern, cut at two different places. Walls that touch across the border must rub alike."""
+    solid = random_cell(5, 16).shape.solid
+    a, b = (
+        crush(pixel_mesh(np.roll(solid, move, (0, 1)), np.ones(2)), PLASTIC, strain=0.32, speed=6e-3, friction=0.6)
+        for move in ((0, 0), (5, 11))
+    )
+    assert a.history["friction"][-1] > 0.004 * a.history["work"][-1]  # the walls really rub
+    for name in ("stress_MPa", "side_strain", "friction", "contact"):
+        assert np.allclose(a.history[name], b.history[name], rtol=0, atol=1e-6 * np.abs(a.history[name]).max()), name
+
+
+def test_plates_do_not_care_about_the_size_of_the_cell():
+    rows = []
+    for size in (1.0, 20.0):
+        r = crush(block_on_necks(size), PLASTIC, strain=0.36, side="fixed", speed=6e-3, stop_ratio=1e9)
+        rows.append([r.health["smallest_gap"], *(at(r.history, n, 0.35) for n in ("stress_MPa", "top_MPa", "contact"))])
+    assert 0.001 < rows[0][0] < 1 and np.allclose(rows[0], rows[1], rtol=1e-6)
+
+
+def test_a_run_ends_exactly_at_the_stated_multiple_of_the_average():
+    """A made-up curve with an average of 1 up to the steep end. The recipe asks for ten times this average."""
+    sim = Crush([block(2)], PLASTIC, CrushSettings(contact=False))
+    x = np.linspace(0, 0.5, 200)
+    for last, ended in ((9.7, False), (10.3, True)):
+        rows = np.zeros((200, 17))
+        rows[:, 0], rows[:, 2] = x, np.interp(x, [0, 1e-9, 0.4, 0.5], [0, 1, 1, last])
+        assert sim._dense(list(rows)) == ended
+    assert not sim._dense(list(rows[:99]))
+
+
+def test_a_run_reports_its_number_of_steps():
+    r = crush(block(2), PLASTIC, strain=0.05, contact=False, speed=4e-3)
+    assert r.steps == 50 * len(r.history["strain"])  # the history holds averages over 50 steps
+
+
+def test_the_settings_of_the_engine_are_those_of_the_recipe():
+    """Studies that call the engine directly must not get other rules without noticing."""
+    rules, own = Recipe.load("crush-cell-2d").settings, CrushSettings()
+    names = [n for n in vars(own) if n in rules]
+    assert {"speed", "damping", "friction", "stop_ratio", "side", "copies"} <= set(names)
+    assert {n: getattr(own, n) for n in names if n != "strain"} == {n: rules[n] for n in names if n != "strain"}
+
+
 def test_mirrored_cells_give_the_same_curve():
     solid = random_cell(3, 16).shape.solid[:20]
     a, b = (
@@ -514,6 +565,37 @@ def test_the_length_that_limits_the_time_step():
     assert np.allclose(sim.w["length"].numpy(), expected, rtol=1e-12)
 
 
+@wp.kernel
+def _strain_at(clock: kernels.Clock, times: wp.array(dtype=wp.float64), out: wp.array(dtype=wp.float64)):
+    k = wp.tid()
+    out[k] = kernels.loading_curve(clock, 0, times[k])
+
+
+@pytest.mark.parametrize("slow", [None, (0.03, 5e-5)], ids=["normal", "with a slow start"])
+def test_the_loading_curve_has_no_jumps_and_keeps_its_speed(slow):
+    """All speeds are divided by the speed of sound. The slow start must last as long as its speed demands."""
+    s = CrushSettings(strain=0.4, speed=1e-3, contact=False)
+    sim = Crush([block(3)], PLASTIC, s, slow=[slow])
+    duration = float(sim.duration[0])
+    times = np.linspace(0, duration, 20001)
+    out = wp.zeros(len(times), dtype=wp.float64, device="cpu")
+    wp.launch(_strain_at, len(times), inputs=[sim.clock, times, out], device="cpu")
+    strain = out.numpy()
+    speed = np.gradient(strain, times) / sim.sound  # the block is 1 mm high
+    assert strain[0] == 0 and strain[-1] == pytest.approx(0.4, abs=1e-12)
+    assert (np.diff(strain) >= 0).all() and np.abs(np.diff(speed)).max() < 2e-6
+    if slow is None:
+        assert speed.max() == pytest.approx(1e-3, rel=1e-3) and duration * sim.sound == pytest.approx(
+            1.875 * 0.4 / 1e-3
+        )
+    else:
+        until, slowly = slow
+        early = (strain > 0.1 * until) & (strain < until)
+        assert np.allclose(speed[early], slowly, rtol=1e-3)
+        assert np.interp(until, strain, times) * sim.sound == pytest.approx(1.05 * until / slowly, rel=1e-3)
+        assert 0.9e-3 < speed.max() < 1e-3
+
+
 def test_short_elements_get_more_mass():
     mesh = block(5, uneven=0.3)
     sim = Crush([mesh], PLASTIC, CrushSettings(contact=False))
@@ -573,17 +655,17 @@ def test_plates_feel_the_same_stress_as_a_wide_block():
 # ---- one small run that must never change by accident -------------------
 
 FROZEN = {
-    "stress_MPa": [5.831075235, 16.05043198, 21.43732387, 25.8753237, 30.77804264, 33.7115594],
-    "side_strain": 0.06647291846,
-    "work": 5.983292914,
-    "stored": 5.920421597,
-    "guard": 0.0001454065117,
-    "contact": 0.03231173508,
-    "damped": 0.00612973553,
-    "friction": 0.02366628675,
-    "side_lost": 0.0004817488123,
-    "gap": 0.5694666443,
-    "plastic_strain": 78.97870325,
+    "stress_MPa": [6.216789698, 15.92447168, 18.79705137, 21.49180468, 22.22037442, 28.37700317],
+    "side_strain": 0.02990081374,
+    "work": 5.062779141,
+    "stored": 4.783235167,
+    "guard": 0.0003933381904,
+    "contact": 0.01470078812,
+    "damped": 0.008400787827,
+    "friction": 0.2557038444,
+    "side_lost": 0.0001267041664,
+    "gap": 0.604844603,
+    "plastic_strain": 74.65579121,
 }
 
 

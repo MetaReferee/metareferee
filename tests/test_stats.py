@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from metareferee.errors import RefereeError
-from metareferee.stats.compare import holm, mean_range, paired_difference, rank_methods, targets_needed
+from metareferee.stats.compare import _draws, holm, mean_range, paired_difference, rank_methods, targets_needed
 
 
 def test_ranges_cover_the_truth_as_often_as_promised():
@@ -79,3 +79,16 @@ def test_a_chance_finding_among_many_pairs_is_no_lead():
     assert not alone.tied and 0.005 < alone.p < 0.05
     ranks = {r.method: r for r in rank_methods(errors)}
     assert ranks["second"].best_rank == 1
+
+
+def test_two_targets_are_enough():
+    assert paired_difference(np.array([1.0, 2.0]), np.array([2.0, 4.0])).value == -1.5
+    assert mean_range(np.array([1.0, 2.0])) == (1.0, 2.0)
+    for wrong in (np.array([1.0]), np.zeros((2, 2))):
+        with pytest.raises(RefereeError):
+            paired_difference(wrong, wrong)
+
+
+def test_every_target_is_drawn_equally_often():
+    drawn = np.bincount(_draws(5, 20_000, 1).ravel())
+    assert len(drawn) == 5 and np.allclose(drawn / drawn.sum(), 0.2, atol=0.01)

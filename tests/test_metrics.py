@@ -223,3 +223,26 @@ def test_the_softest_direction_of_a_cubic_material():
 def test_a_curve_may_end_exactly_where_the_plateau_window_ends():
     x = np.linspace(0, 0.4, 41)
     assert energy_figures(x, np.minimum(1, 50 * x)).plateau_MPa == pytest.approx(1.0)
+
+
+def test_turning_a_plane_material_does_not_change_its_figures(rng):
+    """The average, lowest and highest stiffness belong to the material and not to the directions of the paper."""
+    c = np.array([[4.0, 1.0, 0.0], [1.0, 2.0, 0.0], [0.0, 0.0, 0.5]])
+    angle = 0.7
+    turn = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
+    a, b = stiffness_figures(c), stiffness_figures(turned(c, turn))
+    names = ("average_youngs_MPa", "average_bulk_MPa", "average_shear_MPa", "anisotropy")
+    for name in names:
+        assert getattr(b, name) == pytest.approx(getattr(a, name), rel=1e-9)
+    # the search looks at 721 directions, which are not the same ones after the turn
+    assert b.lowest_MPa == pytest.approx(a.lowest_MPa, rel=1e-4)
+    assert b.highest_MPa == pytest.approx(a.highest_MPa, rel=1e-4)
+
+
+def test_the_energy_up_to_half_needs_a_curve_that_reaches_half():
+    for end, there in ((0.5, True), (0.499, False), (0.52, True)):
+        x = np.linspace(0, end, 251)
+        energy = energy_figures(x, np.minimum(x / 0.02, 1.0)).energy_to_50_MPa
+        assert (energy is not None) == there
+        if there:
+            assert energy == pytest.approx(0.49, rel=1e-3)  # a triangle up to 2% and a flat part

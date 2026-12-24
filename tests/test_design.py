@@ -245,3 +245,26 @@ def test_a_single_strut_that_leads_too_far_away_is_refused():
         struts_from_list([[0, 0, 0]], [(0, 0, (1, 0, 0)), (0, 0, (0, 5000, 0))], 0.1)
     with pytest.raises(DesignError, match="1,000 cells away"):
         struts_from_list([[0, 0, 0], [0, 2000, 0]], [(0, 1, (0, 0, 0))], 0.1)
+
+
+def test_only_one_end_of_a_strut_may_be_wrong():
+    nodes = np.zeros((2, 3))
+    for start, end in ((0, 2), (2, 0), (0, -1), (-1, 0)):
+        with pytest.raises(DesignError, match="does not exist"):
+            Struts(nodes, np.array([start]), np.array([end]), np.array([[1, 0, 0]]), np.array([0.1]))
+
+
+@pytest.mark.parametrize("size", [1e-3, 1.0, 1e3])
+def test_a_flat_cell_is_refused_at_every_size(size):
+    cell = size * np.array([[1.0, 0.0], [1.0, 1e-10]])
+    with pytest.raises(DesignError, match="do not span"):
+        Design("flat", Grid(np.ones((4, 4), bool)), cell)
+    Design("thin", Grid(np.ones((4, 4), bool)), size * np.diag([1.0, 1e-3]))
+
+
+def test_soft_materials_are_accepted_but_no_strength_of_zero():
+    data = {"schema": "metareferee/material/1", "name": "a", "law": "plastic", "source": "test", "youngs_MPa": 10.0,
+            "poisson": 0.3, "hardening": [[0.4, 0.0], [0.5, 0.1], [0.5, 0.2]]}  # fmt: skip
+    assert Material.from_dict(data).hardening[0] == (0.4, 0.0)
+    with pytest.raises(FileError):
+        Material.from_dict({**data, "hardening": [[0.0, 0.0], [0.5, 0.1]]})

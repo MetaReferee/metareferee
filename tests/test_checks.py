@@ -321,3 +321,51 @@ def test_faces_that_do_not_fit_together_are_explained():
     broken = check_validity(Design("broken", Grid(a), np.eye(2)))["faces match"]
     assert fits.verdict == "pass" and "do not fit" not in fits.message
     assert broken.verdict == "warning" and "do not fit together" in broken.message
+
+
+def test_the_report_names_the_longest_bridge():
+    """Two walls and a roof that spans 22 cubes of half a millimetre."""
+    a = np.zeros((40, 40, 40), bool)
+    a[5:9] = a[31:35] = True
+    a[9:31, :, 26:30] = True
+    printer = replace(Printer.load("resin-desktop-assumed"), build_direction=(0.0, 0.0, 1.0))
+    for longest, verdict in ((8.0, "warning"), (14.0, "pass")):
+        found = check_printability(Design("roof", Grid(a), cube(20)), replace(printer, longest_bridge_mm=longest))
+        assert found["overhang"].verdict == verdict and "bridge" in found["overhang"].message
+        assert found["overhang"].value == pytest.approx(11, abs=1)
+    a[5:9, :, 25] = False  # a slit of one cube below the roof does not make the bridge longer
+    assert overhang(a, 0.5, 2, 45)[1] == pytest.approx(11, abs=1)
+    tilted = replace(printer, build_direction=(0.0, 0.1, 1.0))
+    assert check_printability(Design("roof", Grid(a), cube(20)), tilted)["overhang"].verdict == "not checked"
+    flat = Design("roof", Grid(a), np.diag([20.0, 20.0, 30.0]))
+    assert check_printability(flat, printer)["overhang"].verdict == "not checked"
+
+
+def test_two_networks_that_pass_through_each_other_fail():
+    woven = check_validity(lattice([(0, 0, (2, 0, 0)), (0, 0, (0, 1, 0)), (0, 0, (0, 0, 1))], [[0, 0, 0]]))
+    assert woven["connected"].verdict == "fail" and "2 networks" in woven["connected"].message
+
+
+def test_long_cells_are_searched_far_enough():
+    """The same pattern, written as one short cell and as a cell of three copies, has the same thinnest part.
+
+    An earlier version looked only as far beyond the border as the cell is wide. In 3 of 300 long cells, its thickness
+    was wrong by up to a quarter.
+    """
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        n = (int(rng.integers(6, 14)), int(rng.integers(20, 60)))
+        a = ndimage.gaussian_filter(rng.normal(size=n), rng.uniform(1, 4), mode="wrap")
+        a = a > np.quantile(a, rng.uniform(0.2, 0.8))
+        once, thrice = (thinnest(np.tile(a, (k, 1)), np.full(2, 0.1), (True, True)) for k in (1, 5))
+        assert once == pytest.approx(thrice, abs=1e-9)
+
+
+def test_only_a_clearly_thicker_part_is_called_at_least():
+    """Grids measure a little too small. The text says so when the true value is far above the limit anyway."""
+    a = np.zeros((40, 40, 40), bool)
+    a[10:20] = True
+    printer = replace(Printer.load("resin-desktop-assumed"), smallest_wall_mm=0.8)
+    for cell_mm, words in ((20.0, True), (6.0, False)):  # walls of 5 mm and 1.5 mm
+        found = check_printability(Design("wall", Grid(a), cube(cell_mm)), printer)["thinnest wall"]
+        assert found.verdict == "pass" and ("at least" in found.message) == words
