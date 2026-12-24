@@ -169,3 +169,13 @@ def test_a_mesh_with_a_bad_element_is_refused(monkeypatch):
     monkeypatch.setattr(QuadMesh, "corner_quality", quality)
     with pytest.raises(DesignError, match="bad element"):
         fitted_mesh(outline(textbook("square", density=0.3, cell_mm=1.0)), np.ones(2), 0.05)
+
+
+@pytest.mark.parametrize("name", ["honeycomb", "triangle"])
+def test_rounded_corners_are_as_symmetric_as_the_cell(name):
+    """These cells look the same from the left and from the right, and after a shift by half a cell in both directions."""
+    d = textbook(name, density=0.2, cell_mm=1.0)
+    level, size = outline(d, corner_mm=0.03), np.diag(d.cell_mm)
+    x, y = np.random.default_rng(1).random((2, 4000)) * size[:, None]
+    assert np.abs(level(x, y) - level(size[0] - x, y)).max() < 2e-3
+    assert np.abs(level(x, y) - level(x + size[0] / 2, y + size[1] / 2)).max() < 2e-3

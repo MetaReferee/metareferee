@@ -162,6 +162,8 @@ def test_nearest_finds_the_copy():
     shifted = Struts(np.add(s.nodes_fraction, [0.25, 0.5, 0.125]), s.start, s.end, s.shift, s.radius_mm)
     i, distance = nearest(shape_vector(d.with_shape(shifted)), library)
     assert names[i] == "kelvin" and distance < 0.05
+    for k, one in enumerate(library):  # both functions must state the same distance
+        assert nearest(library[0], one[None])[1] == pytest.approx(shape_distance(library[0], library[k]), abs=1e-12)
 
 
 def test_shape_vector_hardly_depends_on_the_grid():

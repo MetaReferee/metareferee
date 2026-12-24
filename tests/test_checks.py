@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from conftest import body_centred_rows
@@ -211,6 +213,15 @@ def test_the_smallest_printable_cell():
     assert report["thinnest strut"].verdict == "fail" and report["smallest gap"].verdict == "pass"
     assert report["smallest cell"].value == pytest.approx(5 * 0.3 / 0.2, rel=1e-6)
     assert "assumed" in report["thinnest strut"].message
+
+
+def test_a_thick_wall_passes_at_a_coarse_printer():
+    """The wall is 3 mm thick and the printer needs 2 mm."""
+    solid = np.zeros((20, 20, 20), bool)
+    solid[:, :, 4:10] = True
+    coarse = replace(Printer.load("resin-desktop-assumed"), smallest_wall_mm=2.0)
+    found = check_printability(Design("plate", Grid(solid), cube(10)), coarse)["thinnest wall"]
+    assert found.verdict == "pass" and found.value == pytest.approx(3.0, abs=0.51)
 
 
 def test_copy_check_names_the_nearest_design():

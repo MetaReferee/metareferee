@@ -211,7 +211,7 @@ def test_engines_answer_through_the_same_door():
     recipe, material = Recipe.load("stiffness"), Material.load("unit-elastic")
     design = textbook("octet", density=0.1)
     r = get_engine("beam-stiffness").run(design, recipe, material)
-    assert r.ok and r.stiffness_MPa.shape == (6, 6) and r.health["asymmetry"] < 1e-9
+    assert r.ok and r.stiffness_MPa.shape == (6, 6) and r.health["asymmetry"] < 1e-9 and 0 < r.seconds < 100
     b = get_engine("block-stiffness").run(design, recipe, material, grid=16)
     assert b.ok and b.settings["grid"] == [16, 16, 16]
     voxels = Design("v", Grid(to_grid(design, 12).solid), cube(10))

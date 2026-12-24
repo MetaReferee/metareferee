@@ -99,6 +99,8 @@ def test_plastic_block_with_free_sides():
     found = np.array([at(r.history, "stress_MPa", e) for e in strain])
     assert np.abs(found / exact - 1).max() < 1e-3
     assert r.health["energy_account_error"] < 1e-4 and r.health["largest_side_stress_share"] < 1e-3
+    side, late = np.abs(r.history["side_stress_MPa"]), r.history["strain"] > 0.01
+    assert r.health["largest_side_stress_share"] == side[late].max() / r.history["stress_MPa"].max()
 
 
 def test_turning_a_loaded_element_turns_its_stress():
