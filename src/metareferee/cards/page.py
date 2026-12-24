@@ -68,7 +68,8 @@ overflow-wrap:anywhere}h2{font-size:1.1rem;margin:2.2rem 0 .6rem}p{margin:.4rem 
 .scored{color:var(--good)}.unresolved{color:var(--warn)}.rejected,.failed{color:var(--bad)}
 .wide{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card)}
 th,td{text-align:left;vertical-align:top;padding:.45rem .6rem;border-bottom:1px solid var(--line)}
-td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}thead th{color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+thead th{color:var(--soft);font-weight:600}
 code{font-size:.86em;overflow-wrap:anywhere}
 svg{max-width:100%;height:auto;background:var(--card);border:1px solid var(--line)}
 svg text{fill:var(--soft);font:12px system-ui,sans-serif}svg .axis{stroke:var(--line)}
