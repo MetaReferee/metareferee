@@ -142,9 +142,9 @@ No printer makes a perfect part. This track builds 100 imperfect copies of a str
 | --- | --- | --- |
 | Uneven thickness from strut to strut | 19% of the mean | [Measured on 453 struts](https://arxiv.org/abs/1904.10362) of laser-cut plastic sheets. Prints will differ. |
 | Displaced joints | 2% of the strut length along each axis | Assumed |
-| Missing struts | 1% | Assumed |
+| Missing struts | Each strut is missing with a chance of 1% | Assumed |
 
-The main result is the **retention**: the stiffness that nine in ten copies exceed, divided by the stiffness of the perfect lattice. Every design receives the same sequence of random numbers, which makes comparisons fair.
+The main result is the **retention**: the stiffness that nine in ten copies exceed, divided by the stiffness of the perfect lattice. Every design receives the same sequence of random numbers, which makes comparisons fair. A strut whose thickness varies around the planned value holds a little more material on average, 3.6% for a round strut and nothing for a flat wall. The retention does not correct for this.
 
 The track is experimental. It covers only stiffness, and its flaws do not describe a certain printer. Real printer profiles need measurements.
 

@@ -37,7 +37,8 @@ def test_no_flaws_change_nothing_and_seeds_repeat():
 def test_flaws_have_the_stated_size():
     d = tiled(textbook("kelvin", density=0.1), (5, 5, 5))
     f = flawed_struts(d, Flaws(thickness=0.1, joints=0.03, missing=0.1), 3).shape
-    assert len(f.start) == round(0.9 * len(d.shape.start))
+    count = len(d.shape.start)
+    assert abs(len(f.start) - 0.9 * count) < 4 * np.sqrt(count * 0.1 * 0.9)
     assert np.std(f.radius_mm) / d.shape.radius_mm[0] == pytest.approx(0.1, rel=0.1)
     moved = (f.nodes_fraction - d.shape.nodes_fraction) @ d.cell_mm
     length = np.linalg.norm(d.shape.vectors_mm(d.cell_mm), axis=1).mean()
@@ -45,6 +46,14 @@ def test_flaws_have_the_stated_size():
     for bad in ({"thickness": -0.1}, {"missing": 0.9}, {"joints": 1.0}):
         with pytest.raises(DesignError, match="negative or too large"):
             Flaws(**bad)
+
+
+def test_small_lattices_lose_the_same_share_of_struts_on_average():
+    """Nine cells of a square grid have 18 struts. With a chance of 1%, 0.18 of them are missing on average."""
+    d = tiled(textbook("square", density=0.1), (3, 3))
+    left = [len(flawed_struts(d, Flaws(missing=0.01), seed).shape.start) for seed in range(3000)]
+    assert 18 - np.mean(left) == pytest.approx(0.18, abs=4 * np.sqrt(0.18 / 3000))
+    assert len(flawed_struts(textbook("square", density=0.1), Flaws(missing=0.5), 3).shape.start) >= 1
 
 
 def test_the_same_seed_gives_the_same_pattern_with_another_strength():
