@@ -1,0 +1,27 @@
+# Published datasets, and what their licences allow
+
+This page is the licence audit of the project. "Read" means that the licence was read on the source page or in the repository on 24 December 2026. A dataset without a clear licence is not used.
+
+| Dataset | Contents | Size | Licence | Audit |
+| --- | --- | --- | --- | --- |
+| [VideoMetamaterials data](https://www.research-collection.ethz.ch/handle/20.500.11850/629716) | 2D plastic cells with curves and full deformation fields | 9.9 GB, plus a trained model of 547 MB | CC BY 4.0, code MIT | Licence read. Data not downloaded yet. |
+| [DiffuMeta data](https://www.research-collection.ethz.ch/handle/20.500.11850/746797) | 23,534 surface equations with crushing curves and stiffness | 25.9 MB, plus a trained model of 115 MB | CC BY 4.0, code MIT | Licence read. Data not downloaded yet. |
+| [Wallpaper-group dataset](https://zenodo.org/records/15849549), version 5 | 1,020 perforated rubber sheets with 12,240 stretch paths. Every path stops at first contact. | 46.0 GB | CC BY 4.0 | Licence read. Data not downloaded yet. |
+| [GraphMetaMat data](https://doi.org/10.6084/m9.figshare.28773806) | About 3,000 trusses with crushing or vibration curves | Not checked | Code MIT, data not confirmed | **Do not use** until the licence on the data page has been read. |
+| [MetamatBench collections](https://github.com/cjpcool/Metamaterial-Benchmark) | Five sets, mostly truss stiffness | Varies | Code MIT. The licences of the original records are not confirmed. | Only for private comparison on your own computer. Never copied into this repository. |
+| [Truss catalogue of Lumpe and Stankovic](https://doi.org/10.1073/pnas.2003504118), a part of the collections above | 17,262 trusses with stiffness from a beam model | 8 MB | Not confirmed, because the [data page](https://doi.org/10.3929/ethz-b-000457598) gave an error | As above. `verification/compare_truss_catalogue.py` reads your own copy. |
+| [MetaGen database](https://arxiv.org/abs/2508.17568) | 153,263 design programs with stiffness | Not checked | Not checked | **Do not use** yet. |
+| [Compression tests of tensegrity-inspired lattices](https://doi.org/10.17632/9ng522f6wf.1) | Measured force and displacement for four designs with five samples each | Not checked | CC BY 4.0 | Licence read. Files not opened yet. A candidate for the comparison with real tests. |
+
+## Traps that were found in the published files
+
+1. Several datasets are Python pickle files, which can run code when they are opened. MetaReferee never opens them. Convert such a file once, in a container without network access, to `.npz`.
+2. Strut graphs often hold no strut thickness. It must be worked out from the stated density, and there are two ways to count the density: with or without correcting for the overlap of struts at their joints. MetaReferee counts without correction and says so.
+3. Some pixel files hold one quarter of a cell, and others hold the full mirrored cell.
+4. One paper gives its material constants in megapascals while the guide to its code says kilopascals. Compare curves that are divided by the stiffness.
+
+## Rules for data in this repository
+
+- Files of other groups are never copied into this repository. Scripts read your own copy, and checksums make sure that everybody uses the same file.
+- Each design keeps a note about its origin, so that credit is given automatically.
+- Curves that were read from a printed picture get an extra uncertainty of at least 2% of the peak stress.

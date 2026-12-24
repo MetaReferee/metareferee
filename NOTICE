@@ -1,0 +1,13 @@
+MetaReferee
+Copyright 2026 The MetaReferee contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The folder plugins/metareferee-engine-fedoo is a separate program under the
+GNU General Public License, version 3 or later. It has its own LICENSE file and
+is not part of the "metareferee" Python package.
+
+The plastic material table "house-plastic-1" and the recipe for random pixel
+cells follow the public code of the VideoMetamaterials project
+(https://github.com/jhbastek/VideoMetamaterials), which is available under the
+MIT licence, copyright 2023 Jan-Hendrik Bastek. See THIRD_PARTY.md.
