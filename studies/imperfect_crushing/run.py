@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import functools
 import json
 import os
 import pathlib
@@ -22,7 +23,7 @@ from metareferee.defects import flawed_outline
 from metareferee.engines.native.crush import Crush, CrushSettings
 from metareferee.engines.native.engine import wall_thickness
 from metareferee.geometry.library import random_cell
-from metareferee.geometry.quads import fitted_mesh, outline
+from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline
 from metareferee.metrics.curves import curve_error
 
 CELLS, COPIES, END = range(101, 113), 8, 0.4
@@ -31,18 +32,31 @@ SPREAD, LENGTH = 0.01, 0.1
 AT = np.linspace(0, END, 81)
 
 
+@functools.cache
+def meshes(cell: int) -> tuple[int, list[QuadMesh]]:
+    """Elements across the wall, and the meshes of all copies. Copy 0 is the perfect one.
+
+    If one of the meshes falls into separate parts, all copies of the cell get the next finer mesh.
+    """
+    design, size = random_cell(cell), np.ones(2)
+    s, wall, perfect = Recipe.load("crush-cell-2d").settings, wall_thickness(design), outline(design)
+    levels = [perfect, *(flawed_outline(perfect, size, SPREAD, LENGTH, seed=k) for k in range(1, COPIES + 1))]
+    for across in s["elements_across_wall"]:
+        along = s["elements_along_cell"] * across / s["elements_across_wall"][1]
+        element = max(min(wall / across, 1 / along), s["smallest_element"])
+        found = [fitted_mesh(level, size, element) for level in levels]
+        if all(m.pieces() == 1 for m in found):
+            break
+    return across, [m.flawed(s["flaw"]["share_of_wall"] * wall, s["flaw"]["seed"]) for m in found]
+
+
 def one(cell: int, copy: int) -> dict[str, Any]:
-    """Crush one copy of one cell. Copy 0 is the perfect one."""
-    recipe, design = Recipe.load("crush-cell-2d"), random_cell(cell)
-    s, wall, size = recipe.settings, wall_thickness(design), np.ones(2)
-    across = s["elements_across_wall"][0]
-    along = s["elements_along_cell"] * across / s["elements_across_wall"][1]
-    element = max(min(wall / across, 1 / along), s["smallest_element"])
-    level = outline(design)
-    if copy:
-        level = flawed_outline(level, size, SPREAD, LENGTH, seed=copy)
-    mesh = fitted_mesh(level, size, element).flawed(s["flaw"]["share_of_wall"] * wall, s["flaw"]["seed"])
-    row: dict[str, Any] = {"cell": cell, "copy": copy, "pieces": mesh.pieces(), "solid_share": mesh.solid_share}
+    """Crush one copy of one cell."""
+    recipe = Recipe.load("crush-cell-2d")
+    s, (across, all_meshes) = recipe.settings, meshes(cell)
+    mesh = all_meshes[copy]
+    row: dict[str, Any] = {"cell": cell, "copy": copy, "across": across, "pieces": mesh.pieces()}
+    row["solid_share"] = mesh.solid_share
     names = ("friction", "copies", "side", "speed", "damping", "stop_ratio")
     settings = CrushSettings(strain=END, **{k: s[k] for k in names})
     r = Crush([mesh], Material.load(recipe.materials[0]), settings).run(3600)[0]
@@ -87,6 +101,7 @@ def report(a: argparse.Namespace) -> None:
         table.append(
             {
                 "cell": cell,
+                "elements_across_wall": found[cell, 0]["across"],
                 "solid_share": round(found[cell, 0]["solid_share"], 4),
                 "solid_share_flawed": f"{min(shares):.4f} to {max(shares):.4f}",
                 "energy_per_solid_MJ_m3": round(float(energy[0]), 4),

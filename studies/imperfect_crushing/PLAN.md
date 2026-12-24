@@ -13,6 +13,7 @@ The twelve random pixel cells `random_cell(101)` to `random_cell(112)`, the same
 ## Calculation
 
 - Recipe `crush-cell-2d` 0.2 with one cell instead of 2 × 2, a strain of 40%, and the check mesh. The own engine is used alone.
+- The check mesh of cell 107 is too coarse for a very narrow connection and falls into separate parts. This was seen before the start. All copies of such a cell get the next finer mesh.
 - One perfect copy and eight flawed ones of each cell. In a flawed copy, the outline moves in and out by a smooth random distance with a standard deviation of 1% of the cell width. The shift changes over a distance of 10% of the cell width. Copy number k of every cell uses the same random numbers.
 - The perfect copy still has the tiny shape error of the recipe, which makes sure that buckling is not missed.
 
