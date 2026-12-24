@@ -35,6 +35,14 @@ This project is young. The table is kept honest: nothing is listed as working un
 
 [project/STATE.md](project/STATE.md) lists what comes next, and [project/GATES.md](project/GATES.md) shows which requirements are met, with the evidence for each.
 
+## A first finding: small leads do not survive printing
+
+Papers often call one lattice stiffer than another one because it is a few percent ahead in a perfect computer model. We gave 130 lattices realistic flaws: uneven struts, displaced joints and missing struts. With a lead below 5%, the order changed in about one of five cases. With a lead above 10%, it hardly ever changed.
+
+![Left: the share of pairs that change their order falls from 29% for leads below 2% to almost zero for leads above 10%. Right: the simple cubic lattice is ahead of the body-centred one when both are perfect, and behind when both have flaws and little solid material.](studies/imperfect_lattices/order_changes.png)
+
+[The study](studies/imperfect_lattices) explains the calculation and its limits. [All studies](studies) are listed on one page.
+
 ## How it works
 
 1. **A reader** turns the file into one common description. Struts, pixels, voxels, equations and meshes are all welcome.

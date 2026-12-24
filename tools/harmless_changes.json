@@ -150,6 +150,12 @@
   "reason": "One more row or column that stays empty."
  },
  {
+  "file": "engines/native/kernels.py",
+  "error": "4 becomes 5",
+  "code": "for k in range(4):",
+  "reason": "An element has no fifth corner. The empty value that is read there adds nothing."
+ },
+ {
   "file": "geometry/equations.py",
   "error": "50 becomes 51",
   "code": "MAX_DEPTH = 50",
@@ -232,6 +238,12 @@
   "error": "any",
   "code": "pad = np.minimum(np.ceil(3 * radius / h).astype(int) + 2, n)",
   "reason": "The search area around the cell becomes a little larger or smaller, and stays large enough."
+ },
+ {
+  "file": "geometry/quads.py",
+  "error": "Eq becomes NotEq",
+  "code": "self.known[key] = self._new(self.at[i, j], self.state[i, j] == 0)",
+  "reason": "The mark only saves work. Points that already lie on the outline are searched again and found at the same place."
  },
  {
   "file": "geometry/quads.py",

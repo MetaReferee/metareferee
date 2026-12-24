@@ -1,0 +1,43 @@
+# Plan: how much do the rules of a crushing test change its result?
+
+Written on 24 December 2026, before the study started.
+
+## Question
+
+Every group crushes its designs under its own rules. Can such numbers be compared at all? If a harmless-looking rule changes the energy that a cell takes in, or even the order of two cells, then a common set of rules is needed. This is the reason why MetaReferee exists, so it should be tested and not only claimed.
+
+The rules differ in published work. For example, the friction between walls is 0.4 in [VideoMetamaterials](https://doi.org/10.1038/s42256-023-00762-x), 0.6 in [DiffuMeta](https://arxiv.org/abs/2507.15753), and zero in [GraphMetaMat](https://arxiv.org/abs/2408.06300).
+
+## Sample
+
+The same 20 plane cells as in the study [plane_calibration](../plane_calibration). No cell is left out.
+
+## Calculation
+
+Recipe `crush-cell-2d` 0.2 with the check mesh, 40% strain and the own engine. The normal rules are: one cell that repeats in all directions, free sides, friction 0.4, and contact with neighbouring copies. Then one rule is changed at a time:
+
+| Name | Change |
+| --- | --- |
+| no friction | Friction 0 instead of 0.4 |
+| more friction | Friction 0.6 instead of 0.4 |
+| fixed sides | The cell cannot become wider or narrower on average |
+| no neighbours | Walls pass through the walls of neighbouring copies |
+| two plates | One cell between two smooth, rigid plates, instead of endless copies above each other |
+| four cells | A block of 2 × 2 cells that repeats, as the official recipe asks |
+| sixteen cells | A block of 4 × 4 cells that repeats. Only for the 14 cells that have fewer than 4,000 elements, because the others would take longer than the time limit. |
+
+## Main results
+
+1. For each rule: the change of the energy taken up to 40% strain and of the plateau stress, as the median and the largest value of all cells.
+2. The share of the 190 pairs of cells whose order changes. Cells are ordered by this energy divided by the solid share.
+3. For comparison, the same numbers for the finer mesh of the study plane_calibration. A change by a rule only matters if it is larger than the numerical doubt.
+4. **Is the official block large enough?** The change of the energy from four to sixteen cells.
+
+## What was known beforehand
+
+One cell, the square with 15% solid, was calculated to test the program. The block of four cells took in 59% less energy than the single cell. A single repeating cell can only fold in a pattern that is the same in every cell, while a larger block may also use patterns that alternate from cell to cell. The block of sixteen cells was added to the plan because of this trial, before any other cell was calculated.
+
+## Rules
+
+- A run that ends early has no energy up to 40%. It is counted and listed.
+- The longest time for each run is five hours.

@@ -1,0 +1,139 @@
+"""How much do the rules of a crushing test change its result? PLAN.md explains the question.
+
+    python studies/rules_matter/run.py run out --cell random-101       up to eight runs, four side by side
+    python studies/rules_matter/run.py report out                      table of all finished cells
+    python studies/rules_matter/run.py report out --lines saved_output.txt
+
+Each run also prints its curve in one line that begins with RESULT. The report can be made from such lines alone.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import pathlib
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
+
+import numpy as np
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "plane_calibration"))
+import run as base  # noqa: E402  (the 20 cells and the run itself are those of the study plane_calibration)
+
+from metareferee.core.cards_in import Recipe  # noqa: E402
+from metareferee.engines.native.engine import cell_mesh  # noqa: E402
+
+RULES: dict[str, dict[str, Any]] = {  # the longest runs come first
+    "sixteen cells": {"cells": [4, 4]},
+    "four cells": {"cells": [2, 2]},
+    "normal": {},
+    "no friction": {"friction": 0.0},
+    "more friction": {"friction": 0.6},
+    "fixed sides": {"side": "fixed"},
+    "no neighbours": {"copies": False},
+    "two plates": {"support": "plates"},
+}
+MOST_ELEMENTS = 4000
+"""Larger cells are not calculated in a block of sixteen, because that would take longer than the time limit."""
+
+
+def run(a: argparse.Namespace) -> None:
+    folder = pathlib.Path(a.out)
+    if a.rule:
+        base.LONGEST_SECONDS = 5 * 3600
+        (folder / a.rule).mkdir(parents=True, exist_ok=True)
+        return base.one(folder / a.rule, a.cell, "native-crush:4", RULES[a.rule])
+    settings = Recipe.load("crush-cell-2d").settings | {"cells": [1, 1]}
+    elements = cell_mesh(base.design(a.cell), settings, 4)[1]["elements"]
+    rules = [r for r in RULES if r != "sixteen cells" or elements < MOST_ELEMENTS]
+    print(f"{a.cell}: {elements} elements in one cell, {len(rules)} runs", flush=True)
+    begin = [sys.executable, __file__, "run", a.out, "--cell", a.cell, "--rule"]
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        if any(pool.map(lambda rule: subprocess.run([*begin, rule]).returncode, rules)):
+            raise SystemExit("At least one run ended with an error.")
+
+
+def figures(d: dict[str, Any]) -> tuple[float, float]:
+    """Energy up to 40% strain divided by the solid share, and mean stress between 20% and 40%, both in MPa."""
+    y = np.array(d["stress_MPa"], float)
+    if len(y) < len(base.AT):
+        return np.nan, np.nan
+    late = base.AT >= 0.2 - 1e-9
+    share = d["health"]["solid_share"]
+    return float(np.trapezoid(y, base.AT) / share), float(np.trapezoid(y[late], base.AT[late]) / 0.2)
+
+
+def report(a: argparse.Namespace) -> None:
+    folder, found = pathlib.Path(a.out), {}
+    text = pathlib.Path(a.lines).read_text().splitlines()
+    for line in text:
+        if "RESULT {" in line:
+            d = json.loads(line[line.index("{") :])
+            found[d["cell"], next(k for k, v in RULES.items() if v == d["changes"])] = d
+    energy, plateau = (
+        np.array([[figures(found[c, r])[k] if (c, r) in found else np.nan for r in RULES] for c in base.CELLS])
+        for k in (0, 1)
+    )
+    names = list(RULES)
+    pairs = [(r, "normal") for r in RULES if r != "normal"] + [("sixteen cells", "four cells")]
+    with (folder / "energy.csv").open("w", newline="") as f:
+        out = csv.writer(f)
+        out.writerow(["cell", *(f"{kind}: {r}" for kind in ("energy per solid MPa", "plateau MPa") for r in names)])
+        for c, e, p in zip(base.CELLS, energy, plateau):
+            out.writerow([c, *(f"{v:.5g}" for v in (*e, *p))])
+    rows = []
+    for rule, against in pairs:
+        k, m = names.index(rule), names.index(against)
+        good = np.isfinite(energy[:, k]) & np.isfinite(energy[:, m])
+        if not good.any():
+            continue
+        change = energy[good, k] / energy[good, m] - 1
+        level = plateau[good, k] / plateau[good, m] - 1
+        i, j = np.triu_indices(good.sum(), 1)
+        x, y = energy[good, m], energy[good, k]
+        turned = (x[i] > x[j]) != (y[i] > y[j])
+        worst = np.argmax(np.abs(change))
+        rows.append(
+            {
+                "rule": rule,
+                "against": against,
+                "cells": int(good.sum()),
+                "energy_change_median": round(float(np.median(np.abs(change))), 4),
+                "energy_change_largest": round(float(change[worst]), 4),
+                "largest_in": str(np.array(base.CELLS)[good][worst]),
+                "plateau_change_median": round(float(np.median(np.abs(level))), 4),
+                "pairs": len(i),
+                "pairs_in_other_order": int(turned.sum()),
+            }
+        )
+        print(rows[-1])
+    with (folder / "summary.csv").open("w", newline="") as f:
+        table = csv.DictWriter(f, list(rows[0]))
+        table.writeheader()
+        table.writerows(rows)
+    with (folder / "curves.csv").open("w", newline="") as f:
+        points = [
+            [c, r, round(float(e), 4), s] for (c, r), d in found.items() for e, s in zip(base.AT, d["stress_MPa"])
+        ]
+        csv.writer(f).writerows([["cell", "rule", "strain", "stress_MPa"], *points])
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Crush 20 plane cells under seven sets of rules.")
+    p.add_argument("action", choices=["run", "report"])
+    p.add_argument("out")
+    p.add_argument("--cell", choices=base.CELLS)
+    p.add_argument("--rule", choices=list(RULES), help="only this run")
+    p.add_argument("--lines", help="text file with RESULT lines (needed for the report)")
+    a = p.parse_args()
+    pathlib.Path(a.out).mkdir(parents=True, exist_ok=True)
+    run(a) if a.action == "run" else report(a)
+
+
+if __name__ == "__main__":
+    main()
