@@ -48,6 +48,7 @@ metareferee = "metareferee.cli:main"
 [project.entry-points."metareferee.engines"]
 beam-stiffness = "metareferee.engines.beams:BeamStiffness"
 block-stiffness = "metareferee.engines.blocks:BlockStiffness"
+native-crush = "metareferee.engines.native.engine:NativeCrush"
 
 [project.urls]
 Homepage = "https://github.com/MetaReferee/metareferee"
@@ -74,7 +75,7 @@ filterwarnings = ["error::RuntimeWarning:metareferee.*"]
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["RUNS"]
+extend-exclude = ["RUNS", "verification/crushing_trial"]  # stored as they were run
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "NPY", "RUF"]
