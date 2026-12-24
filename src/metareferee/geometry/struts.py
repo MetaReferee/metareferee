@@ -7,10 +7,10 @@ one form, so that the way a lattice is written never changes a verdict.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from metareferee.core.design import Struts
 from metareferee.errors import DesignError
@@ -185,46 +185,52 @@ def radius_for_density(s: Struts, cell_mm: np.ndarray, density: float) -> float:
     return float(np.sqrt(density * volume / (np.pi * length)) if s.dim == 3 else density * volume / (2 * length))
 
 
-def _pairs(s: Struts, cell_mm: np.ndarray, tolerance: float) -> Iterator[tuple[int, np.ndarray, np.ndarray]]:
-    """For every strut: how far its centre line is from all later struts and their copies, and do they share a joint?
+def _near(
+    s: Struts, cell_mm: np.ndarray, reach_mm: float, tolerance: float
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """All pairs of struts whose centre lines come closer than reach_mm, copies in neighbouring cells included.
 
-    The arrays have one row per later strut (the strut itself comes first) and one column per neighbouring cell.
+    Returns the numbers of both struts, the distance of their centre lines, and whether they share a joint.
     """
-    v = s.vectors_mm(cell_mm)
+    v, d = s.vectors_mm(cell_mm), s.dim
     p = s.nodes_fraction[s.start] @ cell_mm
     size = np.linalg.norm(cell_mm, axis=1).max()
-    d, m = s.dim, len(v)
-    reach = 1 + int(np.abs(s.shift).max(initial=0))
-    steps = np.stack(np.meshgrid(*[np.arange(-reach, reach + 1)] * d, indexing="ij"), -1).reshape(-1, d)
-    offsets = steps @ cell_mm
+    steps = 1 + int(np.abs(s.shift).max(initial=0))
+    cells = np.stack(np.meshgrid(*[np.arange(-steps, steps + 1)] * d, indexing="ij"), -1).reshape(-1, d)
+    offset, half, middle = cells @ cell_mm, 0.5 * np.linalg.norm(v, axis=1), p + 0.5 * v
+    # two struts can only be close when their middles are not further apart than half their lengths plus the reach
+    copies = cKDTree((middle[:, None] + offset).reshape(-1, d))
+    found = cKDTree(middle).query_ball_tree(copies, 2 * half.max() + reach_mm)
+    i = np.repeat(np.arange(len(v)), [len(f) for f in found])
+    number = np.array([k for f in found for k in f], int)
+    j, cell = number // len(cells), number % len(cells)
+    keep = (j >= i) & ~((i == j) & (cells[cell] == 0).all(1))
+    keep &= np.linalg.norm(middle[j] + offset[cell] - middle[i], axis=1) <= half[i] + half[j] + reach_mm
+    i, j, cell = i[keep], j[keep], cell[keep]
+    a, b, vi, vj = p[i], p[j] + offset[cell], v[i], v[j]
 
     def to_segment(point: np.ndarray, start: np.ndarray, vector: np.ndarray) -> np.ndarray:
-        t = np.clip(((point - start) * vector).sum(-1) / (vector * vector).sum(-1), 0, 1)
-        return np.asarray(np.linalg.norm(point - start - t[..., None] * vector, axis=-1))
+        t = np.clip(((point - start) * vector).sum(1) / (vector * vector).sum(1), 0, 1)
+        return np.asarray(np.linalg.norm(point - start - t[:, None] * vector, axis=1))
 
-    for i in range(m):
-        q = p[i:, None, :] + offsets[None]  # start points of the later struts and their copies
-        w = np.broadcast_to(v[i:, None, :], q.shape)
-        ends_i, ends_j = (p[i], p[i] + v[i]), (q, q + w)
-        shared = np.zeros(q.shape[:2], bool)
-        for x in ends_i:
-            for y in ends_j:
-                shared |= np.linalg.norm(x - y, axis=-1) < tolerance * size
-        distance = np.minimum(to_segment(ends_i[0], q, w), to_segment(ends_i[1], q, w))
-        for y in ends_j:
-            distance = np.minimum(distance, to_segment(y, p[i], v[i]))
-        # two lines that are not parallel may come closest somewhere between their ends
-        a, b, c, r = v[i] @ v[i], w @ v[i], (w * w).sum(-1), p[i] - q
-        e, f = r @ v[i], (r * w).sum(-1)
-        det = a * c - b * b
-        skew = det > 1e-9 * a * c
-        safe = np.where(skew, det, 1.0)
-        t, u = (b * f - c * e) / safe, (a * f - b * e) / safe
-        between = skew & (t > 0) & (t < 1) & (u > 0) & (u < 1)
-        gap = np.linalg.norm(r + t[..., None] * v[i] - u[..., None] * w, axis=-1)
-        distance = np.where(between, np.minimum(distance, gap), distance)
-        distance[0, (steps == 0).all(1)] = np.inf  # the strut itself
-        yield i, distance, shared
+    shared = np.zeros(len(i), bool)
+    for x in (a, a + vi):
+        for y in (b, b + vj):
+            shared |= np.linalg.norm(x - y, axis=1) < tolerance * size
+    distance = np.minimum(to_segment(a, b, vj), to_segment(a + vi, b, vj))
+    distance = np.minimum(distance, np.minimum(to_segment(b, a, vi), to_segment(b + vj, a, vi)))
+    # two lines that are not parallel may come closest somewhere between their ends
+    r = a - b
+    aa, ab, bb, e, f = ((x * y).sum(1) for x, y in ((vi, vi), (vj, vi), (vj, vj), (r, vi), (r, vj)))
+    det = aa * bb - ab * ab
+    skew = det > 1e-9 * aa * bb
+    safe = np.where(skew, det, 1.0)
+    t, u = (ab * f - bb * e) / safe, (aa * f - ab * e) / safe
+    between = skew & (t > 0) & (t < 1) & (u > 0) & (u < 1)
+    gap = np.linalg.norm(r + t[:, None] * vi - u[:, None] * vj, axis=1)
+    distance = np.where(between, np.minimum(distance, gap), distance)
+    close = distance <= reach_mm
+    return i[close], j[close], distance[close], shared[close]
 
 
 def crossings(s: Struts, cell_mm: np.ndarray, tolerance: float = TOLERANCE) -> int:
@@ -232,14 +238,20 @@ def crossings(s: Struts, cell_mm: np.ndarray, tolerance: float = TOLERANCE) -> i
 
     In a real part they would be joined, while a beam model lets them pass through each other.
     """
-    size = np.linalg.norm(cell_mm, axis=1).max()
-    return sum(int(((d < tolerance * size) & ~shared).sum()) for _, d, shared in _pairs(s, cell_mm, tolerance))
+    reach = float(tolerance * np.linalg.norm(cell_mm, axis=1).max())
+    return int((~_near(s, cell_mm, reach, tolerance)[3]).sum())
 
 
 def clearance(s: Struts, cell_mm: np.ndarray, tolerance: float = TOLERANCE) -> float:
     """Smallest gap between the surfaces of two struts that share no joint. Below zero when they overlap."""
-    best = float("inf")
-    for i, distance, shared in _pairs(s, cell_mm, tolerance):
-        gap = distance - s.radius_mm[i] - s.radius_mm[i:, None]
-        best = min(best, float(np.where(shared, np.inf, gap).min()))
-    return best
+    size, thickest = float(np.linalg.norm(cell_mm, axis=1).max()), float(2 * np.max(s.radius_mm))
+    reach = thickest + 0.1 * size
+    while True:
+        i, j, distance, shared = _near(s, cell_mm, reach, tolerance)
+        gap = (distance - s.radius_mm[i] - s.radius_mm[j])[~shared]
+        # a pair beyond the reach has a gap of at least the reach minus the thickest strut
+        if len(gap) and gap.min() <= reach - thickest:
+            return float(gap.min())
+        if reach > 2 * size + thickest:
+            return float(gap.min()) if len(gap) else float("inf")
+        reach *= 2
