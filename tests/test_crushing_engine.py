@@ -299,14 +299,14 @@ def test_friction_on_a_plate_sticks_first_and_slides_later():
     """A square hangs half a contact distance above the lower plate, or below the upper one, and moves sideways."""
     d, mu, k = 0.1, 0.4, PLASTIC.side_restrained_MPa
     for low, corners, away in ((0.5 * d, [0, 1], 1), (9 - 0.5 * d, [2, 3], -1)):
-        x = np.array([[3, 0], [4, 0], [4, 1], [3, 1]], float) + [0, low]
+        x = np.array([[3, low], [4, low], [4, 1 + low], [3, 1 + low]])
         mesh = QuadMesh(x, np.array([[0, 1, 2, 3]]), np.zeros((1, 4, 2), int), np.array([10.0, 10.0]), plates=True)
         sim = Crush([mesh], PLASTIC, CrushSettings(plate_friction=mu, contact_distance=d))
         sim.clock.dt.fill_(1.0)
         sim._search(sim.x0, sim.size0)
         push, kt, total, lost = k * 0.05 * d / 0.05, 0.5 * k, 0.0, 0.0
         for step in (0.3, 0.5, 0.4, -0.3):  # movement in units of the distance at which sliding begins
-            new = x + [step * mu * push / kt, 0]
+            new = x + np.array([step * mu * push / kt, 0])
             sim.w["x_old"].assign(x)
             sim.w["x_new"].assign(new)
             for name in ("f", "stiffness"):
