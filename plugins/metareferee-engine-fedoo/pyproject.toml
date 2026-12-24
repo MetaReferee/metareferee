@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "metareferee-engine-fedoo"
+version = "0.1.0.dev0"
+description = "Second crushing engine for MetaReferee, based on the finite element library fedoo"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = ["metareferee", "numpy>=1.26"]
+
+[project.optional-dependencies]
+solver = ["fedoo==1.3.0", "simcoon", "ipctk>=1.6,<1.7", "pypardiso; platform_machine == 'x86_64'"]
+test = ["pytest>=8"]
+
+[project.entry-points."metareferee.engines"]
+fedoo-crush = "metareferee_engine_fedoo:FedooCrush"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metareferee_engine_fedoo"]
