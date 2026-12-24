@@ -256,7 +256,11 @@ def parser() -> argparse.ArgumentParser:
 
     c = command("score", do_score, "Test designs with the recipe of a track and write a card for each.")
     c.add_argument("files", nargs="+")
-    c.add_argument("--track", default="L", help="L: stiffness (default), C: crushing of plane cells")
+    c.add_argument(
+        "--track",
+        default="L",
+        help="L: stiffness (default), C: crushing of plane cells, D: stiffness of imperfect copies",
+    )
     c.add_argument("--material", help="one of the materials of the recipe (default: the first one)")
     c.add_argument("--recipe", help="recipe: a built-in name or a file (default: the newest recipe of the track)")
     c.add_argument("--printer", help="printer profile: a built-in name or a file")

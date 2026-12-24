@@ -32,6 +32,15 @@ FIGURES = {
     "average_shear_MPa": ("Average shear stiffness", "MPa", "Mean resistance to a change of shape."),
     "anisotropy": ("Difference between directions", "", "0 means that all directions are equally stiff."),
     "limit_share": ("Share of the theoretical limit", "", "1 is the stiffest possible material with this density."),
+    "retention": (
+        "Stiffness kept by 90% of the copies",
+        "",
+        "Share of the perfect stiffness that nine in ten copies exceed.",
+    ),
+    "retention_median": ("Stiffness kept by a typical copy", "", "Share of the perfect stiffness."),
+    "retention_high": ("Stiffness kept by the best copies", "", "Only one copy in ten is better."),
+    "copies": ("Imperfect copies", "", "Each has other random flaws."),
+    "failed_share": ("Copies without any stiffness", "", "Share of copies that fall apart."),
     "plateau_MPa": ("Plateau stress", "MPa", "Mean stress between 20% and 40% strain."),
     "plateau_end": ("End of the plateau", "", "Strain at which the holes have closed and the stress rises steeply."),
     "energy_MPa": ("Energy up to the end of the plateau", "MJ/m³", "Work taken up per volume."),
@@ -51,6 +60,8 @@ DOUBTS = {
     "expected_error": "Expected error of the finest grid",
     "expected_error_of_beams": "Expected error of the beam method",
     "numerical": "Numerical uncertainty of the main result",
+    "engine_difference": "Difference between the two engines",
+    "sampling": "Uncertainty from the limited number of copies",
     "method_difference": "Difference between the two methods",
 }
 STYLE = """

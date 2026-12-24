@@ -29,4 +29,11 @@ def run_track(
         from metareferee.tracks.crushing import run_crushing
 
         return run_crushing(design, recipe, printer, library, material=material, quick=quick)
-    raise UnsupportedError(f"Track {track} does not exist yet.", advice="Available: L (stiffness) and C (crushing).")
+    if track == "D":
+        from metareferee.tracks.tolerance import run_tolerance
+
+        return run_tolerance(design, recipe, printer, library, quick=quick)
+    raise UnsupportedError(
+        f"Track {track} does not exist yet.",
+        advice="Available: L (stiffness), C (crushing of plane cells) and D (stiffness of imperfect copies).",
+    )
