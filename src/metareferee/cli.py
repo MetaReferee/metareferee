@@ -220,7 +220,7 @@ def do_rerun(a: argparse.Namespace) -> int:
 
 def do_selftest(a: argparse.Namespace) -> int:
     wrong = 0
-    for name in a.engines or ("beam-stiffness", "block-stiffness"):
+    for name in a.engines or ("beam-stiffness", "block-stiffness", "native-crush"):
         for case in get_engine(name).self_test():
             print(
                 f"{'ok  ' if case.ok else 'FAIL'} {name}: {case.name}: {case.value:.7g} (expected {case.expected:.7g})"
