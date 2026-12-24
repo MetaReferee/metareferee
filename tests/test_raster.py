@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from test_readers import box_mesh
 
-from metareferee.core.design import Design, Grid, cube, struts_from_list
+from metareferee.core.design import Design, Grid, Mesh, cube, struts_from_list
 from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.grids import corner_contacts, grid_pieces
 from metareferee.geometry.library import textbook
@@ -88,3 +88,26 @@ def test_a_spiral_ramp_forms_two_networks():
     a[3, 3] = a[3, 0] = True
     _, found = grid_pieces(a)
     assert found.count == 1 and found.rank[0] == 1
+
+
+def test_a_strut_fills_exactly_the_cubes_around_it():
+    """Not only the volume but also the place must be right, in a cell with three different edges."""
+    cell, r = np.diag([1.0, 2.0, 0.8]), 0.13
+    d = Design("bar", struts_from_list([[0.2, 0.7, 0.35]], [(0, 0, (1, 0, 0))], r), cell)
+    solid = to_grid(d, 80).solid
+    y, z = ((np.arange(n) + 0.5) / n * size for n, size in zip(solid.shape[1:], (2.0, 0.8)))
+    away = np.hypot(y[:, None] - 1.4, z[None] - 0.28)
+    assert np.array_equal(solid[3], away <= r)
+
+
+def test_a_slanted_mesh_fills_exactly_the_cubes_inside():
+    """A tetrahedron without any symmetry, compared with the four planes that enclose it."""
+    v = np.array([[0.12, 0.21, 0.08], [0.93, 0.34, 0.17], [0.31, 0.88, 0.26], [0.42, 0.47, 0.95]])
+    faces = np.array([[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]])
+    solid = to_grid(Design("tetrahedron", Mesh(v, faces), cube(1)), 40).solid
+    x = (np.arange(40) + 0.5) / 40
+    p = np.stack(np.meshgrid(x, x, x, indexing="ij"), -1)
+    share = (p - v[0]) @ np.linalg.inv(v[1:] - v[0])
+    depth = np.minimum(share.min(-1), 1 - share.sum(-1))
+    clear = np.abs(depth) > 1e-9  # one centre lies exactly on a face
+    assert np.array_equal(solid[clear], (depth > 0)[clear]) and (~clear).sum() <= 1

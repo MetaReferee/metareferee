@@ -237,3 +237,13 @@ def test_all_checks_together(body_centred):
     report = check_design(body_centred, Printer.load("resin-desktop-assumed"))
     assert report.ok and {f.check for f in report.findings} >= {"connected", "thinnest strut", "overhang", "copy check"}
     assert all(set(f) >= {"check", "verdict", "message"} for f in report.to_list())
+
+
+def test_faces_that_do_not_match_give_a_warning():
+    """On the first face the squares 0 to 15 are solid, on the last face the squares 6 to 20."""
+    solid = np.ones((12, 24), bool)
+    solid[0], solid[-1] = np.arange(24) < 16, (np.arange(24) >= 6) & (np.arange(24) < 21)
+    r = check_design(Design("uneven", Grid(solid), np.diag([1.0, 2.0])))["faces match"]
+    assert r.value == pytest.approx(11 / 21) and r.verdict == "warning"
+    solid[-1] = np.arange(24) < 18
+    assert check_design(Design("even", Grid(solid), np.diag([1.0, 2.0])))["faces match"].verdict == "pass"

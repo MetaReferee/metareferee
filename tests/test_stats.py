@@ -65,3 +65,17 @@ def test_different_targets_cannot_be_compared():
         paired_difference(np.zeros(3), np.zeros(4))
     with pytest.raises(RefereeError):
         mean_range(np.zeros(1))
+
+
+def test_a_chance_finding_among_many_pairs_is_no_lead():
+    """One pair looks different on its own, but not after the correction for the number of pairs."""
+    rng = np.random.default_rng(11)
+    noise = rng.normal(size=60)
+    noise = (noise - noise.mean()) / noise.std()
+    base = rng.random(60) * 0.2 + 0.3
+    errors = {"first": base, "second": base + 0.1 * (noise + 0.29)}
+    errors |= {f"other {k}": base + 0.05 + rng.normal(0, 0.3, 60) for k in range(3)}
+    alone = paired_difference(errors["first"], errors["second"])
+    assert not alone.tied and 0.005 < alone.p < 0.05
+    ranks = {r.method: r for r in rank_methods(errors)}
+    assert ranks["second"].best_rank == 1

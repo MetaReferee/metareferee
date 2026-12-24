@@ -3,9 +3,10 @@
 import numpy as np
 import pytest
 
-from metareferee.core.cards_in import Recipe
+from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid
 from metareferee.core.result import RawResult
+from metareferee.engines.interface import Budget
 from metareferee.engines.native.engine import NativeCrush, cell_mesh, upright, wall_thickness
 from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import random_cell, textbook
@@ -17,7 +18,14 @@ from metareferee.tracks.crushing import curve, distance
 def recipe():
     """The official recipe with one cell, coarse meshes and a short, fast test."""
     r = Recipe.load("crush-cell-2d")
-    changes = {"cells": [1, 1], "strain": 0.12, "elements_across_wall": [4, 5], "speed": 4e-3, "smallest_element": 0.02}
+    changes = {
+        "cells": [1, 1],
+        "strain": 0.12,
+        "elements_across_wall": [4, 5],
+        "speed": 4e-3,
+        "smallest_element": 0.02,
+        "elements_along_cell": 10,
+    }
     return Recipe(**{**r.__dict__, "settings": {**r.settings, **changes}})
 
 
@@ -40,11 +48,11 @@ def test_from_design_to_card(recipe, monkeypatch):
 
 def test_a_wall_that_is_too_thin_for_the_mesh_is_never_scored(recipe, monkeypatch):
     """Two equal meshes would agree perfectly and pretend a precision that does not exist."""
-    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", NativeCrush)  # stands in for another engine
     rough = Recipe(**{**recipe.__dict__, "settings": {**recipe.settings, "strain": 0.03, "smallest_element": 0.05}})
     card, raw = run_track("C", textbook("square", density=0.3, cell_mm=1.0), recipe=rough)
-    assert len(raw) == 1 and "mesh_difference" not in card.uncertainty
-    assert card.verdict == "unresolved" and "elements thick instead of 4" in " ".join(card.reasons)
+    assert len(raw) == 2 and "elements thick instead of 4" in " ".join(card.reasons)
+    assert card.verdict == "unresolved"
 
 
 def test_two_engines_are_compared(recipe, monkeypatch):
@@ -64,9 +72,10 @@ def test_two_engines_are_compared(recipe, monkeypatch):
 
 
 def test_rubber_is_a_second_material_with_its_own_card(recipe):
-    card, _ = run_track(
+    card, raw = run_track(
         "C", textbook("honeycomb", density=0.3, cell_mm=1.0), recipe=recipe, material="house-rubber-1", quick=True
     )
+    assert len(raw) == 1 and any("Quick run" in t for t in card.notes)
     assert card.material == "house-rubber-1" and card.results["stress_MPa"][-1] > 0
     with pytest.raises(UnsupportedError, match="does not use the material"):
         run_track("C", textbook("honeycomb", density=0.3), recipe=recipe, material="unit-elastic")
@@ -94,6 +103,7 @@ def test_the_load_direction_turns_the_cell():
 def test_the_mesh_follows_the_recipe():
     rules = Recipe.load("crush-cell-2d").settings
     design = textbook("honeycomb", density=0.2, cell_mm=10.0)
+    rules = {**rules, "elements_along_cell": 10}
     mesh, facts = cell_mesh(design, rules, 4)
     assert facts["elements_across_wall"] == pytest.approx(4) and facts["wall_mm"] == pytest.approx(1.0)
     assert np.allclose(mesh.size, 2 * np.diag(design.cell_mm)) and mesh.pieces() == 1
@@ -110,3 +120,44 @@ def test_the_distance_ignores_the_steep_end():
     assert 0 < distance(b, a, 2) < distance(b, a, 3) < distance(b, a, 100)
     assert distance(b, a, 2) < 0.12
     assert curve(a)[0][0] == 0
+
+
+def test_the_engine_refuses_what_it_cannot_do(recipe):
+    engine, plastic = NativeCrush(), Material.load("house-plastic-1")
+    solid = random_cell(0, 16)
+    for periodic in ((True, False), (False, True)):
+        strip = Design("strip", solid.shape, solid.cell_mm, periodic=periodic)
+        assert "repeats in every direction" in engine.supports(strip, recipe).reason
+    slanted = Design("slanted", solid.shape, np.array([[1.0, 0.0], [0.2, 1.0]]))
+    assert "right angles" in engine.supports(slanted, recipe).reason
+    assert "only crushes" in engine.supports(solid, Recipe.load("stiffness")).reason
+    short = engine.run(solid, recipe, plastic, Budget(seconds=1e-3), across=4)
+    assert short.outcome == "stopped_early" and "time limit" in short.reason
+
+
+def test_thick_walls_still_get_enough_elements():
+    """The holes between thick walls can be narrow, so the number of elements along the cell counts as well."""
+    rules, design = Recipe.load("crush-cell-2d").settings, textbook("square", density=0.6, cell_mm=10.0)
+    sizes = [cell_mesh(design, {**rules, "cells": [1, 1]}, across)[1]["element_mm"] for across in (4, 6, 9)]
+    assert sizes == pytest.approx([10 / 80 * 6 / 4, 10 / 80, 10 / 80 * 6 / 9])
+
+
+def test_a_mesh_that_falls_apart_is_followed_by_a_finer_one(recipe, monkeypatch):
+    """This cell has a very narrow connection. A coarse mesh misses it, and the stress would be zero without a warning."""
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    changes = {"elements_across_wall": [4, 6], "strain": 0.02, "smallest_element": 0.004, "outline": "smooth"}
+    rough = Recipe(**{**recipe.__dict__, "settings": {**recipe.settings, **changes}})
+    card, raw = run_track("C", random_cell(107), recipe=rough)
+    assert raw[-1].outcome == "failed" and "separate parts" in raw[-1].reason
+    assert raw[0].outcome == "completed" and card.results["stress_MPa"][-1] > 1
+    assert any("gave no curve" in t for t in card.notes)
+
+
+def test_a_snap_is_named_as_such(recipe, monkeypatch):
+    """A thin re-entrant cell snaps to a new shape. The card says where, and does not blame the speed of the test."""
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    changes = {"elements_across_wall": [3, 4], "strain": 0.12, "speed": 2e-3, "elements_along_cell": 20}
+    quick = Recipe(**{**recipe.__dict__, "settings": {**recipe.settings, **changes}})
+    card, raw = run_track("C", textbook("re-entrant", density=0.3, cell_mm=1.0), recipe=quick, quick=True)
+    assert raw[0].health["motion_energy_share"] > 0.01
+    assert card.verdict == "unresolved" and "snapped to a new shape at a strain of about" in " ".join(card.reasons)

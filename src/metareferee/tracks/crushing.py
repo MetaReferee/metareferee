@@ -51,8 +51,8 @@ def run_crushing(
         if raw and raw[0].health.get("elements_across_wall", across) < 0.99 * raw[0].settings["across"]:
             break  # the smallest element that the recipe allows is reached, so a finer mesh is not possible
         raw.insert(0, engine.run(design, recipe, solid, across=across))
-        if not _has_curve(raw[0]) or (len(raw) > 1 and not mesh_matters(raw, recipe)):
-            break
+        if raw[0].outcome == "unsupported" or (len(raw) > 1 and not mesh_matters(raw, recipe)):
+            break  # a mesh that is too coarse to hold together is followed by a finer one
     if second is not None and _has_curve(raw[0]):
         raw.append(second.run(design, recipe, solid, across=raw[0].settings["across"]))
     for r in raw:
@@ -71,7 +71,7 @@ def _has_curve(r: RawResult) -> bool:
 
 def mesh_matters(raw: list[RawResult], recipe: Recipe) -> bool:
     """Does the finest curve still differ from the one before by more than the recipe allows?"""
-    if not _has_curve(raw[1]):
+    if not _has_curve(raw[0]) or not _has_curve(raw[1]):
         return True
     return distance(raw[1], raw[0], recipe.settings["compare_until"]) > recipe.quality_limits["mesh_difference"]
 
@@ -106,6 +106,22 @@ def distance(a: RawResult, b: RawResult, ratio: float) -> float:
     return float(curve_error(resample(x, y, at), resample(u, v, at)))
 
 
+def _too_much_motion(r: RawResult, limit: float) -> str:
+    """Say whether the whole test was too fast, or whether the cell snapped to a new shape at one point."""
+    h = r.history
+    if "motion" not in h or "work" not in h:
+        return "The cell was squeezed too fast for a slow test."
+    share = (h["motion"] + h.get("side_motion", 0)) / np.maximum(h["work"], 1e-300)
+    fast = (share > limit) & (h["strain"] > 0.01)
+    if not fast.any() or fast.mean() > 0.5:
+        return "The cell was squeezed too fast for a slow test."
+    first = float(h["strain"][np.argmax(fast)])
+    return (
+        f"The cell snapped to a new shape at a strain of about {first:.0%}. Just after such a point, the stress "
+        "depends on the speed of the test and has no fixed value."
+    )
+
+
 def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
     """The first run gives the result. The others show how much of it depends on the mesh and on the engine."""
     limits, main = recipe.quality_limits, raw[0]
@@ -135,7 +151,7 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
     for name, value, text in (
         ("mesh_difference", doubt, "A coarser mesh changes the curve by more than the recipe allows."),
         ("engine_difference", doubt, "The two engines disagree by more than the recipe allows."),
-        ("motion_energy_share", main.health, "The cell was squeezed too fast for a slow test."),
+        ("motion_energy_share", main.health, _too_much_motion(main, limits["motion_energy_share"])),
         ("energy_account_error", main.health, "The energy account of the run does not close."),
     ):
         if value.get(name, 0) > limits[name]:

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from metareferee.core.cards_in import Recipe
-from metareferee.core.design import Design, Grid
+from metareferee.core.design import Design, Grid, Mesh, Struts
 from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import textbook
 from metareferee.tracks import run_track
@@ -61,3 +61,31 @@ def test_disagreeing_methods_give_no_score():
 def test_unknown_tracks_are_refused():
     with pytest.raises(UnsupportedError, match="does not exist"):
         run_track("X", textbook("octet", density=0.1))
+
+
+def test_the_thinnest_strut_sets_the_uncertainty():
+    d = textbook("square", density=0.5, cell_mm=10.0)
+    s = d.shape
+    uneven = d.with_shape(Struts(s.nodes_fraction, s.start, s.end, s.shift, s.radius_mm * np.array([1.0, 0.5])))
+    recipe = small(plane={"quick": 32, "check": 32, "standard": 40, "finest": 48})
+    card, raw = run_track("L", uneven, recipe=recipe)
+    cubes = raw[-1].settings["grid"][0]
+    thin = 2 * 0.5 * s.radius_mm[0]
+    assert card.uncertainty["expected_error"] == pytest.approx(0.5 * 10 / cubes / thin)
+
+
+def test_a_quick_run_is_marked():
+    recipe = small(plane={"quick": 32, "check": 48, "standard": 64, "finest": 96})
+    card, raw = run_track("L", textbook("square", density=0.5), recipe=recipe, quick=True)
+    assert len(raw) == 2 and any("not valid for a ranking" in t for t in card.notes)
+
+
+def test_the_wall_of_a_mesh_is_measured():
+    """A solid plate, 4 mm thick, given as a closed mesh."""
+    v = np.array([[x, y, z] for x in (0, 10) for y in (0, 10) for z in (3, 7)], float)
+    t = [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4]]
+    plate = Design("plate", Mesh(v, np.array([*t, [1, 5, 7], [1, 7, 3]])), 10 * np.eye(3), load_direction=(1, 0, 0))
+    recipe = small(solid={"quick": 16, "check": 16, "standard": 20, "finest": 24})
+    card, raw = run_track("L", plate, recipe=recipe, quick=True)
+    assert card.uncertainty["expected_error"] == pytest.approx(0.5 * 10 / 16 / 4, rel=0.15)
+    assert 0 < raw[-1].seconds < 100

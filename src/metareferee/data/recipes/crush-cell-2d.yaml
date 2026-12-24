@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: crush-cell-2d
 track: C
-version: "0.1"
+version: "0.2"
 status: experimental
 test: crushing
 summary: A plane cell is squeezed slowly by up to 60%, with permanent bending or rubber, self-contact and friction.
@@ -18,8 +18,10 @@ settings:
   outline: smooth               # or pixels: keep the steps of a pixel picture
   corner_radius: 0.25           # rounding where the walls of a strut design meet, times the wall thickness
   elements_across_wall: [4, 6, 9]  # check mesh, standard mesh, and a finer one if these two differ by too much
+  elements_along_cell: 80       # at least so many on the shorter side of the cell; for the standard mesh, others in proportion
   smallest_element: 0.004       # times the shorter side of the cell
   speed: 1.0e-3                 # highest loading speed divided by the speed of sound in the solid
+  damping: 0.1                  # weak resistance against fast movement, times the speed of sound divided by the cell height
   compare_until: 2              # curves are compared until the stress exceeds this many times that same average
 quality_limits:
   motion_energy_share: 0.01

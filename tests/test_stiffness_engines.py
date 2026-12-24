@@ -200,3 +200,23 @@ def test_results_there_and_back(tmp_path):
     again = RawResult.load(tmp_path / "r.json")
     assert np.allclose(again.stiffness_MPa, r.stiffness_MPa) and (again.history["strain"] == r.history["strain"]).all()
     assert again.environment["metareferee"] and again.to_dict() == r.to_dict()
+
+
+def test_the_engines_refuse_what_they_cannot_do():
+    stiffness, unit = Recipe.load("stiffness"), Material.load("unit-elastic")
+    octet, voxels = textbook("octet", density=0.1), Design("v", to_grid(textbook("gyroid", density=0.3), 12), cube(10))
+    for engine in (BeamStiffness(), BlockStiffness()):
+        assert "small deformation" in engine.supports(octet, Recipe.load("crush-cell-2d")).reason
+        for axis in range(3):
+            periodic = tuple(a != axis for a in range(3))
+            open_cell = Design("open", octet.shape, octet.cell_mm, periodic=periodic)
+            assert "repeats in every direction" in engine.supports(open_cell, stiffness).reason
+        assert engine.run(open_cell, stiffness, unit).outcome == "unsupported"
+    assert not BeamStiffness().supports(voxels, stiffness).ok and BlockStiffness().supports(voxels, stiffness).ok
+
+
+def test_the_cube_method_needs_few_rounds():
+    """The solver for the cubes is only useful if its clever starting guess works in every direction."""
+    for d in (textbook("octet", density=0.2), textbook("honeycomb", density=0.3)):
+        r = BlockStiffness().run(d, Recipe.load("stiffness"), Material.load("unit-elastic"), grid=24)
+        assert r.outcome == "completed" and 0 < r.seconds < 100 and max(r.health["steps"]) < 70

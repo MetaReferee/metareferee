@@ -43,7 +43,7 @@ class CrushSettings:
     copies: bool = True  # contact with neighbouring copies of the cell
     side: str = "free"  # "free": no average stress sideways, "fixed": no average strain sideways
     speed: float = 1e-3  # highest loading speed divided by the speed of sound
-    damping: float = 0.02  # times the speed of sound divided by the cell height
+    damping: float = 0.1  # times the speed of sound divided by the cell height
     viscosity: float = 0.06
     step: float = 0.62  # share of the largest stable time step, which leaves room for contact
     average: float = 0.95  # share of the volume change taken from the element average, against locking

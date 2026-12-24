@@ -11,7 +11,15 @@ from metareferee.engines.blocks import elastic_matrix
 from metareferee.errors import RefereeError
 from metareferee.metrics.curves import curve_error, grid, mean_absolute, overlap, resample, shape_error, summarise
 from metareferee.metrics.energy import energy_figures, first_peak
-from metareferee.metrics.stiffness import along, full_tensor, matrix_error, stiffness_figures, turned, upper_limits
+from metareferee.metrics.stiffness import (
+    along,
+    ball_directions,
+    full_tensor,
+    matrix_error,
+    stiffness_figures,
+    turned,
+    upper_limits,
+)
 
 # ---- curves -------------------------------------------------------------
 
@@ -159,3 +167,42 @@ def test_energy_of_the_tensor_and_the_matrix_agree(rng):
     v = np.array([e[0, 0], e[1, 1], e[2, 2], 2 * e[1, 2], 2 * e[0, 2], 2 * e[0, 1]])
     assert np.einsum("ij,ijkl,kl", e, full_tensor(c), e) == pytest.approx(v @ c @ v)
     assert matrix_error(1.1 * c, c) == pytest.approx(0.1) and matrix_error(0 * c, c) == 1
+
+
+def test_turning_a_plane_material(rng):
+    """The stiffness along a turned direction is the old stiffness along the direction turned back."""
+    a = rng.normal(size=(3, 3))
+    c, angle = a @ a.T + 3 * np.eye(3), 0.7
+    turn = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
+    for direction in ([1, 0], [0, 1], [0.6, -0.8]):
+        assert along(turned(c, turn), direction) == pytest.approx(along(c, turn.T @ direction), rel=1e-12)
+    figures = stiffness_figures(np.diag([4.0, 2.0, 0.5]))
+    assert figures.youngs_MPa == (4.0, 2.0) and figures.shear_MPa == (0.5,)
+
+
+def test_directions_are_spread_evenly():
+    n = ball_directions(2000)
+    assert np.allclose(np.linalg.norm(n, axis=1), 1) and np.allclose(n.T @ n / len(n), np.eye(3) / 3, atol=1e-3)
+    probe = np.random.default_rng(0).normal(size=(500, 3))
+    probe /= np.linalg.norm(probe, axis=1)[:, None]
+    assert np.degrees(np.arccos(np.abs(probe @ n.T).max(1))).max() < 4
+
+
+@pytest.mark.parametrize("stiff", [[1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1], [1, 0, 0], [0, 1, 0], [0, 0, 1]])
+def test_the_stiffest_direction_is_found_exactly(stiff):
+    """A material with fibres along an edge or a diagonal of the cell is stiffest exactly there."""
+    n = np.array(stiff) / np.linalg.norm(stiff)
+    v = np.array([*(n**2), n[1] * n[2], n[0] * n[2], n[0] * n[1]])
+    la, g = 0.3 / (1.3 * 0.4), 1 / 2.6
+    c = np.diag([2 * g] * 3 + [g] * 3) + 50 * np.outer(v, v)
+    c[:3, :3] += la
+    assert stiffness_figures(c).highest_MPa == pytest.approx(along(c, n), rel=1e-12)
+
+
+def test_curves_with_missing_numbers_are_refused():
+    x = np.linspace(0, 0.5, 50)
+    for bad in (np.nan, np.inf):
+        y = np.ones(50)
+        y[20] = bad
+        with pytest.raises(RefereeError):
+            energy_figures(x, y)

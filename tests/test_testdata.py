@@ -54,6 +54,8 @@ def test_sensor_noise_is_accepted_but_unloading_is_not(tmp_path):
         ("strain,stress\n0,0\n0.1\n", "has 1 columns"),
         ("strain,stress\n0,0\n0.1,high\n", "where a number is needed"),
         ("a,b\n0,0\n1,1\n", "not recognised"),
+        ("strain,force\n0,0\n1,1\n", "not recognised"),
+        ("time,stress\n0,0\n1,1\n", "not recognised"),
         ("strain,stress\n0,0\n0.1,nan\n0.2,1\n", "not finite"),
     ],
 )
