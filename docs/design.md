@@ -216,15 +216,21 @@ A testing machine presses a sample between two plates. The official recipes for 
 | `sides: open` | The block also ends at its sides, like a printed sample. Without this setting, it repeats sideways. |
 | `plates: glued` | The lattice is one piece with the plates, as in most printed samples. `hinged` holds the ends but lets them turn. For walls, `touching` only presses the plates against the edges, with friction. |
 
-The plates change the result a lot. The table shows blocks of 2 × 2 × 2 cells with 10% of hard plastic, with open sides and glued plates, against the endless lattice.
+The plates change the result a lot, and the change is different for every lattice. The table shows lattices with 10% of hard plastic. "Endless" is the official test. "Sample" is a block of 2 × 2 × 2 cells with open sides between glued plates.
 
-STRUT_TABLE
+| Lattice | Highest stress up to 15% strain, endless | Sample | Energy up to 50% strain, endless | Sample |
+| --- | --- | --- | --- | --- |
+| Body-centred struts | 0.31 MPa | 0.58 MPa (+86%) | 0.158 MJ/m³ | 0.372 MJ/m³ (+136%) |
+| Octet struts | 1.17 MPa | 1.53 MPa (+31%) | 0.306 MJ/m³ | 0.449 MJ/m³ (+47%) |
+| Kelvin struts | 0.95 MPa | 1.00 MPa (+5%) | 0.492 MJ/m³ | 0.557 MJ/m³ (+13%) |
 
-Four engines of this project and the small programs in `verification/` keep an energy account. For blocks between plates, it once more [found an error of our own](../project/ERRORS.md).
+So a measured curve of a small printed block and a calculated curve of an endless lattice must not be compared as if they were the same test. Set the plates and the sides as in the laboratory first.
+
+Every crushing engine keeps an energy account: the work of the plates must be found again in the solid, in the friction, or in the damping. While we added the plates, this account showed [an error of our own](../project/ERRORS.md) in the engine for struts, which is corrected now.
 
 ### Two tracks that use the same test
 
-**Track E: energy.** How much energy does a cell take in, compared with the best textbook lattice of the same weight? The energy is counted up to the second plateau end, because behind this point the stress rises steeply and hurts what the cell should protect. The yardstick is a table of honeycombs, square and triangular grids and re-entrant cells at several densities, crushed with the same recipe in both load directions. A value of 1.3 means 30% more energy than the best of them. A ranking takes designs with a relative density of 10%, 20% or 30%. The command `metareferee density` makes the walls of a design thinner or thicker until it fits.
+**Track E: energy.** How much energy does a cell take in, compared with the best textbook lattice of the same weight? The energy is counted up to the second plateau end, because behind this point the stress rises steeply and hurts what the cell should protect. If the holes are still open at 60% strain, the energy of the whole test counts. The yardstick is a table of honeycombs, square and triangular grids and re-entrant cells at several densities, crushed with the same recipe in both load directions. A value of 1.3 means 30% more energy than the best of them. A ranking takes designs with a relative density of 10%, 20% or 30%. The command `metareferee density` makes the walls of a design thinner or thicker until it fits.
 
 **Track T: target curves.** How close does a design come to a wanted stress-strain curve? The error is the distance between both curves, as explained in [section 16](#16-measurements). If a test ends before the last strain of the target, because all holes are closed, the last stress counts for the rest. The guide [Submit a method](guides/submit-a-method.md) shows the whole path from a set of targets to a score.
 

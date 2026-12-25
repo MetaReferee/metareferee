@@ -38,7 +38,7 @@ The work of Stage 2 itself:
 | --- | --- |
 | Plug-in for the second engine fedoo | Done |
 | Own crushing engine on an ordinary processor | Done, also for graphics cards in principle, but never tried on one |
-| Replica R1 (VideoMetamaterials) | Done for the 50 designs that the plan asks for. 100 further designs, which were not used to correct the recipe, are being calculated. The authors get the result first, and it appears here at least 30 days later. |
+| Replica R1 (VideoMetamaterials) | Done for the 50 designs that the plan asks for, and for 97 of 100 further designs, which were not used to correct the recipe. The last three are being calculated. The authors get the result first, and it appears here at least 30 days later. |
 | Replica R4 (stretched rubber sheets) | Not started. The engine cannot stretch and shear a cell at the same time yet. |
 | Ten designs with small flaws, a finer mesh and other rules | Done, with 12 to 20 designs each: [imperfect_crushing](../studies/imperfect_crushing), [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) and [rules_matter](../studies/rules_matter) |
 | A first comparison with a measured test (not asked for by the plan) | [holes_in_rubber](../studies/holes_in_rubber): rubber sheets with holes |
@@ -50,7 +50,7 @@ The work of Stage 2 itself:
 | Requirement | State | Evidence |
 | --- | --- | --- |
 | Own engine for plane solids, for struts and for thin walls in space | Done for ordinary processors. The plane engine could also use a graphics card, but nobody has tried it. | [design.md](../docs/design.md), `tests/test_fast_engine.py`, `tests/test_strut_engine.py` |
-| Tracks B, C, T and E, the library of textbook lattices and the defect in wall thickness | Done, as experimental tracks. The yardstick for crushing is being calculated. | `src/metareferee/tracks` |
+| Tracks B, C, T and E, the library of textbook lattices and the defect in wall thickness | Done, as experimental tracks, with yardsticks from textbook lattices for buckling and for energy. | `src/metareferee/tracks` |
 | Do two engines agree on 60 designs in three materials? (S2) | Part of it: 20 designs in one material | [plane_calibration](../studies/plane_calibration) |
 | Which settings are safe? (S3) | Part of it: 20 designs, three meshes, two speeds, and different contact settings | [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) |
 | How much do the rules matter? (S8) | Done with 20 designs | [rules_matter](../studies/rules_matter) |
@@ -76,7 +76,8 @@ The work of Stage 2 itself:
 | --- | --- | --- |
 | Crushing of lattices of slender struts in space | Done with one engine of our own, experimental | `tests/test_strut_engine.py`, [strut_joints](../studies/strut_joints) |
 | Crushing of smooth surfaces in space | Done for thin walls with one engine of our own, experimental | `tests/test_shell_engine.py`, [design.md](../docs/design.md) |
-| Replicas R2 and R3 (published curves of shells) | **Open.** The engine needs two plates and walls with open edges first. For R2, the published files lack the law of the plastic. | |
+| Replica R2 (published curves of shells, DiffuMeta) | Begun. The engine has two plates and walls with open edges now. The publication does not state the complete law of the plastic, so it must be found from some of the published curves and then tested with others. The authors see the result first. | [validation/](../validation) |
+| Replica R3 (published curves of struts, GraphMetaMat) | **Waiting.** We could not find out under which licence the data may be used. | [validation/](../validation) |
 | Tracks W, R, S and G, and an experimental Track F | Done, as experimental tracks | `src/metareferee/tracks` |
 | Does a cell represent a block? (S9) | Part of it: 32 designs with blocks of 1, 2 and sometimes 4 cells | [rules_matter](../studies/rules_matter), [one_cell_or_block](../studies/one_cell_or_block) |
 | Contact with laboratories | A letter is ready. Only the owner can send it. | |
@@ -90,7 +91,7 @@ The work of Stage 2 itself:
 | A service on the web | A quick crushing test runs inside the browser of the visitor, so it needs no server. A full test still needs an installation. | [website/](../website) |
 | Access for AI assistants | Works on the user's own computer | [ask-with-an-assistant.md](../docs/guides/ask-with-an-assistant.md) |
 | Security review | Our own review is done. An independent one is missing. | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) |
-| Files for Abaqus, LS-DYNA and CalculiX | Done. The comparison with CalculiX is running. | [other-solvers.md](../docs/guides/other-solvers.md) |
+| Files for Abaqus, LS-DYNA and CalculiX | Done. The comparison with CalculiX is being repeated with better elements. | [other-solvers.md](../docs/guides/other-solvers.md) |
 | Drafts of the papers | One short paper on the software, and a plan for the paper on the benchmark | [papers/](../papers) |
 | Freeze Tracks L, C, T, E and D | Not yet. Only Track L is close to it. | |
 | **Gate:** the replies of the authors are published beside the results, and a stranger has repeated ten cards | **Open** | [INDEPENDENT_CHECK.md](INDEPENDENT_CHECK.md) |

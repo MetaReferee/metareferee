@@ -4,9 +4,9 @@ A referee must first prove that it can reproduce the work of others. This folder
 
 | Replica | Published study | State |
 | --- | --- | --- |
-| R1 | [VideoMetamaterials](https://doi.org/10.1038/s42256-023-00762-x): about 53,000 plastic pixel cells, squeezed by 20% between two plates | The recipe and the program are ready and tested with made-up data, and both crushing engines can run it. The comparison itself was started on 25 December 2026 on computers of GitHub. |
-| R2 | [DiffuMeta](https://arxiv.org/abs/2507.15753): curved shells | Not started. Needs an engine for shells. |
-| R3 | [GraphMetaMat](https://arxiv.org/abs/2408.06300): trusses of 2 × 2 × 2 cells | Not started. Needs an engine for crushing in space, and a confirmed licence for the data. |
+| R1 | [VideoMetamaterials](https://doi.org/10.1038/s42256-023-00762-x): about 53,000 plastic pixel cells, squeezed by 20% between two plates | The recipe and the program are ready and tested with made-up data, and both crushing engines can run it. The comparison ran on 25 December 2026 on computers of GitHub, first with 50 designs and then with 100 others. The authors see the result first, at least 30 days before we write about it. |
+| R2 | [DiffuMeta](https://doi.org/10.1038/s42256-026-01218-8): 23,534 thin smooth walls, one cell squeezed by 30% between two plates | Begun on 25 December 2026. The engine for thin walls can put a cell between plates, and [shell_metamaterials.py](shell_metamaterials.py) has chosen 140 designs by a fixed rule. The paper does not say how the plastic hardens, so 40 designs serve to find this out. The other 100 are the test. |
+| R3 | [GraphMetaMat](https://arxiv.org/abs/2408.06300): trusses of 2 × 2 × 2 cells | Not started. The engine for struts can now put a block between plates. The licence of the data still has to be confirmed. |
 | R4 | [Wallpaper dataset](https://zenodo.org/records/15849549): perforated rubber sheets, stretched in twelve ways | Not started. The engines cannot stretch and shear a cell at the same time yet. The rubber law itself exists in both of them. |
 
 Published test results of real parts are used as well. The first ones are [rubber sheets with holes](../studies/holes_in_rubber), pressed by a testing machine in 2008.
@@ -28,7 +28,7 @@ You need a computer with several processor cores, but no graphics card. The prog
    python validation/video_metamaterials.py pick data/training/gifs/topo data/training/stress_strain_data.csv work
    ```
 
-3. Crush them. Each design takes about two minutes on one processor core. The program continues where it stopped.
+3. Crush them. Each design takes about a quarter of an hour on one processor core. The program continues where it stopped.
 
    ```bash
    python validation/video_metamaterials.py run work
@@ -49,6 +49,7 @@ The gate of Stage 2 was fixed before any result existed: the median curve error 
 | Topic | Original | Replica |
 | --- | --- | --- |
 | Program | Abaqus 2020, which finds the balance at each step, with some damping | The own engine follows the motion. With `--engine fedoo-crush`, the second engine finds the balance at each step, but it stops as soon as a wall inside the cell reaches a plate. |
-| Edges of the pixels | Smooth curves through the middles of the pixel edges | A soft filter that is 0.7 pixels wide |
-| Elements | Four-sided, with one calculation point each | Four-sided, with four calculation points each |
-| Friction, plates, material, element size | | The same as in the original |
+| Element size | 0.015 of the cell width, and smaller elements at curved edges | 0.0075 everywhere, because our mesh has one size |
+| Symmetric cells | They can buckle to one side, because the mesh is irregular | A tiny flaw takes the place of the irregular mesh: 0.2% of the wall thickness |
+| Reported force | The solver mixes the forces at the two ends of each long time step | The recipe repeats this mixture |
+| Smooth outline, friction, plates, sides, material, elements with one calculation point | | The same as in the original |

@@ -87,16 +87,27 @@ def test_a_density_outside_of_the_ranking(monkeypatch):
     assert "energy_share" not in card.results and any("No textbook lattice" in t for t in card.notes)
 
 
-def test_a_curve_without_an_end_has_no_useful_energy(monkeypatch):
+def test_if_the_holes_stay_open_the_whole_test_counts(monkeypatch):
+    yardstick(monkeypatch, 10.0)
+
     class Endless(MadeUp):
+        end = 0.6
+
         def run(self, *a, **k):
             r = super().run(*a, **k)
             r.history["stress_MPa"] = np.interp(r.history["strain"], [0, 0.02, 0.6], [0, 1, 1])
+            keep = r.history["strain"] <= self.end + 1e-9
+            r.history = {k: v[keep] for k, v in r.history.items()}
             return r
 
     monkeypatch.setattr("metareferee.tracks.crushing.get_engine", lambda name: Endless())
     card, _ = run_track("E", square(0.2))
-    assert card.verdict == "unresolved" and "did not close" in card.reasons[-1]
+    assert card.verdict == "scored" and any("still open at a strain of 60%" in t for t in card.notes)
+    assert card.results["useful_energy_MPa"] == pytest.approx(0.59, rel=1e-3)
+    assert card.results["energy_share"] == pytest.approx(0.59 / 0.4, rel=0.01)
+    monkeypatch.setattr(Endless, "end", 0.5)
+    card, _ = run_track("E", square(0.2))
+    assert card.verdict == "unresolved" and "energy is not known" in card.reasons[-1]
 
 
 def test_track_e_needs_the_right_version_of_the_crushing_test():

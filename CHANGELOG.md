@@ -4,6 +4,11 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- Both engines for lattices in space can press a block between two plates, with open sides like a printed sample. See [design.md](docs/design.md), "A lattice in space between two plates".
+- Recipe `crush-struts-3d` 0.2: three corrections in the engine for struts. Friction holds stuck struts instead of slowing them down, the force from turning a strut around its own line is exact, and struts of the same joint may fold together. Results of version 0.1 were up to 30% wrong after the first contacts. No result of version 0.1 was published. See [ERRORS.md](project/ERRORS.md).
+- Recipe `energy-cell-2d` 0.3: if the holes of a cell are still open at 60% strain, the energy of the whole test counts. Before, such a cell had no score.
+- The yardstick for energy: seven textbook lattices, seven densities and two materials, crushed with the official recipe.
+- Files for CalculiX use a better kind of brick (`C3D8I`). With the simplest kind, thin walls were up to a quarter too stiff.
 - Version 0.1.0.dev2 of the software: the own crushing engine has a second version, written in C. On an ordinary processor it is about nine times as fast with one core, and it can use all cores. The C compiler of the computer translates it at the first use. Without a compiler, and on graphics cards, the version in Warp does the same work. Both versions agree in every single time step up to rounding.
 - The check of the load path refuses a cell that consists only of slanted bands, because they tilt to the side instead of carrying the load.
 - New engine `strut-crush` for lattices of struts in space, and the recipe `crush-struts-3d` (experimental): every strut is a chain of beams that bends, yields, buckles and touches other struts with friction. A block of 2 × 2 × 2 cells takes a few minutes.
@@ -15,7 +20,7 @@ The newest changes come first. Recipe versions are independent of the version of
 - Submissions can arrive as a pull request. An automatic check reads the files, but never runs anything from them. See [submissions](submissions).
 - New command `metareferee export`: writes the crushing test of a plane cell as an input file for CalculiX, Abaqus or LS-DYNA. See the guide [Repeat a test in your own solver](docs/guides/other-solvers.md).
 - Version 0.1.0.dev3: a mesh must show every wall and every gap of the design. If it does not, it becomes finer. Before, a thin wall could get lost without a message. No published result is affected, see [ERRORS.md](project/ERRORS.md).
-- New material `house-steel-1`: stainless steel 316L from a laser printer, with a published law. Recipes `crush-cell-2d` 0.8 and `energy-cell-2d` 0.2 accept it. For the other materials, nothing changes.
+- New material `house-steel-1`: stainless steel 316L from a laser printer, with a published law. Recipes `crush-cell-2d` 0.8, `energy-cell-2d` 0.2 and `crush-struts-3d` 0.2 accept it. For the other materials, nothing changes.
 - New on the website: visitors draw a cell, and the crushing engine runs inside their browser. A second page is a guessing game about stiffness and energy.
 - The crushing engine works without Warp if a C compiler or a ready-made program is there. Before, Warp was always needed.
 - New Track F (experimental): warns at which compression the solid could begin to crack, for several values of the elongation at break.

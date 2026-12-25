@@ -229,7 +229,11 @@ class ShellCrush(StrutCrush):
         sides = np.where(free, 0, sides)[..., None] * np.stack(
             [out[..., 0] ** 2, out[..., 1] ** 2, out[..., 0] * out[..., 1]], -1
         )
-        turn = SIDES * sides + (1 - SIDES) * turn
+        # In a few triangles, the six nodes lie almost on one ellipse. Then the first way has no clear answer and gives
+        # huge numbers, so only the second one counts.
+        size = lambda a: np.abs(a).max((1, 2))
+        unclear = size(turn) > 3 * size(sides)
+        turn = np.where(unclear[:, None, None], sides, SIDES * sides + (1 - SIDES) * turn)
         tensor = np.stack([turn[..., [0, 2]], turn[..., [2, 1]]], -2)
         tensor = np.einsum("eab,ekbc,edc->ekad", even, tensor, even)
         turn = np.stack([tensor[..., 0, 0], tensor[..., 1, 1], tensor[..., 0, 1]], -1)
