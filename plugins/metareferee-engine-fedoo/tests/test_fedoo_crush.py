@@ -36,6 +36,30 @@ def test_damping_does_not_touch_a_block_that_deforms_evenly(damping):
     assert abs(r["damped"][-1]) < 1e-6  # megajoule per cubic metre; the work on the block is 3.2
 
 
+def test_the_stress_stays_level_in_strong_shear():
+    """One element is sheared by 100%, far beyond the end of the table. The answer is known exactly, see below.
+
+    With the preset rule of fedoo, the shear stress falls, and the stress sideways becomes twice as high as it should.
+    """
+    fd = pytest.importorskip("fedoo")  # this test needs fedoo in the same environment
+    from metareferee_engine_fedoo.solver import TrueStressPlasticity, solid_form
+
+    fd.ModelingSpace("2D")
+    mesh = fd.Mesh(np.array([[0.0, 0], [1, 0], [1, 1], [0, 1]]), np.array([[0, 1, 2, 3]]), "quad4")
+    law = TrueStressPlasticity(PLASTIC.youngs_MPa, PLASTIC.poisson, *np.array(PLASTIC.hardening).T)
+    solid = fd.Assembly.create(solid_form(law), mesh)
+    pb = fd.problem.NonLinear(solid)
+    for nodes, name, value in (([0, 1], "DispX", 0), ([2, 3], "DispX", 1.0), ([0, 1, 2, 3], "DispY", 0)):
+        pb.bc.add("Dirichlet", nodes, name, value)
+    pb.set_nr_criterion("Force", tol=5e-4, max_subiter=25)
+    pb.nlsolve(dt=1 / 400, dt_max=1 / 400, dt_min=1e-7, tmax=1.0, update_dt=True, print_info=0)
+    stress = np.asarray(solid.sv["Stress"].asarray()).mean(1)
+    level = PLASTIC.hardening[-1][0] / np.sqrt(3)
+    side = level**2 / PLASTIC.shear_MPa  # the point where turning and plastic flow balance each other
+    assert stress[3] == pytest.approx(np.sqrt(level**2 - side**2), rel=1e-3)
+    assert stress[0] == pytest.approx(side, rel=0.03) and stress[1] == pytest.approx(-side, rel=0.03)
+
+
 @pytest.mark.parametrize("copies", [False, True])
 def test_every_node_meets_every_edge_from_all_sides_exactly_once(copies):
     """An earlier version left out some neighbours of the edges near the border of the cell, so walls passed through."""

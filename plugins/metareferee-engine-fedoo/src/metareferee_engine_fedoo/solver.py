@@ -87,6 +87,18 @@ class TrueStressPlasticity(fd.constitutivelaw.ElastoPlasticity):
         return StressTensorList(volume * stress), StrainTensorList(after), p0 + dp, volume * tangent
 
 
+def solid_form(law: Any) -> Any:
+    """Balance of forces in a solid that deforms strongly.
+
+    The stress turns with the material by the rule of Jaumann, as in the engine of the main package. The preset rule
+    of fedoo ("log_r") adds up elastic and plastic parts of the logarithmic strain. In a strong shear band, its shear
+    stress falls although the material does not become weaker, and a false stress sideways appears.
+    """
+    form = fd.weakform.StressEquilibrium(law, nlgeom="UL", incompressibility="fbar")
+    form.corate = "jaumann"
+    return form
+
+
 class LocalDamping(fd.weakform.ArtificialDamping):
     """Weak resistance against fast movement, measured from the average movement of the cell.
 
@@ -308,7 +320,7 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
     law = TrueStressPlasticity(
         job["youngs"], job["poisson"], np.asarray(job["table_stress"], float), np.asarray(job["table_plastic"], float)
     )
-    form = fd.weakform.StressEquilibrium(law, nlgeom="UL", incompressibility="fbar")
+    form = solid_form(law)
     # `damping` is a share of the stiffness, and the energy that it takes away is reported
     thickness = float(job["damping"]) * float(job["youngs"]) / (strain * size[1] ** 2)
     damping = LocalDamping(thickness, points, size, right, up)

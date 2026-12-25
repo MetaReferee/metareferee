@@ -121,7 +121,13 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 | Weak point | Every fast movement needs care, because the engine has a sense of time | It can stop when many walls snap or touch at once |
 | Installation | Included | [Separate plug-in](../plugins/metareferee-engine-fedoo), because its licence differs |
 
-The two share no physics code. Both apply the material table to the **true stress**, which is the force divided by the present area. In a [first comparison](../studies/engine_comparison), their curves for four cells differed by 1.4% to 3.4%.
+The two share no physics code. They do share three choices, because these belong to the rules of the test:
+
+- The material table applies to the **true stress**, which is the force divided by the present area.
+- When a piece of material turns, its stress turns with it by the **rule of Jaumann**. Other common rules exist. In one cell with strong shear bands, the rule of Green and Naghdi changed the stress by 0.7%.
+- Behind the end of the material table, the stress stays at its last value.
+
+The study [plane_calibration](../studies/plane_calibration) shows how well both engines agree.
 
 ### What to know about thin walls
 

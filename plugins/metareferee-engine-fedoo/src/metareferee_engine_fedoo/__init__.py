@@ -30,8 +30,8 @@ __version__ = "0.1.0.dev0"
 WORKER = pathlib.Path(__file__).with_name("worker.py")
 CONTACT_DISTANCE = 0.1
 """Surfaces begin to push at this share of the typical element size."""
-STEPS = (0.001, 0.002)
-"""First and largest load step, as strain."""
+STEPS = (0.001, 0.001)
+"""First and largest load step, as strain. With twice the step, a strong shear band becomes 0.5% weaker."""
 SLIP = 3e-4
 """Friction has its full strength once two surfaces slide by this share of the cell height within one load step.
 
