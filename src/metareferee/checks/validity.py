@@ -59,7 +59,7 @@ def check_validity(design: Design, *, grid: int = 64) -> Report:
     else:
         solid = shape.solid if isinstance(shape, Grid) else to_grid(design, grid).solid
         _, found = grid_pieces(solid, design.periodic)
-        _pieces(found, design, report, "solid")
+        _pieces(found, design, report, "solid parts")
         _faces(solid, design, report)
         if isinstance(shape, Grid):
             touching = corner_contacts(solid)
@@ -96,7 +96,7 @@ def _pieces(found: Pieces, design: Design, report: Report, what: str) -> None:
 
     load = np.array(design.load_direction) / np.linalg.norm(design.load_direction)
     runs = [loops @ design.cell_mm for loops in found.loops if len(loops)]
-    carries = any(_beside(load, r) < 1e-6 for r in runs)
+    carries = any(beside(load, r) < 1e-6 for r in runs)
     if carries:
         message = "The solid runs through the cell along the load."
     elif any(np.abs(r @ load).max() > 1e-9 * np.linalg.norm(design.cell_mm) for r in runs):
@@ -121,7 +121,7 @@ def _pieces(found: Pieces, design: Design, report: Report, what: str) -> None:
         report.add("load paths", WARN, "The solid consists of bands that nothing holds together sideways.", 1)
 
 
-def _beside(direction: np.ndarray, runs: np.ndarray) -> float:
+def beside(direction: np.ndarray, runs: np.ndarray) -> float:
     """Length of the part of a direction that lies outside of the directions in which a piece goes on without end.
 
     A bar that runs at an angle to the load has no resistance: it turns, and the sides of the part move freely. So the

@@ -8,6 +8,7 @@ The newest changes come first. Recipe versions are independent of the version of
 - The check of the load path refuses a cell that consists only of slanted bands, because they tilt to the side instead of carrying the load.
 - New engine `strut-crush` for lattices of struts in space, and the recipe `crush-struts-3d` (experimental): every strut is a chain of beams that bends, yields, buckles and touches other struts with friction. A block of 2 × 2 × 2 cells takes a few minutes.
 - New Track R (experimental): a plane cell is squeezed by 40% and relieved, up to ten times. The card says how much height comes back and how much energy is lost.
+- Submissions can arrive as a pull request. An automatic check reads the files, but never runs anything from them. See [submissions](submissions).
 - New command `metareferee export`: writes the crushing test of a plane cell as an input file for CalculiX, Abaqus or LS-DYNA. See the guide [Repeat a test in your own solver](docs/guides/other-solvers.md).
 - New Track G (experimental): a part with four layers of different density against an even part of the same weight, for several allowed stresses.
 - New Track P (experimental): `metareferee prediction` gives out pictures of cells and scores predicted curves, their ranges and the order of the cells.
