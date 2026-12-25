@@ -65,7 +65,7 @@ The crushing track also needs to know when a cell with solid walls begins to buc
 | --- | --- | --- |
 | Rubber block with free sides, up to 40% | 0.02% | `test_rubber_block_with_free_sides`. The specification asks for less, but the block is squeezed at a finite speed. |
 | Plastic block with free sides, up to 38% | 0.1% | `test_plastic_block_with_free_sides`, against a separate solution with a general solver for differential equations |
-| A loaded element is turned by 90 degrees | 1 in 100 million | `test_turning_a_loaded_element_turns_its_stress` |
+| A loaded element is turned by 90 degrees: stress and forces | 1 in 100 million | `test_turning_a_loaded_element_turns_its_stress_and_its_forces` |
 | One element is sheared by 200%, far beyond the end of the material table | 0.01% for the shear stress, 0.5% for the stress sideways | `test_the_stress_stays_level_in_strong_shear`, for both engines. The plug-in may differ by 0.1% and 3%. |
 | Friction sticks first and slides later | 1 in 1 billion | `test_friction_sticks_first_and_slides_later`, and the same on a plate |
 | Push of a surface, of a joint and of a flat valley | 1 in 1 billion | Three tests with exact forces |
@@ -73,6 +73,7 @@ The crushing track also needs to know when a cell with solid walls begins to buc
 | A gap closes and carries load | 2% | `test_a_gap_closes_and_then_carries_load` |
 | A pulled and a pressed wall that swing without any resistance keep their energy | 0.5% | `test_a_stressed_wall_gains_no_energy_while_it_swings` |
 | The counted losses of a swinging wall equal the energy that it had at the start | 1 in 50,000 | `test_every_loss_of_a_swinging_wall_is_counted` |
+| Each single step counts exactly the energy that it loses | 1 in 1 trillion | `test_each_step_loses_exactly_the_energy_that_it_counts` |
 
 **Not covered yet:** a bent column, a snapping truss of two bars and a ball on a plate. They need beams with large rotation, or bodies in space, and the crushing engine works only in the plane so far.
 

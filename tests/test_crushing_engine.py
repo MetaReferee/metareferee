@@ -108,8 +108,8 @@ def test_plastic_block_with_free_sides():
     assert r.health["largest_side_stress_share"] == side[late].max() / r.history["stress_MPa"].max()
 
 
-def test_turning_a_loaded_element_turns_its_stress():
-    """The stress must follow a rigid turn exactly, however large the steps are."""
+def test_turning_a_loaded_element_turns_its_stress_and_its_forces():
+    """Both must follow a rigid turn exactly, however large the steps are."""
     x = np.array([[4, 4], [5.1, 4.1], [5.2, 5.3], [3.9, 5.0]])
     mesh = QuadMesh(x, np.array([[0, 1, 2, 3]]), np.zeros((1, 4, 2), int), np.array([10.0, 10.0]))
     sim = Crush([mesh], PLASTIC, CrushSettings(contact=False))
@@ -118,13 +118,22 @@ def test_turning_a_loaded_element_turns_its_stress():
     sim.clock.dt.fill_(1.0)
     turn = lambda a: np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])  # noqa: E731
     steps, centre = 7, x.mean(0)
-    for k in range(steps):
-        a, b = turn(k * np.pi / 2 / steps), turn((k + 1) * np.pi / 2 / steps)
-        sim.w["x_old"].assign((x - centre) @ a.T + centre)
-        sim.w["x_new"].assign((x - centre) @ b.T + centre)
+
+    def move(before: float, after: float) -> tuple[np.ndarray, np.ndarray]:
+        """Turn the element by one step. Returns the corner forces and the push on the walls of the cell."""
+        sim.w["x_old"].assign((x - centre) @ turn(before).T + centre)
+        sim.w["x_new"].assign((x - centre) @ turn(after).T + centre)
+        sim.sums.out.zero_()
         sim.step[2].launch()
+        return sim.w["force"].numpy()[0][:, :2].copy(), sim.sums.out.numpy()[0].copy()
+
+    force, push = move(0, 0)
+    for k in range(steps):
+        turned_force, turned_push = move(k * np.pi / 2 / steps, (k + 1) * np.pi / 2 / steps)
     found = sim.w["stress"].numpy()[0]
     assert np.allclose(found, [start[1], start[0], start[2], -start[3]], atol=1e-8 * 20)
+    assert np.allclose(turned_force, force @ turn(np.pi / 2).T, atol=1e-9 * np.abs(force).max())
+    assert np.allclose(turned_push, push[::-1], rtol=1e-9)
     assert sim.w["plastic"].numpy().max() == 0
 
 
@@ -241,6 +250,29 @@ def test_every_loss_of_a_swinging_wall_is_counted(material, viscosity):
     stressed = 0.5 if material is PLASTIC else 0.0
     total, motion = swinging_wall(material, 50, stressed, damping=1.0, viscosity=viscosity)
     assert motion[-1] < 1e-12 and total[-1] == pytest.approx(1, abs=2e-5)
+
+
+def test_each_step_loses_exactly_the_energy_that_it_counts():
+    """The inertia of some nodes grows and that of others shrinks, while forces act and the weak damping brakes.
+
+    A force works over half of the way before the change of speed and half of the way after it. The part of this work
+    that does not become energy of motion must be counted as lost.
+    """
+    mesh, rng = block(4), np.random.default_rng(4)
+    sim, n, dt = Crush([mesh], PLASTIC, CrushSettings(contact=False, damping=3.0)), len(mesh.nodes), 1e-3
+    mass, before, stiffness = rng.uniform(1, 2, n), rng.uniform(1, 3, n), rng.uniform(0, 0.7, n) / dt**2
+    speed, force = rng.normal(size=(n, 2)), rng.normal(size=(n, 2)) / dt
+    sim.clock.dt.fill_(dt)
+    given = {"mass": mass, "inertia": before, "stiffness": stiffness, "v": speed, "f": force}
+    for name, value in given.items():
+        sim.w[name].assign(value)
+    sim.step[1].launch()
+    now, after = sim.w["inertia"].numpy(), sim.w["v"].numpy()
+    assert (now > before).sum() >= 4 and (now < before).sum() >= 4
+    motion_before, motion = ((0.5 * m[:, None] * v**2).sum() for m, v in ((before, speed), (now, after)))
+    work = 0.5 * dt * (force * (speed + after)).sum()
+    assert sim.sums.motion.numpy()[0] == pytest.approx(motion, rel=1e-12)
+    assert sim.sums.damped.numpy()[0] == pytest.approx(motion_before + work - motion, rel=1e-12)
 
 
 def test_forces_and_stiffness_of_the_elements_arrive_at_the_nodes():
