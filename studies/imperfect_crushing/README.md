@@ -28,7 +28,7 @@ The order of two cells changed in 2 of 55 pairs. In both of them, the lead was s
 
 "Energy kept by nine in ten copies" compares the perfect cell with the value that only one flawed copy in ten falls below. With eight copies, this number is rough. The "change of the curve" is the typical gap between two stress curves, as a share of their typical height ([formula](../../docs/design.md)).
 
-**Still open.** Cell 104 had not finished when this page was written. It has very thin walls beside thick ones, so one run takes hours.
+**Cell 104 has no result.** Its walls are so thin that one run takes far longer than the limit of 100 minutes. All nine runs ended early, at 0% to 25% strain.
 
 ## What this means
 
