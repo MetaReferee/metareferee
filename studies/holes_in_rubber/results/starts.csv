@@ -3,6 +3,7 @@ sample,1,fedoo-crush,4,random,0.0424,45.13,0.1,completed,408
 sample,1,fedoo-crush,4,sharp,0.0324,33.6,0.1,completed,411
 sample,2,fedoo-crush,4,random,0.0986,165.91,0.1344,stopped_early,1215
 sample,2,fedoo-crush,4,sharp,0.0782,125.85,0.15,completed,587
+sample,3,fedoo-crush,4,random,0.0338,24.41,0.05,completed,3392
 sample,3,fedoo-crush,4,sharp,0.032,23.26,0.0834,stopped_early,6362
 sample,3-along,fedoo-crush,4,random,0.0168,15.53,0.1,completed,4779
 sample,3-along,fedoo-crush,4,sharp,0.0166,15.22,0.1,completed,2626

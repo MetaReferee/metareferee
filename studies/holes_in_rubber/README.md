@@ -18,14 +18,12 @@ Each sample has between 90 and 204 holes. Two rigid plates hold its upper and lo
 | --- | --- | --- | --- |
 | 1 | 4%, 37 kPa | 3.2% (−19%), 34 kPa (−9%) | 4.2% (+6%), 45 kPa (+22%) |
 | 2 | 7%, 120 kPa | 7.8% (+12%), 126 kPa (+5%) | 9.9% (+41%), 166 kPa (+38%) |
-| 3, across the long axis of the holes | 3% | 3.2% (+7%), 23 kPa | – |
+| 3, across the long axis of the holes | 3% | 3.2% (+7%), 23 kPa | 3.4% (+13%), 24 kPa |
 | 3, along the long axis of the holes | 1.5% | 1.7% (+11%), 15 kPa | 1.7% (+12%), 16 kPa |
 | 4 | 11% | 11.5% (+5%), 87 kPa | 11.5% (+5%), 87 kPa |
 | 5 | 15% | 16.1% (+7%), 203 kPa | 16.1% (+7%), 204 kPa |
 
 *The percentages in brackets compare with the measurement. The paper gives its numbers with one or two digits, so 4% can stand for anything between 3.5% and 4.5%. For samples 3 to 5, its text gives no measured stress.*
-
-**Still being calculated:** the planned runs of sample 3 (across the long axis), for the last column.
 
 **Our plan was not good enough.** It asked for a random flaw only, a smooth and long wave of the outline. In samples 1 and 2, this flaw led the sheet past the right point and into another pattern, with a line in the middle where the two halves meet. So the start of the change came too late. The authors avoided this with a tiny flaw in the shape of the first pattern, and we then did the same: 0.5% of the wall thickness. These extra runs were added after the first result, and the [plan](PLAN.md) says so. In samples 3 (along the long axis), 4 and 5, both flaws give the same point.
 
