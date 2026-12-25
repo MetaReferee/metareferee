@@ -147,6 +147,7 @@ The card says "unresolved" in these cases:
 - the energy of motion exceeds 1% of the stored energy. Then the cell was squeezed too fast, or it snapped to a new shape. The card tells these two cases apart;
 - the thinnest wall is too thin for the smallest element that the recipe allows;
 - the energy account is wrong by more than 2%;
+- walls lie on top of each other at the end of a run, because an engine missed a contact. The referee measures this itself;
 - the run stops before the end.
 
 Two later tracks will use the same crushing test: target curves (T) and energy absorption (E) *(planned)*.

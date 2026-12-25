@@ -5,10 +5,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from metareferee.core.cards_in import Recipe
 from metareferee.core.design import Design, Grid, Struts, cube
+from metareferee.engines.native.engine import cell_mesh
 from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.library import random_cell, textbook
-from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline, pixel_mesh
+from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline, overlap_share, pixel_mesh
 
 
 def edge_length(mesh: QuadMesh) -> float:
@@ -203,3 +205,25 @@ def test_meshes_never_change_by_accident():
     meshes.append(fitted_mesh(outline(d, corner_mm=0.04), np.diag(d.cell_mm), 0.04))
     found = [[len(m.nodes), len(m.quads), m.solid_share, np.abs(m.nodes).sum(), (m.nodes**2).sum()] for m in meshes]
     assert np.allclose(found, FROZEN, rtol=1e-9)
+
+
+def test_overlapping_walls_are_measured():
+    """Walls cannot pass through each other. An engine that misses a contact is caught by this number."""
+    square = np.array([[0.0, 0.0], [1, 0], [1, 1], [0, 1]])
+
+    def pair(away: float) -> QuadMesh:
+        nodes = np.concatenate([square, square + np.array([away, 0])])
+        return QuadMesh(nodes, np.arange(8).reshape(2, 4), np.zeros((2, 4, 2), int), np.array([4.0, 4]))
+
+    assert overlap_share(pair(0.5)) == pytest.approx(0.25, abs=0.02)  # half of one square lies on the other one
+    assert overlap_share(pair(1.001)) == 0
+    wide = QuadMesh(square * [1.25, 0.5] + [0.4, 0.1], np.array([[0, 1, 2, 3]]), np.zeros((1, 4, 2), int), np.ones(2))
+    assert overlap_share(wide) == pytest.approx(0.2, abs=0.05)  # it reaches into its own copy to the right
+
+
+@pytest.mark.parametrize("number", [102, 105])
+def test_a_mesh_without_contact_has_no_overlap(number):
+    mesh = cell_mesh(random_cell(number), {**Recipe.load("crush-cell-2d").settings, "cells": [1, 1]}, 4)[0]
+    assert overlap_share(mesh) == 0
+    moved = QuadMesh(mesh.nodes + 0.37, mesh.quads, mesh.shift, mesh.size)
+    assert overlap_share(moved) == 0  # also when the outline crosses the border at other places

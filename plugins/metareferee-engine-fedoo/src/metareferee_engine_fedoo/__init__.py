@@ -32,6 +32,11 @@ CONTACT_DISTANCE = 0.1
 """Surfaces begin to push at this share of the typical element size."""
 STEPS = (0.001, 0.002)
 """First and largest load step, as strain."""
+SLIP = 3e-4
+"""Friction has its full strength once two surfaces slide by this share of the cell height within one load step.
+
+Below this limit, fedoo makes the friction weaker, which helps the search for balance. A limit of a third or of three
+times this size gives the same curve. It must grow with the cell, so that a large cell behaves like a small one."""
 DAMPING = 1e-5
 """Weak resistance against fast movement, as a share of the stiffness. It helps walls to snap to a new shape.
 
@@ -67,6 +72,7 @@ def make_job(mesh: QuadMesh, material: Material, rules: dict[str, Any]) -> dict[
         "stop_filled": rules.get("stop_filled", 0.9),
         "solid_share": mesh.solid_share,
         "contact_distance": CONTACT_DISTANCE * float(np.sqrt(np.mean(mesh.areas))),
+        "slip": SLIP * float(mesh.size[1]),
         "youngs": material.youngs_MPa,
         "poisson": material.poisson,
         "table_stress": table[:, 0],

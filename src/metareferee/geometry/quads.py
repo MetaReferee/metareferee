@@ -162,6 +162,34 @@ class QuadMesh:
         return int(connected_components(coo_matrix((np.ones(len(a)), (a, b)), (n, n)), directed=False)[0])
 
 
+def overlap_share(mesh: QuadMesh) -> float:
+    """Share of the solid that lies on top of other solid, in the cell or in one of its neighbours.
+
+    Walls can touch, but they can never pass through each other. The cell is covered with points, about four along
+    each side of an element, and the elements around every point are counted. The answer is exactly zero when
+    nothing overlaps.
+    """
+    x = mesh.corners
+    step = np.sqrt(np.median(mesh.areas)) / 4
+    count = np.maximum(np.round(mesh.size / step), 1).astype(int)
+    step = mesh.size / count
+    hits = np.zeros(tuple(count), np.int32)
+    # the points lie a little off the regular places, so that none of them sits exactly on an edge
+    first = np.ceil(x.min(1) / step - 0.4142).astype(int)
+    reach = np.floor(x.max(1) / step - 0.4142).astype(int) - first + 1
+    order = np.argsort(reach.max(1))  # elements of similar size are treated together
+    for group in np.array_split(order, max(1, len(order) // 2000)):
+        i, j = np.meshgrid(*(np.arange(max(1, r)) for r in reach[group].max(0)), indexing="ij")
+        at = first[group][:, None] + np.stack([i.ravel(), j.ravel()], 1)
+        p, inside = (at + 0.4142) * step, np.ones(at.shape[:2], bool)
+        for k in range(4):  # inside means to the left of all four sides
+            side, away = (x[group, (k + 1) % 4] - x[group, k])[:, None], p - x[group, k][:, None]
+            inside &= side[..., 0] * away[..., 1] > side[..., 1] * away[..., 0]
+        found = at[inside]
+        np.add.at(hits, (found[:, 0] % count[0], found[:, 1] % count[1]), 1)
+    return float(np.maximum(hits - 1, 0).sum() / max(hits.sum(), 1))
+
+
 def pixel_mesh(solid: np.ndarray, size: np.ndarray, *, refine: int = 1, plates: bool = False) -> QuadMesh:
     """One square element per pixel, or refine x refine elements."""
     s = np.kron(solid, np.ones((refine, refine), bool)).astype(bool)

@@ -124,6 +124,36 @@ def test_the_page_draws_the_curve_and_names_every_figure(monkeypatch):
     assert all(FIGURES[name][0] in page for name in card.results if name not in drawn)
 
 
+def test_walls_that_pass_through_each_other_make_a_card_unresolved(monkeypatch):
+    """This is how an engine that misses a contact is caught, even if both curves agree."""
+    square = np.array([[0.0, 0.0], [0.5, 0], [0.5, 0.5], [0, 0.5]])
+
+    class Ghost(MadeUp):
+        name, away = "fedoo-crush", 0.6
+
+        def run(self, *a, **options):
+            r = super().run(*a, **options)
+            r.engine = self.name
+            nodes = np.concatenate([square, square + np.array([self.away, 0])])
+            r.final_shape = {"nodes_mm": nodes, "quads": np.arange(8).reshape(2, 4)}
+            r.final_shape |= {"shift": np.zeros((2, 4, 2), int), "size_mm": np.array([2.0, 1.0])}
+            return r
+
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", Ghost)
+    monkeypatch.setattr("metareferee.tracks.crushing.get_engine", lambda name: MadeUp())
+    design = textbook("square", density=0.2, cell_mm=1.0)
+    good, _ = run_track("C", design)
+    assert good.engines[-1]["health"]["overlap_share"] == 0 and good.verdict == "scored"
+    monkeypatch.setattr(Ghost, "away", 0.4)
+    bad, _ = run_track("C", design)
+    assert bad.engines[-1]["health"]["overlap_share"] == pytest.approx(0.1, abs=0.04)
+    assert bad.verdict == "unresolved" and "fedoo-crush, walls passed through each other" in " ".join(bad.reasons)
+    alone = Recipe.load("crush-cell-2d")
+    alone = Recipe(**{**alone.__dict__, "settings": {**alone.settings, "copies": False}})
+    free, _ = run_track("C", design, recipe=alone)  # here, a cell may grow into its neighbours
+    assert free.verdict == "scored"
+
+
 def test_a_first_peak_above_the_buckling_stress_is_pointed_out(monkeypatch):
     """The made-up curve has no peak at first, and then one that is far above the theory of 0.7 MPa."""
     monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)

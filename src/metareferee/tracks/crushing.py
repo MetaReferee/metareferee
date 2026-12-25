@@ -14,6 +14,7 @@ from metareferee.core.design import Design
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Engine, get_engine
 from metareferee.errors import UnsupportedError
+from metareferee.geometry.quads import QuadMesh, overlap_share
 from metareferee.metrics.curves import curve_error, grid, resample
 from metareferee.metrics.energy import energy_figures
 
@@ -56,6 +57,7 @@ def run_crushing(
     if second is not None and _has_curve(raw[0]):
         raw.append(second.run(design, recipe, solid, across=raw[0].settings["across"]))
     for r in raw:
+        look_for_overlap(r)
         card.add_engine(r)
     judge(card, raw, recipe)
     if quick:
@@ -63,6 +65,13 @@ def run_crushing(
     elif second is None:
         card.notes.append("Only one engine was installed, so no second opinion exists for this result.")
     return card, raw
+
+
+def look_for_overlap(r: RawResult) -> None:
+    """Measure how much solid lies on top of other solid at the end. The referee does this itself for every engine."""
+    s = r.final_shape
+    if all(name in s for name in ("nodes_mm", "quads", "shift", "size_mm")):
+        r.health["overlap_share"] = overlap_share(QuadMesh(s["nodes_mm"], s["quads"], s["shift"], s["size_mm"]))
 
 
 def _has_curve(r: RawResult) -> bool:
@@ -192,6 +201,9 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
     ):
         if value.get(name, 0) > limits[name]:
             card.reasons.append(text)
+    if recipe.settings["copies"]:  # without copies, a cell may grow into its neighbours
+        for name in dict.fromkeys(r.engine for r in raw if r.health.get("overlap_share", 0) > limits["overlap_share"]):
+            card.reasons.append(f"In a run of the engine {name}, walls passed through each other.")
     least = recipe.settings["elements_across_wall"][0]
     if main.health["elements_across_wall"] < 0.99 * least:
         card.reasons.append(
