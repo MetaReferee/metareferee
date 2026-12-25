@@ -1,0 +1,37 @@
+schema: metareferee/recipe/1
+name: crush-cell-2d-rough
+track: C
+version: "0.1"
+status: experimental
+test: crushing
+summary: A very rough and fast version of crush-cell-2d. It feeds the fast guesser and never gives a score.
+materials: [house-plastic-1, house-rubber-1]
+sampling_points: 101
+settings:                       # the same as in crush-cell-2d-data 0.1 where no remark follows
+  cells: [2, 2]
+  strain: 0.42                  # the guesser ends at 0.4
+  stop_ratio: 10
+  stop_filled: 0.9
+  side: free
+  friction: 0.4
+  copies: true
+  flaw: {share_of_wall: 0.01, seed: 20260101, buckling_share_of_wall: 0.05}
+  outline: smooth
+  corner_radius: 0.25
+  elements_across_wall: [2, 2]  # half as many
+  elements_along_cell: 24       # less than half as many
+  smallest_element: 0.004
+  reduced: true                 # elements with a single point, which are faster and not too stiff in thin walls
+  speed: 1.6e-2                 # eight times as fast
+  sound_poisson: 0.35
+  swings_before_buckling: 10
+  longest_slow_start: 10
+  damping: 0.1
+  compare_until: 2
+quality_limits:
+  motion_energy_share: 0.01
+  jump_share: 0.1
+  energy_account_error: 0.02
+  engine_difference: 0.10
+  mesh_difference: 0.10
+  overlap_share: 0.0001
