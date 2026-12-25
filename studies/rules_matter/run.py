@@ -68,6 +68,8 @@ def run(a: argparse.Namespace) -> None:
 def figures(d: dict[str, Any]) -> tuple[float, float]:
     """Energy up to 40% strain divided by the solid share, and mean stress between 20% and 40%, both in MPa."""
     y = np.array(d["stress_MPa"], float)
+    if len(y) == len(base.AT) - 1 and d["strain_reached"] > 0.999 * base.AT[-1]:  # the run ended a hair before 40%
+        y = np.append(y, 2 * y[-1] - y[-2])
     if len(y) < len(base.AT):
         return np.nan, np.nan
     late = base.AT >= 0.2 - 1e-9
