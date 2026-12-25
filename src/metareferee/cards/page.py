@@ -106,6 +106,10 @@ FIGURES = {
     ),
     "curve_error": ("Curve error", "", "0 is a perfect match with the wanted curve, 1 is as bad as no stress at all."),
     "shape_error": ("Shape error", "", "The same after the best scaling of the stress."),
+    "best_scale": ("Best scaling of the stress", "", "The factor that brings the curve closest to the target."),
+    "average_distance_MPa": ("Average distance to the target", "MPa", "Without regard to the size of the target."),
+    "compared_until": ("Compared up to this strain", "", ""),
+    "target": ("Target", "", "Name of the set and of the wanted curve."),
 }
 ENGINES = {"native-crush": "own engine (native-crush)", "fedoo-crush": "second engine (fedoo-crush)"}
 DOUBTS = {

@@ -7,14 +7,14 @@ import re
 import pytest
 import yaml
 
-from metareferee.core.cards_in import Material, Printer, Recipe, Target
+from metareferee.core.cards_in import Material, Printer, Recipe, Target, TargetSet
 from metareferee.core.design import Design
 from metareferee.tracks import run_track
 
 ROOT = pathlib.Path(__file__).parents[1]
 FOLDERS = ("docs", "project", "studies", "verification", "validation", "plugins")
 PAGES = [*sorted(ROOT.glob("*.md")), *(p for folder in FOLDERS for p in sorted((ROOT / folder).rglob("*.md")))]
-KINDS = {"design": Design, "recipe": Recipe, "material": Material, "printer": Printer, "target": Target}
+KINDS = {"design": Design, "recipe": Recipe, "material": Material, "printer": Printer, "target": Target, "target-set": TargetSet}
 
 
 def blocks(language):
@@ -32,6 +32,8 @@ def test_the_example_files_are_valid(text):
 def test_the_example_recipe_works_with_the_example_design():
     recipe = Recipe.from_dict(yaml.safe_load(blocks("yaml")[0]))
     for text in blocks("json"):
+        if json.loads(text)["schema"] != "metareferee/design/1":
+            continue
         card, _ = run_track("L", Design.from_dict(json.loads(text)), recipe=recipe)
         assert card.results["highest_MPa"] > 0
 

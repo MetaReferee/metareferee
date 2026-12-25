@@ -1,0 +1,41 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://metareferee.github.io/schemas/submission-1.json",
+ "title": "Submission",
+ "description": "What a method proposes for a set of target curves: one or more design files for each target.",
+ "type": "object",
+ "properties": {
+  "schema": {"const": "metareferee/submission/1"},
+  "method": {
+   "type": "object",
+   "properties": {
+    "name": {"type": "string", "minLength": 1, "maxLength": 80},
+    "summary": {"type": "string", "maxLength": 1000},
+    "paper": {"type": "string"},
+    "code": {"type": "string"}
+   },
+   "required": ["name", "summary"],
+   "additionalProperties": false
+  },
+  "submitted_by": {"type": "string"},
+  "targets": {"type": "string"},
+  "tries": {"enum": [1, 10, 100]},
+  "training": {
+   "type": "object",
+   "properties": {
+    "data": {"type": "string"},
+    "simulations": {"type": "integer", "minimum": 0},
+    "hours": {"type": "number", "minimum": 0},
+    "computer": {"type": "string"}
+   },
+   "required": ["data", "simulations"],
+   "additionalProperties": false
+  },
+  "designs": {
+   "type": "object",
+   "additionalProperties": {"type": "array", "items": {"type": "string"}, "maxItems": 100}
+  }
+ },
+ "required": ["schema", "method", "submitted_by", "targets", "tries", "training", "designs"],
+ "additionalProperties": false
+}

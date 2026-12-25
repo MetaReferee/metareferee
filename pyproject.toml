@@ -31,6 +31,7 @@ dependencies = [
 
 [project.optional-dependencies]
 sign = ["cryptography>=43"]
+assistant = ["mcp>=2.0"]
 dev = [
   "pytest>=8",
   "pytest-cov>=5",
@@ -41,6 +42,7 @@ dev = [
   "types-jsonschema",
   "cryptography>=43",
   "matplotlib>=3.9",
+  "mcp>=2.0",
 ]
 
 [project.scripts]
@@ -88,6 +90,7 @@ skip-magic-trailing-comma = true
 
 [tool.ruff.lint.per-file-ignores]
 "src/metareferee/engines/native/*" = ["E501", "RUF046", "UP018", "E731"]  # Warp needs int(0) for a number that changes in a loop
+"src/metareferee/assistant.py" = ["E501"]  # the first line of each function is its description for the assistant
 "tests/*" = ["E501"]
 "verification/*" = ["B008", "B023", "E731"]
 

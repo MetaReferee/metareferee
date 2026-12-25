@@ -30,13 +30,17 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Check that a design is connected, carries load and repeats | Works |
 | Check that a printer can make it | Works for right-angled cells. The two printer profiles are assumed values, not measurements. |
 | Track L: stiffness, calculated with two separate methods | Works, still open for changes ("experimental") |
-| Track C: crushing of plane cells of plastic or rubber, with permanent bending, friction and contact | Works, experimental. A full test takes hours without a graphics card. |
+| Track B: the stress at which a lattice buckles, in patterns that repeat after up to eight cells | Works, experimental. Plane cells of every kind, and slender struts in space. |
+| Track C: crushing of plane cells of plastic or rubber, with permanent bending, friction and contact | Works, experimental. A full test takes from ten minutes to a few hours on an ordinary computer. |
 | Track D: how much stiffness is left when a strut lattice is printed imperfectly | Works, experimental. The size of the flaws is partly assumed. |
 | Second crushing engine, based on the free program fedoo | Works as a [separate plug-in](plugins/metareferee-engine-fedoo). In a typical cell, its curve differs by 1.4% from that of the own engine. In very dense cells, it can stop before the end of a test. |
 | Comparison with measured tests | One published test of rubber sheets so far, see below. No printed plastic part has been compared yet. |
 | Energy figures from measured curves, curve errors and fair rankings | Works |
-| Tracks for target curves and for energy absorption, crushing of lattices in space | Not started |
-| Public leaderboard and web service | Not started |
+| Track E: energy of a plane cell, compared with the best textbook lattice of the same weight | Works, experimental |
+| Track T: how close a method comes to wanted stress-strain curves | The path from targets to a score works. The first sets of targets are being calculated. |
+| Access for AI assistants on your own computer | Works |
+| Crushing of lattices in space | Not started |
+| Public leaderboard and web service | In preparation |
 
 [project/STATE.md](project/STATE.md) lists what comes next, and [project/GATES.md](project/GATES.md) shows which requirements are met, with the evidence for each.
 
@@ -96,7 +100,7 @@ In each run, our own engine also keeps an energy account: all the work that is p
 
 ## Try it
 
-You need Python 3.12 or newer. A graphics card is not needed.
+You need Python 3.12 or newer. A graphics card is not needed. With a C compiler, crushing tests run about nine times as fast. Linux and macOS computers often have one, for example gcc or clang.
 
 ```bash
 git clone https://github.com/MetaReferee/metareferee
@@ -119,6 +123,8 @@ Below this part, the card lists how certain the result is, all checks, all calcu
 | [Crush a plane cell](docs/guides/crush-a-cell.md) | People who care about energy absorption |
 | [Turn a measured test into energy figures](docs/guides/measured-curve.md) | People with a testing machine |
 | [Compare methods that create designs](docs/guides/compare-methods.md) | People who train computer models |
+| [Submit a method](docs/guides/submit-a-method.md) | People whose program designs cells for a wanted curve |
+| [Let an AI assistant ask the referee](docs/guides/ask-with-an-assistant.md) | People who design with an AI assistant |
 | [Connect another solver](docs/guides/add-a-solver.md) | People who write simulation programs |
 | [A referee in 200 lines](examples/referee_in_200_lines.py) | People who want to see the idea without the package |
 | [Make an animation of a crushing test](examples/crushing_film.py) | People who want to show how a cell folds |

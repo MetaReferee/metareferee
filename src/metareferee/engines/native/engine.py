@@ -136,6 +136,25 @@ def pace(material: Material, rules: dict[str, Any]) -> float:
     return 1.0 if abs(factor - 1) < 1e-9 else factor
 
 
+def expected_seconds(design: Design, recipe: Recipe, material: Material, across: float) -> float:
+    """A rough guess of the time for one run, from the size of the mesh and of its shortest element.
+
+    Cells with very thin walls need up to twice as long, because their test begins slowly.
+    """
+    from metareferee.engines.native import fast
+
+    rules = {**recipe.settings, "flaw": {"share_of_wall": 0, "seed": 0}}
+    mesh, _ = cell_mesh(upright(design), rules, across)
+    x = mesh.corners
+    d1, d2 = x[:, 2] - x[:, 0], x[:, 3] - x[:, 1]
+    long = np.maximum((d1**2).sum(1), (d2**2).sum(1)) ** 0.5
+    shortest = float((mesh.areas / long).min())  # about the length that sound must not cross in one step
+    passages = 1.875 * rules["strain"] / (rules["speed"] * pace(material, rules))
+    steps = passages * float(mesh.size[1]) / (0.62 * 0.86 * shortest)
+    each = 40e-9 / fast.threads_for(len(mesh.quads)) ** 0.7 if fast.library() is not None else 350e-9
+    return steps * (len(mesh.quads) * each + 50e-6)
+
+
 class NativeCrush:
     """Track C for plane cells: plastic or rubber-like walls that bend, fold, touch and rub."""
 
