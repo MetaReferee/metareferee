@@ -70,4 +70,6 @@ Recipe 0.3 corrects this in three ways:
 
 The cells, the material, the limits and the main results stay as planned above. All 20 cells are calculated again. One result is added as an extra: the first peak of both engines beside the buckling stress of the theory. The results of the second round are kept in `results/round_2.csv`. One cell of that round, random-104, had not finished after three hours, when the third round replaced it.
 
+During the third round, the second engine was improved once more. In ten of the twelve random cells, it had stopped at a strain of 4% to 25%, because single elements turned inside out. A barrier against this was added, and the runs of the second engine were repeated for all 20 cells. The runs of the own engine did not change. As another extra, the second engine now also runs with 6 elements across the wall. This shows whether the two engines come closer to each other when the mesh becomes finer.
+
 The distance between two curves is also calculated in a corrected way since the second round, see `project/DECISIONS.md`. The table of the first round was made again from its stored curves with this corrected rule.

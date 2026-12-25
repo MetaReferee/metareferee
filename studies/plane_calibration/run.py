@@ -1,6 +1,6 @@
 """Both crushing engines and two meshes on 20 plane cells. PLAN.md says what is compared, and why.
 
-    python studies/plane_calibration/run.py run out --cell random-101      three runs side by side
+    python studies/plane_calibration/run.py run out --cell random-101      four runs side by side
     python studies/plane_calibration/run.py report out                     table and summary of all finished cells
 
 The first round used recipe 0.1, the second one recipe 0.2, and the third one uses recipe 0.3. Each run also prints its
@@ -30,7 +30,7 @@ from metareferee.tracks.crushing import curve, distance
 
 CELLS = [f"random-{k}" for k in range(101, 113)]
 CELLS += [f"{name}-{d}" for name in ("honeycomb", "square", "triangle", "re-entrant") for d in (15, 30)]
-JOBS = ("native-crush:4", "native-crush:6", "fedoo-crush:4")
+JOBS = ("native-crush:4", "native-crush:6", "fedoo-crush:4", "fedoo-crush:6")
 OPTIONS = {"cells": [1, 1], "strain": 0.4}
 LONGEST_SECONDS = 3 * 3600
 AT = np.linspace(0, OPTIONS["strain"], 81)
@@ -85,7 +85,7 @@ def run(a: argparse.Namespace) -> None:
     if a.job:
         return one(folder, a.cell, a.job, {k: json.loads(v) for k, v in (t.split("=") for t in a.set)})
     begin = [sys.executable, __file__, "run", a.out, "--cell", a.cell, "--set", *a.set]
-    running = [subprocess.Popen([*begin, "--job", job]) for job in JOBS]
+    running = [subprocess.Popen([*begin, "--job", job]) for job in a.only or JOBS]
     if any([p.wait() for p in running]):
         raise SystemExit("At least one run ended with an error.")
 
@@ -113,7 +113,7 @@ def report(a: argparse.Namespace) -> None:
         runs = [found.get((cell, job)) for job in JOBS]
         if runs[0] is None:
             continue
-        coarse, fine, other = runs
+        coarse, fine, other, other_fine = runs
         known = next((r.health for r in (coarse, fine) if r and "solid_share" in r.health), {})
         row: dict[str, object] = {"cell": cell, "solid_share": round(known.get("solid_share", float("nan")), 3)}
         row["elements_across_wall"] = round(coarse.health.get("elements_across_wall", float("nan")), 2)
@@ -129,6 +129,7 @@ def report(a: argparse.Namespace) -> None:
         long = [r is not None and curve(r)[0][-1] > 0.05 for r in runs]
         row["engine_distance"] = round(distance(other, coarse, ratio), 4) if long[0] and long[2] else ""
         row["mesh_distance"] = round(distance(coarse, fine, ratio), 4) if long[0] and long[1] else ""
+        row["engine_distance_finer_mesh"] = round(distance(other_fine, fine, ratio), 4) if long[1] and long[3] else ""
         rows.append(row)
         print(row)
     with (folder / "summary.csv").open("w", newline="") as f:
@@ -137,7 +138,11 @@ def report(a: argparse.Namespace) -> None:
         table.writerows(rows)
     with (folder / "curves.csv").open("w", newline="") as f:
         csv.writer(f).writerows([["cell", "run", "strain", "stress_MPa"], *curves])
-    for name, limits in (("engine_distance", (0.03, 0.08)), ("mesh_distance", (0.05, 0.10))):
+    for name, limits in (
+        ("engine_distance", (0.03, 0.08)),
+        ("engine_distance_finer_mesh", (0.03, 0.08)),
+        ("mesh_distance", (0.05, 0.10)),
+    ):
         v = np.array([r[name] if r[name] != "" else np.inf for r in rows], float)
         counts = ", ".join(f"{(v < limit).sum()} of {len(v)} below {limit}" for limit in limits)
         print(f"{name}: median {np.median(v):.4f}, {counts}")
@@ -148,7 +153,8 @@ def main() -> None:
     p.add_argument("action", choices=["run", "report"])
     p.add_argument("out")
     p.add_argument("--cell", choices=CELLS)
-    p.add_argument("--job", choices=JOBS, help="only this run")
+    p.add_argument("--job", choices=JOBS, help="only this run, in this process")
+    p.add_argument("--only", nargs="*", choices=JOBS, help="only these runs, side by side")
     p.add_argument("--lines", help="text file with RESULT lines")
     p.add_argument("--set", nargs="*", default=[], help="changed settings, for tests only")
     a = p.parse_args()
