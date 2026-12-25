@@ -1,0 +1,36 @@
+schema: metareferee/recipe/1
+name: crush-cell-2d-data
+track: C
+version: "0.1"
+status: experimental
+test: crushing
+summary: The crushing test of crush-cell-2d with one coarse mesh and twice the speed, for data sets with thousands of cells.
+materials: [house-plastic-1, house-rubber-1]
+sampling_points: 101
+settings:                       # the same as in crush-cell-2d 0.7 where no remark follows
+  cells: [2, 2]
+  strain: 0.6
+  stop_ratio: 10
+  stop_filled: 0.9
+  side: free
+  friction: 0.4
+  copies: true
+  flaw: {share_of_wall: 0.01, seed: 20260101, buckling_share_of_wall: 0.05}
+  outline: smooth
+  corner_radius: 0.25
+  elements_across_wall: [4, 4]  # one mesh, which is the check mesh of crush-cell-2d
+  elements_along_cell: 53
+  smallest_element: 0.004
+  speed: 2.0e-3                 # twice as fast
+  sound_poisson: 0.35
+  swings_before_buckling: 10
+  longest_slow_start: 10
+  damping: 0.1
+  compare_until: 2
+quality_limits:
+  motion_energy_share: 0.01
+  jump_share: 0.1
+  energy_account_error: 0.02
+  engine_difference: 0.10
+  mesh_difference: 0.10
+  overlap_share: 0.0001

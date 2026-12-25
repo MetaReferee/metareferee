@@ -18,10 +18,12 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import json
 import os
 import pathlib
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -70,9 +72,11 @@ TESTS = {
     "engines/native/crush.py": ["crushing_engine", "crushing_track"],
     "engines/native/engine.py": ["crushing_track", "crushing_engine"],
     "engines/native/kernels.py": ["crushing_engine"],
+    "engines/native/fast.py": ["fast_engine", "crushing_engine"],
+    "engines/native/fast.c": ["fast_engine", "crushing_engine"],
 }
 QUICK = "design struts readers equations raster metrics stats frames cards tracks testdata checks quads".split()
-SLOW = "modes defects crushing_track stiffness_engines crushing_engine cli examples docs".split()
+SLOW = "modes defects crushing_track stiffness_engines fast_engine crushing_engine cli examples docs".split()
 PHYSICS = ("engines/", "geometry/", "metrics/", "stats/", "tracks/", "defects/")
 """Folders with calculations. The others hold formats, readers, checks and cards."""
 
@@ -163,6 +167,54 @@ def places(tree: ast.AST) -> list[tuple[ast.AST, str, Callable[[], None]]]:
     return out
 
 
+C_SWAPS = {"+": "-", "-": "+", "*": "/", "/": "*", "+=": "-=", "-=": "+=", "*=": "/=", "/=": "*=", "<": ">=", ">=": "<"}
+C_SWAPS |= {">": "<=", "<=": ">", "==": "!=", "!=": "==", "&&": "||", "||": "&&", "MAX(": "MIN(", "MIN(": "MAX("}
+C_TOKEN = re.compile(
+    r"(?<= )(?:[-+*/]=?|[<>]=?|[=!]=|&&|\|\|)(?= )|\bM(?:AX|IN)\(|(?<![\w.\[\"])\d+(?:\.\d+)?(?:e-?\d+)?(?![\w.\]])"
+)
+
+
+def places_in_c(text: str) -> list[tuple[int, str, Callable[[], str]]]:
+    """The same for C code: line, description, and the action that returns the changed code."""
+    out: list[tuple[int, str, Callable[[], str]]] = []
+    code = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m[0]), text, flags=re.S)  # without the comments
+    begin = 0
+    for number, line in enumerate(code.splitlines(keepends=True), 1):
+        if not line.startswith("#"):
+            for m in C_TOKEN.finditer(line):
+                token = m[0]
+                if token in C_SWAPS:
+                    new = C_SWAPS[token]
+                elif token[0].isdigit() and not 0 < float(token) < 1e-4:
+                    new = f"{float(token) * 1.1:g}" if "." in token else str(int(float(token)) + 1)
+                else:
+                    continue
+                a, b = begin + m.start(), begin + m.end()
+                act = functools.partial("".join, (text[:a], new, text[b:]))
+                out.append((number, f"{token.strip('(')} becomes {new.strip('(')}", act))
+        begin += len(line)
+    return out
+
+
+def errors_in(name: str, text: str) -> list[tuple[int, str, Callable[[], str]]]:
+    """Every error that can be planted in a file: line, description, and the action that returns the changed code."""
+    if name.endswith(".c"):
+        return places_in_c(text)
+    tree = ast.parse(text)
+
+    def change(act: Callable[[], None]) -> str:
+        act()
+        return ast.unparse(tree)
+
+    return [(getattr(node, "lineno", 1), what, functools.partial(change, act)) for node, what, act in places(tree)]
+
+
+def translates(path: pathlib.Path) -> bool:
+    """A change in C code can make it meaningless. The compiler notices this, so such an error proves nothing."""
+    command = ["cc", "-std=gnu11", "-march=native", "-fopenmp", "-w", "-fsyntax-only", str(path)]
+    return path.suffix != ".c" or subprocess.run(command, capture_output=True).returncode == 0
+
+
 def run_tests(folder: pathlib.Path, names: list[str], limit: float) -> str:
     """Returns an empty text when all tests pass, otherwise the name of the first failure."""
     if not names:
@@ -216,8 +268,8 @@ def find_again(former: list[dict[str, str]]) -> list[tuple[str, int]]:
             continue
         original = (SOURCE / r["file"]).read_text()
         lines = original.splitlines()
-        for k, (node, what, _) in enumerate(places(ast.parse(original))):
-            text = lines[getattr(node, "lineno", 1) - 1].strip()
+        for k, (line, what, _) in enumerate(errors_in(r["file"], original)):
+            text = lines[line - 1].strip()
             if what == r["error"] and text == r["code"] and (r["file"], k) not in out:
                 out.append((r["file"], k))
                 break
@@ -241,7 +293,7 @@ def main() -> None:
         report = [r for path in a.summary for r in json.loads(pathlib.Path(path).read_text())]
         print(summary(report))
         return
-    choices = [(f, k) for f in a.files for k in range(len(places(ast.parse((SOURCE / f).read_text()))))]
+    choices = [(f, k) for f in a.files for k in range(len(errors_in(f, (SOURCE / f).read_text())))]
     part, parts = map(int, a.part.split("/"))
     if a.again:
         choices = find_again(json.loads(pathlib.Path(a.again).read_text()))
@@ -260,11 +312,12 @@ def main() -> None:
         for number, (name, k) in enumerate(chosen, 1):
             path = folder / "src/metareferee" / name
             original = path.read_text()
-            tree = ast.parse(original)
-            node, what, act = places(tree)[k]
-            line = getattr(node, "lineno", 0)
-            act()
-            path.write_text(ast.unparse(tree))
+            line, what, changed = errors_in(name, original)[k]
+            path.write_text(changed())
+            if not translates(path):
+                path.write_text(original)
+                print(f"{number}/{len(chosen)} {name}:{line} {what}: the code has no meaning any more", flush=True)
+                continue
             first = TESTS[name]
             noticed = ""
             for group in (first, [t for t in QUICK if t not in first], [t for t in SLOW if t not in first]):

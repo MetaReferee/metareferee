@@ -1,0 +1,146 @@
+"""Make the data set MR-2D: random plane cells from five families, and how they behave when they are crushed.
+
+    python datasets/mr_2d/generate.py run --part 3/800 --each 1000        a part of the coarse runs
+    python datasets/mr_2d/generate.py run --part 3/800 --each 200 --fine  a fifth of the cells again with a finer mesh
+    python datasets/mr_2d/generate.py collect lines.txt out               put the printed lines together
+
+Each run prints one line that begins with RESULT. The picture of a cell follows from its family and its number, so the
+line only holds a check sum of it. `collect` makes the picture again and compares.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import json
+import pathlib
+import time
+import zlib
+
+import numpy as np
+
+from metareferee.core.cards_in import Material, Recipe
+from metareferee.core.design import Design
+from metareferee.engines.interface import get_engine
+from metareferee.geometry.families import FAMILIES, family_cell
+from metareferee.tracks.crushing import curve, jumps
+
+POINTS = 121
+"""The curves are stored at strains from 0 to 0.6 in steps of 0.005. Behind the end of a test stands not-a-number."""
+STRAIN = np.linspace(0, 0.6, POINTS)
+HEALTH = ("energy_account_error", "motion_energy_share", "elements", "buckling_strain", "buckling_MPa")
+
+
+def pack(a: np.ndarray) -> str:
+    return base64.b85encode(zlib.compress(np.asarray(a, "<f4").tobytes(), 9)).decode()
+
+
+def unpack(text: str) -> np.ndarray:
+    return np.frombuffer(zlib.decompress(base64.b85decode(text)), "<f4")
+
+
+def check_sum(design: Design) -> str:
+    return hashlib.sha256(np.packbits(design.shape.solid).tobytes()).hexdigest()[:16]
+
+
+def at_strains(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    out = np.interp(STRAIN, x, y)
+    out[STRAIN > x[-1] + 1e-9] = np.nan
+    return out
+
+
+def jobs(each: int) -> list[tuple[str, int]]:
+    """The families take turns, so that every part of the work holds all of them."""
+    return [(family, number) for number in range(each) for family in FAMILIES]
+
+
+def crush(family: str, number: int, material: str, fine: bool) -> dict:
+    recipe = Recipe.load("crush-cell-2d" if fine else "crush-cell-2d-data")
+    began, design = time.perf_counter(), family_cell(family, number)
+    options = {"across": recipe.settings["elements_across_wall"][1]} if fine else {}
+    r = get_engine("native-crush").run(design, recipe, Material.load(material), **options)
+    row = {"family": family, "number": number, "material": material, "fine": fine, "picture": check_sum(design),
+           "recipe": f"{recipe.name} {recipe.version}", "engine": r.engine_version, "outcome": r.outcome,
+           "reason": r.reason, "seconds": round(time.perf_counter() - began, 1)}  # fmt: skip
+    if len(r.history.get("strain", ())) > 2:
+        x, y = curve(r)
+        side = np.interp(x, r.history["strain"], r.history["side_strain"])
+        begins, share = jumps(r, recipe.quality_limits["motion_energy_share"])
+        row |= {"strain_reached": round(float(x[-1]), 5), "solid_share": round(r.health["solid_share"], 5),
+                "stress_MPa": pack(at_strains(x, y)), "side_strain": pack(at_strains(x, side)),
+                "jump_strains": [round(v, 4) for v in begins], "jump_share": round(share, 4)}  # fmt: skip
+        row |= {k: float(f"{r.health[k]:.5g}") for k in HEALTH if np.isfinite(r.health.get(k, np.nan))}
+    return row
+
+
+def run(a: argparse.Namespace) -> None:
+    part, parts = map(int, a.part.split("/"))
+    for family, number in jobs(a.each)[part - 1 :: parts]:
+        print("RESULT " + json.dumps(crush(family, number, a.material, a.fine)), flush=True)
+
+
+def collect(a: argparse.Namespace) -> None:
+    rows = {}
+    for line in pathlib.Path(a.lines).read_text().splitlines():
+        if line.startswith("RESULT "):
+            r = json.loads(line[7:])
+            rows[r["material"], r["fine"], r["family"], r["number"]] = r
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for material, fine in sorted({k[:2] for k in rows}):
+        chosen = [rows[k] for k in sorted(k for k in rows if k[:2] == (material, fine))]
+        save(chosen, out / f"{material}{'-fine' if fine else ''}.npz")
+        failed = [r for r in chosen if "stress_MPa" not in r]
+        seconds = np.array([r["seconds"] for r in chosen])
+        print(
+            f"{material}, {'fine' if fine else 'coarse'}: {len(chosen)} cells, {len(failed)} without a curve, "
+            f"{seconds.sum() / 3600:.1f} hours, typical {np.median(seconds):.0f} s, longest {seconds.max():.0f} s"
+        )
+        for r in failed:
+            print(f"  {r['family']} {r['number']}: {r['outcome']} {r['reason']}")
+
+
+def save(rows: list[dict], path: pathlib.Path) -> None:
+    """Pictures, curves and other numbers of all cells that have a curve."""
+    rows = [r for r in rows if "stress_MPa" in r]
+    pictures = []
+    for r in rows:
+        design = family_cell(r["family"], r["number"])
+        if check_sum(design) != r["picture"]:
+            raise SystemExit(f"The picture of {r['family']} {r['number']} is not the one that was tested.")
+        pictures.append(np.packbits(design.shape.solid))
+    names = ("jump_share", "solid_share", "strain_reached", "energy_account_error", "motion_energy_share",
+             "buckling_strain", "buckling_MPa", "elements", "seconds")  # fmt: skip
+    np.savez_compressed(
+        path,
+        picture=np.array(pictures),
+        strain=STRAIN,
+        family=np.array([r["family"] for r in rows]),
+        number=np.array([r["number"] for r in rows]),
+        stress_MPa=np.array([unpack(r["stress_MPa"]) for r in rows]),
+        side_strain=np.array([unpack(r["side_strain"]) for r in rows]),
+        jumps=np.array([len(r["jump_strains"]) for r in rows]),
+        **{name: np.array([r.get(name, np.nan) for r in rows], np.float32) for name in names},
+    )
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command", required=True)
+    c = sub.add_parser("run")
+    c.add_argument("--part", default="1/1")
+    c.add_argument("--each", type=int, default=1000, help="cells of each family")
+    c.add_argument("--material", default="house-plastic-1")
+    c.add_argument("--fine", action="store_true", help="the standard mesh and speed of the official recipe")
+    c.set_defaults(run=run)
+    c = sub.add_parser("collect")
+    c.add_argument("lines")
+    c.add_argument("out")
+    c.set_defaults(run=collect)
+    a = p.parse_args()
+    a.run(a)
+
+
+if __name__ == "__main__":
+    main()

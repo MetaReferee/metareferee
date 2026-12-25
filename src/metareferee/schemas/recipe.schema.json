@@ -32,7 +32,8 @@
   "test": {
    "enum": [
     "stiffness",
-    "crushing"
+    "crushing",
+    "stability"
    ]
   },
   "settings": {

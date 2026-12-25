@@ -72,6 +72,17 @@ FIGURES = {
         "MPa",
         "If it is clearly higher, the block is too small to show the first pattern of a large part.",
     ),
+    "buckling_strain": ("Strain at which it begins to buckle", "", "Calculated for a perfect lattice without end."),
+    "yield_strain": ("Strain at which the solid begins to yield", "", "From here on, it stays bent after the load."),
+    "yield_MPa": ("Stress at which the solid begins to yield", "MPa", "Average stress, counted over the whole area."),
+    "strength_MPa": ("Strength", "MPa", "The lower one of the two: buckling or yielding."),
+    "first": ("What comes first", "", "Buckling is sudden and depends on tiny flaws. Yielding is gradual."),
+    "best_textbook": ("Best textbook lattice of this density", "", "Among all textbook lattices that were tested."),
+    "share_of_best_textbook": (
+        "Strength divided by that of the best textbook lattice",
+        "",
+        "Above 1, the design beats every simple lattice of the same weight.",
+    ),
     "jump_strains": (
         "Strains at which the cell snaps to a new shape",
         "",
@@ -86,6 +97,13 @@ FIGURES = {
     "flatness": ("Unevenness of the plateau", "", "0 would be perfectly level."),
     "second_end": ("End of the plateau, from efficiency", "", "Strain at which the part works most efficiently."),
     "second_average_MPa": ("Mean stress up to that strain", "MPa", "Energy taken up so far, divided by the strain."),
+    "useful_energy_MPa": ("Useful energy", "MJ/m³", "Work taken up to that strain, per volume. Track E compares it."),
+    "energy_of_best_textbook_MPa": ("Useful energy of that lattice", "MJ/m³", "For the same density and material."),
+    "energy_share": (
+        "Useful energy divided by that of the best textbook lattice",
+        "",
+        "Above 1, the design takes in more than every simple lattice of the same weight.",
+    ),
     "curve_error": ("Curve error", "", "0 is a perfect match with the wanted curve, 1 is as bad as no stress at all."),
     "shape_error": ("Shape error", "", "The same after the best scaling of the stress."),
 }

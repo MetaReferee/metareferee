@@ -77,7 +77,7 @@ def do_score(a: argparse.Namespace) -> int:
     recipe = Recipe.load(a.recipe) if a.recipe else None
     folder = pathlib.Path(a.out)
     folder.mkdir(parents=True, exist_ok=True)
-    if a.track == "C":
+    if a.track in ("C", "E"):
         much = "a few minutes to an hour" if a.quick else "half an hour to many hours"
         tell(f"A crushing test takes from {much} for each design. You can stop it with Ctrl+C.")
     unscored = 0
@@ -163,6 +163,17 @@ def do_textbook(a: argparse.Namespace) -> int:
     design.save(a.out)
     print(f"Saved {a.name} as {a.out}")
     return 0
+
+
+def do_density(a: argparse.Namespace) -> int:
+    from metareferee.geometry.density import at_density
+
+    design = at_density(_read(a.file, a), a.goal)
+    design.save(a.out)
+    report = check_design(design)
+    verdict = "can be tested" if report.ok else "cannot be tested, because the change broke it"
+    print(f"Saved {design.name} with a relative density of {a.goal:g} as {a.out}. It {verdict}.")
+    return int(not report.ok)
 
 
 def do_convert(a: argparse.Namespace) -> int:
@@ -268,7 +279,8 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument(
         "--track",
         default="L",
-        help="L: stiffness (default), C: crushing of plane cells, D: stiffness of imperfect copies",
+        help="L: stiffness (default), B: buckling, C: crushing of plane cells, D: stiffness of imperfect copies, "
+        "E: energy absorption of plane cells",
     )
     c.add_argument("--material", help="one of the materials of the recipe (default: the first one)")
     c.add_argument("--recipe", help="recipe: a built-in name or a file (default: the newest recipe of the track)")
@@ -297,6 +309,12 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--radius-mm", type=float)
     c.add_argument("--cell-mm", type=float, default=10.0)
     c.add_argument("--out", default="design.json")
+
+    c = command("density", do_density, "Make the walls of a design thinner or thicker until its density is right.")
+    c.add_argument("file")
+    c.add_argument("goal", type=float, help="wanted share of solid, for example 0.2")
+    c.add_argument("out")
+    _add_reading(c)
 
     c = command("convert", do_convert, "Turn any supported file into a design file (.json).")
     c.add_argument("file")

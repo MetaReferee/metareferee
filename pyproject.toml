@@ -50,6 +50,8 @@ metareferee = "metareferee.cli:main"
 beam-stiffness = "metareferee.engines.beams:BeamStiffness"
 block-stiffness = "metareferee.engines.blocks:BlockStiffness"
 native-crush = "metareferee.engines.native.engine:NativeCrush"
+sheet-stability = "metareferee.engines.stability:SheetStability"
+beam-stability = "metareferee.engines.stability:BeamStability"
 
 [project.urls]
 Homepage = "https://github.com/MetaReferee/metareferee"

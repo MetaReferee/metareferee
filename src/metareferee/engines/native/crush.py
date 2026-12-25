@@ -23,6 +23,7 @@ from scipy.spatial import cKDTree
 
 from metareferee.core.cards_in import Material
 from metareferee.core.progress import roughly, tell
+from metareferee.engines.native import fast
 from metareferee.engines.native import kernels as K
 from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.quads import QuadMesh
@@ -62,6 +63,7 @@ class CrushSettings:
     stop_filled: float = 0.9  # and when the solid fills at least this share of the space that is left
     side_mass: float = 0.01  # inertia of the free side, times the mass of the cell
     device: str = "cpu"
+    fast: bool = True  # on an ordinary processor, use the version in fast.c if there is a C compiler
 
 
 @dataclass
@@ -79,6 +81,7 @@ class CrushResult:
     steps: int
     seconds: float
     log: list[str] = field(default_factory=list)
+    program: str = ""  # which of the two versions of the engine did the work
 
 
 _started = False
@@ -359,6 +362,8 @@ class Crush:
         first_length = np.zeros(self.cells)
         self.most_added = np.zeros(self.cells)
         looks, told = 0, began
+        library = fast.library() if s.fast and s.device == "cpu" and self.cells == 1 else None
+        quick = fast.FastCell(self, library) if library is not None else None
         while active.any():
             x, size = w["x_new"].numpy(), k.size_new.numpy()
             if s.contact and len(self.edge_nodes):
@@ -370,8 +375,11 @@ class Crush:
                 if moved.max() > 0.2:
                     self._search(x, size)
             # time step: sound may not cross the smallest element faster than the calculation
-            w["shortest"].fill_(np.inf)
-            self.measure.launch()
+            if quick is not None:
+                w["shortest"].fill_(quick.measure())
+            else:
+                w["shortest"].fill_(np.inf)
+                self.measure.launch()
             shortest = np.maximum(w["shortest"].numpy(), 0)
             first_length = first_length if looks else shortest.copy()
             limit = np.maximum(shortest, s.slowest_step * first_length)
@@ -379,19 +387,30 @@ class Crush:
                 limit = np.minimum(limit, np.sqrt(s.side_mass) * self.size0[:, 0] / s.step)
             w["limit"].assign(limit)
             w["added"].zero_()
-            for part in self.weigh:
-                part.launch()
-            self.most_added = np.maximum(self.most_added, w["added"].numpy() / self.total_mass)
-            k.dt.assign(np.where(active, s.step * limit / self.sound, 0.0))
-            for _ in range(CHECK_EVERY):
-                for part in self.step:
+            if quick is not None:
+                w["added"].fill_(quick.weigh(float(limit[0])))
+            else:
+                for part in self.weigh:
                     part.launch()
+            self.most_added = np.maximum(self.most_added, w["added"].numpy() / self.total_mass)
+            dt = np.where(active, s.step * limit / self.sound, 0.0)
+            if quick is not None:
+                quick.go(float(dt[0]), CHECK_EVERY)
+            else:
+                k.dt.assign(dt)
+                for _ in range(CHECK_EVERY):
+                    for part in self.step:
+                        part.launch()
             looks += 1
             self._sample(rows, active, ending, began, seconds)
             if active.any() and time.perf_counter() - told > TELL_EVERY:
                 told = time.perf_counter()
                 self._tell(rows, active, told - began)
+        if quick is not None:
+            quick.store()
         out = [self._finish(c, rows[c], ending[c], time.perf_counter() - began) for c in range(self.cells)]
+        for r in out:
+            r.program = f"C, {quick.width} elements at once" if quick is not None else f"Warp on {s.device}"
         return out
 
     def _tell(self, rows: list, active: np.ndarray, spent: float) -> None:

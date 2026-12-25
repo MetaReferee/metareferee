@@ -534,7 +534,7 @@ def test_small_plastic_cell_matches_the_trial_program():
 
 def test_a_batch_gives_the_same_result_as_single_runs():
     a, b = small_cell(), pixel_mesh(random_cell(1, 16).shape.solid, np.ones(2), plates=True)
-    settings = CrushSettings(strain=0.06, side="fixed", speed=5e-3)
+    settings = CrushSettings(strain=0.06, side="fixed", speed=5e-3, fast=False)  # only Warp works on batches
     both = Crush([a, b], PLASTIC, settings).run()
     for mesh, together in zip((a, b), both):
         alone = Crush([mesh], PLASTIC, settings).run()[0]
@@ -798,7 +798,7 @@ def test_the_health_report_counts_every_kind_of_energy():
 
 def test_a_solid_block_without_any_edge_can_be_crushed_with_contact():
     """Alone, and together with a cell that has edges. The two must not disturb each other."""
-    settings = CrushSettings(strain=0.02, speed=5e-3)
+    settings = CrushSettings(strain=0.02, speed=5e-3, fast=False)
     alone = Crush([block(3)], PLASTIC, settings).run()[0]
     both = Crush([block(3), pixel_mesh(random_cell(0, 16).shape.solid, np.ones(2))], PLASTIC, settings).run()
     assert [r.outcome for r in (alone, *both)] == ["completed"] * 3 and alone.history["contact"].max() == 0

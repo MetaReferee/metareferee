@@ -254,13 +254,13 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
             "test as a straight line, which fits thin walls best."
         )
     if main.health.get("motion_energy_share", 0) > limits["motion_energy_share"]:
-        at, share = jumps(main, limits["motion_energy_share"])
-        if at and share < limits.get("jump_share", 0):
-            card.results["jump_strains"] = at
+        begins, share = jumps(main, limits["motion_energy_share"])
+        if begins and share < limits.get("jump_share", 0):
+            card.results["jump_strains"] = begins
             card.notes.append(
-                f"The cell snaps to a new shape at {_listing([f'{v:.1%}' for v in at])} strain, like a bent ruler that "
-                f"flips over. It is in fast motion for {share:.1%} of the test. Meanwhile, the stress depends on the "
-                "speed of the test."
+                f"The cell snaps to a new shape at {_listing([f'{v:.1%}' for v in begins])} strain, like a bent ruler "
+                f"that flips over. It is in fast motion for {share:.1%} of the test. Meanwhile, the stress depends on "
+                "the speed of the test."
             )
         else:
             card.reasons.append(_too_much_motion(main, limits["motion_energy_share"]))

@@ -29,6 +29,7 @@ class EnergyFigures:
     flatness: float | None = None
     second_end: float | None = None
     second_average_MPa: float | None = None
+    useful_energy_MPa: float | None = None
     flags: list[str] = field(default_factory=list)
 
 
@@ -77,6 +78,7 @@ def energy_figures(
     k = int(np.argmax(ratio))
     if 0 < k < len(fine) - 1:
         out["second_end"], out["second_average_MPa"] = float(fine[k]), float(energy[k] / fine[k])
+        out["useful_energy_MPa"] = float(energy[k])
     else:
         flags.append("The efficiency still rises at the last point, so the second plateau end was not reached.")
 

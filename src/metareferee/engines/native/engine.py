@@ -107,14 +107,16 @@ def slow_start(facts: dict[str, float], rules: dict[str, Any]) -> tuple[float, f
 
     A wall that starts to buckle needs time to bend sideways. The recipe asks for a number of free swings of the
     buckling pattern before the buckling strain is reached (swings_before_buckling). Most cells need no slow start,
-    because the normal loading curve begins slowly enough for them.
+    because the normal loading curve begins slowly enough for them. If parts of a cell only hang together by narrow
+    necks, they swing extremely slowly. The start then gets a longest time (longest_slow_start), counted in normal tests.
     """
     strain, swings = facts.get("buckling_strain", float("inf")), rules.get("swings_before_buckling", 0)
     if not swings or strain >= rules["strain"]:
         return None
-    needed = swings * facts["buckling_period"]  # times are counted in passages of sound along the cell
+    normal = 1.875 * rules["strain"] / rules["speed"]  # times are counted in passages of sound along the cell
+    needed = min(swings * facts["buckling_period"], rules.get("longest_slow_start", np.inf) * normal)
     share = brentq(lambda t: t**3 * (10 - 15 * t + 6 * t**2) - strain / rules["strain"], 0, 1)
-    if share * 1.875 * rules["strain"] / rules["speed"] >= needed:
+    if share * normal >= needed:
         return None
     return 1.5 * strain, strain / needed
 
@@ -192,6 +194,7 @@ class NativeCrush:
             "plastic_strain": r.plastic,
         }
         result.steps, result.seconds = r.steps, time.perf_counter() - began
+        result.settings["program"] = r.program
         return result
 
     def self_test(self) -> list[CaseResult]:

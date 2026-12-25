@@ -1,0 +1,14 @@
+schema: metareferee/recipe/1
+name: energy-cell-2d
+track: E
+version: "0.1"
+status: experimental
+test: crushing
+summary: How much energy does a plane cell take in, compared with the best textbook lattice of the same weight?
+materials: [house-plastic-1, house-rubber-1]   # one card per material, the first one is the default
+settings:
+  crushing: {recipe: crush-cell-2d, version: "0.7"}   # the test itself
+  densities: [0.10, 0.20, 0.30]   # a ranking uses designs with one of these relative densities
+  density_tolerance: 0.05         # a design may be 5% lighter or heavier than that, as a share of the density
+quality_limits:
+  numerical: 0.10                 # above this the card says "unresolved"
