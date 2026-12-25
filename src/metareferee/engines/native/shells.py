@@ -61,6 +61,8 @@ class ShellSettings:
     side_mass: float = 0.01
     contact: bool = True
     margin: float = 0.5  # a node may move by a quarter of this share of the thickness before the next search
+    glued: bool = True  # if the block ends at two plates: is the wall glued to them, or does it only touch them?
+    plate_friction: float = 0.4
 
 
 def waviness(places: np.ndarray, size: np.ndarray, seed: int, waves: int = 3) -> np.ndarray:
@@ -90,16 +92,21 @@ def to_triangles(p: np.ndarray, x: np.ndarray) -> np.ndarray:
     return np.where(inside, np.abs(dot(p - a, normal)), nearest)
 
 
-def _close(p: np.ndarray, q: np.ndarray, size: np.ndarray, far: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """All pairs of points p and copies of points q that are closer than `far`, and the cell of each copy."""
-    inside = lambda a: np.minimum(a % size, size * (1 - 1e-15))
+def _close(
+    p: np.ndarray, q: np.ndarray, size: np.ndarray, far: float, ends: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """All pairs of points p and copies of points q that are closer than `far`, and the cell of each copy.
+
+    ends: directions in which the block does not repeat.
+    """
+    inside = lambda a: np.where(ends, a, np.minimum(a % size, size * (1 - 1e-15)))
     a, b = inside(p), inside(q)
-    reach = np.ceil(far / size).astype(int)
+    reach = np.where(ends, 0, np.ceil(far / size)).astype(int)
     steps = np.stack(np.meshgrid(*(np.arange(-k, k + 1) for k in reach), indexing="ij"), -1).reshape(-1, 3)
     tree, found = cKDTree(a), []
     for step in steps:
         there = b + step * size
-        near = np.flatnonzero(((there > -far) & (there < size + far)).all(1))
+        near = np.flatnonzero((ends | (there > -far) & (there < size + far)).all(1))
         if len(near):
             pairs = tree.sparse_distance_matrix(cKDTree(there[near]), far, output_type="coo_matrix")
             found.append((pairs.row, near[pairs.col], np.tile(step, (len(pairs.row), 1))))
@@ -109,6 +116,9 @@ def _close(p: np.ndarray, q: np.ndarray, size: np.ndarray, far: float) -> tuple[
 
 class ShellCrush(StrutCrush):
     """One repeating block of thin walls. The load runs along the last direction.
+
+    If the mesh is cut in this direction, the block stands between two rigid plates. If it is cut sideways too, it is a
+    single piece, like a printed sample.
 
     The time steps, the free sides, the samples and the energy account are those of the engine for struts.
     """
@@ -133,7 +143,13 @@ class ShellCrush(StrutCrush):
         self.size0, self.slow, self.plane = mesh.size.astype(float), slow or (0.0, 0.0), False
         self.kept: dict[str, np.ndarray] = {}
         self.cell: Any = _Shell()
-        self.x0 = mesh.nodes + settings.wave * self.thickness * waviness(mesh.nodes, mesh.size, settings.seed)
+        self.ends = mesh.cut.any(0)
+        if self.ends[:2].any() and not self.ends[2]:
+            raise UnsupportedError("A block that ends sideways needs two plates.", source="shell-crush")
+        if settings.side == "free" and self.ends.any() and (settings.glued or self.ends[:2].any()):
+            raise UnsupportedError("Rigid plates that hold the wall keep their width.", advice="Use side='fixed'.")
+        wavy = waviness(mesh.nodes, mesh.size, settings.seed) * (mesh.cut[:, 2:] == 0)
+        self.x0 = mesh.nodes + settings.wave * self.thickness * wavy
         self._state()
         self.search_after = 0.25 * settings.margin * self.thickness
         self.near = self.thickness * (1 + settings.margin)
@@ -145,13 +161,21 @@ class ShellCrush(StrutCrush):
         m, t = self.mesh, self.mesh.triangles
         e = np.arange(len(t))[:, None]
         j, k = np.array([1, 2, 0]), np.array([2, 0, 1])
-        other, q = np.divmod(m.beside, 3)  # the triangle beyond each side, and its far corner
-        far = t[other, q]
+        # At an edge, no neighbour exists. Its place takes a point that lies as far beyond the side as the third corner
+        # lies before it. If the side is glued to a plate, this mirror image really counts for the bending.
+        edge = m.beside < 0
+        glued = edge & self.s.glued & (m.cut[t[e, j], 2] != 0) & (m.cut[t[e, j], 2] == m.cut[t[e, k], 2])
+        other, q = np.divmod(np.where(edge, 0, m.beside), 3)  # the triangle beyond each side, and its far corner
+        far = np.where(edge, t[:, :1], t[other, q])
         # both triangles share a side. Its first end here is the second end there.
         offset = m.shift[e, k] - m.shift[other, (q + 1) % 3]
         patch = np.concatenate([t, far], 1)
-        shift = np.concatenate([m.shift, m.shift[other, q] + offset], 1)
+        shift = np.concatenate([m.shift, np.where(edge[..., None], m.shift[:, :1], m.shift[other, q] + offset)], 1)
         x = self.x0[patch] + shift * self.size0
+        start, side = x[:, j], x[:, k] - x[:, j]
+        foot = start + (np.einsum("eki,eki->ek", x[:, :3] - start, side) / (side**2).sum(2))[..., None] * side
+        x[:, 3:] = np.where(edge[..., None], 2 * foot - x[:, :3], x[:, 3:])
+        mirror = np.where(glued[..., None], (foot - x[:, :3]) / np.linalg.norm(foot - x[:, :3], axis=2)[..., None], 0)
         # flat coordinates of the triangle itself
         u, v = x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]
         normal = np.cross(u, v)
@@ -173,7 +197,7 @@ class ShellCrush(StrutCrush):
         tip = a + s[..., None] * along + height[..., None] * out
         beside = _slopes(np.stack([a, b, tip], 2).reshape(-1, 3, 2)).reshape(-1, 3, 2, 3)
         mine = double[:, None] / length
-        weight = mine / (mine + height)
+        weight = np.where(edge, 0, mine / (mine + height))
         area = 0.5 * double
         # lengths are counted against the average over the three sides, so that the start is free of strain
         slope = (1 - weight)[..., None, None] * np.einsum("eaj,ejb->eab", own, x[:, :3])[:, None]
@@ -192,9 +216,17 @@ class ShellCrush(StrutCrush):
         inside[..., 0] += 1  # the first corner lies in the origin
         square = lambda p: np.stack([0.5 * p[..., 0] ** 2, 0.5 * p[..., 1] ** 2, p[..., 0] * p[..., 1]], -1)
         above = square(tip) - np.einsum("ekj,eja->eka", inside, square(flat))
-        turn = np.linalg.inv(above).transpose(0, 2, 1)  # outer node, component 11, 22, 12
+        free = edge & ~glued  # nothing says how the wall bends across a free edge, so the smallest bending is taken
+        turn = np.zeros_like(above)
+        whole, part = ~free.any(1), free.any(1)
+        turn[whole] = np.linalg.inv(above[whole]).transpose(0, 2, 1)  # outer node, component 11, 22, 12
+        twice = np.array([1, 1, np.sqrt(0.5)])
+        rows = np.where(free[part][..., None], 0, above[part] * twice)
+        turn[part] = np.linalg.pinv(rows, rcond=1e-9).transpose(0, 2, 1) * twice
         sides = length * mine / (area[:, None] * height * (mine + height))
-        sides = sides[..., None] * np.stack([out[..., 0] ** 2, out[..., 1] ** 2, out[..., 0] * out[..., 1]], -1)
+        sides = np.where(free, 0, sides)[..., None] * np.stack(
+            [out[..., 0] ** 2, out[..., 1] ** 2, out[..., 0] * out[..., 1]], -1
+        )
         turn = SIDES * sides + (1 - SIDES) * turn
         tensor = np.stack([turn[..., [0, 2]], turn[..., [2, 1]]], -2)
         tensor = np.einsum("eab,ekbc,edc->ekad", even, tensor, even)
@@ -203,7 +235,7 @@ class ShellCrush(StrutCrush):
         rise = np.einsum("eki,ei->ek", x[:, 3:] - x[:, :1], up)
         curved = np.einsum("eka,ek->ea", turn, rise)
         return {"patch": patch, "shift": shift, "own": own, "beside": beside, "weight": weight, "turn": turn,
-                "area": area, "curved": curved}  # fmt: skip
+                "area": area, "curved": curved, "mirror": mirror}  # fmt: skip
 
     def _state(self) -> None:
         c, s, m, n, e = self.cell, self.s, self.material, len(self.x0), len(self.mesh.triangles)
@@ -235,8 +267,17 @@ class ShellCrush(StrutCrush):
             ("stiffness", np.zeros(n)),
         ):
             self._own(name, values)
-        for name in ("v", "f", "held", "load"):
+        for name in ("v", "f", "load"):
             self._own(name, np.zeros((n, 3)))
+        ends = self.mesh.cut[:, 2]
+        self._own("held", np.repeat(((ends != 0) & s.glued)[:, None], 3, 1))
+        # The wall may come as close to a plate as half of its thickness. An edge stands on the plate from the start.
+        below = np.column_stack([self.x0[:, 2], self.size0[2] - self.x0[:, 2]])
+        touch = np.where(
+            np.column_stack([ends == -1, ends == 1]), -2.0 if s.glued else 0.0, np.minimum(0.5 * thick, 0.9 * below)
+        )
+        self._own("touch", touch)
+        c.plates, c.plate_friction = int(self.ends[2] and s.contact), s.plate_friction
         self._own("before", np.tile([1.0, 1.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], (e, 1)))
         self._own("plastic", np.zeros((e, LAYERS, 3)))
         self._own("hard", np.zeros((e, LAYERS)))
@@ -245,6 +286,7 @@ class ShellCrush(StrutCrush):
             self._own(name, np.zeros(n + 1), np.int32)
         self._own("near_shift", np.zeros(3))
         c.reach, c.k = thick, 0.5 * young * float(np.median(parts["area"])) / thick
+        c.plate_k = 10 * c.k  # the edges carry the whole load, so they must not sink into the plates
         self.c, self.looks = c, 0
         self.swing = np.random.default_rng(1).normal(size=3 * n)
         self.dt = self._stable(60)
@@ -255,10 +297,10 @@ class ShellCrush(StrutCrush):
     def _stable(self, rounds: int) -> float:
         """The time step that the fastest swing allows. It is found by shaking the wall again and again."""
         c, x, f = self.c, self.kept["x"], self.kept["f"]
-        kept = {k: getattr(c, k) for k in ("yields", "pairs", "out_x", "out_y", "out_z", "stored", "broken")}
+        kept = {k: getattr(c, k) for k in ("yields", "pairs", "plates", "out_x", "out_y", "out_z", "stored", "broken")}
         place, force, mass = x.copy(), f.copy(), np.repeat(self.kept["mass"], 3)
         tiny = 1e-6 * self.thickness
-        c.trial, c.yields, c.pairs = 1, 0, 0
+        c.trial, c.yields, c.pairs, c.plates = 1, 0, 0, 0
         f[:] = 0
         self.forces(ctypes.byref(c))
         rest, fastest = f.copy(), 0.0
@@ -293,7 +335,7 @@ class ShellCrush(StrutCrush):
         middle = corners.mean(1)
         around = float(np.linalg.norm(corners - middle[:, None], axis=2).max())
         c.longest = around
-        node, triangle, shift = _close(x, middle, size, self.near + around)
+        node, triangle, shift = _close(x, middle, size, self.near + around, self.ends)
         ok = to_triangles(x[node], corners[triangle] + shift[:, None] * size) < self.near
         node, triangle, shift = node[ok], triangle[ok], shift[ok]
         start = (self.x0[m.triangles] + m.shift * self.size0)[triangle] + shift[:, None] * self.size0
@@ -315,6 +357,7 @@ class ShellCrush(StrutCrush):
             "size_mm": np.array([self.c.new_x, self.c.new_y, self.c.new_z]),
             "nodes_at_start_mm": self.x0,
             "size_at_start_mm": self.size0,
+            "ends": self.ends,
             "plastic_strain": self.kept["hard"].reshape(-1, LAYERS).max(1),
         }
 
@@ -330,7 +373,7 @@ def share_too_close(shape: dict[str, np.ndarray]) -> float:
     corners = x[triangles] + shift * size
     middle = corners.mean(1)
     around = float(np.linalg.norm(corners - middle[:, None], axis=2).max())
-    node, triangle, step = _close(x, middle, size, thick + around)
+    node, triangle, step = _close(x, middle, size, thick + around, shape["ends"])
     first = (start[triangles] + shift * shape["size_at_start_mm"])[triangle] + step[:, None] * shape["size_at_start_mm"]
     ok = to_triangles(start[node], first) > 1.6 * thick
     node, triangle, step = node[ok], triangle[ok], step[ok]

@@ -1,0 +1,52 @@
+# Replica R2 in validation/: the surfaces and curves of the DiffuMeta study (licence CC BY 4.0, 26 MB) in the archive of
+# ETH Zurich. The first step only shows what the files hold and chooses designs by a fixed rule. It never starts by itself.
+name: published shells
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install numpy
+      - name: Take the tables out of the archive
+        run: |
+          mkdir -p data
+          cd validation
+          python - <<'END'
+          import pathlib, zipfile
+          from published_archive import download, files
+          to = pathlib.Path("../data")
+          for f in files("20.500.11850/746797"):
+              print(f["name"], f["bytes"], "bytes")
+              if f["bytes"] > 90_000_000 or not f["name"].endswith((".zip", ".json", ".txt", ".md")):
+                  continue
+              path = download(f, to)
+              if path.suffix == ".zip":
+                  with zipfile.ZipFile(path) as z:
+                      for member in z.infolist():
+                          print("   inside:", member.filename, member.file_size)
+                          name = pathlib.PurePosixPath(member.filename).name
+                          if name.endswith(".json") and not name.startswith("."):
+                              (to / name).write_bytes(z.read(member))
+                  path.unlink()
+          END
+      - name: What do they hold?
+        run: |
+          head -c 2000 data/*.txt data/*.md 2> /dev/null || true
+          for f in data/*.json; do echo "$f"; python validation/shell_metamaterials.py look "$f"; done
+      - name: Choose the designs
+        run: |
+          f=$(ls -S data/*.json | head -1)
+          echo "used: $f"
+          python validation/shell_metamaterials.py pick "$f" designs.txt

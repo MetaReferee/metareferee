@@ -9,7 +9,10 @@ Strains are counted as logarithms from the start of the test. So a wall may turn
 no stress across the wall, and its solid keeps its volume when it yields.
 
 Walls touch at their true surface: a node of one wall pushes against the triangles of another one. All forces on nodes
-are the exact slope of the energy in the layers. Units: the mass density is 1. */
+are the exact slope of the energy in the layers. Units: the mass density is 1.
+
+The block can repeat in all directions. It can also end at two rigid plates, at the height 0 and at the present height of
+the block. There, the wall has edges. They are glued to the plates, or they touch the plates with friction. */
 
 #include <math.h>
 #include <stdint.h>
@@ -22,9 +25,9 @@ are the exact slope of the energy in the layers. Units: the mass density is 1. *
 #define FLOOR 0.3
 
 typedef struct {
-    int64_t nodes, elements, pairs, rubber, yields, steps, broken, trial;
+    int64_t nodes, elements, pairs, rubber, yields, steps, broken, trial, plates;
     double youngs, poisson, shear, c1, c2, table_step, thick;
-    double k, friction, drag, damping, reach;
+    double k, friction, drag, damping, reach, plate_k, plate_friction;
     double duration, strain_max, slow_strain, slow_speed, slow_ramp, slow_end;
     double start_x, start_y, start_z, side_mass, side_damping;
     double time, dt, old_x, old_y, old_z, new_x, new_y, new_z, speed_x, speed_y, side_lost, drop, last_out, work;
@@ -38,6 +41,9 @@ typedef struct {
     /* candidates for contact: for each node a list of triangles */
     int32_t *begin, *near;
     double *near_shift;
+    /* for each node: how close it may come to the lower and to the upper plate, or less than -1 if it is glued to one.
+    For each side of a triangle: the direction in which the wall leaves a plate to which this side is glued, or zeros */
+    double *touch, *mirror;
 } Shell;
 
 int64_t shell_bytes(void) { return (int64_t)sizeof(Shell); }
@@ -109,9 +115,18 @@ static void elements(Shell *c) {
     FOR(e, c->elements) {
         const int32_t *node = c->patch + 6 * e;
         const double *shift = c->shift + 18 * e, *own = c->own + 6 * e, *beside = c->beside + 18 * e, *weight = c->weight + 3 * e;
-        const double *turn = c->turn + 9 * e, *curved = c->curved + 3 * e;
+        const double *turn = c->turn + 9 * e, *curved = c->curved + 3 * e, *mirror = c->mirror + 9 * e;
         double x[6][3], a[2][3], phi[3][2][3], n0[3], g[3] = {0, 0, 0}, chi[3] = {curved[0], curved[1], curved[2]}, share[3][3];
         FOR(j, 6) FOR(i, 3) x[j][i] = c->x[3 * node[j] + i] + shift[3 * j + i] * box[i];
+        int glued[3];
+        FOR(k, 3) { /* behind a glued side, the wall goes on as its own mirror image, so it cannot turn there */
+            const double *m = mirror + 3 * k;
+            glued[k] = m[0] != 0 || m[1] != 0 || m[2] != 0;
+            if (!glued[k]) continue;
+            double out = 0;
+            FOR(i, 3) out += (x[k][i] - x[NEXT[k][0]][i]) * m[i];
+            FOR(i, 3) x[3 + k][i] = x[k][i] - 2 * out * m[i];
+        }
         FOR(d, 2) FOR(i, 3) a[d][i] = own[3 * d] * x[0][i] + own[3 * d + 1] * x[1][i] + own[3 * d + 2] * x[2][i];
         cross(a[0], a[1], n0);
         const double size = sqrt(dot(n0, n0));
@@ -181,6 +196,10 @@ static void elements(Shell *c) {
             }
         }
         FOR(d, 2) FOR(i, 3) FOR(j, 3) part[j][i] += own[3 * d + j] * pull[d][i];
+        FOR(k, 3) if (glued[k]) {
+            const double *m = mirror + 3 * k, along = 2 * dot(part[3 + k], m);
+            FOR(i, 3) part[k][i] += part[3 + k][i] - along * m[i], part[NEXT[k][0]][i] += along * m[i], part[3 + k][i] = 0;
+        }
         FOR(j, 6) FOR(i, 3) {
             const double f = -area * part[j][i];
             c->f[3 * node[j] + i] += f, out[i] += f * x[j][i];
@@ -266,8 +285,33 @@ static void contact(Shell *c) {
             c->gap = MIN(c->gap, gap / layer);
         }
     }
-    c->contact = energy, c->rubbed += rubbed;
+    c->contact += energy, c->rubbed += rubbed;
     c->out_x += out[0] / box[0], c->out_y += out[1] / box[1], c->out_z += out[2] / box[2];
+}
+
+/* Two rigid plates at the ends of the block. They do not move sideways. */
+static void plates(Shell *c) {
+    const double layer = 0.05 * c->thick;
+    double out[3] = {0, 0, 0}, energy = 0, rubbed = 0;
+    FOR(n, c->nodes) FOR(upper, 2) {
+        const double *p = c->x + 3 * n, plate = upper ? c->new_z : 0, far = upper ? plate - p[2] : p[2];
+        const double gap = far - c->touch[2 * n + upper] + layer;
+        if (c->touch[2 * n + upper] < -1 || gap >= layer) continue;
+        const double wide = MAX(gap, FLOOR * layer), more = wide - gap, stiff = c->plate_k * layer * layer / (wide * wide);
+        double push = c->plate_k * (layer - wide) * layer / wide;
+        energy += c->plate_k * layer * (layer * log(layer / wide) - (layer - wide)) + push * more + 0.5 * stiff * more * more;
+        push += stiff * more;
+        const double slide[2] = {p[0] - c->xo[3 * n], p[1] - c->xo[3 * n + 1]}, size = sqrt(slide[0] * slide[0] + slide[1] * slide[1]);
+        const double drag = size > 0 ? MIN(c->plate_friction * push, c->drag * size / c->dt) : 0;
+        const double f[3] = {size > 0 ? -drag * slide[0] / size : 0, size > 0 ? -drag * slide[1] / size : 0, upper ? -push : push};
+        FOR(i, 3) c->f[3 * n + i] += f[i];
+        out[0] += f[0] * p[0], out[1] += f[1] * p[1], out[2] += f[2] * (p[2] - plate);
+        c->stiffness[n] += stiff + c->drag / c->dt;
+        rubbed += drag * size;
+        c->gap = MIN(c->gap, gap / layer);
+    }
+    c->contact += energy, c->rubbed += rubbed;
+    c->out_x += out[0] / c->new_x, c->out_y += out[1] / c->new_y, c->out_z += out[2] / c->new_z;
 }
 
 /* Average strain at the time t, as in kernels.py: first a slow part with an even speed, if the lattice needs one */
@@ -327,6 +371,7 @@ static void move_nodes(Shell *c) {
 void shell_forces(Shell *c) {
     elements(c);
     if (c->pairs) contact(c);
+    if (c->plates) plates(c);
 }
 
 void shell_steps(Shell *c, int64_t count) {

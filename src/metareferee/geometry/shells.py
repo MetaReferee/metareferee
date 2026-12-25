@@ -17,8 +17,8 @@ class ShellMesh:
     nodes: positions in millimetres.
     triangles: three nodes each. All triangles of one connected surface turn the same way round.
     shift: for each corner, the copy of the cell in which this corner lies (three whole numbers).
-    beside: for each corner, the corner beyond the opposite side, as 3 x triangle + corner, or -1 at an edge of the wall.
-    cut: for each node and direction, -1 or 1 if the wall ends there at the lower or upper end of the block, otherwise 0.
+    beside: for each corner, the corner beyond the opposite side, as 3 x triangle + corner, or -1 at an edge.
+    cut: for each node and direction, -1 or 1 if the wall ends there, at the lower or upper end of the block, or 0.
     """
 
     nodes: np.ndarray
@@ -58,7 +58,7 @@ class ShellMesh:
 def joined(
     nodes: np.ndarray, triangles: np.ndarray, shift: np.ndarray, size: np.ndarray, cut: np.ndarray | None = None
 ) -> ShellMesh:
-    """Find the neighbour of every triangle. The wall must not have branches, and it may only have edges where it is cut."""
+    """Find the neighbour of every triangle. The wall must not have branches, and edges only where it is cut."""
     cut = np.zeros((len(nodes), 3), int) if cut is None else cut
     side = np.arange(3 * len(triangles))
     t, k = np.divmod(side, 3)
