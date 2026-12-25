@@ -11,7 +11,7 @@ Each stage of the plan ends at a gate. A gate is passed only when a person has a
 | Repository, records and automatic checks exist | Met | This repository, `.github/workflows/checks.yml` |
 | Every dataset has a licence entry | Met | `docs/datasets.md` |
 | The search for similar projects was repeated | Met | `docs/related_work.md`, 24 December 2026 |
-| Letters to other groups are drafted | Met | Six letters are ready for the owner to read, change and send. Nobody has been contacted. |
+| Letters to other groups are drafted | Met | Seven letters are ready for the owner to read, change and send. Nobody has been contacted. |
 | Name approved by a person | Met | The owner created the organisation MetaReferee |
 | Licence approved by a person | **Open** | Question 1 in `QUESTIONS.md` |
 | Budget approved by a person | Not needed yet | Nothing has been spent |

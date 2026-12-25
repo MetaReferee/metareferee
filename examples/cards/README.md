@@ -8,13 +8,15 @@ These are complete cards of [Track C](../../docs/guides/crush-a-cell.md) for eig
 | [Honeycomb, 30% solid](honeycomb-30.card.json) | scored | 4.47 | 3.06 | 1.61 | 1.5% | 0.4% |
 | [Square, 15% solid](square-15.card.json) | scored | 0.956 | 0.438 | 0.258 | 1.0% | 0.9% |
 | [Square, 30% solid](square-30.card.json) | scored | 6.59 | 2.14 | 1.35 | 2.1% | 1.1% |
+| [Triangle, 30% solid](triangle-30.card.json) | scored | 5.75 | 2.88 | 1.41 | 3.8% | 1.1% |
 | [Re-entrant honeycomb, 30% solid](re-entrant-30.card.json) | scored | 1.93 | 1.29 | 0.654 | 1.8% | 3.5% |
 
-**Still being calculated** on 25 December 2026: triangle with 15% solid; triangle with 30% solid; re-entrant honeycomb with 15% solid. Their cards will be added here.
+**Still being calculated** on 25 December 2026: triangle with 15% solid; re-entrant honeycomb with 15% solid. Their cards will be added here.
 
 - **The first peak** is the stress at which the walls give way for the first time. **The plateau** is the average stress between 20% and 40% strain.
 - **The last two columns** say how certain the curve is. They give the typical gap between two curves, as a share of their typical height. Above 10%, the card says "unresolved".
 - The solid is the hard plastic `house-plastic-1`. All cells are 10 mm wide.
+- **These cards are older than one check.** Today, a card also says in which pattern a large part would buckle first. New cards of the two square grids would carry a warning, because an endless square grid begins to buckle at 64% (15% solid) and 68% (30% solid) of the stress of the tested block. The other six cells would get no warning. The numbers come from the study [rules_matter](../../studies/rules_matter).
 
 ## The files
 

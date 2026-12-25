@@ -2,3 +2,5 @@ cell,rule,energy_own_engine_MPa,energy_second_engine_MPa,gap_between_curves
 random-106,four cells,2.0491,2.0301,0.0122
 square-30,four cells,4.29,4.2594,0.0163
 square-15,four cells,1.5292,1.5143,0.0124
+random-102,four cells,9.7334,9.0983,0.0908
+random-105,four cells,11.639,11.393,0.0306

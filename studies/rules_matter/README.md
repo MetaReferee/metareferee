@@ -17,7 +17,7 @@ In a single cell that repeats, every copy must do the same thing at the same tim
 Two checks speak against an error of the program:
 
 - **The theory says the same.** Classical buckling theory gives the stress at which the walls begin to bend sideways. In the cells with a large change, this stress is only 16% to 59% of the one for a single cell. In the cells with a small change, it is 70% to 100%.
-- **The second engine confirms the loss.** We repeated three blocks with the separately written engine, among them the most extreme one. In the block of random cell 106, it finds 86% less energy than our own engine finds in the single cell. The curves of both engines differ by 1.2% to 1.6% (`results/second_engine.csv`).
+- **The second engine confirms the loss.** We repeated five blocks with the separately written engine, among them the most extreme one. In the block of random cell 106, it finds 86% less energy than our own engine finds in the single cell. The curves of both engines differ by 1.2% to 9.1% (`results/second_engine.csv`).
 
 ## All rules
 
