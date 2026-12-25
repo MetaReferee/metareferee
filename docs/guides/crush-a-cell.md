@@ -2,7 +2,7 @@
 
 This guide shows the crushing test, which is the heart of MetaReferee. A plane cell is pressed together until 60% of its height is gone. The program calculates how its walls bend, buckle, touch each other and rub, and how much energy this takes.
 
-You need a little patience. The quick version of the test takes 10 to 20 minutes on a normal computer. The complete version can take hours.
+You need a little patience. The quick version of the test takes 10 to 30 minutes for a simple cell on a normal computer. The complete version can take hours.
 
 ## 1. Get a cell
 
