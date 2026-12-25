@@ -16,8 +16,8 @@ import pathlib
 import numpy as np
 
 SIMILAR = 0.15
-"""Cells closer than this belong to the same group. In the first 748 cells, the curves of such pairs differ by a tenth to a
-quarter, and those of other neighbours by more than a third."""
+"""Cells closer than this belong to the same group. In the first 748 cells, the curves of such pairs differ by a tenth
+to a quarter, and those of other neighbours by more than a third."""
 TOO_CLOSE = 0.10
 WAVES = 8
 SEED = 20261225
