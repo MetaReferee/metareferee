@@ -17,7 +17,8 @@ from metareferee.engines.interface import Budget, CaseResult, Support
 from metareferee.engines.modes import buckling
 from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.curves import curved_outline
-from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline, pixel_mesh
+from metareferee.geometry.quads import QuadMesh, differences, fitted_mesh, outline, pixel_mesh
+from metareferee.geometry.raster import filling
 
 
 def upright(design: Design) -> Design:
@@ -72,7 +73,12 @@ def cell_mesh(
     else:
         curves = rules["outline"] == "curves"
         level = curved_outline(design) if curves else outline(design, corner_mm=rules["corner_radius"] * wall)
-        mesh = fitted_mesh(level, size, element, plates=plates)
+        if "element_share" in rules:  # a replica keeps the element size of the published test, whatever happens
+            mesh = fitted_mesh(level, size, element, plates=plates)
+        else:
+            mesh, element = _faithful(
+                design, level, element, min(element, rules["smallest_element"] * side), wall, plates
+            )
         if mesh.loose():
             raise DesignError(
                 f"With elements of {element:.4g} mm, the mesh falls into {mesh.pieces()} separate parts.",
@@ -82,6 +88,38 @@ def cell_mesh(
     columns, rows = rules["cells"]
     mesh, facts = with_flaw(mesh.tiled(columns, rows), rules, wall, material)
     return mesh, {"wall_mm": wall, "element_mm": element, "elements_across_wall": wall / element, **facts}
+
+
+FINER = (1.0, 1.5, 2.0, 3.0, 4.0)
+"""If a mesh does not show every wall and every gap, its elements become so many times smaller, one step after the other."""
+
+
+def _faithful(
+    design: Design, level: Any, element: float, finest: float, wall: float, plates: bool
+) -> tuple[QuadMesh, float]:
+    """A mesh with the same walls and the same gaps as the design, and the size of its elements."""
+    size = np.diag(design.cell_mm)
+    if isinstance(design.shape, Grid):
+        again = max(1, -(-96 // min(design.shape.solid.shape)))
+        solid = np.kron(design.shape.solid, np.ones((again, again), bool)).astype(bool)
+    else:
+        solid = filling(design, int(np.clip(3 * size.min() / wall, 96, 400))) >= 0.5
+    tried: list[float] = []
+    for finer in FINER:
+        tried.append(max(element / finer, finest))
+        mesh = fitted_mesh(level, size, tried[-1], plates=plates)
+        cut, closed = differences(mesh, solid)
+        if not (mesh.loose() or cut or closed):
+            return mesh, tried[-1]
+        if tried[-1] == finest:
+            break
+    if cut:
+        raise DesignError(
+            f"Even with elements of {tried[-1]:.4g} mm, some walls of the mesh have gaps.",
+            source=design.name,
+            advice="Some connection is thinner than an element. Make it thicker, or use a recipe with a finer mesh.",
+        )
+    return mesh, tried[-1]  # only gaps are closed that are thinner than the finest element
 
 
 def with_flaw(

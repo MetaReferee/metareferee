@@ -11,7 +11,8 @@ from metareferee.core.design import Design, Grid, Struts, cube
 from metareferee.engines.native.engine import cell_mesh
 from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.library import random_cell, textbook
-from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline, overlap_share, pixel_mesh
+from metareferee.geometry.quads import QuadMesh, differences, fitted_mesh, outline, overlap_share, pixel_mesh
+from metareferee.geometry.raster import filling
 
 
 def edge_length(mesh: QuadMesh) -> float:
@@ -268,3 +269,68 @@ def test_parts_that_nothing_holds():
     assert between.pieces() == endless.pieces() == 2 and between.loose() == endless.loose() == 1
     solid[3:4, 0:2] = True  # now the island stands on the lower plate
     assert pixel_mesh(solid, np.ones(2), plates=True).loose() == 0 and pixel_mesh(solid, np.ones(2)).loose() == 1
+
+
+# ---- does a mesh show the same walls and gaps as the design? ----
+
+
+def ladder(wall=4, n=96):
+    """Walls along the border and one across the middle, which separate two holes."""
+    solid = np.zeros((n, n), bool)
+    solid[:wall], solid[:, :wall], solid[:, n // 2 : n // 2 + wall] = True, True, True
+    return solid
+
+
+def test_a_mesh_with_the_right_walls_and_gaps_has_no_differences():
+    solid = ladder()
+    assert differences(pixel_mesh(solid, np.ones(2)), solid) == (0, 0)
+
+
+def test_a_wall_with_a_gap_is_found():
+    solid, broken = ladder(), ladder()
+    broken[40:44, 48:52] = False  # the wall in the middle
+    assert differences(pixel_mesh(broken, np.ones(2)), solid)[0] > 0
+    broken = ladder()
+    broken[40:44, 48:52], broken[60:64, :4] = False, False  # each hole now opens towards its own copy as well
+    assert differences(pixel_mesh(broken, np.ones(2)), solid)[0] > 0
+
+
+def test_a_hole_that_opens_towards_its_own_copy_is_found():
+    solid = np.ones((96, 96), bool)
+    solid[10:90, 10:90] = False
+    broken = solid.copy()
+    broken[:10, 40:44], broken[90:, 40:44] = False, False
+    assert differences(pixel_mesh(broken, np.ones(2)), solid)[0] > 0
+
+
+def test_a_closed_gap_is_found():
+    solid = np.ones((96, 96), bool)
+    solid[10:86, 10:40], solid[10:86, 56:86], solid[40:80, 40:56] = False, False, False
+    solid[40:80, 44:52] = True
+    solid[45:47, 40:56] = False  # two holes that are joined by a narrow gap
+    closed = solid.copy()
+    closed[:, 40:56] = True
+    cut, filled = differences(pixel_mesh(closed, np.ones(2)), solid)
+    assert cut == 0 and filled > 0
+
+
+def test_a_contact_at_a_corner_counts_neither_as_wall_nor_as_gap():
+    solid = np.zeros((96, 96), bool)
+    solid[:48, :48], solid[48:, 48:] = True, True
+    joined, apart = solid.copy(), solid.copy()
+    joined[47:49, 47:49] = True
+    apart[46:50, 46:50] = False
+    assert differences(pixel_mesh(joined, np.ones(2)), solid) == (0, 0)
+    assert differences(pixel_mesh(apart, np.ones(2)), solid)[0] == 0
+
+
+def test_a_mesh_becomes_finer_until_no_wall_is_cut():
+    """Two elements across the walls of this honeycomb used to leave gaps, and it collapsed without any resistance."""
+    rules = {**Recipe.load("crush-cell-2d-rough").settings, "cells": [1, 1]}
+    cell = textbook("honeycomb", density=0.15)
+    mesh, facts = cell_mesh(cell, rules, 2)
+    level = outline(cell, corner_mm=0.25 * facts["wall_mm"])
+    coarse = fitted_mesh(level, mesh.size, facts["wall_mm"] / 2)
+    picture = filling(cell, 128) >= 0.5
+    assert differences(coarse, picture)[0] > 0 and differences(mesh, picture) == (0, 0)
+    assert facts["elements_across_wall"] > 2

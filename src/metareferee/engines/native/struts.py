@@ -169,7 +169,8 @@ class StrutCrush:
             raise UnsupportedError(
                 "The engine for struts needs a C compiler.", advice="Install gcc or clang. On Ubuntu: apt install gcc"
             )
-        self.lib, self.s, self.material = lib, settings, material
+        self.s, self.material = settings, material
+        self.forces, self.steps = lib.lattice_forces, lib.lattice_steps
         shape, size = normalise(shape), np.asarray(size_mm, float)
         self.plane = shape.dim == 2
         if self.plane:  # a plane lattice stands upright in space and has the depth 1
@@ -182,6 +183,7 @@ class StrutCrush:
         self.cell = _Lattice()
         self._build(nodes * size, shape, moved, pattern)
         self._state()
+        self.search_after = 0.25 * settings.margin * float(self.radius.min())
 
     # ---- set-up ---------------------------------------------------------
 
@@ -247,8 +249,21 @@ class StrutCrush:
         a = np.array(values, kind, order="C").ravel()
         a = a if len(a) else np.zeros(1, kind)
         self.kept[name] = a
-        setattr(self.cell, name, a.ctypes.data_as(dict(_Lattice._fields_)[name]))
+        setattr(self.cell, name, a.ctypes.data_as(dict(type(self.cell)._fields_)[name]))
         return a
+
+    def _loading(self, c: Any) -> None:
+        """How the block is squeezed: how slowly at first, how fast later, and for how long."""
+        s = self.s
+        c.friction, c.damping, c.duration = s.friction, s.damping * self.sound / self.size0[2], 0.0
+        until, speed = min(self.slow[0], 0.9 * s.strain), self.slow[1] * self.sound / self.size0[2]  # strain per time
+        even = until / speed if speed > 0 else 0.0
+        c.strain_max, c.slow_strain, c.slow_speed, c.slow_ramp = s.strain, until, speed, 0.1 * even
+        c.slow_end = 1.05 * even
+        c.duration = c.slow_end + 1.875 * (s.strain - until) * self.size0[2] / (s.speed * self.sound)
+        for axis, name in enumerate("xyz"):
+            for kind in ("start", "old", "new"):
+                setattr(c, f"{kind}_{name}", float(self.size0[axis]))
 
     def _state(self) -> None:
         c, s, m, n, e = self.cell, self.s, self.material, len(self.x0), len(self.a)
@@ -265,15 +280,7 @@ class StrutCrush:
         c.youngs, c.shear, c.c1, c.c2 = young, young / (2 + 2 * poisson), m.c1_MPa, m.c2_MPa
         if self.plane and m.law == "rubber":
             c.c1, c.c2 = c.c1 * 4 / 3, c.c2 * 4 / 3
-        c.friction, c.damping, c.duration = s.friction, s.damping * self.sound / self.size0[2], 0.0
-        until, speed = min(self.slow[0], 0.9 * s.strain), self.slow[1] * self.sound / self.size0[2]  # strain per time
-        even = until / speed if speed > 0 else 0.0
-        c.strain_max, c.slow_strain, c.slow_speed, c.slow_ramp = s.strain, until, speed, 0.1 * even
-        c.slow_end = 1.05 * even
-        c.duration = c.slow_end + 1.875 * (s.strain - until) * self.size0[2] / (s.speed * self.sound)
-        for axis, name in enumerate("xyz"):
-            for kind in ("start", "old", "new"):
-                setattr(c, f"{kind}_{name}", float(self.size0[axis]))
+        self._loading(c)
         mass, reach = area * length, np.linalg.norm(self.arm, axis=2)
         # at both ends; the turning of an element is a little larger than real, which changes only fast swings
         half = 0.5 * mass[:, None] + area[:, None] * reach
@@ -404,16 +411,15 @@ class StrutCrush:
     def run(self, seconds: float | None = None) -> StrutResult:
         c, rows, began, told = self.c, [], time.perf_counter(), time.perf_counter()
         outcome, reason, volume = "completed", "", float(self.size0.prod())
-        self.lib.lattice_forces(ctypes.byref(c))
+        self.forces(ctypes.byref(c))
         c.stored = 0.0
         while True:
-            if self.s.contact and self._moved() > 0.25 * self.s.margin * float(self.radius.min()):
+            if self.s.contact and self._moved() > self.search_after:
                 self._pairs()
-            # a fibre that became shorter is also thicker, so it swings faster and needs a shorter time step
-            c.dt, c.steps, c.shortest = self.dt * min(1.0, max(c.shortest, 0.05) / 0.85), 0, 1.0
+            c.dt, c.steps = self._time_step(), 0
             for name in ("mean_out_x", "mean_out_y", "mean_out_z", "mean_x", "mean_y", "mean_strain"):
                 setattr(c, name, 0.0)
-            self.lib.lattice_steps(ctypes.byref(c), CHECK_EVERY)
+            self.steps(ctypes.byref(c), CHECK_EVERY)
             n, z = max(c.steps, 1), self.size0
             row = [c.mean_strain / n, c.mean_out_z / n / (z[0] * z[1]), c.mean_out_x / n / (z[1] * z[2]), c.mean_out_y / n / (z[0] * z[2]),
                    c.mean_x / n / z[0] - 1, c.mean_y / n / z[1] - 1,
@@ -437,6 +443,11 @@ class StrutCrush:
                 )
         return self._finish(outcome, reason, rows, time.perf_counter() - began)
 
+    def _time_step(self) -> float:
+        """A fibre that became shorter is also thicker, so it swings faster and needs a shorter time step."""
+        shortest, self.c.shortest = self.c.shortest, 1.0
+        return self.dt * min(1.0, max(shortest, 0.05) / 0.85)
+
     def _moved(self) -> float:
         """How far a node has moved against the even deformation of the cell since the last search."""
         if not hasattr(self, "listed"):
@@ -450,7 +461,7 @@ class StrutCrush:
                  "contact", "motion", "damped", "friction", "side_lost", "side_motion", "gap"]  # fmt: skip
         table = np.array(rows).reshape(-1, len(names))
         h = {name: table[:, k].copy() for k, name in enumerate(names)}
-        health: dict[str, Any] = {"elements": len(self.a), "nodes": len(self.x0)}
+        health: dict[str, Any] = {"elements": int(self.c.elements), "nodes": int(self.c.nodes)}
         late = h["strain"] > 0.01
         if late.any():
             work = np.maximum(h["work"], 1e-300)
@@ -463,7 +474,10 @@ class StrutCrush:
                 "friction_share": float((h["friction"][late] / work[late]).max()),
                 "smallest_gap": float(h["gap"][-1]),
             }
-        shape = {
+        return StrutResult(outcome, reason, h, self._shape(), health, len(rows) * CHECK_EVERY, seconds)
+
+    def _shape(self) -> dict[str, np.ndarray]:
+        return {
             "nodes_mm": self.kept["x"].reshape(-1, 3).copy(),
             "elements": np.column_stack([self.a, self.b]),
             "element_shift": self.shift,
@@ -474,7 +488,6 @@ class StrutCrush:
             "size_at_start_mm": self.size0,
             "plastic_strain": self.kept["plastic"].reshape(-1, 2 * FIBRES).max(1),
         }
-        return StrutResult(outcome, reason, h, shape, health, len(rows) * CHECK_EVERY, seconds)
 
     def settle(self, clamped: list[int], loads: dict[int, tuple[float, float, float]], swing: float) -> np.ndarray:
         """Resting places of all nodes under single loads, while the block keeps its size. For tests with known answers.
@@ -487,8 +500,8 @@ class StrutCrush:
         for node, force in loads.items():
             load[node] = force
         c.damping, c.dt, c.strain_max, c.slow_strain, c.slow_speed, c.side_mass = 0.6 * swing, self.dt, 0, 0, 0, 0
-        self.lib.lattice_forces(ctypes.byref(c))
-        self.lib.lattice_steps(ctypes.byref(c), int(40 / (swing * self.dt)))
+        self.forces(ctypes.byref(c))
+        self.steps(ctypes.byref(c), int(40 / (swing * self.dt)))
         return self.kept["x"].reshape(-1, 3).copy()
 
 

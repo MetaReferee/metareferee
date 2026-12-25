@@ -28,7 +28,7 @@ Each stage of the plan ends at a gate. A gate is passed only when a person has a
 
 | Requirement | State | Evidence |
 | --- | --- | --- |
-| Median curve error at most 0.08 for 50 published curves, and below 0.15 for four in five | **Running** | [validation/](../validation), started on 25 December 2026 after the owner had agreed |
+| Median curve error at most 0.08 for 50 published curves, and below 0.15 for four in five | Calculated, the result is not public yet | [validation/](../validation) holds the programs and the recipe. The comparison has been made. Our rule gives the authors of the published curves at least 30 days before we write about the result. |
 | At least one finding beyond the original papers | Evidence exists | [studies/imperfect_lattices](../studies/imperfect_lattices): small leads in a ranking do not survive printing flaws. [studies/rules_matter](../studies/rules_matter): a single repeating cell can take in several times as much energy as a block of cells. |
 | At least three outside groups would use the tool | **Open** | Only people can do this. The letters are ready. |
 
@@ -38,9 +38,60 @@ The work of Stage 2 itself:
 | --- | --- |
 | Plug-in for the second engine fedoo | Done |
 | Own crushing engine on an ordinary processor | Done, also for graphics cards in principle, but never tried on one |
-| Replica R1 (VideoMetamaterials) | Recipe and programs ready, not run with the published data |
+| Replica R1 (VideoMetamaterials) | Done for the 50 designs that the plan asks for. 100 further designs, which were not used to correct the recipe, are being calculated. The authors get the result first, and it appears here at least 30 days later. |
 | Replica R4 (stretched rubber sheets) | Not started. The engine cannot stretch and shear a cell at the same time yet. |
 | Ten designs with small flaws, a finer mesh and other rules | Done, with 12 to 20 designs each: [imperfect_crushing](../studies/imperfect_crushing), [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) and [rules_matter](../studies/rules_matter) |
 | A first comparison with a measured test (not asked for by the plan) | [holes_in_rubber](../studies/holes_in_rubber): rubber sheets with holes |
 
 **The owner decided to go on** on 25 December 2026.
+
+## Stage 3: second engine and version 0.1
+
+| Requirement | State | Evidence |
+| --- | --- | --- |
+| Own engine for plane solids and for struts in space | Done for ordinary processors. The plane engine could also use a graphics card, but nobody has tried it. | [design.md](../docs/design.md), `tests/test_fast_engine.py`, `tests/test_strut_engine.py` |
+| Tracks B, C, T and E, the library of textbook lattices and the defect in wall thickness | Done, as experimental tracks. The yardstick for crushing is being calculated. | `src/metareferee/tracks` |
+| Do two engines agree on 60 designs in three materials? (S2) | Part of it: 20 designs in one material | [plane_calibration](../studies/plane_calibration) |
+| Which settings are safe? (S3) | Part of it: 20 designs, three meshes, two speeds, and different contact settings | [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) |
+| How much do the rules matter? (S8) | Done with 20 designs | [rules_matter](../studies/rules_matter) |
+| A public table with a simple baseline and one published method | The pages and the programs are ready, but the table is still empty. The baselines need the data set. A published method needs the approval of the owner and a reply period of 30 days. | [website/](../website), [submissions/](../submissions) |
+| Three tutorials and a version in 200 lines | Done, there are ten guides | [docs/guides](../docs/guides), [referee_in_200_lines.py](../examples/referee_in_200_lines.py) |
+| **Gate:** both engines agree on the 60 designs | **Open** | |
+| **Gate:** a new user gets a first score within ten minutes | The commands take about a minute on a clean computer. No new user has tried it yet. | [first-score.md](../docs/guides/first-score.md) |
+
+## Stage 4: data, baselines and the fast guesser
+
+| Requirement | State | Evidence |
+| --- | --- | --- |
+| Data set of plane cells (MR-2D) | **Running** on GitHub's computers: 5,000 cells in one material | [datasets/mr_2d](../datasets/mr_2d) |
+| Other data sets of the plan | Not started. The plane cells come first, because every track for crushing needs them. | |
+| Baselines and the fast guesser | The programs are ready and wait for the data | [baselines/](../baselines), [training/](../training) |
+| Tracks D and P | Done, as experimental tracks | [design.md](../docs/design.md) |
+| How much does "best of N" flatter a method? (S7) | Waits for the data | |
+| **Gate:** training with shuffled answers fails, the stated ranges are right, one command trains everything again | **Open** | |
+
+## Stage 5: three dimensions and more tracks
+
+| Requirement | State | Evidence |
+| --- | --- | --- |
+| Crushing of lattices of slender struts in space | Done with one engine of our own, experimental | `tests/test_strut_engine.py`, [strut_joints](../studies/strut_joints) |
+| Crushing of shells and of smooth surfaces in space, replicas R2 and R3 | **Not started.** The stiffness of such shapes can be tested. | |
+| Tracks W, R, S and G, and an experimental Track F | Done, as experimental tracks | `src/metareferee/tracks` |
+| Does a cell represent a block? (S9) | Part of it: 32 designs with blocks of 1, 2 and sometimes 4 cells | [rules_matter](../studies/rules_matter), [one_cell_or_block](../studies/one_cell_or_block) |
+| Contact with laboratories | A letter is ready. Only the owner can send it. | |
+| **Gate:** every new track matches a replica or a textbook case | Each track has tests against exact answers. The tests of Tracks S and G only cover special cases, because no textbook answer exists. | `tests/test_waves.py`, `tests/test_reuse.py`, `tests/test_size.py`, `tests/test_graded.py`, `tests/test_cracks.py` |
+
+## Stage 6: comparing published methods, and version 1.0
+
+| Requirement | State | Evidence |
+| --- | --- | --- |
+| Scores of at least eight published methods (S4) | Not started. It needs the approval of the owner, and the authors must be asked first. | [GOVERNANCE.md](../GOVERNANCE.md) |
+| A service on the web | A quick crushing test runs inside the browser of the visitor, so it needs no server. A full test still needs an installation. | [website/](../website) |
+| Access for AI assistants | Works on the user's own computer | [ask-with-an-assistant.md](../docs/guides/ask-with-an-assistant.md) |
+| Security review | Our own review is done. An independent one is missing. | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) |
+| Files for Abaqus, LS-DYNA and CalculiX | Done. The comparison with CalculiX is running. | [other-solvers.md](../docs/guides/other-solvers.md) |
+| Drafts of the papers | One short paper on the software, and a plan for the paper on the benchmark | [papers/](../papers) |
+| Freeze Tracks L, C, T, E and D | Not yet. Only Track L is close to it. | |
+| **Gate:** the replies of the authors are published beside the results, and a stranger has repeated ten cards | **Open** | [INDEPENDENT_CHECK.md](INDEPENDENT_CHECK.md) |
+
+Stage 7, the community, begins when other groups use the tool.

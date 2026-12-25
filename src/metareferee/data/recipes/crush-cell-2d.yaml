@@ -1,11 +1,11 @@
 schema: metareferee/recipe/1
 name: crush-cell-2d
 track: C
-version: "0.7"
+version: "0.8"
 status: experimental
 test: crushing
 summary: A plane cell is squeezed slowly by up to 60%, with permanent bending or rubber, self-contact and friction.
-materials: [house-plastic-1, house-rubber-1]   # one card per material, the first one is the default
+materials: [house-plastic-1, house-rubber-1, house-steel-1]   # one card per material, the first one is the default
 sampling_points: 101
 settings:
   cells: [2, 2]                 # copies sideways and along the load that move together as one repeating block

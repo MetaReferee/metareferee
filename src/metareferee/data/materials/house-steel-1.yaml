@@ -1,0 +1,40 @@
+schema: metareferee/material/1
+name: house-steel-1
+law: plastic
+youngs_MPa: 145000.0
+poisson: 0.3
+# pairs of true stress in MPa and plastic strain: 510.51 + 929.56 x (plastic strain)^0.76
+hardening:
+  - [510.5, 0.0]
+  - [513.4, 0.0005]
+  - [515.4, 0.001]
+  - [518.8, 0.002]
+  - [527.1, 0.005]
+  - [538.6, 0.01]
+  - [558.1, 0.02]
+  - [583.2, 0.035]
+  - [605.9, 0.05]
+  - [640.3, 0.075]
+  - [672.0, 0.1]
+  - [730.4, 0.15]
+  - [784.1, 0.2]
+  - [834.6, 0.25]
+  - [882.8, 0.3]
+  - [929.1, 0.35]
+  - [973.8, 0.4]
+  - [1059.4, 0.5]
+  - [1141.0, 0.6]
+  - [1295.1, 0.8]
+  - [1440.1, 1.0]
+valid_strain: 0.34
+source: >-
+  J. Liu and colleagues, Quasi-static and dynamic tensile behaviour of 316L stainless steels: Rolled versus laser-powder
+  bed fusion (LPBF) fabricated samples, International Journal of Impact Engineering 190 (2024) 104972,
+  https://doi.org/10.1016/j.ijimpeng.2024.104972. Slow tensile tests along the building direction.
+licence: CC BY 4.0
+notes: >-
+  Stainless steel 316L, printed with a laser from powder and not heat-treated. The paper gives the formula and the
+  stiffness. Poisson's ratio is our assumption, because the paper does not state it. A bar with this law begins to neck at
+  a plastic strain of 0.34 and an engineering stress of 655 MPa. The measured strength was 649 MPa. Beyond a plastic
+  strain of 0.34, the formula is an extrapolation, and beyond 1.0 the stress stays at its last value. The steel is
+  stronger in other directions of printing, and the paper gives constants for them, too.

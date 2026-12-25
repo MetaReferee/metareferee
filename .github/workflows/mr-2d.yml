@@ -12,8 +12,14 @@ on:
       material:
         description: "Material"
         default: "house-plastic-1"
+      jobs:
+        description: "The jobs to run, as a list. Their number is the next entry."
+        default: "[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40]"
+      of:
+        description: "Number of jobs into which the work is divided"
+        default: "40"
       extra:
-        description: "--fine for the mesh and speed of the official recipe, --rough for the test of the fast guesser"
+        description: "--fine for the mesh and speed of the official recipe, --rough for the test of the fast guesser, --only FILE for a list of cells"
         default: ""
 
 permissions:
@@ -26,8 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-               21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+        part: ${{ fromJSON(inputs.jobs) }}
     steps:
       # the long codes fix the exact version of each building block
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,10 +46,11 @@ jobs:
           EACH: ${{ inputs.each }}
           MATERIAL: ${{ inputs.material }}
           EXTRA: ${{ inputs.extra }}
+          PARTS: ${{ inputs.of }}
         run: |
           python -c "from metareferee.engines.native import fast; print('fast version:', fast.library() is not None)"
           for k in 0 1 2 3; do
-            python datasets/mr_2d/generate.py run --part $((4 * (${{ matrix.part }} - 1) + k + 1))/160 \
+            python datasets/mr_2d/generate.py run --part $((4 * (${{ matrix.part }} - 1) + k + 1))/$((4 * PARTS)) \
               --each "$EACH" --material "$MATERIAL" $EXTRA > "part$k.txt" &
           done
           wait

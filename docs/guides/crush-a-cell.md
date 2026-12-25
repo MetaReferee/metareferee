@@ -99,7 +99,7 @@ These are the most frequent reasons for "unresolved":
 
 ## 5. Try rubber instead of plastic
 
-The recipe knows two materials. The standard one is a hard plastic that bends for good. The other one is a rubber that would spring back. The best cell for it is a sheet with round holes:
+The recipe knows three materials. The standard one is a hard plastic that bends for good. The second one is a rubber that would spring back, and the third one is stainless steel from a laser printer (`house-steel-1`). The best cell for it is a sheet with round holes:
 
 ```bash
 metareferee textbook holes --density 0.41 --cell-mm 10 --out holes.json

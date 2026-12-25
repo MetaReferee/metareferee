@@ -825,17 +825,17 @@ def test_plates_feel_the_same_stress_as_a_wide_block():
 # ---- one small run that must never change by accident -------------------
 
 FROZEN = {
-    "stress_MPa": [6.21647118, 15.92361616, 18.795603, 21.49366775, 22.21709757, 28.37704861],
-    "side_strain": 0.02989942243,
-    "work": 5.062464159,
-    "stored": 4.783028687,
-    "guard": 0.0003929596248,
-    "contact": 0.01470389795,
-    "damped": 0.008402120588,
-    "friction": 0.2556905072,
-    "side_lost": 0.000126764849,
-    "gap": 0.6048941686,
-    "plastic_strain": 74.65301097,
+    "stress_MPa": [8.814078271, 9.046368301, 9.604972619, 10.42850675, 10.32066143, 14.59310105],
+    "side_strain": 0.005984950744,
+    "work": 2.927304253,
+    "stored": 2.885623134,
+    "guard": 0.003878489628,
+    "contact": 0.005291293983,
+    "damped": 0.007083664064,
+    "friction": 0.02536260019,
+    "side_lost": 5.427302631e-06,
+    "gap": 0.7649532833,
+    "plastic_strain": 79.67873626,
 }
 
 
