@@ -188,7 +188,7 @@ The engine passes four kinds of exact tests: a column that bends far to the side
 
 **Track E: energy.** How much energy does a cell take in, compared with the best textbook lattice of the same weight? The energy is counted up to the second plateau end, because behind this point the stress rises steeply and hurts what the cell should protect. The yardstick is a table of honeycombs, square and triangular grids and re-entrant cells at several densities, crushed with the same recipe in both load directions. A value of 1.3 means 30% more energy than the best of them. A ranking takes designs with a relative density of 10%, 20% or 30%. The command `metareferee density` makes the walls of a design thinner or thicker until it fits.
 
-**Track T: target curves.** How close does a design come to a wanted stress-strain curve? The error is the distance between both curves, as explained in [section 12](#12-measurements). If a test ends before the last strain of the target, because all holes are closed, the last stress counts for the rest. The guide [Submit a method](guides/submit-a-method.md) shows the whole path from a set of targets to a score.
+**Track T: target curves.** How close does a design come to a wanted stress-strain curve? The error is the distance between both curves, as explained in [section 13](#13-measurements). If a test ends before the last strain of the target, because all holes are closed, the last stress counts for the rest. The guide [Submit a method](guides/submit-a-method.md) shows the whole path from a set of targets to a score.
 
 ## 8. Track B: buckling
 
@@ -239,7 +239,17 @@ The test begins like the crushing test and ends the first loading at 40% strain.
 
 The first material of this track is rubber. The solid itself returns completely there, so every loss comes from the shape of the cell. The hard plastic is the second one, and it hardly comes back. **The solid never tires in this calculation.** Real rubber loses some strength in the first cycles, and it swallows energy even in a full block. Both would come on top.
 
-## 11. Track D: tolerance to printing flaws
+## 11. Track S: size effect
+
+**Question:** How many cells does a real block need before the result of an endless pattern holds?
+
+All other tests treat a lattice as if it had no end. A real sample has an end on every side. Its lowest and highest walls are held by the machine, and its outer walls have no neighbour that supports them. A sample with few cells can therefore be weaker or stronger than a large part.
+
+The program crushes blocks of 1 × 1, 2 × 2 and 4 × 4 cells between two plates, with free space on both sides. It compares the energy that each block takes in with that of the endless pattern, up to the last strain that all tests reached. The card names the smallest number of cells from which on the difference stays below 10%. If no tested block is large enough, the card says so.
+
+The blocks are cut along the borders of the cells. If a wall lies on such a border, only one half of its thickness remains on the outside.
+
+## 12. Track D: tolerance to printing flaws
 
 **Question:** How much of its stiffness does a lattice keep when it is printed imperfectly?
 
@@ -255,7 +265,7 @@ The main result is the **retention**: the stiffness that nine in ten copies exce
 
 The track is experimental. It covers only stiffness, and its flaws do not describe a certain printer. Real printer profiles need measurements.
 
-## 12. Measurements
+## 13. Measurements
 
 ### Distance between two curves
 
@@ -284,7 +294,7 @@ They follow the ideas of ISO 13314, the standard for pressing porous metals, in 
 
 Many printed lattices close their holes before 40% strain, so the first definition can mislead. The second plateau end is always given, and curves without a real plateau are flagged instead of forced.
 
-## 13. Fair comparison of methods
+## 14. Fair comparison of methods
 
 1. Each target counts as one observation, not each design.
 2. Two methods are compared on the same targets. The targets are drawn again 10,000 times at random, which gives a range for the difference.
@@ -292,7 +302,7 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 4. When many pairs are compared, the Holm correction guards against chance findings.
 5. The number of tries (1, 10 or 100 designs per target) is always stated, with separate tables.
 
-## 14. Three kinds of uncertainty
+## 15. Three kinds of uncertainty
 
 | Kind | Cause | How it is measured |
 | --- | --- | --- |
@@ -302,7 +312,7 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 
 A result is called **unresolved**, and gets no score, when the engines or two meshes differ by more than the recipe allows.
 
-## 15. Status of a track
+## 16. Status of a track
 
 | Status | Meaning | Condition to move up |
 | --- | --- | --- |

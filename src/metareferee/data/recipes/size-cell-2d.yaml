@@ -1,0 +1,46 @@
+schema: metareferee/recipe/1
+name: size-cell-2d
+track: S
+version: "0.1"
+status: experimental
+test: crushing
+summary: Blocks of 1, 2 and 4 plane cells in each direction are squeezed between two rigid plates and compared with an endless pattern.
+materials: [house-plastic-1, house-rubber-1]   # one card per material, the first one is the default
+sampling_points: 101
+settings:
+  sizes: [1, 2, 4]              # cells in each direction; 8 is possible as well, but it takes hours
+  close: 0.10                   # a block counts as large enough when its energy differs by less than this share
+  pixels: 128                   # each cell is drawn on so many pixels before the block is put together
+  # the endless pattern: the rules of crush-cell-2d with one coarse mesh
+  cells: [2, 2]
+  strain: 0.5
+  stop_ratio: 10
+  stop_filled: 0.9
+  side: free
+  friction: 0.4
+  copies: true
+  flaw: {share_of_wall: 0.01, seed: 20260101, buckling_share_of_wall: 0.05}
+  outline: smooth
+  corner_radius: 0.25
+  elements_across_wall: [4, 4]  # one mesh, which is the check mesh of crush-cell-2d
+  elements_along_cell: 53
+  smallest_element: 0.004
+  speed: 1.0e-3
+  sound_poisson: 0.35
+  swings_before_buckling: 10
+  longest_slow_start: 10
+  damping: 0.1
+  compare_until: 2
+  # the blocks: the same, except for these rules
+  block:
+    support: plates             # the lowest and the highest points of the block are glued to the plates
+    side: fixed                 # there is empty space on both sides, so the block can still become wider
+    copies: false
+    plate_friction: 0.4
+quality_limits:
+  motion_energy_share: 0.01
+  jump_share: 0.1
+  energy_account_error: 0.02
+  engine_difference: 0.10
+  mesh_difference: 0.10
+  overlap_share: 0.0001

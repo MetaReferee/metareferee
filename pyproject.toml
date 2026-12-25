@@ -93,6 +93,7 @@ skip-magic-trailing-comma = true
 "src/metareferee/engines/native/*" = ["E501", "RUF046", "UP018", "E731"]  # Warp needs int(0) for a number that changes in a loop
 "src/metareferee/assistant.py" = ["E501"]  # the first line of each function is its description for the assistant
 "tests/*" = ["E501"]
+"website/build.py" = ["E501"]  # long lines of text for the pages
 "verification/*" = ["B008", "B023", "E731"]
 
 [tool.mypy]

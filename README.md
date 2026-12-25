@@ -41,6 +41,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Access for AI assistants on your own computer | Works |
 | Track C for lattices of struts in space, calculated with beams | Works, experimental. A test takes a few minutes. No second engine confirms it yet. |
 | Track R: how much height and strength a plane cell keeps when it is squeezed again and again | Works, experimental |
+| Track S: how many cells a real block needs before the result of an endless pattern holds | Works, experimental |
 | Track W: frequencies that cannot travel through a lattice | Works, experimental |
 | Public leaderboard and web service | In preparation |
 

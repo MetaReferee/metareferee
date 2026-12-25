@@ -112,6 +112,19 @@ FIGURES = {
     "work_kept": ("Work of the last cycle, divided by that of the first", "", "1 means that nothing is lost by use."),
     "peak_kept": ("Highest stress of the last cycle, divided by that of the first", "", ""),
     "work_first_MPa": ("Work of the first loading", "MJ/m³", "Energy per volume that squeezes the cell by 40%."),
+    "cells_needed": (
+        "Cells that a block needs in each direction",
+        "",
+        "From this size on, its energy differs by less than 10% from that of an endless pattern.",
+    ),
+    "energy_endless_MPa": (
+        "Energy of the endless pattern",
+        "MJ/m³",
+        "Work taken up per volume, up to the last common strain.",
+    ),
+    "block_sizes": ("Tested blocks", "", "Cells in each direction."),
+    "block_energy": ("Their energy, divided by that of the endless pattern", "", "In the same order."),
+    "block_error": ("Distance between their curves and that of the endless pattern", "", "0 would be a perfect match."),
     "blocked_width": (
         "Width of the widest blocked range",
         "",

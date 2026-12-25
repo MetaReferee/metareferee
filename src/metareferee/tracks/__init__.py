@@ -16,6 +16,7 @@ TRACKS = {
     "D (stiffness of imperfect copies)": "D",
     "E (energy of plane cells)": "E",
     "R (reuse after crushing)": "R",
+    "S (cells that a real block needs)": "S",
     "W (blocked vibrations)": "W",
 }
 
@@ -55,6 +56,10 @@ def run_track(
         from metareferee.tracks.reuse import run_reuse
 
         return run_reuse(design, recipe, printer, library, material=material, quick=quick)
+    if track == "S":
+        from metareferee.tracks.size import run_size
+
+        return run_size(design, recipe, printer, library, material=material, quick=quick)
     if track == "W":
         from metareferee.tracks.waves import run_waves
 
