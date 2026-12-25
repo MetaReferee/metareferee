@@ -13,6 +13,7 @@ from metareferee.core.design import Struts, cube, struts_from_list
 from metareferee.errors import DesignError
 from metareferee.geometry.library import STRUTS, unit_struts
 from metareferee.geometry.struts import (
+    _near,
     _reduce,
     clearance,
     crossings,
@@ -146,6 +147,14 @@ def test_a_strut_keeps_its_distance_to_its_own_copies():
     cell = np.diag([10.0, 3.0, 40.0])
     one = struts_from_list([[0, 0, 0]], [(0, 0, (1, 0, 0))], 0.5)
     assert clearance(one, cell) == pytest.approx(2.0) and crossings(one, cell) == 0
+
+
+def test_short_struts_are_found_over_a_long_distance():
+    """The search reaches further than the struts are long."""
+    s = struts_from_list([[0.1, 0.1], [0.15, 0.1], [0.1, 0.4], [0.15, 0.4]], [(0, 1, (0, 0)), (2, 3, (0, 0))], 0.001)
+    i, j, distance, joined = _near(s, np.eye(2), 0.35, 1e-9)
+    k = np.flatnonzero((i != j) & (np.abs(distance - 0.3) < 1e-9))
+    assert len(k) == 1 and not joined[k].any()
 
 
 def test_two_thick_struts_further_apart_can_have_the_smaller_gap():

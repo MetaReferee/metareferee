@@ -349,6 +349,25 @@ def test_friction_sticks_first_and_slides_later():
     assert sim.sums.rubbed.numpy()[0] == pytest.approx(2 * lost * (mu * push) ** 2 / kt, rel=1e-9)
 
 
+def test_the_neighbours_of_an_edge_belong_to_the_same_cell_of_a_batch():
+    """Several cells can be crushed together. Their edges stand in one long list, one cell after the other."""
+    cells = [pixel_mesh(random_cell(k, 16).shape.solid, np.ones(2)) for k in (0, 1, 2)]
+    together, start = Crush(cells, PLASTIC, CrushSettings()), 0
+    for mesh in cells:
+        alone = Crush([mesh], PLASTIC, CrushSettings()).segment_beside
+        assert (together.segment_beside[start : start + len(alone)] - start == alone).all()
+        start += len(alone)
+
+
+def test_the_rubber_is_as_stiff_as_its_law_says():
+    """The stiffness for small strains, which also sets the speed of sound, against a crushed block."""
+    youngs, poisson = RUBBER.small_strain
+    r = crush(block(3), RUBBER, strain=0.004, contact=False)
+    found = r.history["stress_MPa"][-1] / r.history["strain"][-1]
+    assert found == pytest.approx(youngs / (1 - poisson**2), rel=0.01)  # free sides, no strain in depth
+    assert RUBBER.shear_MPa == pytest.approx(1.1)
+
+
 def test_friction_forgets_a_wall_that_is_no_longer_touched():
     """The upper corners touch edge 2 of the lower square and remember an old stretch, which still sticks.
 
@@ -373,7 +392,7 @@ def test_friction_on_a_plate_sticks_first_and_slides_later():
         sim = Crush([mesh], PLASTIC, CrushSettings(plate_friction=mu, contact_distance=d))
         sim.clock.dt.fill_(1.0)
         sim._search(sim.x0, sim.size0)
-        push, kt, total, lost = k * 0.05 * d / 0.05, 0.5 * k, 0.0, 0.0
+        push, kt, total, lost, stored = k * 0.05 * d / 0.05, 0.5 * k, 0.0, 0.0, 0.0
         for step in (0.3, 0.5, 0.4, -0.3):  # movement in units of the distance at which sliding begins
             new = x + np.array([step * mu * push / kt, 0])
             sim.w["x_old"].assign(x)
@@ -384,10 +403,12 @@ def test_friction_on_a_plate_sticks_first_and_slides_later():
             total += step
             lost += max(0.0, abs(total) - 1)
             total = float(np.clip(total, -1, 1))
+            stored += k * d**2 * (np.log(2) - 0.5) + (total * mu * push) ** 2 / (2 * kt)  # push and stretched friction
             assert np.allclose(sim.w["f"].numpy()[corners], [[-total * mu * push, away * push]] * 2, rtol=1e-9)
             x = new
         assert sim.sums.rubbed.numpy()[0] == pytest.approx(2 * lost * (mu * push) ** 2 / kt, rel=1e-9)
         assert (sim.sums.bottom if away > 0 else sim.sums.top).numpy()[0] == pytest.approx(4 * 2 * push, rel=1e-9)
+        assert sim.sums.contact.numpy()[0] == pytest.approx(2 * stored, rel=1e-9)
 
 
 def test_the_push_is_the_slope_of_its_energy():
@@ -514,6 +535,7 @@ def test_the_settings_of_the_engine_are_those_of_the_recipe():
     names = [n for n in vars(own) if n in rules]
     assert {"speed", "damping", "friction", "stop_ratio", "stop_filled", "side", "copies"} <= set(names)
     assert {n: getattr(own, n) for n in names if n != "strain"} == {n: rules[n] for n in names if n != "strain"}
+    assert own.plate_friction == 0  # plates are smooth unless a recipe says otherwise
 
 
 def test_mirrored_cells_give_the_same_curve():

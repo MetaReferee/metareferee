@@ -49,6 +49,7 @@ def test_two_hundred_targets_resolve_about_two_percent():
 def test_holm_worked_example():
     assert holm(np.array([0.01, 0.04, 0.03, 0.005])).tolist() == [True, False, False, True]
     assert not holm(np.array([0.02, 0.03, 0.9])).any()
+    assert holm(np.array([0.05])).all() and not holm(np.array([0.052])).any()  # the usual limit is 5%
 
 
 def test_ranks_show_ties():

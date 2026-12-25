@@ -393,11 +393,9 @@ class _Builder:
         return self.place[p[0]] + np.array(p[1:]) * self.size
 
     def middle(self, p: tuple[int, int, int], q: tuple[int, int, int]) -> tuple[int, int, int]:
+        # the grid has at least two squares in each direction, so an edge never joins a node with its own copy
         first, last = (p, q) if p <= q else (q, p)
         key = (3, first[0], last[0], last[1] - first[1], last[2] - first[2])
-        if first[0] == last[0] and (key[3], key[4]) < (0, 0):
-            first, last = last, first
-            key = (3, first[0], last[0], last[1] - first[1], last[2] - first[2])
         if key not in self.known:
             home = np.array(first[1:]) * self.size
             self.known[key] = self._new(0.5 * (self.position(first) + self.position(last)) - home, False)

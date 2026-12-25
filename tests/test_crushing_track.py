@@ -13,7 +13,7 @@ from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import random_cell, textbook
 from metareferee.metrics.energy import energy_figures
 from metareferee.tracks import run_track
-from metareferee.tracks.crushing import curve, distance
+from metareferee.tracks.crushing import _too_much_motion, curve, distance
 
 
 @pytest.fixture(scope="module")
@@ -315,3 +315,11 @@ def test_a_recipe_can_keep_the_pixels_or_fix_the_element_size():
     with pytest.raises(UnsupportedError, match="Only a pixel design"):
         cell_mesh(struts, {**rules, "outline": "pixels"}, 4)
     assert cell_mesh(struts, {**rules, "element_share": 0.03}, 4)[1]["element_mm"] == pytest.approx(0.03)
+
+
+@pytest.mark.parametrize("fast, words", [(0.47, "snapped to a new shape"), (0.53, "too fast for a slow test")])
+def test_motion_in_more_than_half_of_the_test_means_that_all_of_it_was_too_fast(fast, words):
+    x = np.linspace(0.0101, 0.4, 1000)
+    motion = np.where(np.arange(1000) >= 1000 * (1 - fast), 0.02, 0.0)
+    r = RawResult("d", "r", "one", "1", "completed", history={"strain": x, "motion": motion, "work": np.ones(1000)})
+    assert words in _too_much_motion(r, 0.01)

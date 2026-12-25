@@ -10,7 +10,7 @@ from hypothesis import strategies as st
 from metareferee.engines.blocks import elastic_matrix
 from metareferee.errors import RefereeError
 from metareferee.metrics.curves import curve_error, grid, mean_absolute, overlap, resample, shape_error, summarise
-from metareferee.metrics.energy import energy_figures, first_peak
+from metareferee.metrics.energy import _first_crossing, energy_figures, first_peak
 from metareferee.metrics.stiffness import (
     along,
     ball_directions,
@@ -93,6 +93,30 @@ def test_holes_that_close_early_are_flagged():
     f = energy_figures(x, np.array([0, 1, 1, 30.0]))
     assert f.second_end == pytest.approx(0.22, abs=1e-3)
     assert any("second plateau end" in t for t in f.flags)
+
+
+def test_a_high_first_peak_lowers_the_efficiency():
+    """The efficiency divides by the highest stress so far, which is the first peak here and not the end of the level."""
+    x = np.array([0, 0.02, 0.06, 0.5, 0.6])
+    f = energy_figures(x, np.array([0, 3.0, 1, 1, 2]))
+    assert f.first_peak_MPa == 3 and f.plateau_end == pytest.approx(0.53)
+    energy = 0.03 + 0.08 + 0.44 + 0.03 * 1.15
+    assert f.energy_MPa == pytest.approx(energy) and f.efficiency == pytest.approx(energy / (3 * 0.53))
+
+
+@pytest.mark.parametrize(
+    "x, y, after, level, answer",
+    [
+        ([0, 0.1, 0.4, 0.5, 0.6], [0, 1, 1, 2, 4], 0.2, 3, 0.55),  # two points further on
+        ([0, 0.1, 0.3, 0.5], [0, 1, 1, 2], 0.2, 1.5, 0.4),  # the line begins behind the start of the search
+        ([0, 0.1, 0.6], [0, 1, 2], 0.35, 1.75, 0.475),  # the search starts in the middle of the line
+        ([0, 0.1, 0.6], [0, 1, 2], 0.35, 1.2, 0.35),  # the level is already reached there
+        ([0, 0.1, 0.6], [0, 1, 2], 0.35, 2.1, None),
+    ],
+)
+def test_where_a_curve_reaches_a_level(x, y, after, level, answer):
+    found = _first_crossing(np.array(x), np.array(y, float), level, after)
+    assert found == (None if answer is None else pytest.approx(answer, abs=1e-12))
 
 
 def test_first_peak_needs_a_real_drop():

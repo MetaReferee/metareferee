@@ -64,6 +64,10 @@ def test_slanted_cells_keep_their_angles():
         cell[0] @ cell[1] / length[0] / length[1],
     ]
     assert np.allclose(np.degrees(np.arccos(cosine)), [80, 95, 110])
+    flat = cell_from_lengths(np.ones(3), np.array([90.0, 90.0, 12.0]))  # two edges with a very small angle
+    assert np.degrees(np.arccos(flat[0] @ flat[1])) == pytest.approx(12) and np.allclose(
+        np.linalg.norm(flat, axis=1), 1
+    )
     with pytest.raises(DesignError):
         cell_from_lengths(np.ones(3), np.array([10.0, 10.0, 170.0]))
 

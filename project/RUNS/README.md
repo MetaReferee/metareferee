@@ -15,4 +15,4 @@ Large calculations run on computers of GitHub. Each run has a public page with i
 
 All runs took place on 24 and 25 December 2026. They used the ordinary computers that GitHub offers to public projects free of charge, with four processor cores and without a graphics card.
 
-Two smaller studies ran on the development computer, with two processor cores: [studies/stiffness_resolution](../../studies/stiffness_resolution) and [studies/engine_comparison](../../studies/engine_comparison). Their folders hold the programs and the results.
+Three smaller calculations ran on the development computer, with two processor cores: [studies/stiffness_resolution](../../studies/stiffness_resolution), [studies/engine_comparison](../../studies/engine_comparison) and the fourth sample of planted errors (seed 4, code version `804ad67`). The time limit stopped this sample after 268 of 360 errors, and 94.1% of them were noticed.

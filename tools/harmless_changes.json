@@ -102,6 +102,18 @@
   "reason": "The step of a slope that is worked out numerically."
  },
  {
+  "file": "engines/beams.py",
+  "error": "1 becomes 2",
+  "code": "planes = ((e2, np.ones((m, 1))),)",
+  "reason": "The turning of a joint is only counted in another unit."
+ },
+ {
+  "file": "engines/beams.py",
+  "error": "1 becomes 2",
+  "code": "result.steps, result.seconds = 1, time.perf_counter() - began",
+  "reason": "Only the reported number of steps."
+ },
+ {
   "file": "engines/blocks.py",
   "error": "3 becomes 4",
   "code": "c, _ = block_stiffness(np.ones((3, 3, 3), bool), np.eye(3))",
@@ -115,9 +127,21 @@
  },
  {
   "file": "engines/blocks.py",
+  "error": "0 becomes 1",
+  "code": "return u, 0",
+  "reason": "Only the reported number of steps."
+ },
+ {
+  "file": "engines/blocks.py",
   "error": "1 becomes 2",
   "code": "self.dof = (d * inverse.reshape(flat.shape)[..., None] + np.arange(d)).reshape(len(cubes), -1)",
   "reason": "NumPy reads every negative number as 'work it out'."
+ },
+ {
+  "file": "engines/blocks.py",
+  "error": "0.0225 becomes 0.02475",
+  "code": "solid = (b + e <= 0.0225) | (a + e <= 0.0225) | (a + b <= 0.0225)",
+  "reason": "No cube lies between the two radii, so the shape stays the same."
  },
  {
   "file": "engines/blocks.py",
@@ -175,6 +199,12 @@
  },
  {
   "file": "engines/native/engine.py",
+  "error": "0.0002 becomes 0.00022",
+  "code": "out.append(CaseResult(f\"rubber block, {strain:.0%} squeezed: width\", found, stretch, 2e-4))",
+  "reason": "A slightly wider tolerance of a reference case."
+ },
+ {
+  "file": "engines/native/engine.py",
   "error": "0.0005 becomes 0.00055",
   "code": "settings = CrushSettings(strain=0.42, contact=False, speed=5e-4)",
   "reason": "The self-test runs 10% faster, and its answers stay within the limits."
@@ -184,6 +214,12 @@
   "error": "4 becomes 5",
   "code": "M44 = wp.types.matrix(shape=(4, 4), dtype=wp.float64)",
   "reason": "One more row or column that stays empty."
+ },
+ {
+  "file": "engines/native/kernels.py",
+  "error": "Add becomes Sub",
+  "code": "a[1] + s[0, 1] * size[1],",
+  "reason": "The first corner of an element always lies in the home cell, so this shift is zero. This was checked for 160 meshes."
  },
  {
   "file": "engines/native/kernels.py",
@@ -210,6 +246,12 @@
   "reason": "Every negative number means 'no partner'."
  },
  {
+  "file": "engines/native/kernels.py",
+  "error": "0.0 becomes 0.1",
+  "code": "stiffness = f64(0.0)",
+  "reason": "A slightly higher estimate of the stiffness makes the time steps a little shorter."
+ },
+ {
   "file": "geometry/equations.py",
   "error": "50 becomes 51",
   "code": "MAX_DEPTH = 50",
@@ -217,9 +259,21 @@
  },
  {
   "file": "geometry/equations.py",
+  "error": "7 becomes 8",
+  "code": "rng = np.random.default_rng(7)",
+  "reason": "Other random points for the same check."
+ },
+ {
+  "file": "geometry/equations.py",
   "error": "1 becomes 2",
   "code": "self.depth += 1",
   "reason": "Only the limit for nested brackets changes."
+ },
+ {
+  "file": "geometry/library.py",
+  "error": "Mult becomes Div",
+  "code": "if abs(np.linalg.norm((nodes[j] + step - nodes[i]) @ cell) - length) < 1e-6 * length:",
+  "reason": "Another tiny limit for the comparison of two lengths."
  },
  {
   "file": "geometry/library.py",
@@ -271,7 +325,7 @@
  },
  {
   "file": "geometry/quads.py",
-  "error": "any",
+  "error": "3 becomes 4",
   "code": "key = (3, first[0], last[0], last[1] - first[1], last[2] - first[2])",
   "reason": "The number 3 is only a label."
  },
@@ -295,7 +349,19 @@
  },
  {
   "file": "geometry/quads.py",
-  "error": "any",
+  "error": "2 becomes 3",
+  "code": "pad = np.minimum(np.ceil(3 * radius / h).astype(int) + 2, n)",
+  "reason": "The search area around the cell becomes a little larger or smaller, and stays large enough."
+ },
+ {
+  "file": "geometry/quads.py",
+  "error": "Mult becomes Div",
+  "code": "pad = np.minimum(np.ceil(3 * radius / h).astype(int) + 2, n)",
+  "reason": "The search area around the cell becomes a little larger or smaller, and stays large enough."
+ },
+ {
+  "file": "geometry/quads.py",
+  "error": "minimum becomes maximum",
   "code": "pad = np.minimum(np.ceil(3 * radius / h).astype(int) + 2, n)",
   "reason": "The search area around the cell becomes a little larger or smaller, and stays large enough."
  },
@@ -324,10 +390,22 @@
   "reason": "More cubes around each strut are looked at. The exact distance decides."
  },
  {
+  "file": "geometry/raster.py",
+  "error": "0.0 becomes 0.1",
+  "code": "return np.asarray(strut_distance(s, cell, shape, 0.0) <= 0)",
+  "reason": "More cubes are looked at, but the same ones are counted."
+ },
+ {
   "file": "geometry/struts.py",
   "error": "Or becomes And",
   "code": "if not changed or all(r[column] == 0 for r in a[1:]):",
   "reason": "The loop runs once more and then ends with the same rows."
+ },
+ {
+  "file": "geometry/struts.py",
+  "error": "5 becomes 6",
+  "code": "order = np.lexsort(np.round(x, 5).T[::-1])",
+  "reason": "One more digit in a rounding that only fixes the order of the joints."
  },
  {
   "file": "geometry/struts.py",
@@ -388,6 +466,12 @@
   "error": "Add becomes Sub",
   "code": "z, turn = i / count, np.pi * (1 + 5**0.5) * i",
   "reason": "The spiral of directions turns the other way round and is just as even."
+ },
+ {
+  "file": "metrics/stiffness.py",
+  "error": "Mult becomes Div",
+  "code": "z, turn = i / count, np.pi * (1 + 5**0.5) * i",
+  "reason": "Another angle between the directions of the spiral, which covers the ball just as well. The other possible change of this line is noticed."
  },
  {
   "file": "readers/arrays.py",

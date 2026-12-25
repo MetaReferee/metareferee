@@ -180,7 +180,7 @@ def run_tests(folder: pathlib.Path, names: list[str], limit: float) -> str:
 
 
 def reason_why_harmless(r: dict[str, str], known: list[dict[str, str]]) -> str:
-    same = (k for k in known if k["file"] == r["file"] and k["error"] in (r["error"], "any") and k["code"] == r["code"])
+    same = (k for k in known if all(k[name] == r[name] for name in ("file", "error", "code")))
     return next((k["reason"] for k in same), "")
 
 

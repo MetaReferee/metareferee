@@ -54,6 +54,13 @@ def test_a_box_mesh_fills_its_cell():
         to_grid(Design("box", box_mesh(), cube(1)), 10)
 
 
+def test_the_filled_share_of_a_mesh():
+    """The box fills half of the cell, up to the middle of the third of five layers."""
+    share = filling(Design("box", box_mesh((1.0, 2.0, 2.0)), np.diag([2.0, 2.0, 2.0])), 5)
+    assert share.shape == (5, 5, 5)
+    assert np.allclose(share[:, 0, 0], [1, 1, 0.5, 0, 0]) and np.allclose(share, share[:, :1, :1])
+
+
 def test_resampling_repeats_cubes(rng):
     a = rng.random((3, 4)) > 0.5
     a[0, 0] = True

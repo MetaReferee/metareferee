@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from scipy import ndimage
 
 from metareferee.core.cards_in import Recipe
 from metareferee.core.design import Design, Grid, Struts, cube
@@ -227,3 +228,33 @@ def test_a_mesh_without_contact_has_no_overlap(number):
     assert overlap_share(mesh) == 0
     moved = QuadMesh(mesh.nodes + 0.37, mesh.quads, mesh.shift, mesh.size)
     assert overlap_share(moved) == 0  # also when the outline crosses the border at other places
+
+
+@pytest.mark.parametrize("number", [0, 4, 21, 30])
+def test_a_mesh_has_no_cracks_inside(number):
+    """Two free edges at the same place are a crack. It would split the solid there, for example at the cell border."""
+    m = fitted_mesh(outline(random_cell(number, 48)), np.ones(2), 0.05)
+    nodes, shift = m.edges()
+    middle = np.round((m.nodes[nodes] + shift * m.size).mean(1) % 1, 7)
+    assert len(np.unique(middle, axis=0)) == len(middle)
+
+
+@pytest.mark.parametrize("number", [24, 33, 36])
+def test_both_plates_touch_the_same_length_of_solid(number):
+    """The picture repeats upwards, so the lower and the upper plate meet the same pattern."""
+    m = fitted_mesh(outline(random_cell(number, 48)), np.ones(2), 0.05, plates=True)
+    a, b, touching = m.corners, np.roll(m.corners, -1, 1), []
+    for on in (m.bottom, m.top):
+        side = on[m.quads] & on[np.roll(m.quads, -1, 1)]
+        touching.append(np.linalg.norm(a - b, axis=-1)[side].sum())
+    assert touching[0] == pytest.approx(touching[1], abs=1e-9) and touching[0] > 0.1
+
+
+def test_a_long_picture_is_refined_along_its_short_side(rng):
+    """Such a picture has enough pixels along one side only. Both sides must be fine enough for a smooth outline."""
+    solid = ndimage.gaussian_filter(rng.random((16, 80)), 1.5, mode="wrap") > 0.5
+    size = np.diag([1.0, 5.0])
+    fine = Design("fine", Grid(np.kron(solid, np.ones((4, 4), bool))), size)
+    x, y = rng.random(500), 5 * rng.random(500)
+    level = outline(Design("long", Grid(solid), size))(x, y)
+    assert np.allclose(level, outline(fine, smooth=4 * 0.7)(x, y), atol=1e-12)
