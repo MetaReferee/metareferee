@@ -125,6 +125,16 @@ def test_first_peak_needs_a_real_drop():
     assert first_peak(x, np.array([0, 1, 2, 3, 4, 5.0])) is None
 
 
+def test_a_drop_after_the_holes_have_closed_is_no_first_peak():
+    """A rubber sheet once got a "first peak" at 47% strain, 15 times as high as the stress at which its walls buckle."""
+    x = np.array([0, 0.02, 0.45, 0.50, 0.51, 0.6])
+    late = energy_figures(x, np.array([0, 1, 1, 6, 5, 9.0]))
+    assert late.plateau_end == pytest.approx(0.453)
+    assert late.first_peak_MPa is None and late.first_peak_strain is None and late.peak_ratio is None
+    early = energy_figures(np.insert(x, 2, 0.03), np.array([0, 1, 0.9, 1, 6, 5, 9.0]))
+    assert early.first_peak_MPa == 1 and early.peak_ratio == pytest.approx(1 / early.plateau_MPa)
+
+
 @given(st.integers(0, 2**32 - 1), st.floats(0.01, 100))
 def test_energy_figures_scale_with_the_stress(seed, unit):
     rng = np.random.default_rng(seed)

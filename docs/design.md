@@ -204,6 +204,7 @@ They follow the ideas of ISO 13314, the standard for pressing porous metals, in 
 | Plateau end | First strain after 40% at which the stress reaches 1.3 times the plateau stress |
 | Energy absorbed | Area under the curve up to the plateau end |
 | Efficiency | Energy absorbed, divided by the product of the highest stress and the strain reached |
+| First peak | Highest stress before the first drop of at least 2%. A drop after the plateau end does not count, because the holes are closed by then. |
 | Peak ratio | First peak stress divided by the plateau stress |
 | Flatness | Typical distance of the stress from its average inside the plateau, divided by that average |
 | Second plateau end | The strain at which the energy absorbed so far, divided by the current stress, is highest |
