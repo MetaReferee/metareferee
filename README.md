@@ -75,7 +75,11 @@ metareferee textbook octet --density 0.1 --cell-mm 10 --out octet.json
 metareferee score octet.json --html
 ```
 
-After about a minute, the folder `cards` holds a report that you can open in your web browser.
+After about a minute, the folder `cards` holds a report that you can open in your web browser. It looks like this:
+
+<img src="docs/pictures/card_octet.png" width="640" alt="The card of an octet lattice. It shows the verdict, scored, a picture of the lattice, and a table with the relative density, the stiffness in several directions and what each number means.">
+
+Below this part, the card lists how certain the result is, all checks, all calculations and the settings that are needed to repeat them.
 
 | Guide | For whom |
 | --- | --- |
