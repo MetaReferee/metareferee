@@ -43,6 +43,8 @@ TRACKS: dict[str, dict[str, Any]] = {
           "designs": "struts", "main_result": "retention"},
     "E": {"question": "How much energy does a plane cell take in, compared with the best textbook lattice?",
           "recipe": "energy-cell-2d", "designs": "plane cells", "main_result": "energy_share"},
+    "G": {"question": "Does a part whose layers have different densities take in more energy than an even part?",
+          "recipe": "graded-cell-2d", "designs": "plane cells", "main_result": "gain_fair"},
     "R": {"question": "How much height and strength does a cell keep when it is squeezed again and again?",
           "recipe": "reuse-cell-2d", "designs": "plane cells", "main_result": "recovered_height"},
     "S": {"question": "How many cells does a real block need before the result of an endless pattern holds?",
@@ -144,7 +146,7 @@ class Desk:
         solid = Material.load(material or recipe.materials[0])
         meshes = recipe.settings["elements_across_wall"][: 1 if quick else 2]
         # R: two cycles up to 40% and back, against one way to 60%. S: a block of 4 x 4 cells needs eight times as long.
-        times = {"R": 3, "S": 1.5 if quick else 10}.get(track, 1)
+        times = {"R": 3, "S": 1.5 if quick else 10, "G": 2 if quick else 8}.get(track, 1)
         return 5.0 + times * sum(expected_seconds(d, recipe, solid, a) for a in meshes)
 
     # ---- tests ----------------------------------------------------------

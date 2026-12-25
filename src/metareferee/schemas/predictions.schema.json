@@ -1,0 +1,129 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://metareferee.github.io/schemas/predictions-1.json",
+ "title": "Predictions",
+ "description": "The curves that a program expects for the cells of a prediction set.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "metareferee/predictions/1"
+  },
+  "set": {
+   "type": "string"
+  },
+  "method": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "summary": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "paper": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "summary"
+   ],
+   "additionalProperties": false
+  },
+  "submitted_by": {
+   "type": "string"
+  },
+  "training": {
+   "type": "object",
+   "properties": {
+    "data": {
+     "type": "string"
+    },
+    "simulations": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "hours": {
+     "type": "number",
+     "minimum": 0
+    },
+    "computer": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "data",
+    "simulations"
+   ],
+   "additionalProperties": false
+  },
+  "seconds_per_cell": {
+   "type": "number",
+   "minimum": 0
+  },
+  "stated_share": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "exclusiveMaximum": 1
+  },
+  "curves": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "stress_MPa": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 1001
+     },
+     "low_MPa": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 1001
+     },
+     "high_MPa": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 1001
+     }
+    },
+    "required": [
+     "stress_MPa"
+    ],
+    "dependentRequired": {
+     "low_MPa": [
+      "high_MPa"
+     ],
+     "high_MPa": [
+      "low_MPa"
+     ]
+    },
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "schema",
+  "set",
+  "method",
+  "submitted_by",
+  "training",
+  "curves"
+ ],
+ "additionalProperties": false
+}

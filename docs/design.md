@@ -46,7 +46,7 @@ The description of a design never contains solver settings, and a solver never c
 | Check | Rule | If it fails |
 | --- | --- | --- |
 | Connected | One single solid piece after the cell is repeated. Networks that pass through each other without touching count as separate. | No score |
-| Carries load | The solid runs through the cell along the load | No score |
+| Carries load | The solid runs through the cell along the load. Bands that only run at an angle do not count, because they tilt to the side. | No score |
 | Closed surface | For meshes: every edge belongs to exactly two triangles | No score |
 | Loose ends | Struts that end in empty space | Warning |
 | Clean shape | Struts that cross without a joint, or squares that touch only at a corner | Warning |
@@ -188,7 +188,7 @@ The engine passes four kinds of exact tests: a column that bends far to the side
 
 **Track E: energy.** How much energy does a cell take in, compared with the best textbook lattice of the same weight? The energy is counted up to the second plateau end, because behind this point the stress rises steeply and hurts what the cell should protect. The yardstick is a table of honeycombs, square and triangular grids and re-entrant cells at several densities, crushed with the same recipe in both load directions. A value of 1.3 means 30% more energy than the best of them. A ranking takes designs with a relative density of 10%, 20% or 30%. The command `metareferee density` makes the walls of a design thinner or thicker until it fits.
 
-**Track T: target curves.** How close does a design come to a wanted stress-strain curve? The error is the distance between both curves, as explained in [section 13](#13-measurements). If a test ends before the last strain of the target, because all holes are closed, the last stress counts for the rest. The guide [Submit a method](guides/submit-a-method.md) shows the whole path from a set of targets to a score.
+**Track T: target curves.** How close does a design come to a wanted stress-strain curve? The error is the distance between both curves, as explained in [section 15](#15-measurements). If a test ends before the last strain of the target, because all holes are closed, the last stress counts for the rest. The guide [Submit a method](guides/submit-a-method.md) shows the whole path from a set of targets to a score.
 
 ## 8. Track B: buckling
 
@@ -249,7 +249,23 @@ The program crushes blocks of 1 × 1, 2 × 2 and 4 × 4 cells between two plates
 
 The blocks are cut along the borders of the cells. If a wall lies on such a border, only one half of its thickness remains on the outside.
 
-## 12. Track D: tolerance to printing flaws
+## 12. Track G: graded parts
+
+**Question:** Does a part whose layers have different densities take in more energy than an even part of the same weight?
+
+A package may only pass on as much force as the object inside can bear. So the designer allows a certain stress, and the better part is the one that takes in more energy before this stress is exceeded. An even part collapses at one stress and fits this stress best. A graded part collapses layer by layer, first the light layers and then the heavy ones. Its stress rises slowly, so it is useful for many different impacts, but perfect for none.
+
+The program builds two parts from the cell. The even one has four equal layers of cells. In the graded one, the layers have 70%, 90%, 110% and 130% of the average density, from the lowest to the highest. All walls of a layer become thinner or thicker by the same factor, or by the same distance in a picture. Both parts are glued to two plates and go on sideways without end.
+
+| Figure on the card | Meaning |
+| --- | --- |
+| Main result | Energy of the graded part divided by that of the even one. The allowed stress is just high enough for the even part to collapse completely, which is the best case for the even part. |
+| Gains for other allowed stresses | The same ratio for stresses from half of the even part's average stress to three times that value |
+| Ratio without a limit | The energy of both parts up to the last common strain |
+
+A recipe file of your own can change the number of layers and their densities. Their average must stay 1, because otherwise the comparison would not be fair.
+
+## 13. Track D: tolerance to printing flaws
 
 **Question:** How much of its stiffness does a lattice keep when it is printed imperfectly?
 
@@ -265,7 +281,21 @@ The main result is the **retention**: the stiffness that nine in ten copies exce
 
 The track is experimental. It covers only stiffness, and its flaws do not describe a certain printer. Real printer profiles need measurements.
 
-## 13. Measurements
+## 14. Track P: prediction
+
+**Question:** How well does a program predict the curve of a cell without crushing it?
+
+A set of cells is public, with pictures and official curves. The program looks at the pictures and writes down one curve for each cell. If it can, it also gives a range, and it says how many of the real curves should lie inside, for example 90%.
+
+| Figure in the score | Meaning |
+| --- | --- |
+| Capped error | Average distance between the predicted and the real curves, as in [section 15](#15-measurements). A cell without a prediction counts as 1. |
+| Share inside of the ranges | A curve lies inside if all its points from 1% strain on do. An honest program comes close to the share that it promised, in every family of cells. |
+| Best tenth found | How many of the best cells for energy absorption are also among the best ones of the program. This is what counts in a search. |
+
+Everybody can calculate the answers, so they are no secret. A method must not be trained with these cells or with similar ones. [datasets/mr_2d](../datasets/mr_2d) shows how similar cells are kept together.
+
+## 15. Measurements
 
 ### Distance between two curves
 
@@ -294,7 +324,7 @@ They follow the ideas of ISO 13314, the standard for pressing porous metals, in 
 
 Many printed lattices close their holes before 40% strain, so the first definition can mislead. The second plateau end is always given, and curves without a real plateau are flagged instead of forced.
 
-## 14. Fair comparison of methods
+## 16. Fair comparison of methods
 
 1. Each target counts as one observation, not each design.
 2. Two methods are compared on the same targets. The targets are drawn again 10,000 times at random, which gives a range for the difference.
@@ -302,7 +332,7 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 4. When many pairs are compared, the Holm correction guards against chance findings.
 5. The number of tries (1, 10 or 100 designs per target) is always stated, with separate tables.
 
-## 15. Three kinds of uncertainty
+## 17. Three kinds of uncertainty
 
 | Kind | Cause | How it is measured |
 | --- | --- | --- |
@@ -312,7 +342,7 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 
 A result is called **unresolved**, and gets no score, when the engines or two meshes differ by more than the recipe allows.
 
-## 16. Status of a track
+## 18. Status of a track
 
 | Status | Meaning | Condition to move up |
 | --- | --- | --- |

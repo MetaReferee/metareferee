@@ -1,0 +1,91 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://metareferee.github.io/schemas/prediction-set-1.json",
+ "title": "Prediction set",
+ "description": "Plane cells with their official curves, for programs that predict a curve from a picture.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "metareferee/prediction-set/1"
+  },
+  "name": {
+   "type": "string"
+  },
+  "track": {
+   "const": "P"
+  },
+  "recipe": {
+   "type": "string"
+  },
+  "recipe_version": {
+   "type": "string"
+  },
+  "material": {
+   "type": "string"
+  },
+  "licence": {
+   "type": "string"
+  },
+  "source": {
+   "type": "string"
+  },
+  "strain": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 3,
+   "maxItems": 1001
+  },
+  "cells": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 10000,
+   "items": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "family": {
+      "type": "string"
+     },
+     "number": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "picture": {
+      "type": "object"
+     },
+     "stress_MPa": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 1001
+     }
+    },
+    "required": [
+     "name",
+     "family",
+     "picture",
+     "stress_MPa"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "schema",
+  "name",
+  "track",
+  "recipe",
+  "recipe_version",
+  "material",
+  "licence",
+  "strain",
+  "cells"
+ ],
+ "additionalProperties": false
+}

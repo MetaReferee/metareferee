@@ -215,7 +215,7 @@ def chart(title: str, unit: str, series: dict[str, tuple[np.ndarray, np.ndarray]
 # ---- pages --------------------------------------------------------------
 
 STATES = {"experimental": "Works, rules may still change", "candidate": "Open for comments", "frozen": "Fixed for good"}
-SHORT = {"L": "Stiffness", "B": "Buckling", "C": "Crushing", "D": "Printing flaws", "E": "Energy", "R": "Reuse", "S": "Size",
+SHORT = {"L": "Stiffness", "B": "Buckling", "C": "Crushing", "D": "Printing flaws", "E": "Energy", "G": "Graded parts", "R": "Reuse", "S": "Size",
          "T": "Target curves", "W": "Vibrations"}  # fmt: skip
 
 
@@ -223,7 +223,7 @@ def home(film: dict[str, Any], boards: dict[tuple, list[dict]]) -> str:
     rows = []
     asked = {**TRACKS, "T": {"question": "How close does a method come to a wanted stress curve?", "recipe": "crush-cell-2d",
                              "designs": "plane cells"}}  # fmt: skip
-    for name in sorted(asked, key=lambda k: "LBCETDRSW".index(k)):
+    for name in sorted(asked, key=lambda k: "LBCETDGRSW".index(k)):
         t = asked[name]
         state = STATES[Recipe.load(t["recipe"]).status]
         rows.append(
