@@ -6,6 +6,12 @@
   "reason": "One more digit of the computing time."
  },
  {
+  "file": "cards/card.py",
+  "error": "1 becomes 2",
+  "code": "pathlib.Path(path).write_text(json.dumps(self.to_dict(), indent=1, ensure_ascii=False), encoding=\"utf-8\")",
+  "reason": "Two spaces instead of one at the start of each line of the file."
+ },
+ {
   "file": "checks/copies.py",
   "error": "0.03 becomes 0.033",
   "code": "NEAR_COPY = 0.03",
@@ -66,6 +72,12 @@
   "reason": "The start value of a maximum lies far below the limit of 1000."
  },
  {
+  "file": "core/design.py",
+  "error": "1000 becomes 1001",
+  "code": "if np.abs(shift).max(initial=0) > 1000 or np.abs(nodes).max(initial=0) > 1000:",
+  "reason": "A slightly different limit for numbers that no real design contains."
+ },
+ {
   "file": "core/fingerprint.py",
   "error": "1 becomes 2",
   "code": "k = np.stack(np.meshgrid(*[steps] * d, indexing=\"ij\"), -1).reshape(-1, d)",
@@ -82,6 +94,12 @@
   "error": "Gt becomes LtE",
   "code": "k = k[(k[:, 0] > 0) | ((k[:, 0] == 0) & (k[:, 1] > 0))]  # one of each pair of opposite waves",
   "reason": "The other one of each pair gives the same kind of pattern."
+ },
+ {
+  "file": "defects/__init__.py",
+  "error": "1 becomes 2",
+  "code": "k = np.stack(np.meshgrid(np.arange(-most[0], most[0] + 1), np.arange(-most[1], most[1] + 1), indexing=\"ij\"), -1)",
+  "reason": "One more very short wave, whose size is almost zero."
  },
  {
   "file": "defects/__init__.py",
@@ -187,6 +205,12 @@
  },
  {
   "file": "engines/native/crush.py",
+  "error": "any becomes all",
+  "code": "if active.any() and time.perf_counter() - told > TELL_EVERY:",
+  "reason": "Changes only how often a run of several cells tells its progress."
+ },
+ {
+  "file": "engines/native/crush.py",
   "error": "0.2 becomes 0.22",
   "code": "if moved.max() > 0.2:",
   "reason": "The contact lists are renewed a little later, but still in time."
@@ -206,14 +230,32 @@
  {
   "file": "engines/native/crush.py",
   "error": "1 becomes 2",
+  "code": "steps = np.maximum(k.steps.numpy(), 1)",
+  "reason": "Only avoids a division by zero before the first step. Every average covers many steps."
+ },
+ {
+  "file": "engines/native/crush.py",
+  "error": "1 becomes 2",
   "code": "table = np.array(rows).reshape(-1, len(names))",
   "reason": "NumPy reads every negative number as 'work it out'."
+ },
+ {
+  "file": "engines/native/crush.py",
+  "error": "2 becomes 3",
+  "code": "table = table if len(table) else np.zeros((1, 2))",
+  "reason": "The table is empty here and never read, because the material does not yield."
  },
  {
   "file": "engines/native/engine.py",
   "error": "2 becomes 3",
   "code": "block, out = pixel_mesh(np.ones((2, 2), bool), np.ones(2)), []",
   "reason": "The solid block of the self-test gets 3 x 2 elements instead of 2 x 2."
+ },
+ {
+  "file": "engines/native/engine.py",
+  "error": "0.001 becomes 0.0011",
+  "code": "out.append(CaseResult(f\"plastic block, {strain:.0%} squeezed: stress\", found, stress, 1e-3))",
+  "reason": "A slightly different limit of a reference case."
  },
  {
   "file": "engines/native/engine.py",
@@ -271,6 +313,12 @@
  },
  {
   "file": "engines/native/kernels.py",
+  "error": "Sub becomes Add",
+  "code": "now = j * ((ONE + HALF * lxx) * (ONE + HALF * lyy) - HALF * lxy * HALF * lyx)",
+  "reason": "Changes the area by the square of the turn in half a step, which is about one part in a hundred million."
+ },
+ {
+  "file": "engines/native/kernels.py",
   "error": "0.0 becomes 0.1",
   "code": "stiffness = f64(0.0)",
   "reason": "A slightly higher estimate of the stiffness makes the time steps a little shorter."
@@ -316,6 +364,12 @@
   "error": "0 becomes 1",
   "code": "return np.array([[0, 0, 0], [0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]])",
   "reason": "A joint one whole cell further on is the same joint. The struts are found from the distances."
+ },
+ {
+  "file": "geometry/quads.py",
+  "error": "Add becomes Sub",
+  "code": "begin = (start[:, None] + steps).reshape(-1, 2)",
+  "reason": "The copies lie in the same way on both sides, so the sign does not matter."
  },
  {
   "file": "geometry/quads.py",
@@ -379,6 +433,12 @@
  },
  {
   "file": "geometry/quads.py",
+  "error": "3 becomes 4",
+  "code": "pad = np.minimum(np.ceil(3 * radius / h).astype(int) + 2, n)",
+  "reason": "The search looks a little further than needed."
+ },
+ {
+  "file": "geometry/quads.py",
   "error": "Mult becomes Div",
   "code": "pad = np.minimum(np.ceil(3 * radius / h).astype(int) + 2, n)",
   "reason": "The search area around the cell becomes a little larger or smaller, and stays large enough."
@@ -394,6 +454,12 @@
   "error": "Eq becomes NotEq",
   "code": "self.known[key] = self._new(self.at[i, j], self.state[i, j] == 0)",
   "reason": "The mark only saves work. Points that already lie on the outline are searched again and found at the same place."
+ },
+ {
+  "file": "geometry/quads.py",
+  "error": "1 becomes 2",
+  "code": "steps = np.stack(np.meshgrid(*[np.arange(-reach, reach + 1)] * 2, indexing=\"ij\"), -1).reshape(-1, 2) * size",
+  "reason": "One more row of copies outside of the cell, where they change nothing."
  },
  {
   "file": "geometry/quads.py",
@@ -421,15 +487,33 @@
  },
  {
   "file": "geometry/struts.py",
+  "error": "max becomes min",
+  "code": "found.add(max(step, tuple(-c for c in step)))",
+  "reason": "The sign of a closed loop does not change its direction."
+ },
+ {
+  "file": "geometry/struts.py",
   "error": "Or becomes And",
   "code": "if not changed or all(r[column] == 0 for r in a[1:]):",
   "reason": "The loop runs once more and then ends with the same rows."
  },
  {
   "file": "geometry/struts.py",
+  "error": "Add becomes Sub",
+  "code": "if reach > 2 * size + thickest:",
+  "reason": "The search has always found the nearest strut before it reaches this distance, because the next copy of any strut is at most one cell away."
+ },
+ {
+  "file": "geometry/struts.py",
   "error": "5 becomes 6",
   "code": "order = np.lexsort(np.round(x, 5).T[::-1])",
   "reason": "One more digit in a rounding that only fixes the order of the joints."
+ },
+ {
+  "file": "geometry/struts.py",
+  "error": "1 becomes 2",
+  "code": "return np.array(done, int).reshape(-1, d)",
+  "reason": "Both numbers let the program count the rows by itself."
  },
  {
   "file": "geometry/struts.py",
@@ -526,6 +610,12 @@
   "error": "10000 becomes 10001",
   "code": "SAMPLES = 10_000",
   "reason": "One more random draw."
+ },
+ {
+  "file": "stats/compare.py",
+  "error": "20260101 becomes 2.02601e+07",
+  "code": "a: np.ndarray, b: np.ndarray, *, samples: int = SAMPLES, seed: int = 20260101, level: float = 0.95",
+  "reason": "Another start of the random numbers."
  },
  {
   "file": "tracks/crushing.py",

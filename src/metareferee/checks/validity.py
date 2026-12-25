@@ -87,23 +87,23 @@ def _pieces(found: Pieces, design: Design, report: Report, what: str) -> None:
             f"The repeated cell forms {copies} networks that pass through each other without touching, "
             "although one single cell looks connected."
         )
+    elif found.rank.min(initial=design.dim) < sum(design.periodic):
+        message = "The cell is one single piece, but it does not hang together with all of its neighbours."
     else:
         message = "Everything is one single piece when the cell is repeated."
     ok = found.count == 1 and copies <= 1
     report.add("connected", PASS if ok else FAIL, message, found.count if found.count > 1 else copies)
 
     load = np.array(design.load_direction) / np.linalg.norm(design.load_direction)
-    reach = max(
-        (float(np.abs(loops @ design.cell_mm @ load).max()) for loops in found.loops if len(loops)), default=0.0
-    )
-    carries = reach > 1e-9 * np.linalg.norm(design.cell_mm)
-    report.add(
-        "carries load",
-        PASS if carries else FAIL,
-        "The solid runs through the cell along the load."
-        if carries
-        else "No part of the solid runs through the cell along the load, so it carries nothing.",
-    )
+    runs = [loops @ design.cell_mm for loops in found.loops if len(loops)]
+    carries = any(_beside(load, r) < 1e-6 for r in runs)
+    if carries:
+        message = "The solid runs through the cell along the load."
+    elif any(np.abs(r @ load).max() > 1e-9 * np.linalg.norm(design.cell_mm) for r in runs):
+        message = "The solid only runs at an angle to the load, so it tilts to the side and carries nothing."
+    else:
+        message = "No part of the solid runs through the cell along the load, so it carries nothing."
+    report.add("carries load", PASS if carries else FAIL, message)
     blind = [
         a + 1
         for a in range(design.dim)
@@ -117,6 +117,18 @@ def _pieces(found: Pieces, design: Design, report: Report, what: str) -> None:
             "The part falls apart when it is pulled that way.",
             len(blind),
         )
+    elif carries and np.linalg.matrix_rank(np.vstack(runs)) < sum(design.periodic):
+        report.add("load paths", WARN, "The solid consists of bands that nothing holds together sideways.", 1)
+
+
+def _beside(direction: np.ndarray, runs: np.ndarray) -> float:
+    """Length of the part of a direction that lies outside of the directions in which a piece goes on without end.
+
+    A bar that runs at an angle to the load has no resistance: it turns, and the sides of the part move freely. So the
+    load must lie within the directions of one piece. A piece that goes on in all directions always fulfils this.
+    """
+    q = np.linalg.qr(runs.T)[0]
+    return float(np.linalg.norm(direction - q @ (q.T @ direction)))
 
 
 def _faces(solid: np.ndarray, design: Design, report: Report) -> None:

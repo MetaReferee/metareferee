@@ -5,7 +5,7 @@ import pytest
 
 from metareferee.cards.page import DOUBTS, FIGURES, card_page
 from metareferee.core.cards_in import Material, Recipe
-from metareferee.core.design import Design, Grid
+from metareferee.core.design import Design, Grid, cube
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget
 from metareferee.engines.native.engine import NativeCrush, as_reported, cell_mesh, upright, wall_thickness
@@ -76,6 +76,7 @@ def test_two_engines_are_compared(recipe, monkeypatch):
     assert card.uncertainty["first_peak_difference"] == pytest.approx(0.3, abs=1e-6)
     assert any("do not rely on it" in t for t in card.notes)
     assert card.notes.count("Remark of the engine fedoo-crush: Something odd happened.") == 1
+    assert not any("came only to a strain" in t for t in card.notes)  # both engines went to the end
     assert card.uncertainty["engine_difference"] == pytest.approx(0.3, abs=1e-6)
     assert card.verdict == "unresolved" and any("engines disagree" in t for t in card.reasons)
 
@@ -209,9 +210,12 @@ def test_rubber_is_a_second_material_with_its_own_card(recipe):
         run_track("C", textbook("honeycomb", density=0.3), recipe=recipe, material="unit-elastic")
 
 
-def test_space_cells_are_refused_with_a_reason():
-    card, raw = run_track("C", textbook("octet", density=0.2), quick=True)
-    assert card.verdict == "failed" and "plane cells" in card.reasons[0] and raw[0].outcome == "unsupported"
+def test_solids_in_space_are_refused_with_a_reason():
+    """Lattices of struts in space have their own engine. Walls and cubes in space have none so far."""
+    solid = np.ones((8, 8, 8), bool)
+    solid[2:6, 2:6] = solid[:, 2:6, 2:6] = solid[2:6, :, 2:6] = False
+    card, raw = run_track("C", Design("cubes", Grid(solid), cube(10)), quick=True)
+    assert card.verdict == "failed" and "lattices of struts" in card.reasons[0] and raw[0].outcome == "unsupported"
 
 
 def test_the_load_direction_turns_the_cell():
