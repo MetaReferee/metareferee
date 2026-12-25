@@ -42,7 +42,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 
 ## Compared with a real test
 
-In 2008, K. Bertoldi and four colleagues published a [test of rubber sheets with holes](https://doi.org/10.1016/j.jmps.2008.03.006). When such a sheet is pressed together, all its holes suddenly change their pattern at a certain point. We rebuilt whole samples on the computer, with up to 204 holes, and used the rubber law from the paper. The virtual test finds this point at 3.2%, 7.8%, 1.7% and 16.1% strain. The testing machine found it at 4%, 7%, 1.5% and 15%.
+In 2008, K. Bertoldi and four colleagues published a [test of rubber sheets with holes](https://doi.org/10.1016/j.jmps.2008.03.006). When such a sheet is pressed together, all its holes suddenly change their pattern at a certain point. We rebuilt whole samples on the computer, with up to 204 holes, and used the rubber law from the paper. The virtual test finds this point at 3.2%, 7.8%, 1.7%, 11.5% and 16.1% strain in five samples. The testing machine found it at 4%, 7%, 1.5%, 11% and 15%.
 
 ![Top: three rubber sheets with holes before the test. Middle: the same sheets after the change. In sample 1, the round holes become ovals that point up and sideways in turn. Sample 3 bends in one long wave. In sample 5, the holes of neighbouring rows lean in opposite directions. Bottom: stress against strain. The measured points lie close to the calculated curves.](studies/holes_in_rubber/samples.png)
 
