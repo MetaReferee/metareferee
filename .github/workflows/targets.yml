@@ -1,0 +1,38 @@
+# Crushes the cells in datasets/mr_2d/target_cells.json by the official rules. Their curves become the public targets of
+# Track T and the answers of Track P, see tools/make_targets.py. It runs on request.
+name: target curves
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crush:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Crush the cells, four at a time
+        env:
+          OMP_NUM_THREADS: 1
+        run: |
+          python -c "from metareferee.engines.native import fast; print('fast version:', fast.library() is not None)"
+          for k in 0 1 2 3; do
+            python tools/make_targets.py run datasets/mr_2d/target_cells.json \
+              --part $((4 * (${{ matrix.part }} - 1) + k + 1))/80 > "part$k.txt" 2> "errors$k.txt" &
+          done
+          wait
+          cat part?.txt
+          tail -n 3 errors?.txt
+          grep -c RESULT part?.txt

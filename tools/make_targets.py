@@ -1,6 +1,6 @@
 """Make the sets of wanted stress curves for Track T, and the sets of cells for Track P.
 
-    python tools/make_targets.py choose DATA.npz SPLIT.json cells.json      which cells give their curves
+    python tools/make_targets.py choose SPLIT.json cells.json               which cells give their curves
     python tools/make_targets.py run cells.json --part 3/40                 crush them by the official rules
     python tools/make_targets.py collect cells.json DATA.npz lines.txt OUT  write the sets
 
@@ -35,12 +35,9 @@ SEED = 20261225
 
 
 def choose(a: argparse.Namespace) -> None:
-    with np.load(a.data, allow_pickle=False) as f:
-        family, number, reached = f["family"], f["number"], f["strain_reached"]
-    end = {(n, int(k)): float(r) for n, k, r in zip(family, number, reached)}
     split, rng, out = json.loads(a.split.read_text()), np.random.default_rng(SEED), {}
     for name, (part, cells, _) in SETS.items():
-        lists = {n: [k for k in v if end[n, k] >= STRAIN[-1]] for n, v in split[part].items()}
+        lists = {n: list(v) for n, v in split[part].items()}
         for v in lists.values():
             rng.shuffle(v)
         picked: list[tuple[str, int]] = []
@@ -149,7 +146,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(required=True)
     c = sub.add_parser("choose")
-    for n in ("data", "split", "out"):
+    for n in ("split", "out"):
         c.add_argument(n, type=pathlib.Path)
     c.set_defaults(act=choose)
     c = sub.add_parser("run")
