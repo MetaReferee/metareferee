@@ -11,11 +11,11 @@ import pytest
 from scipy.integrate import solve_ivp
 
 from metareferee.core.cards_in import Material, Recipe
-from metareferee.core.design import Design
+from metareferee.core.design import Design, Grid
 from metareferee.engines.interface import Budget
 from metareferee.engines.native import kernels
 from metareferee.engines.native.crush import Crush, CrushSettings, crush
-from metareferee.engines.native.engine import NativeCrush
+from metareferee.engines.native.engine import NativeCrush, pace
 from metareferee.geometry.library import random_cell
 from metareferee.geometry.quads import QuadMesh, pixel_mesh
 from metareferee.metrics.curves import curve_error
@@ -772,3 +772,44 @@ def test_a_frozen_run_never_changes_by_accident():
     for name in list(FROZEN)[1:-1]:
         assert r.history[name][-1] == pytest.approx(FROZEN[name], rel=1e-5), name
     assert r.final_shape["plastic_strain"].sum() == pytest.approx(FROZEN["plastic_strain"], rel=1e-6)
+
+
+def test_rubber_is_squeezed_as_slowly_as_its_walls_need():
+    """Sound is much faster in rubber than a wave in a thin bar. The loading speed must follow the bar, not the sound."""
+    recipe = Recipe.load("crush-cell-2d")
+    assert pace(PLASTIC, recipe.settings) == 1.0  # exactly, so that no result for the plastic changes
+    ahead = [np.sqrt(m.side_restrained_MPa / m.small_strain[0]) for m in (PLASTIC, RUBBER)]  # sound against the bar
+    assert ahead == pytest.approx([1.267, 4.263], abs=1e-3)
+    assert pace(RUBBER, recipe.settings) == pytest.approx(ahead[0] / ahead[1])
+    assert pace(RUBBER, {}) == 1.0  # a recipe without this rule keeps its own speed
+    one = Design("solid", Grid(np.ones((4, 4), bool)), np.eye(2))
+    r = NativeCrush().run(one, recipe, RUBBER, strain=0.002, cells=[1, 1], outline="pixels")
+    assert r.settings["speed"] == pytest.approx(recipe.settings["speed"] * ahead[0] / ahead[1])
+    assert r.settings["damping"] == pytest.approx(recipe.settings["damping"] * ahead[0] / ahead[1])
+
+
+def test_a_long_run_tells_how_far_it_is(monkeypatch):
+    from metareferee.core.progress import listening
+    from metareferee.engines.native import crush as module
+
+    monkeypatch.setattr(module, "TELL_EVERY", 0.0)
+    heard: list[str] = []
+    with listening(heard.append):
+        crush(block(2), PLASTIC, strain=0.02, contact=False)
+    assert len(heard) > 2 and all("the goal is 2%. Time left: " in text for text in heard)
+    shares = [float(text.split("%")[0]) for text in heard]
+    assert shares == sorted(shares) and shares[-1] >= 1
+    count = len(heard)
+    crush(block(2), PLASTIC, strain=0.02, contact=False)
+    assert len(heard) == count  # silent again
+
+
+def test_times_are_told_in_words():
+    from metareferee.core.progress import roughly
+
+    assert [roughly(s) for s in (5, 60, 1500, 9000)] == [
+        "less than a minute",
+        "about 1 minute",
+        "about 25 minutes",
+        "about 2.5 hours",
+    ]

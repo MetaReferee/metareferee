@@ -120,18 +120,25 @@ def _pieces(found: Pieces, design: Design, report: Report, what: str) -> None:
 
 
 def _faces(solid: np.ndarray, design: Design, report: Report) -> None:
-    """How much solid on one face of the cell meets a hole on the opposite face?"""
-    worst = 0.0
+    """How much solid on one face of the cell meets a hole on the opposite face?
+
+    A flat wall that ends exactly at the border is no fault. Then the same jump from solid to hole also appears at the
+    other side of the wall, inside the cell. So only a jump that is larger than all jumps inside is suspicious.
+    """
+    worst, odd = 0.0, False
     for a in range(solid.ndim):
         if design.periodic[a]:
-            first, last = np.take(solid, 0, a), np.take(solid, -1, a)
-            either = (first | last).sum()
-            worst = max(worst, float((first ^ last).sum() / either) if either else 0.0)
+            layers = np.moveaxis(solid, a, 0).reshape(solid.shape[a], -1)
+            after = np.roll(layers, -1, 0)  # the layer that follows; behind the last one comes the first one again
+            either = (layers | after).sum(1)
+            jump = np.divide((layers ^ after).sum(1), either, out=np.zeros(len(layers)), where=either > 0)
+            worst = max(worst, float(jump[-1]))
+            odd |= bool(jump[-1] > 0.5 and jump[-1] > 1.1 * jump[:-1].max(initial=0))
     report.add(
         "faces match",
-        WARN if worst > 0.5 else PASS,
+        WARN if odd else PASS,
         f"On opposite faces, {worst:.0%} of the solid area meets a hole "
-        "at the worst pair of faces." + (" The cells probably do not fit together." if worst > 0.5 else ""),
+        "at the worst pair of faces." + (" The cells probably do not fit together." if odd else ""),
         worst,
     )
 

@@ -45,7 +45,7 @@ A plane cell can also be crushed. Friction, contact and permanent bending are in
 metareferee score my_plane_cell.json --track C --quick --html
 ```
 
-Without `--quick`, this test uses finer meshes and can take hours on a normal computer. It is still marked as experimental.
+Without `--quick`, this test uses finer meshes and can take hours on a normal computer. It is still marked as experimental. [Crush a plane cell](crush-a-cell.md) explains it step by step.
 
 ## What to do when a check fails
 

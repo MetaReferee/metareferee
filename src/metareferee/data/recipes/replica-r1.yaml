@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: replica-r1
 track: C
-version: "0.1"
+version: "0.2"
 status: replica   # copies the test of one published study, and is never used for a ranking
 test: crushing
 summary: >-
@@ -27,6 +27,7 @@ settings:
   elements_across_wall: [4]   # not used, because the element size is fixed
   smallest_element: 0.004
   speed: 1.0e-3               # the original uses a slow implicit calculation with weak damping instead
+  swings_before_buckling: 10  # so thin walls must have enough time to bend, as in the official recipe
   damping: 0.1
   compare_until: 1.0e+9
 quality_limits:

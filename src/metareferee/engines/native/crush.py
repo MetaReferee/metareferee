@@ -22,12 +22,15 @@ import warp as wp
 from scipy.spatial import cKDTree
 
 from metareferee.core.cards_in import Material
+from metareferee.core.progress import roughly, tell
 from metareferee.engines.native import kernels as K
 from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.quads import QuadMesh
 
 CHECK_EVERY = 50
 """Steps between two looks at time step, contact lists and samples."""
+TELL_EVERY = 20.0
+"""Seconds between two messages about the progress."""
 MOST_NEAR = 48
 """Longest list of nearby edge segments per node."""
 
@@ -353,7 +356,7 @@ class Crush:
         rows: list[list[np.ndarray]] = [[] for _ in range(self.cells)]
         first_length = np.zeros(self.cells)
         self.most_added = np.zeros(self.cells)
-        looks = 0
+        looks, told = 0, began
         while active.any():
             x, size = w["x_new"].numpy(), k.size_new.numpy()
             if s.contact and len(self.edge_nodes):
@@ -383,8 +386,20 @@ class Crush:
                     part.launch()
             looks += 1
             self._sample(rows, active, ending, began, seconds)
+            if active.any() and time.perf_counter() - told > TELL_EVERY:
+                told = time.perf_counter()
+                self._tell(rows, active, told - began)
         out = [self._finish(c, rows[c], ending[c], time.perf_counter() - began) for c in range(self.cells)]
         return out
+
+    def _tell(self, rows: list, active: np.ndarray, spent: float) -> None:
+        """Say how far the slowest cell is. The time that is left is a guess, because closing walls slow the test down."""
+        share = np.where(active, self.clock.time.numpy() / self.duration, np.inf)
+        c = int(np.argmin(share))
+        left = roughly(spent / max(float(share[c]), 1e-9) - spent)
+        tell(
+            f"{rows[c][-1][0]:.1%} of the height is squeezed away, the goal is {self.s.strain:.0%}. Time left: {left}."
+        )
 
     def _sample(self, rows: list, active: np.ndarray, ending: list, began: float, seconds: float | None) -> None:
         """Store averages of the last steps and decide which cells are finished."""

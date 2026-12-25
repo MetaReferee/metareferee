@@ -119,6 +119,21 @@ def slow_start(facts: dict[str, float], rules: dict[str, Any]) -> tuple[float, f
     return 1.5 * strain, strain / needed
 
 
+def pace(material: Material, rules: dict[str, Any]) -> float:
+    """Factor for loading speed and damping, which the recipe gives as shares of the speed of sound in the solid.
+
+    What matters is how fast a wall can bend, and this follows from the stiffness. Sound also depends on how strongly
+    the solid resists a change of its volume. In rubber, it is 4.3 times faster than a wave in a thin bar, and in the
+    hard plastic only 1.3 times. Without this factor, rubber would be tested 3.4 times too fast.
+    """
+    if "sound_poisson" not in rules:
+        return 1.0
+    nu = rules["sound_poisson"]
+    restrained = material.small_strain[0] * (1 - nu) / ((1 + nu) * (1 - 2 * nu))
+    factor = float(np.sqrt(restrained / material.side_restrained_MPa))
+    return 1.0 if abs(factor - 1) < 1e-9 else factor
+
+
 class NativeCrush:
     """Track C for plane cells: plastic or rubber-like walls that bend, fold, touch and rub."""
 
@@ -151,6 +166,8 @@ class NativeCrush:
             result.reason = support.reason
             return result
         rules = {**recipe.settings, **options}
+        factor = pace(material, rules)
+        rules |= {k: factor * rules[k] for k in ("speed", "damping") if k in rules}
         across = rules.pop("across", rules["elements_across_wall"][-1])
         names = ("strain", "friction", "plate_friction", "contact_stiffness", "copies", "side")
         names += ("speed", "damping", "stop_ratio", "stop_filled", "device")

@@ -1,0 +1,36 @@
+# Example cards of the crushing test
+
+These are complete cards of [Track C](../../docs/guides/crush-a-cell.md) for eight plane cells from the textbook. Nothing is shortened: a block of 2 × 2 cells is pressed together until 60% of its height is gone, once with a coarse mesh and once with a fine one, and then a second time by a separate program.
+
+| Cell | Verdict | First peak (MPa) | Plateau (MPa) | Energy up to 50% strain (MJ/m³) | Coarse against fine mesh | Own engine against second engine |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Honeycomb, 15% solid](honeycomb-15.card.json) | scored | 0.853 | 0.655 | 0.328 | 3.0% | 2.2% |
+| [Square, 15% solid](square-15.card.json) | scored | 0.956 | 0.438 | 0.258 | 1.0% | 0.9% |
+| [Square, 30% solid](square-30.card.json) | scored | 6.59 | 2.14 | 1.35 | 2.1% | 1.1% |
+
+**Still being calculated** on 25 December 2026: honeycomb with 30% solid; triangle with 15% solid; triangle with 30% solid; re-entrant honeycomb with 15% solid; re-entrant honeycomb with 30% solid. Their cards will be added here.
+
+- **The first peak** is the stress at which the walls give way for the first time. **The plateau** is the average stress between 20% and 40% strain.
+- **The last two columns** say how certain the curve is. They give the typical gap between two curves, as a share of their typical height. Above 10%, the card says "unresolved".
+- The solid is the hard plastic `house-plastic-1`. All cells are 10 mm wide.
+
+## The files
+
+| File | What it is |
+| --- | --- |
+| `….card.json` | The card itself. It holds the result, its uncertainty, all settings and all versions. |
+| `….html` | The same card as a page with diagrams. Download it and open it in your web browser. |
+
+Nobody can change a card without being noticed, because its name is calculated from its content:
+
+```bash
+metareferee card examples/cards/square-15.card.json
+```
+
+## Repeat them
+
+```bash
+python examples/cards/make.py run square-15 out
+```
+
+One cell takes from half an hour to several hours. The cards were made on ordinary computers of GitHub, see [RUNS](../../project/RUNS/README.md). The own engine gives the same curve on every computer that we tried. The second engine can differ a little from computer to computer, because tiny rounding differences decide there which walls touch first.

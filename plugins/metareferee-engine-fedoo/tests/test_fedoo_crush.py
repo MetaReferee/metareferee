@@ -298,10 +298,10 @@ def test_no_step_turns_an_element_inside_out(folded_square):
 def test_jobs_that_are_not_possible_are_refused_with_a_reason():
     engine = FedooCrush()
     assert "plane" in engine.supports(textbook("octet", density=0.1), RECIPE).reason
-    assert "plates" in engine.supports(random_cell(0, 8), Recipe.load("replica-r1")).reason
+    assert engine.supports(random_cell(0, 8), Recipe.load("replica-r1")).ok
     assert "crushes" in engine.supports(random_cell(0, 8), Recipe.load("stiffness")).reason
-    r = engine.run(random_cell(0, 8), RECIPE, Material.load("house-rubber-1"))
-    assert r.outcome == "unsupported" and "plastic" in r.reason
+    r = engine.run(random_cell(0, 8), RECIPE, Material.load("unit-elastic"))
+    assert r.outcome == "unsupported" and "elastic" in r.reason
 
 
 def test_a_missing_solver_gives_advice(monkeypatch):
