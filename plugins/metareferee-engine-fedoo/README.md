@@ -29,9 +29,10 @@ From then on, `metareferee score --track C` uses both engines automatically.
 - **Yield limit for the true stress.** fedoo applies the stiffness and the yield limit to the Kirchhoff stress, which is the true stress times the change of volume. Material tables, and the program Abaqus, use the true stress. For a plastic block that is squeezed by 20% with free sides, the difference is 1.9%. This also explained most of an open difference between our first trial program and fedoo.
 - **Contact with neighbouring copies.** A cell in a repeating lattice can touch its neighbours. fedoo only looks for contact within the cell.
 - **Outlines that cross the cell border.** Elements may reach into the neighbouring cell.
+- **A barrier against elements that turn inside out.** fedoo averages the change of volume over each element, because a plastic solid would become too stiff otherwise. In places of strong squeezing, one corner of an element can then shrink to nothing, and the calculation stops. A barrier now holds every corner that has lost 80% of its area. The card states how much energy it takes. Before this addition, most cells with thick walls stopped at a strain of 4% to 25%.
 - **No damping by default.** Artificial damping makes the search for balance easier, but it also delays the buckling of thin walls. An earlier version of this plug-in used it, and the first peak of a re-entrant cell became three times too high. Now the first run has no damping. If it finds no balance at some point, a second run with weak damping adds the rest of the curve. This only happens if both runs differ by less than 5% where they are joined, and the card says at which strain that is.
 
 ## Known limits
 
 - Only plane cells with a plastic material are possible so far.
-- The search for balance can stop early when many walls snap or rub at the same time. The card then says how far the run came.
+- The search for balance can still stop early when many walls snap or rub at the same time. The card then says how far the run came.

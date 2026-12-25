@@ -4,6 +4,11 @@ name: study of 20 plane cells
 
 on:
   workflow_dispatch:
+    inputs:
+      job:
+        description: Only one of the three runs, for example fedoo-crush:4
+        required: false
+        default: ""
   push:
     branches: [main]
     paths:
@@ -38,7 +43,9 @@ jobs:
       - name: Both engines repeat their reference cases
         run: metareferee selftest native-crush fedoo-crush
       - name: Crush the cell
-        run: python studies/plane_calibration/run.py run out --cell ${{ matrix.cell }}
+        env:
+          JOB: ${{ inputs.job }}
+        run: python studies/plane_calibration/run.py run out --cell ${{ matrix.cell }} ${JOB:+--job "$JOB"}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.cell }}
