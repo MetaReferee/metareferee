@@ -68,7 +68,7 @@ To save time, a crushing test can calculate a single cell and let it repeat in a
 
 In a single cell that repeats, every copy must fold in the same way at the same time. In a block, one row can lean to the left and the next one to the right, which needs much less force. A real part finds this easier way.
 
-[The study](studies/rules_matter) shows how much eight other rules matter. A quick buckling calculation gives a first hint which cells are concerned. The referee now makes it for every design, and its card warns if a large part may be weaker than the tested block. At first, we believed that this calculation could say yes or no. So we wrote down predictions for twelve new cells and [tested them](studies/one_cell_or_block). **Our rule failed:** it was right for only five of the first eight cells. What remains is a gradual connection: the lower the buckling stress of the block, the more energy it loses.
+[The study](studies/rules_matter) shows how much eight other rules matter. A quick buckling calculation gives a first hint which cells are concerned. The referee now makes it for every design, and its card warns if a large part may be weaker than the tested block. At first, we believed that this calculation could say yes or no. So we wrote down predictions for twelve new cells and [tested them](studies/one_cell_or_block). **Our rule failed:** it was right for only six of the first nine cells. What remains is a gradual connection: the lower the buckling stress of the block, the more energy it loses.
 
 ## How it works
 
