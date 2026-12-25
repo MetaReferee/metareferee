@@ -68,6 +68,13 @@ HINTS = {
 }
 
 
+def _known(kind: str, name: str) -> str:
+    """An assistant may only name things that come with the referee. A path could lead to private files."""
+    if name not in built_in(kind):
+        raise UnsupportedError(f"There is no entry '{name}' in {kind}.", advice=f"Known: {', '.join(built_in(kind))}.")
+    return name
+
+
 def _figures(card: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in card["results"].items() if k not in CURVES}
 
@@ -98,7 +105,7 @@ class Desk:
     def validate_design(self, design: dict[str, Any], printer: str = "none") -> dict[str, Any]:
         """Does the design make sense, and can it be printed? This takes seconds and costs no computing time."""
         d = Design.from_dict(design, source="design")
-        report = check_design(d, None if printer == "none" else Printer.load(printer))
+        report = check_design(d, None if printer == "none" else Printer.load(_known("printers", printer)))
         findings = [{"check": f.check, "verdict": f.verdict, "message": f.message} for f in report.findings]
         return {"name": d.name, "fingerprint": exact_fingerprint(d), "can_be_tested": report.ok, "findings": findings}
 
@@ -112,6 +119,8 @@ class Desk:
         known = sorted(p.name[:-5] for p in folder.iterdir() if p.name.endswith(".json")) if folder.is_dir() else []
         if not name:
             return {"sets": known}
+        if name not in known:
+            raise UnsupportedError(f"There is no set of targets called '{name}'.", advice=f"Known: {', '.join(known)}.")
         s = TargetSet.load(name)
         if not target:
             return {
@@ -134,6 +143,8 @@ class Desk:
     def _guess(self, d: Design, track: str, material: str, quick: bool) -> float:
         if track not in TRACKS:
             raise UnsupportedError(f"There is no track '{track}'.", advice=f"Known tracks: {', '.join(TRACKS)}.")
+        if material:
+            _known("materials", material)
         if track in ("L", "D"):
             return 15.0 if quick or d.dim == 2 else 90.0
         if track in ("B", "W"):
@@ -183,9 +194,13 @@ class Desk:
     def _work(self, job: str, command: list[str]) -> None:
         about = self.jobs[job]
         with self.turn:
+            if self.left < 1:  # several tests can be waiting, and the ones before this one used up the time
+                about["state"], about["message"] = "failed", "The computing time of this session is used up."
+                return
             about["state"], began = "running", time.monotonic()
             try:
-                done = subprocess.run(command, capture_output=True, text=True, timeout=about["limit"], check=False)
+                limit = min(about["limit"], self.left)
+                done = subprocess.run(command, capture_output=True, text=True, timeout=limit, check=False)
                 files = list((self.folder / job / "cards").glob("*.card.json"))
                 about["state"] = "finished" if files else "failed"
                 about["message"] = "" if files else done.stderr.strip()[-500:]

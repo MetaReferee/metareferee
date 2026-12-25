@@ -269,6 +269,13 @@ from textbooks, and we plant errors in our own code to see whether the tests not
 """
 
 
+def links(method: dict[str, str]) -> str:
+    """Links to the paper and to the code. Only ordinary web addresses are accepted, because strangers write them."""
+    given = [(word, method.get(word, "")) for word in ("paper", "code")]
+    good = [f'<a href="{escape(a, quote=True)}">{word}</a>' for word, a in given if a.startswith("https://")]
+    return f" <span class='soft'>({', '.join(good)})</span>" if good else ""
+
+
 def scoreboards(boards: dict[tuple, list[dict]]) -> str:
     out = [
         "<h1>Scoreboards</h1><p class='lead'>Each method gets the same wanted stress curves and proposes designs. The referee "
@@ -300,7 +307,7 @@ def scoreboards(boards: dict[tuple, list[dict]]) -> str:
                 else f"{place.best_rank} to {place.worst_rank}"
             )
             rows.append([
-                shown, f"{escape(name)}<span class='range'>{escape(r['method']['summary'])}</span>",
+                shown, f"{escape(name)}{links(r['method'])}<span class='range'>{escape(r['method']['summary'])}</span>",
                 f"{r['capped_error']:.3f}<span class='range'>{low:.3f} to {high:.3f}</span>",
                 f"{r['median_error']:.3f}" if r["median_error"] is not None else "none",
                 f"{r['share_below_10_percent']:.0%}", f"{r['training']['simulations']:,}",

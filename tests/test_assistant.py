@@ -83,6 +83,28 @@ def test_a_test_that_takes_too_long_is_stopped(desk, monkeypatch):
         desk.compare_designs([got["job"]])
 
 
+def test_an_assistant_cannot_name_a_file(desk, tmp_path):
+    """Only built-in names are accepted. A path could lead to a private file, whose content appears in a message."""
+    d, secret = textbook("square", density=0.2).to_dict(), tmp_path / "secret.yaml"
+    secret.write_text("password: 12345")
+    for call in (
+        lambda: desk.validate_design(d, printer=str(secret)),
+        lambda: desk.estimate_cost(d, "C", material=str(secret)),
+        lambda: desk.get_targets(str(secret.with_suffix(".json"))),
+    ):
+        with pytest.raises(UnsupportedError) as problem:
+            call()
+        assert "12345" not in str(problem.value) and "Known" in str(problem.value)
+
+
+def test_waiting_tests_share_one_budget(desk, monkeypatch):
+    """The second test was accepted while the first one was still waiting, but no time is left when its turn comes."""
+    monkeypatch.setattr(desk, "left", 0.5)
+    monkeypatch.setattr(desk, "_guess", lambda *a: 0.1)
+    got = desk.score_design(textbook("octet", density=0.1).to_dict(), "L", wait_seconds=5)
+    assert got["state"] == "failed" and "used up" in got["message"]
+
+
 def test_target_sets(desk):
     sets = desk.get_targets()["sets"]
     for name in sets[:1]:

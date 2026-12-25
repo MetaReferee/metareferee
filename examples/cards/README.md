@@ -26,7 +26,7 @@ The first card of the re-entrant honeycomb with 15% solid was "unresolved". The 
 
 The own engine adds up all the work that is put into a cell, and all the energy that is stored, moving or lost. Both sums must agree. In this run, they differed by 14% of the work. The curve itself had looked normal: coarse and fine mesh differed by 3.9%, and the two engines by 8.8%. Without the account, nobody would have noticed anything.
 
-We asked why, and [found a fault in the engine](../../project/ERRORS.md). The old card stays [here](history/re-entrant-15.card.json) as a reminder. With the corrected engine, the account of this cell closes to within 4e-06%, and the difference between the two engines fell to 5.7%. The cell now has a score.
+We asked why, and [found a fault in the engine](../../project/ERRORS.md). The old card stays [here](history/re-entrant-15.card.json) as a reminder. With the corrected engine, the account of this cell closes to within a millionth of the work, and the difference between the two engines fell to 5.7%. The cell now has a score.
 
 ## The files
 

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from metareferee.core.cards_in import Material
-from metareferee.engines.native import fast
+from metareferee.engines.native import compiler, fast
 from metareferee.engines.native.crush import Crush, CrushSettings, _law, crush
 from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import random_cell
@@ -252,6 +252,18 @@ def test_a_broken_compiler_is_no_problem(monkeypatch, tmp_path):
         assert [p.name[:5] for p in (tmp_path / "new").iterdir()] == ["fast-"]
     finally:
         fast.library.cache_clear()
+
+
+def test_a_cache_that_others_can_write_is_not_used(monkeypatch, tmp_path):
+    """Somebody else could leave a harmful program there. A private folder is used instead."""
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    shared.chmod(0o777)
+    monkeypatch.setenv("METAREFEREE_CACHE", str(shared))
+    chosen = compiler._folder()
+    assert chosen != shared and compiler._private(chosen) and list(shared.iterdir()) == []
+    shared.chmod(0o700)
+    assert compiler._folder() == shared
 
 
 def test_the_number_of_threads(monkeypatch):

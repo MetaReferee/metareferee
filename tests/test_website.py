@@ -42,8 +42,10 @@ class Page(HTMLParser):
 
 def score(name, errors, **more):
     e = np.array(errors, float)
+    about = {"name": name, "summary": "A made-up method.", "paper": "https://example.org/a?b=1&c=2",
+             "code": "javascript:alert(1)"}  # fmt: skip
     return {
-        "method": {"name": name, "summary": "A made-up method."}, "submitted_by": "test", "training": {"data": "none", "simulations": 1234},
+        "method": about, "submitted_by": "test", "training": {"data": "none", "simulations": 1234},
         "targets": "made-up", "tries": 10, "recipe": "crush-cell-2d 0.7", "material": "house-plastic-1", "quick": False,
         "capped_error": float(e.mean()), "capped_error_range": [float(e.mean() - 0.02), float(e.mean() + 0.02)],
         "median_error": float(np.median(e)), "share_below_10_percent": float((e < 0.1).mean()),
@@ -84,8 +86,13 @@ def test_every_page_is_complete(site, state, name):
 def test_methods_that_cannot_be_separated_share_a_rank(site):
     text = (site / "full/scoreboards.html").read_text(encoding="utf-8")
     ranks = re.findall(r"<tr><td>([^<]*)</td><td>([^<]*)", text)
-    assert [r for r, _ in ranks] == ["1", "2 to 3", "2 to 3"] and ranks[0][1] == "Clearly best"
+    assert [r for r, _ in ranks] == ["1", "2 to 3", "2 to 3"] and ranks[0][1].strip() == "Clearly best"
     assert "Second &lt;b&gt;" in text and "Quick" not in text and "1,234" in text
+
+
+def test_only_ordinary_links_reach_the_page(site):
+    text = (site / "full/scoreboards.html").read_text(encoding="utf-8")
+    assert '<a href="https://example.org/a?b=1&amp;c=2">paper</a>' in text and "javascript:" not in text
 
 
 def test_the_first_state_of_the_lattice_needs_no_script(site):
