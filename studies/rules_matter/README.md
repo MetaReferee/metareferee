@@ -40,6 +40,7 @@ Two checks speak against an error of the program:
 *The energy is counted up to 40% strain and divided by the share of solid material. The typical size is the median, without the sign. For the first two rules, it says little, because the cells form two groups.*
 
 **Still being calculated:** random cells 104 and 111.
+
 **Without a result for the block:** random cells 107 and 108. The coarse mesh of cell 107 falls into separate parts. A block of cell 108 begins to buckle at 0.1% strain already, so its slow start alone takes more than five hours.
 
 - **Friction** hardly matters for most of these cells. In four of them, the energy changes by more than 5% without it. The random cell 108 even loses 42%.
