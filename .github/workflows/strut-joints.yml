@@ -1,0 +1,47 @@
+# The study in studies/strut_joints: beams against small cubes and small elements. It runs on request.
+# Each result is one line of the log that begins with RESULT.
+name: study of strut joints
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stiffness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Compare beams with small cubes
+        run: |
+          for lattice in simple-cubic body-centred kelvin octet; do
+            for density in 0.03 0.06 0.1; do
+              python studies/strut_joints/run.py stiffness --lattice $lattice --density $density
+            done
+          done
+  crush:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ["square 0.1", "honeycomb 0.1", "honeycomb 0.15", "triangle 0.1", "triangle 0.15", "re-entrant 0.1"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Crush a plane lattice with small elements and with beams
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          set -- $CASE
+          python studies/strut_joints/run.py crush --lattice "$1" --density "$2"

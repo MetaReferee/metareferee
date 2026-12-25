@@ -191,7 +191,7 @@ class NativeCrush:
         if recipe.test != "crushing":
             return Support(False, "This engine only crushes cells.")
         if design.dim != 2:
-            return Support(False, "This engine can only crush plane cells so far.")
+            return Support(False, "This engine can only crush plane cells.")
         if not all(design.periodic):
             return Support(False, "This engine needs a cell that repeats in every direction.")
         if not np.allclose(design.cell_mm, np.diag(np.diag(design.cell_mm))):

@@ -83,6 +83,22 @@ def test_no_load_path():
     assert report.ok and report["load paths"].verdict == "warning"
 
 
+def test_slanted_bands_tilt_instead_of_carrying():
+    """A bar at an angle to the load turns, and the free sides let it. The first version of the check accepted it."""
+    solid = np.array([[(i - j) % 24 < 8 for j in range(24)] for i in range(24)])
+    report = check_validity(Design("bands", Grid(solid), np.eye(2) * 10))
+    assert report["carries load"].verdict == "fail" and "tilts" in report["carries load"].message
+    assert "not hang together with all" in report["connected"].message and report["connected"].verdict == "pass"
+    both = check_validity(Design("cross", Grid(solid | solid[::-1]), np.eye(2) * 10))
+    assert both.ok and all(f.verdict == "pass" for f in both.findings)
+    along = Design("along", Grid(solid), np.eye(2) * 10, load_direction=(1.0, 1.0))
+    assert check_validity(along).ok and check_validity(along)["load paths"].verdict == "warning"
+    # in space, a flat sheet carries only a load that lies in it
+    rows = [(0, 0, (1, 0, 0)), (0, 0, (0, 1, 1))]
+    for load, verdict in (((1, 0, 0), "pass"), ((0, 1, 1), "pass"), ((1, 1, 1), "pass"), ((0, 0, 1), "fail")):
+        assert check_validity(lattice(rows, [[0, 0, 0]], load_direction=load))["carries load"].verdict == verdict
+
+
 def test_crossing_struts_give_a_warning():
     d = Design(
         "x",

@@ -545,7 +545,8 @@ def test_size_and_unit_do_not_matter():
     """A cell that is ten times larger gives the same stress."""
     solid = random_cell(2, 16).shape.solid
     a, b = (crush(pixel_mesh(solid, np.full(2, s)), RUBBER, strain=0.1, speed=5e-3) for s in (1.0, 10.0))
-    assert np.allclose(a.history["stress_MPa"], b.history["stress_MPa"], rtol=1e-6, atol=1e-9)
+    for name, values in a.history.items():
+        assert np.allclose(values, b.history[name], rtol=1e-6, atol=1e-9), name
 
 
 def test_the_place_of_the_cell_border_does_not_matter():
@@ -879,6 +880,7 @@ def test_a_long_run_tells_how_far_it_is(monkeypatch):
     assert len(heard) > 2 and all("the goal is 2%. Time left: " in text for text in heard)
     shares = [float(text.split("%")[0]) for text in heard]
     assert shares == sorted(shares) and shares[-1] >= 1
+    assert heard[-1].endswith("Time left: less than a minute.")  # the whole run takes a second
     count = len(heard)
     crush(block(2), PLASTIC, strain=0.02, contact=False)
     assert len(heard) == count  # silent again

@@ -45,7 +45,7 @@ class StrutCrushing:
         if recipe.test != "crushing":
             return Support(False, "This engine only crushes cells.")
         if not isinstance(design.shape, Struts):
-            return Support(False, "This engine needs a list of struts.")
+            return Support(False, "In space, only lattices of struts can be crushed so far.")
         if not all(design.periodic):
             return Support(False, "This engine needs a cell that repeats in every direction.")
         if not np.allclose(design.cell_mm, np.diag(np.diag(design.cell_mm))):

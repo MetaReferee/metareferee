@@ -312,8 +312,8 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument(
         "--track",
         default="L",
-        help="L: stiffness (default), B: buckling, C: crushing of plane cells, D: stiffness of imperfect copies, "
-        "E: energy absorption of plane cells",
+        help="L: stiffness (default), B: buckling, C: crushing, D: stiffness of imperfect copies, E: energy absorption, "
+        "R: reuse after crushing, S: effect of the size of a block, W: blocked vibrations",
     )
     c.add_argument("--material", help="one of the materials of the recipe (default: the first one)")
     c.add_argument("--recipe", help="recipe: a built-in name or a file (default: the newest recipe of the track)")
