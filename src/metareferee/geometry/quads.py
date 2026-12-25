@@ -155,11 +155,20 @@ class QuadMesh:
         largest: float = np.linalg.norm(move, axis=1).max()
         return np.asarray(move / largest)
 
-    def pieces(self) -> int:
-        """Number of separate parts, counted without the plates."""
+    def _parts(self) -> tuple[int, np.ndarray]:
         a, b = self.quads.ravel(), np.roll(self.quads, -1, 1).ravel()
         n = len(self.nodes)
-        return int(connected_components(coo_matrix((np.ones(len(a)), (a, b)), (n, n)), directed=False)[0])
+        count, part = connected_components(coo_matrix((np.ones(len(a)), (a, b)), (n, n)), directed=False)
+        return int(count), part
+
+    def pieces(self) -> int:
+        """Number of separate parts, counted without the plates."""
+        return self._parts()[0]
+
+    def loose(self) -> int:
+        """Number of parts that nothing holds: neither a plate nor, in an endless sheet, the first part."""
+        count, part = self._parts()
+        return count - len(np.unique(part[self.bottom | self.top])) if self.plates else count - 1
 
 
 def overlap_share(mesh: QuadMesh) -> float:

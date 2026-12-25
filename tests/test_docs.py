@@ -14,7 +14,14 @@ from metareferee.tracks import run_track
 ROOT = pathlib.Path(__file__).parents[1]
 FOLDERS = ("docs", "project", "studies", "verification", "validation", "plugins")
 PAGES = [*sorted(ROOT.glob("*.md")), *(p for folder in FOLDERS for p in sorted((ROOT / folder).rglob("*.md")))]
-KINDS = {"design": Design, "recipe": Recipe, "material": Material, "printer": Printer, "target": Target, "target-set": TargetSet}
+KINDS = {
+    "design": Design,
+    "recipe": Recipe,
+    "material": Material,
+    "printer": Printer,
+    "target": Target,
+    "target-set": TargetSet,
+}
 
 
 def blocks(language):

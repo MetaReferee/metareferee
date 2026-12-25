@@ -17,6 +17,7 @@ continues where it ended, and several computers can share the work with --part 1
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import json
 import pathlib
@@ -110,7 +111,10 @@ def run(a: argparse.Namespace) -> None:
         path = folder / f"row{row}.{a.engine}.json"
         if path.exists():
             continue
-        r = engine.run(Design(f"row {row}", Grid(solid), np.eye(2)), recipe, plastic, **options)
+        design = Design(f"row {row}", Grid(solid), np.eye(2))
+        r = engine.run(design, recipe, plastic, **options)
+        if r.outcome == "failed" and "separate parts" in r.reason:  # a neck is narrower than an element
+            r = engine.run(design, recipe, plastic, **{"element_share": recipe.settings["element_share"] / 2} | options)
         r.save(path)
         end = curve(r)[0][-1]
         print(f"row {row}: {r.outcome} {r.reason} strain {end:.3f}, {r.seconds:.0f} s", flush=True)
@@ -127,6 +131,8 @@ def report(a: argparse.Namespace) -> None:
             continue
         r = RawResult.load(path)
         x, y = curve(r)
+        if len(x) < 2:  # no curve at all
+            x, y = np.array([0.0, 1e-9]), np.zeros(2)
         reached = x[-1] >= at[-1] * (1 - 1e-3)
         # a run that ends too early counts as an error of 1, like every other failure
         error = float(curve_error(resample(x, y, np.minimum(at, x[-1])), data["stress"][k])) if reached else 1.0
@@ -144,9 +150,13 @@ def report(a: argparse.Namespace) -> None:
             own = [round(float(v), 4) for v in resample(x, y, at[at <= x[-1] * (1 + 1e-3)].clip(max=x[-1]))]
             both = {"published_MPa": [round(float(v), 4) for v in data["stress"][k]], "own_MPa": own}
             health = {n: float(f"{v:.3g}") for n, v in r.health.items() if isinstance(v, (int, float))}
-            print("RESULT " + json.dumps({**rows[-1], "engine": a.engine, **both, "health": health}))
+            picture = base64.b64encode(np.packbits(data["solid"][k])).decode()  # so that a run can be looked into later
+            print("RESULT " + json.dumps({**rows[-1], "engine": a.engine, "outcome": f"{r.outcome} {r.reason}", **both,
+                                          "health": health, "picture": picture}))  # fmt: skip
     if not rows:
         raise SystemExit("There is no finished run yet.")
+    if a.curves:
+        print("RESULT " + json.dumps({"strain": [round(float(v), 5) for v in at]}))
     with (folder / "report.csv").open("w", newline="") as f:
         table = csv.DictWriter(f, list(rows[0]))
         table.writeheader()

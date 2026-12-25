@@ -70,7 +70,7 @@ def cell_mesh(
         element = float((size / design.shape.solid.shape).max())
     else:
         mesh = fitted_mesh(outline(design, corner_mm=rules["corner_radius"] * wall), size, element, plates=plates)
-        if not plates and mesh.pieces() > 1:
+        if mesh.loose():
             raise DesignError(
                 f"With elements of {element:.4g} mm, the mesh falls into {mesh.pieces()} separate parts.",
                 source=design.name,

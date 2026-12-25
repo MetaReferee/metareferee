@@ -59,7 +59,10 @@ def crush(family: str, number: int, material: str, fine: bool) -> dict:
     recipe = Recipe.load("crush-cell-2d" if fine else "crush-cell-2d-data")
     began, design = time.perf_counter(), family_cell(family, number)
     options = {"across": recipe.settings["elements_across_wall"][1]} if fine else {}
-    r = get_engine("native-crush").run(design, recipe, Material.load(material), **options)
+    engine, solid = get_engine("native-crush"), Material.load(material)
+    r = engine.run(design, recipe, solid, **options)
+    if r.outcome == "failed" and "separate parts" in r.reason:  # a neck is narrower than an element
+        r = engine.run(design, recipe, solid, across=9)
     row = {"family": family, "number": number, "material": material, "fine": fine, "picture": check_sum(design),
            "recipe": f"{recipe.name} {recipe.version}", "engine": r.engine_version, "outcome": r.outcome,
            "reason": r.reason, "seconds": round(time.perf_counter() - began, 1)}  # fmt: skip
