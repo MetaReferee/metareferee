@@ -5,7 +5,7 @@ no friction,normal,17,0.0214,-0.4176,random-108,0.0235,136,4
 more friction,normal,17,0.0013,0.0498,random-108,0.002,136,0
 fixed sides,normal,17,0.0825,0.2212,random-109,0.0692,136,4
 no neighbours,normal,17,0.0,-0.2033,random-106,0.0,136,6
-two plates,normal,16,0.1469,0.4641,re-entrant-15,0.0811,120,4
+two plates,normal,17,0.1432,0.4641,re-entrant-15,0.0746,136,4
 hardly any flaw,normal,17,0.0155,0.135,random-106,0.0077,136,2
 larger flaw,normal,17,0.0311,-0.2524,random-106,0.0276,136,4
 sixteen cells,four cells,10,0.0531,-0.2055,square-15,0.122,45,1
