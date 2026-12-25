@@ -13,7 +13,7 @@ on:
         description: "Material"
         default: "house-plastic-1"
       extra:
-        description: "Use --fine for the standard mesh and speed of the official recipe"
+        description: "--fine for the mesh and speed of the official recipe, --rough for the test of the fast guesser"
         default: ""
 
 permissions:

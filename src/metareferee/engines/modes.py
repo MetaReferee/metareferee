@@ -101,13 +101,21 @@ def _strain_rows(slope: np.ndarray, area: np.ndarray, average: float) -> np.ndar
 
 
 class _Squeezed:
-    """A cell under a tiny squeeze: its resistance, and how the stress in its walls lowers this resistance."""
+    """A cell under a tiny squeeze: its resistance, and how the stress in its walls lowers this resistance.
 
-    def __init__(self, mesh: QuadMesh, lame: float, shear: float, free_sides: bool, average: float) -> None:
+    filled: share of solid in each element, for rough meshes. A partly filled element counts as a thinner sheet.
+    """
+
+    def __init__(
+        self, mesh: QuadMesh, lame: float, shear: float, free_sides: bool, average: float,
+        filled: np.ndarray | None = None,
+    ) -> None:  # fmt: skip
         self.mesh = mesh
         x, n = mesh.corners, len(mesh.nodes)
         slope, area = _slopes(x)
         b = _strain_rows(slope, area, average)
+        if filled is not None:
+            area = area * filled[:, None]
         d = np.array([[lame + 2 * shear, lame, 0], [lame, lame + 2 * shear, 0], [0, 0, shear]])
         self.k = k = np.einsum("eqai,ab,eqbj,eq->eij", b, d, b, area)
         self.dof = dof = (2 * mesh.quads[:, :, None] + np.arange(2)).reshape(len(k), 8)

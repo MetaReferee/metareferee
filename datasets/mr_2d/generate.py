@@ -2,10 +2,13 @@
 
     python datasets/mr_2d/generate.py run --part 3/800 --each 1000        a part of the coarse runs
     python datasets/mr_2d/generate.py run --part 3/800 --each 200 --fine  a fifth of the cells again with a finer mesh
+    python datasets/mr_2d/generate.py run --part 3/800 --each 1000 --rough    all cells with the test of the guesser
+    python datasets/mr_2d/generate.py pictures pictures.npz               only the pictures, which takes half an hour
     python datasets/mr_2d/generate.py collect lines.txt out               put the printed lines together
 
 Each run prints one line that begins with RESULT. The picture of a cell follows from its family and its number, so the
-line only holds a check sum of it. `collect` makes the picture again and compares.
+line only holds a check sum of it. `collect` makes the picture again, or takes it from the file of `pictures`, and
+compares the check sums.
 """
 
 from __future__ import annotations
@@ -55,15 +58,18 @@ def jobs(each: int) -> list[tuple[str, int]]:
     return [(family, number) for number in range(each) for family in FAMILIES]
 
 
-def crush(family: str, number: int, material: str, fine: bool) -> dict:
-    recipe = Recipe.load("crush-cell-2d" if fine else "crush-cell-2d-data")
+RECIPES = {"coarse": "crush-cell-2d-data", "fine": "crush-cell-2d", "rough": "crush-cell-2d-rough"}
+
+
+def crush(family: str, number: int, material: str, kind: str) -> dict:
+    recipe, fine = Recipe.load(RECIPES[kind]), kind == "fine"
     began, design = time.perf_counter(), family_cell(family, number)
     options = {"across": recipe.settings["elements_across_wall"][1]} if fine else {}
     engine, solid = get_engine("native-crush"), Material.load(material)
     r = engine.run(design, recipe, solid, **options)
     if r.outcome == "failed" and "separate parts" in r.reason:  # a neck is narrower than an element
         r = engine.run(design, recipe, solid, across=9)
-    row = {"family": family, "number": number, "material": material, "fine": fine, "picture": check_sum(design),
+    row = {"family": family, "number": number, "material": material, "kind": kind, "picture": check_sum(design),
            "recipe": f"{recipe.name} {recipe.version}", "engine": r.engine_version, "outcome": r.outcome,
            "reason": r.reason, "seconds": round(time.perf_counter() - began, 1)}  # fmt: skip
     if len(r.history.get("strain", ())) > 2:
@@ -80,7 +86,25 @@ def crush(family: str, number: int, material: str, fine: bool) -> dict:
 def run(a: argparse.Namespace) -> None:
     part, parts = map(int, a.part.split("/"))
     for family, number in jobs(a.each)[part - 1 :: parts]:
-        print("RESULT " + json.dumps(crush(family, number, a.material, a.fine)), flush=True)
+        print("RESULT " + json.dumps(crush(family, number, a.material, a.kind)), flush=True)
+
+
+def draw(a: argparse.Namespace) -> None:
+    """All pictures in one file, so that they are made only once."""
+    names, cells = jobs(a.each), []
+    for k, (family, number) in enumerate(names, 1):
+        cells.append(np.packbits(family_cell(family, number).shape.solid))
+        if k % 500 == 0:
+            print(f"{k} of {len(names)} pictures", flush=True)
+    family, number = zip(*names)
+    np.savez_compressed(a.out, picture=np.array(cells), family=np.array(family), number=np.array(number))
+
+
+def known_pictures(path: str | None) -> dict[tuple[str, int], np.ndarray]:
+    if path is None:
+        return {}
+    with np.load(path, allow_pickle=False) as f:
+        return {(str(n), int(k)): p for n, k, p in zip(f["family"], f["number"], f["picture"])}
 
 
 def collect(a: argparse.Namespace) -> None:
@@ -88,31 +112,35 @@ def collect(a: argparse.Namespace) -> None:
     for line in pathlib.Path(a.lines).read_text().splitlines():
         if line.startswith("RESULT "):
             r = json.loads(line[7:])
-            rows[r["material"], r["fine"], r["family"], r["number"]] = r
+            r.setdefault("kind", "fine" if r.get("fine") else "coarse")  # the first runs had no third kind
+            rows[r["material"], r["kind"], r["family"], r["number"]] = r
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    for material, fine in sorted({k[:2] for k in rows}):
-        chosen = [rows[k] for k in sorted(k for k in rows if k[:2] == (material, fine))]
-        save(chosen, out / f"{material}{'-fine' if fine else ''}.npz")
+    pictures = known_pictures(a.pictures)
+    for material, kind in sorted({k[:2] for k in rows}):
+        chosen = [rows[k] for k in sorted(k for k in rows if k[:2] == (material, kind))]
+        save(chosen, out / f"{material}{'' if kind == 'coarse' else '-' + kind}.npz", pictures)
         failed = [r for r in chosen if "stress_MPa" not in r]
         seconds = np.array([r["seconds"] for r in chosen])
         print(
-            f"{material}, {'fine' if fine else 'coarse'}: {len(chosen)} cells, {len(failed)} without a curve, "
+            f"{material}, {kind}: {len(chosen)} cells, {len(failed)} without a curve, "
             f"{seconds.sum() / 3600:.1f} hours, typical {np.median(seconds):.0f} s, longest {seconds.max():.0f} s"
         )
         for r in failed:
             print(f"  {r['family']} {r['number']}: {r['outcome']} {r['reason']}")
 
 
-def save(rows: list[dict], path: pathlib.Path) -> None:
+def save(rows: list[dict], path: pathlib.Path, known: dict[tuple[str, int], np.ndarray]) -> None:
     """Pictures, curves and other numbers of all cells that have a curve."""
     rows = [r for r in rows if "stress_MPa" in r]
     pictures = []
     for r in rows:
-        design = family_cell(r["family"], r["number"])
-        if check_sum(design) != r["picture"]:
+        packed = known.get((r["family"], r["number"]))
+        if packed is None:
+            packed = np.packbits(family_cell(r["family"], r["number"]).shape.solid)
+        if hashlib.sha256(packed.tobytes()).hexdigest()[:16] != r["picture"]:
             raise SystemExit(f"The picture of {r['family']} {r['number']} is not the one that was tested.")
-        pictures.append(np.packbits(design.shape.solid))
+        pictures.append(packed)
     names = ("jump_share", "solid_share", "strain_reached", "energy_account_error", "motion_energy_share",
              "buckling_strain", "buckling_MPa", "elements", "seconds")  # fmt: skip
     np.savez_compressed(
@@ -135,11 +163,18 @@ def main() -> None:
     c.add_argument("--part", default="1/1")
     c.add_argument("--each", type=int, default=1000, help="cells of each family")
     c.add_argument("--material", default="house-plastic-1")
-    c.add_argument("--fine", action="store_true", help="the standard mesh and speed of the official recipe")
-    c.set_defaults(run=run)
+    how = c.add_mutually_exclusive_group()
+    how.add_argument("--fine", action="store_const", const="fine", dest="kind", help="mesh and speed of the recipe")
+    how.add_argument("--rough", action="store_const", const="rough", dest="kind", help="the test of the fast guesser")
+    c.set_defaults(run=run, kind="coarse")
+    c = sub.add_parser("pictures")
+    c.add_argument("out")
+    c.add_argument("--each", type=int, default=1000, help="cells of each family")
+    c.set_defaults(run=draw)
     c = sub.add_parser("collect")
     c.add_argument("lines")
     c.add_argument("out")
+    c.add_argument("--pictures", help="file with the pictures of all cells, to save time")
     c.set_defaults(run=collect)
     a = p.parse_args()
     a.run(a)
