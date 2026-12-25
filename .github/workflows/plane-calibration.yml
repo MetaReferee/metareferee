@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: plane-calibration-${{ github.ref }}
+  group: plane-calibration-${{ github.ref }}-${{ inputs.only }}
   cancel-in-progress: true
 
 jobs:

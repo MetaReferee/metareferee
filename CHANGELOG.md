@@ -4,6 +4,7 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- Recipe `crush-cell-2d` 0.4: a test ends early only when the solid fills at least 90% of the space that is left. Before, cells that are very soft at first could end after 5% strain. All other cells give the same result as with version 0.3.
 - Recipe `crush-cell-2d` 0.3: thin walls are squeezed slowly until they buckle, and every cell gets a small flaw in the shape in which its walls bend first. The first peaks of thin-walled cells become much lower. Versions 0.1 and 0.2 gave peaks that were up to three times too high.
 - The plug-in for fedoo holds elements that would turn inside out. Most cells with thick walls now reach the end of the test, instead of stopping at 4% to 25% strain.
 - The plug-in for fedoo uses no artificial damping any more, except for the end of a curve that it cannot reach otherwise.

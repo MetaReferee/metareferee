@@ -27,6 +27,7 @@ import run as base  # noqa: E402  (the 20 cells and the run itself are those of 
 
 from metareferee.core.cards_in import Recipe  # noqa: E402
 from metareferee.engines.native.engine import cell_mesh  # noqa: E402
+from metareferee.errors import DesignError  # noqa: E402
 
 RULES: dict[str, dict[str, Any]] = {  # the longest runs come first
     "sixteen cells": {"cells": [4, 4]},
@@ -51,7 +52,11 @@ def run(a: argparse.Namespace) -> None:
         (folder / a.rule).mkdir(parents=True, exist_ok=True)
         return base.one(folder / a.rule, a.cell, "native-crush:4", RULES[a.rule])
     settings = Recipe.load("crush-cell-2d").settings | {"cells": [1, 1]}
-    elements = cell_mesh(base.design(a.cell), settings, 4)[1]["elements"]
+    try:
+        elements = cell_mesh(base.design(a.cell), settings, 4)[1]["elements"]
+    except DesignError as problem:
+        print(f"{a.cell}: no result. {problem.problem}")
+        return
     rules = [r for r in RULES if r != "sixteen cells" or elements < MOST_ELEMENTS]
     print(f"{a.cell}: {elements} elements in one cell, {len(rules)} runs", flush=True)
     begin = [sys.executable, __file__, "run", a.out, "--cell", a.cell, "--rule"]

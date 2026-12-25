@@ -442,8 +442,23 @@ def test_a_run_ends_exactly_at_the_stated_multiple_of_the_average():
     for last, ended in ((9.7, False), (10.3, True)):
         rows = np.zeros((200, 17))
         rows[:, 0], rows[:, 2] = x, np.interp(x, [0, 1e-9, 0.4, 0.5], [0, 1, 1, last])
-        assert sim._dense(list(rows)) == ended
-    assert not sim._dense(list(rows[:99]))
+        assert sim._dense(list(rows), 0.46) == ended
+    assert not sim._dense(list(rows[:99]), 0.46)
+
+
+def test_a_soft_start_does_not_end_the_run():
+    """Some cells carry almost nothing until a first gap closes. Their holes are still open at that point.
+
+    Earlier versions ended such a test after 5% strain and said that all holes were closed.
+    """
+    sim = Crush([block(2)], PLASTIC, CrushSettings(contact=False))
+    rows = np.zeros((200, 17))
+    rows[:, 0] = np.linspace(0, 0.062, 200)
+    rows[:, 2] = np.interp(rows[:, 0], [0, 0.01, 0.06, 0.062], [0, 0.5, 0.5, 6])
+    assert not sim._dense(list(rows), 0.4)  # the solid fills less than half of the space that is left
+    assert sim._dense(list(rows), 0.9)
+    rows[:, 3] = 0.1  # the cell has become wider, so there is more space than before
+    assert not sim._dense(list(rows), 0.9)
 
 
 def test_a_run_reports_its_number_of_steps():
@@ -469,7 +484,7 @@ def test_the_settings_of_the_engine_are_those_of_the_recipe():
     """Studies that call the engine directly must not get other rules without noticing."""
     rules, own = Recipe.load("crush-cell-2d").settings, CrushSettings()
     names = [n for n in vars(own) if n in rules]
-    assert {"speed", "damping", "friction", "stop_ratio", "side", "copies"} <= set(names)
+    assert {"speed", "damping", "friction", "stop_ratio", "stop_filled", "side", "copies"} <= set(names)
     assert {n: getattr(own, n) for n in names if n != "strain"} == {n: rules[n] for n in names if n != "strain"}
 
 
@@ -500,12 +515,16 @@ def test_a_lattice_folds_and_touches_itself():
 
 def test_a_run_ends_when_the_holes_are_closed():
     """The last stress is far above the average up to the second plateau end, and no earlier point was."""
-    r = crush(small_cell(), PLASTIC, strain=0.9, side="fixed", copies=False, speed=4e-3, stop_ratio=2.0)
+    rules = {"strain": 0.9, "side": "fixed", "copies": False, "speed": 4e-3, "stop_ratio": 2.0}
+    r = crush(small_cell(), PLASTIC, stop_filled=0.0, **rules)
     assert r.outcome == "completed" and "holes are closed" in r.reason
     figures = energy_figures(np.append(0, r.history["strain"]), np.append(0, r.history["stress_MPa"]))
     level = figures.second_average_MPa
     assert 0.1 < r.history["strain"][-1] < 0.8 and r.history["stress_MPa"][-1] > 1.95 * level
     assert (r.history["stress_MPa"][:-40] < 2.05 * level).all()
+    later = crush(small_cell(), PLASTIC, **rules)  # with the usual second condition: the holes are closed as well
+    filled = small_cell().solid_share / (1 - later.history["strain"])
+    assert "holes are closed" in later.reason and 0.9 <= filled[-1] < 0.95
 
 
 def test_the_time_limit_stops_a_run():

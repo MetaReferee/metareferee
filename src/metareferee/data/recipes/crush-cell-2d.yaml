@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: crush-cell-2d
 track: C
-version: "0.3"
+version: "0.4"
 status: experimental
 test: crushing
 summary: A plane cell is squeezed slowly by up to 60%, with permanent bending or rubber, self-contact and friction.
@@ -10,7 +10,8 @@ sampling_points: 101
 settings:
   cells: [2, 2]                 # copies sideways and along the load that move together as one repeating block
   strain: 0.6
-  stop_ratio: 10                # stop when the stress exceeds this many times the average up to the second plateau end
+  stop_ratio: 10                # stop when the stress exceeds this many times the average up to the second plateau end,
+  stop_filled: 0.9              # and when the solid fills at least this share of the space that is left
   side: free                    # the average sideways stress is zero
   friction: 0.4
   copies: true                  # the block also touches its own copies

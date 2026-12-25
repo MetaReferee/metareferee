@@ -20,7 +20,7 @@ concurrency:
 jobs:
   cell:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
