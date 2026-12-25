@@ -107,6 +107,28 @@ STRUTS: dict[str, Callable[[], Unit]] = {
 }
 
 NAMES = (*STRUTS, *NAMED)
+"""Lattices that exist at every density."""
+SHEETS = ("holes",)
+"""Plane sheets whose density has a lower limit."""
+
+
+def _holes(density: float | None, radius_mm: float | None, cell_mm: float, pixels: int = 400) -> Design:
+    """A plane sheet with one round hole in each square cell, as a fine picture.
+
+    In rubber, such a sheet changes its pattern suddenly when it is pressed: the holes turn into flat ovals that lie
+    and stand by turns. radius_mm is half the thickness of the wall between two holes.
+    """
+    least = 1 - np.pi / 4  # the holes touch each other
+    if density is not None and not least < density < 1:
+        raise UnsupportedError(
+            f"A sheet with round holes cannot have a density of {density:g}.",
+            advice=f"Below {least:.3f}, the holes would overlap. Choose a value between {least:.3f} and 1.",
+        )
+    if radius_mm is not None and not 0 < 2 * radius_mm < cell_mm:
+        raise UnsupportedError("The wall between two holes must be thinner than the cell.", source="radius_mm")
+    hole = np.sqrt((1 - density) / np.pi) if density is not None else 0.5 - (radius_mm or 0) / cell_mm
+    x = (np.arange(pixels) + 0.5) / pixels - 0.5
+    return Design("holes", Grid(x[:, None] ** 2 + x[None] ** 2 > hole**2), cube(cell_mm, 2), load_direction=(0.0, 1.0))
 
 
 def textbook(
@@ -123,14 +145,18 @@ def textbook(
         )
         design.origin.update(origin)
         return design
-    if name not in STRUTS:
+    if name not in (*NAMES, *SHEETS):
         raise UnsupportedError(
-            f"There is no textbook lattice called '{name}'.", advice=f"Known names: {', '.join(NAMES)}."
+            f"There is no textbook lattice called '{name}'.", advice=f"Known names: {', '.join((*NAMES, *SHEETS))}."
         )
-    nodes, rows, cell = STRUTS[name]()
-    cell = cell * cell_mm
     if (density is None) == (radius_mm is None):
         raise UnsupportedError("Exactly one of density and radius_mm is needed.", advice="For example: density=0.1")
+    if name == "holes":
+        design = _holes(density, radius_mm, cell_mm)
+        design.origin.update(origin)
+        return design
+    nodes, rows, cell = STRUTS[name]()
+    cell = cell * cell_mm
     if radius_mm is None and density is not None:
         radius_mm = radius_for_density(struts_from_list(nodes, rows, 1.0), cell, density)
     assert radius_mm is not None
@@ -170,4 +196,4 @@ def unit_struts(name: str, radius: float) -> tuple[Struts, np.ndarray]:
     return struts_from_list(nodes, rows, radius), cell
 
 
-__all__ = ["NAMES", "STRUTS", "cube", "random_cell", "textbook", "unit_struts"]
+__all__ = ["NAMES", "SHEETS", "STRUTS", "cube", "random_cell", "textbook", "unit_struts"]

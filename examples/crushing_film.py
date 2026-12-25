@@ -7,6 +7,10 @@ This uses the official rules with the coarser of the two meshes. The honeycomb t
 core. For a quick look, choose a thicker lattice, one cell and less compression:
 
     python examples/crushing_film.py square 0.3 square.gif --block 1 --strain 0.3
+
+A rubber sheet with round holes suddenly changes its pattern. This one needs patience, because rubber is tested slowly:
+
+    python examples/crushing_film.py holes 0.41 holes.gif --material house-rubber-1 --strain 0.2
 """
 
 from __future__ import annotations
@@ -23,10 +27,14 @@ from PIL import Image
 
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.engines.native.crush import Crush, CrushSettings
-from metareferee.engines.native.engine import cell_mesh, slow_start
+from metareferee.engines.native.engine import cell_mesh, pace, slow_start
 from metareferee.geometry.library import textbook
 
 PICTURES = 73
+NOTES = {
+    True: "Orange: the plastic is bent for good. The pattern repeats in every direction.",
+    False: "The rubber springs back when it is released. The pattern repeats in every direction.",
+}
 STEEL = LinearSegmentedColormap.from_list("steel", ["#33506E", "#4C7299", "#E08A3C", "#F2B233"])
 
 
@@ -44,7 +52,9 @@ class Film(Crush):
             self.shapes.append((strain, self.w["x_new"].numpy().copy(), size, self.w["plastic"].numpy().mean(1)))
 
 
-def picture(mesh: Any, first: tuple, now: tuple, x: np.ndarray, y: np.ndarray, title: str) -> Image.Image:
+def picture(
+    mesh: Any, first: tuple, now: tuple, x: np.ndarray, y: np.ndarray, title: str, bent: bool = True
+) -> Image.Image:
     strain, nodes, size, plastic = now
     high, wide = first[2][1], 1.36 * first[2][1]
     fig = plt.figure(figsize=(9.6, 4.4), dpi=100, facecolor="#FBFAF7")
@@ -72,8 +82,7 @@ def picture(mesh: Any, first: tuple, now: tuple, x: np.ndarray, y: np.ndarray, t
     right.xaxis.set_major_formatter("{x:.0f}%")
     right.spines[["top", "right"]].set_visible(False)
     fig.text(0.02, 0.945, title, fontsize=13, color="#1D2430", va="center")
-    note = "Orange: the plastic is bent for good. The pattern repeats in every direction."
-    fig.text(0.02, 0.035, note, fontsize=10, color="#5B6575", va="center")
+    fig.text(0.02, 0.035, NOTES[bent], fontsize=10, color="#5B6575", va="center")
     data = io.BytesIO()
     fig.savefig(data, facecolor=fig.get_facecolor())
     plt.close(fig)
@@ -98,26 +107,25 @@ def save(pictures: list[Image.Image], out: str) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Make an animation of the crushing test for a textbook lattice.")
-    p.add_argument("name", help="for example honeycomb, square, triangle or re-entrant")
+    p.add_argument("name", help="for example honeycomb, square, triangle, re-entrant or holes")
     p.add_argument("density", type=float, help="share of the space that is solid")
     p.add_argument("out", help="name of the GIF file")
     p.add_argument("--block", type=int, default=2, help="cells in each direction that move together")
     p.add_argument("--strain", type=float, default=0.6)
+    p.add_argument("--material", default="house-plastic-1", help="or house-rubber-1")
     a = p.parse_args()
-    recipe = Recipe.load("crush-cell-2d")
-    rules, plastic = (
-        {**recipe.settings, "cells": [a.block, a.block], "strain": a.strain},
-        Material.load(recipe.materials[0]),
-    )
-    mesh, facts = cell_mesh(textbook(a.name, density=a.density, cell_mm=10.0), rules, 4, plastic)
+    rules, solid = Recipe.load("crush-cell-2d").settings, Material.load(a.material)
+    rules = {**rules, "cells": [a.block, a.block], "strain": a.strain}
+    rules |= {k: pace(solid, rules) * rules[k] for k in ("speed", "damping")}  # rubber needs a slower test
+    mesh, facts = cell_mesh(textbook(a.name, density=a.density, cell_mm=10.0), rules, 4, solid)
     names = ("strain", "friction", "copies", "side", "speed", "damping", "stop_ratio", "stop_filled")
-    film = Film([mesh], plastic, CrushSettings(**{k: rules[k] for k in names}), slow=[slow_start(facts, rules)])
+    film = Film([mesh], solid, CrushSettings(**{k: rules[k] for k in names}), slow=[slow_start(facts, rules)])
     film.keep(np.linspace(0, a.strain, PICTURES))
     history = film.run()[0].history
     x = np.linspace(0, history["strain"][-1], 700)
     y = np.interp(x, history["strain"], history["stress_MPa"])
     title = f"{a.name.capitalize()}, {a.density:.0%} solid, in the virtual crushing test"
-    pictures = [picture(mesh, film.shapes[0], s, x, y, title) for s in film.shapes]
+    pictures = [picture(mesh, film.shapes[0], s, x, y, title, solid.law == "plastic") for s in film.shapes]
     save(pictures, a.out)
     print(f"Saved {len(pictures)} pictures as {a.out}")
 

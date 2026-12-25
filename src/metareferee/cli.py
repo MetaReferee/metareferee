@@ -20,7 +20,7 @@ from metareferee.core.fingerprint import exact_fingerprint
 from metareferee.core.progress import listening, tell
 from metareferee.engines.interface import get_engine
 from metareferee.errors import RefereeError
-from metareferee.geometry.library import NAMES, textbook
+from metareferee.geometry.library import NAMES, SHEETS, textbook
 from metareferee.readers import read_design
 
 MARK = {"pass": "ok     ", "warning": "warning", "fail": "FAIL   ", "not checked": "-      "}
@@ -157,7 +157,7 @@ def do_compare(a: argparse.Namespace) -> int:
 
 def do_textbook(a: argparse.Namespace) -> int:
     if a.name == "list":
-        print("\n".join(NAMES))
+        print("\n".join((*NAMES, *SHEETS)))
         return 0
     design = textbook(a.name, density=a.density, radius_mm=a.radius_mm, cell_mm=a.cell_mm)
     design.save(a.out)
@@ -241,7 +241,7 @@ def do_list(a: argparse.Namespace) -> int:
         print(f"  {name}: track {r.track}, version {r.version}, {r.status}. {r.summary}")
     print("Materials:  " + ", ".join(built_in("materials")))
     print("Printers:   " + ", ".join(built_in("printers")))
-    print("Textbook lattices:  " + ", ".join(NAMES))
+    print("Textbook lattices:  " + ", ".join((*NAMES, *SHEETS)))
     return 0
 
 

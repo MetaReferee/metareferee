@@ -14,6 +14,7 @@ from metareferee.checks import Library, check_copy, check_design, check_printabi
 from metareferee.checks.printability import overhang, thinnest
 from metareferee.core.cards_in import Printer
 from metareferee.core.design import Design, Grid, Mesh, cube, struts_from_list
+from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import NAMES, textbook
 from metareferee.geometry.raster import to_grid
 
@@ -24,6 +25,18 @@ ALWAYS = (True, True, True)
 def test_textbook_lattices_pass(name):
     report = check_validity(textbook(name, density=0.15))
     assert report.ok, report.reasons
+
+
+def test_the_sheet_with_round_holes():
+    """Sample 1 of the study holes_in_rubber: holes of 8.67 mm at a distance of 9.97 mm."""
+    share = 1 - np.pi / 4 * (8.67 / 9.97) ** 2
+    for d in (textbook("holes", density=share, cell_mm=9.97), textbook("holes", radius_mm=0.65, cell_mm=9.97)):
+        report = check_validity(d)
+        assert report.ok and report["density"].value == pytest.approx(share, abs=5e-4)
+        assert d.origin["method"] == "textbook"
+    for wrong in ({"density": 0.2}, {"density": 1.0}, {"radius_mm": 6.0}):
+        with pytest.raises(UnsupportedError):
+            textbook("holes", cell_mm=10.0, **wrong)
 
 
 def lattice(rows, nodes=((0, 0, 0), (0.5, 0.5, 0.5)), radius=0.5, **more):
