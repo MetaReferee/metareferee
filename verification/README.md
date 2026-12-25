@@ -55,6 +55,8 @@ The crushing track also needs to know when a cell with solid walls begins to buc
 | Square grid, one cell and a block of 2 × 2 cells | Up to 5% above beam theory, because solid joints shorten the walls | `test_a_block_of_cells_buckles_earlier_than_one_cell` |
 | Walls of half the thickness | 8% | `test_thinner_walls_buckle_earlier_and_swing_more_slowly` |
 | Shape of the bent walls | 5% | `test_the_flaw_grows_in_the_first_pattern` |
+| Waves over 1, 2 and 4 cells, calculated with a single cell, against blocks of 4 and 16 cells | 0.1% | `test_waves_in_one_cell_find_the_same_as_a_block_of_cells` |
+| Waves over 4 and 8 cells of a square grid | Up to 5% above beam theory | `test_a_long_wave_agrees_with_beam_theory` |
 | First peak of a re-entrant honeycomb, crushed with fedoo | 5% | `test_a_thin_walled_cell_buckles_at_the_stress_of_classical_theory`, in the plug-in |
 
 ## Large deformation, contact and friction
