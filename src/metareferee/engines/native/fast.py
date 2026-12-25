@@ -95,8 +95,8 @@ class FastCell:
         c.distance, c.k = float(crush.touch.distance.numpy()[0]), float(crush.touch.k)
         c.friction, c.plate_friction = float(crush.touch.friction), float(crush.touch.plate_friction)
         c.damping, c.side_free = float(w["damping"].numpy()[0]), int(k.side_free.numpy()[0])
-        for name in ("duration", "strain_max", "slow_strain", "slow_speed", "slow_ramp", "slow_end", "side_mass",
-                     "side_damping", "time", "side_speed", "side_lost", "drop", "last_out", "work"):  # fmt: skip
+        for name in ("duration", "strain_max", "slow_strain", "slow_speed", "slow_ramp", "slow_end", "leg_from", "leg_to",
+                     "leg_start", "leg_time", "side_mass", "side_damping", "time", "side_speed", "side_lost", "drop", "last_out", "work"):  # fmt: skip
             setattr(c, name, float(getattr(k, name).numpy()[0]))
         for ours, theirs in (
             ("start", k.size_start),
@@ -213,6 +213,11 @@ class FastCell:
         c.mean_out_x = c.mean_out_y = c.mean_width = c.mean_strain = c.mean_top = c.mean_bottom = 0.0
         self.lib.cell_steps(ctypes.byref(c), steps)
         self.show()
+
+    def leg(self, begin: float, goal: float, start: float, length: float) -> None:
+        """Begin the next way up or down of a test with several cycles."""
+        c = self.cell
+        c.leg_from, c.leg_to, c.leg_start, c.leg_time = begin, goal, start, length
 
     def show(self) -> None:
         """Positions, sizes, times and totals: everything that is needed between two rounds of time steps."""

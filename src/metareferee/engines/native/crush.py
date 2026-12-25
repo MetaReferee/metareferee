@@ -64,6 +64,8 @@ class CrushSettings:
     side_mass: float = 0.01  # inertia of the free side, times the mass of the cell
     device: str = "cpu"
     fast: bool = True  # on an ordinary processor, use the version in fast.c if there is a C compiler
+    cycles: int = 1  # after the first loading, the cell is relieved and squeezed again until it has seen so many cycles
+    steady: float = 0.0  # end earlier when the energy of a cycle differs by less than this share from the one before
     # only for replicas of published tests, and only in fast.c
     reduced: bool = False  # elements with a single point
     hourglass: float = 0.005  # weak spring against the shape that this point does not feel, times the shear stiffness
@@ -246,6 +248,8 @@ class Crush:
         self.clock = k = K.Clock()
         k.time, k.duration, k.dt, k.strain_max = zeros(c), put(duration, f8), zeros(c), put(np.full(c, s.strain), f8)
         k.slow_strain, k.slow_speed, k.slow_ramp, k.slow_end = (put(a, f8) for a in (until, speed, ramp, slow_end))
+        k.leg_from, k.leg_to, k.leg_start, k.leg_time = (zeros(c) for _ in range(4))
+        self.legs: list[list[int]] = [[0] for _ in range(c)]  # numbers of the samples with which each leg begins
         k.size_start, k.size_old, k.size_new = (put(self.size0, K.V2) for _ in range(3))
         k.side_free = put(np.full(c, int(s.side == "free"), np.int32), wp.int32)
         k.side_mass, k.side_speed, k.side_lost = put(s.side_mass * mass, f8), zeros(c), zeros(c)
@@ -367,7 +371,7 @@ class Crush:
         self.most_added = np.zeros(self.cells)
         looks, told = 0, began
         library = fast.library() if s.fast and s.device == "cpu" and self.cells == 1 else None
-        quick = fast.FastCell(self, library) if library is not None else None
+        self.quick = quick = fast.FastCell(self, library) if library is not None else None
         if quick is None and s.reduced:
             raise UnsupportedError("This replica of a published test needs a C compiler and an ordinary processor.")
         if s.material_damping and not s.reduced:
@@ -451,9 +455,12 @@ class Crush:
                 )
                 continue
             rows[c].append(row)
-            if now[c] >= self.duration[c]:
+            if self.s.cycles > 1 and (now[c] >= self.duration[c] or self._relieved(c, row[2])):
+                ending[c] = self._next_leg(c, rows[c], float(now[c]))
+                active[c] = not ending[c][1]
+            elif now[c] >= self.duration[c]:
                 active[c] = False
-            elif self._dense(rows[c], self.solid_share[c]):
+            elif len(self.legs[c]) == 1 and self._dense(rows[c], self.solid_share[c]):
                 active[c], ending[c] = (
                     False,
                     ("completed", "The holes are closed: the stress has risen far above the plateau."),
@@ -462,6 +469,35 @@ class Crush:
                 active[c], ending[c] = False, ("stopped_early", f"The time limit of {seconds:.0f} seconds was reached.")
         for a in (k.steps, k.mean_out, k.mean_strain, k.mean_width, k.mean_top, k.mean_bottom):
             a.zero_()
+
+    def _relieved(self, c: int, stress: float) -> bool:
+        """On the way back, the test turns around when the cell stops pushing. A real part would then lie loosely."""
+        return len(self.legs[c]) % 2 == 0 and stress <= 0
+
+    def _next_leg(self, c: int, rows: list, now: float) -> tuple[str, str]:
+        """Turn around: relieve a loaded cell, or squeeze a relieved one. The answer has a reason if the test ends."""
+        k, legs, turn = self.clock, self.legs[c], len(rows)
+        if len(legs) >= 2 * self.s.cycles:
+            return "completed", "All cycles are finished."
+        if len(legs) >= 4 and len(legs) % 2 == 0 and self.s.steady > 0:
+            a = np.array(rows)
+            work = [np.trapezoid(a[i:j, 2], a[i:j, 0]) for i, j in zip(legs, [*legs[1:], turn])]
+            before, last = np.array(work[-4:-2]), np.array(work[-2:])  # up and down, in this cycle and the one before
+            if np.abs(last - before).max() < self.s.steady * abs(work[-2]):
+                return "completed", "The last cycle was the same as the one before, so all others would be, too."
+        size, height = k.size_new.numpy()[c][1], self.size0[c, 1]
+        here = float(1 - size / height)
+        goal = 0.0 if len(legs) % 2 else self.s.strain
+        length = max(float(1.875 * abs(goal - here) * height / (self.s.speed * self.sound)), 1e-9)
+        self.duration[c] = now + length
+        for array, value in ((k.leg_from, here), (k.leg_to, goal), (k.leg_start, now), (k.leg_time, length)):
+            values = array.numpy().copy()
+            values[c] = value
+            array.assign(values)
+        if self.quick is not None:
+            self.quick.leg(here, goal, now, length)
+        legs.append(turn)
+        return "completed", ""
 
     def _dense(self, rows: list, solid_share: float) -> bool:
         """Nearly all holes are closed, and the stress is far above the average up to the second plateau end.
@@ -485,6 +521,8 @@ class Crush:
                  "contact", "motion", "viscous", "damped", "friction", "side_lost", "side_motion", "gap"]  # fmt: skip
         table = np.array(rows).reshape(-1, len(names))
         history = {name: table[:, j].copy() for j, name in enumerate(names)}
+        if self.s.cycles > 1:
+            history["leg"] = np.searchsorted(self.legs[c], np.arange(len(table)), side="right") - 1.0
         nodes = slice(self.first_node[c], self.first_node[c + 1])
         quads = slice(self.first_quad[c], self.first_quad[c + 1])
         return CrushResult(
@@ -498,6 +536,8 @@ class Crush:
             return {}
         late = h["strain"] > 0.01
         work = np.maximum(h["work"], 1e-300)
+        if self.s.cycles > 1:  # on the way back, the cell returns work, so the highest value so far counts
+            work = np.maximum.accumulate(work)
         inner = h["stored"] + h["guard"] + h["contact"] + h["motion"] + h["side_motion"]
         lost = h["viscous"] + h["damped"] + h["friction"] + h["side_lost"]
         share = lambda a: float((a[late] / work[late]).max()) if late.any() else float("nan")

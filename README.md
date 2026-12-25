@@ -39,7 +39,9 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track E: energy of a plane cell, compared with the best textbook lattice of the same weight | Works, experimental |
 | Track T: how close a method comes to wanted stress-strain curves | The path from targets to a score works. The first sets of targets are being calculated. |
 | Access for AI assistants on your own computer | Works |
-| Crushing of lattices in space | Not started |
+| Track C for lattices of struts in space, calculated with beams | Works, experimental. A test takes a few minutes. No second engine confirms it yet. |
+| Track R: how much height and strength a plane cell keeps when it is squeezed again and again | Works, experimental |
+| Track W: frequencies that cannot travel through a lattice | Works, experimental |
 | Public leaderboard and web service | In preparation |
 
 [project/STATE.md](project/STATE.md) lists what comes next, and [project/GATES.md](project/GATES.md) shows which requirements are met, with the evidence for each.

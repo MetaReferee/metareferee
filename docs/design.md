@@ -96,9 +96,9 @@ $$K_{max}=\frac{4GK\rho}{4G+3K(1-\rho)},\qquad G_{max}=\frac{G\rho(9K+8G)}{20G+1
 
 ## 7. Track C: crushing
 
-**Question:** How does a plane cell collapse?
+**Question:** How does a lattice collapse?
 
-The cell is squeezed slowly while its material yields, its walls touch each other and friction acts. This track is experimental, and it works for plane cells only. Lattices in space come later.
+The cell is squeezed slowly while its material yields, its walls touch each other and friction acts. This track is experimental. Most of this section is about plane cells. [Lattices in space](#lattices-of-struts-in-space) have their own recipe, which is explained at the end.
 
 ### The recipe
 
@@ -166,11 +166,29 @@ The card says "unresolved" in these cases:
 - walls lie on top of each other at the end of a run, because an engine missed a contact. The referee measures this itself;
 - the run stops before the end.
 
+### Lattices of struts in space
+
+The recipe `crush-struts-3d` squeezes blocks of 2 × 2 × 2 cells by up to 50%. Small elements would need days for such a block. Every strut is therefore a chain of 6 to 36 **beam elements**, and a test takes minutes.
+
+A beam element knows how its ends move and turn. From this, it calculates how much 24 fibres in each of two cross-sections become longer or shorter. Each fibre can yield by itself, so a strut can yield on one side first and form a plastic hinge. The engine compares the two ends only with the straight line between them. A strut may therefore move and turn as far as it likes without any false force.
+
+| Rule | Reason |
+| --- | --- |
+| Struts touch each other at their true surface, with a friction of 0.4. | Crushed lattices end as a pile of struts that rub against each other. |
+| Near a joint, the struts lie inside of each other. A share of 55% of this length counts as rigid. | Without it, joints are far too soft. The share was chosen so that the first stiffness fits a calculation with small cubes, see `studies/strut_joints`. |
+| Every strut is bent by 1% of its diameter, and the block gets a flaw of 5% of the diameter in the shape in which it bends shortly before it buckles. | As in plane cells: a perfect lattice would buckle too late. |
+| Slender lattices are squeezed slowly at first. | A strut that buckles needs time to bend sideways. |
+| Struts that are shorter than four diameters make a card "unresolved". | Such struts are no beams any more. |
+
+**What this engine does not know:** the cross-section of a strut stays round, so a joint cannot be squashed. The solid does not break. A block between two plates is not possible yet. No second engine for lattices in space exists so far, and every card says so.
+
+The engine passes four kinds of exact tests: a column that bends far to the side, a strut that only yields, the plastic collapse of an octet lattice, and that of a honeycomb (`tests/test_strut_engine.py`).
+
 ### Two tracks that use the same test
 
 **Track E: energy.** How much energy does a cell take in, compared with the best textbook lattice of the same weight? The energy is counted up to the second plateau end, because behind this point the stress rises steeply and hurts what the cell should protect. The yardstick is a table of honeycombs, square and triangular grids and re-entrant cells at several densities, crushed with the same recipe in both load directions. A value of 1.3 means 30% more energy than the best of them. A ranking takes designs with a relative density of 10%, 20% or 30%. The command `metareferee density` makes the walls of a design thinner or thicker until it fits.
 
-**Track T: target curves.** How close does a design come to a wanted stress-strain curve? The error is the distance between both curves, as explained in [section 10](#10-measurements). If a test ends before the last strain of the target, because all holes are closed, the last stress counts for the rest. The guide [Submit a method](guides/submit-a-method.md) shows the whole path from a set of targets to a score.
+**Track T: target curves.** How close does a design come to a wanted stress-strain curve? The error is the distance between both curves, as explained in [section 12](#12-measurements). If a test ends before the last strain of the target, because all holes are closed, the last stress counts for the rest. The guide [Submit a method](guides/submit-a-method.md) shows the whole path from a set of targets to a score.
 
 ## 8. Track B: buckling
 
@@ -190,7 +208,38 @@ If both methods fit, the card shows the difference between them. Real joints mak
 
 The card compares the buckling stress with the stress at which one percent of the solid begins to yield. The lower one is the **strength**. It is divided by the strength of the best textbook lattice of the same density and material. The track is experimental.
 
-## 9. Track D: tolerance to printing flaws
+## 9. Track W: waves
+
+**Question:** Which vibrations cannot travel through the lattice?
+
+A vibration runs through a repeating lattice as a wave. Its wave vector says by which share of a full swing each cell lags behind its neighbour. For every wave vector, the lattice can only swing with certain frequencies. The program calculates the lowest ones for an even grid of wave vectors. If a range of frequencies never appears, no wave can carry it, and the lattice **blocks** it. Engineers call this a band gap.
+
+| Figure on the card | Meaning |
+| --- | --- |
+| Width of the widest blocked range | Difference between its ends, divided by its middle. This number allows a comparison between lattices. |
+| Beginning and end | In units of c/a, which do not depend on the size of the cell or on the stiffness of the solid. c is the speed of sound in a thin bar of the solid, and a is the edge length of the cell. |
+| Weakening by each cell | In the middle of the blocked range, along the load. A blocked vibration still enters the first cells and dies out from cell to cell. |
+| Blocked along the load | Ranges in which only waves along the load are missing |
+
+The search ends at a certain frequency, because only the slowest 20 vibrations of each wave are calculated in the plane, and 40 in space. The card names this frequency.
+
+The same two methods exist as in Track B: small elements for plane cells, and slender beams for struts. In a honeycomb with 10% solid, the ends of the blocked range differ by 3.6%. Several tests support the calculation: sound in a solid block and in a thin bar has the right speed, a chain of masses weakens a vibration as the exact formula says, and a direct calculation with 14 cells in a row gives the same weakening from cell to cell (`tests/test_waves.py`). The solid itself has no damping here. Real plastic also swallows some of the vibration.
+
+## 10. Track R: reuse
+
+**Question:** How much of its height and strength does a cell keep when it is squeezed again and again?
+
+The test begins like the crushing test and ends the first loading at 40% strain. Then the cell is relieved until it stops pushing, and squeezed again. A real part would lie loosely from this point on. The test ends after ten cycles, or earlier if a cycle needs the same energy as the one before, because then all others would be the same.
+
+| Figure on the card | Meaning |
+| --- | --- |
+| Height that comes back | Share of the squeezed height that returns by itself |
+| Energy lost | Share of the work that the cell does not give back. It heats the cell by friction, or it is spent when walls snap over. |
+| Work and highest stress kept | Values of the last cycle divided by those of the first |
+
+The first material of this track is rubber. The solid itself returns completely there, so every loss comes from the shape of the cell. The hard plastic is the second one, and it hardly comes back. **The solid never tires in this calculation.** Real rubber loses some strength in the first cycles, and it swallows energy even in a full block. Both would come on top.
+
+## 11. Track D: tolerance to printing flaws
 
 **Question:** How much of its stiffness does a lattice keep when it is printed imperfectly?
 
@@ -206,7 +255,7 @@ The main result is the **retention**: the stiffness that nine in ten copies exce
 
 The track is experimental. It covers only stiffness, and its flaws do not describe a certain printer. Real printer profiles need measurements.
 
-## 10. Measurements
+## 12. Measurements
 
 ### Distance between two curves
 
@@ -235,7 +284,7 @@ They follow the ideas of ISO 13314, the standard for pressing porous metals, in 
 
 Many printed lattices close their holes before 40% strain, so the first definition can mislead. The second plateau end is always given, and curves without a real plateau are flagged instead of forced.
 
-## 11. Fair comparison of methods
+## 13. Fair comparison of methods
 
 1. Each target counts as one observation, not each design.
 2. Two methods are compared on the same targets. The targets are drawn again 10,000 times at random, which gives a range for the difference.
@@ -243,7 +292,7 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 4. When many pairs are compared, the Holm correction guards against chance findings.
 5. The number of tries (1, 10 or 100 designs per target) is always stated, with separate tables.
 
-## 12. Three kinds of uncertainty
+## 14. Three kinds of uncertainty
 
 | Kind | Cause | How it is measured |
 | --- | --- | --- |
@@ -253,7 +302,7 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 
 A result is called **unresolved**, and gets no score, when the engines or two meshes differ by more than the recipe allows.
 
-## 13. Status of a track
+## 15. Status of a track
 
 | Status | Meaning | Condition to move up |
 | --- | --- | --- |

@@ -644,6 +644,11 @@ class Clock:
     slow_speed: wp.array(dtype=wp.float64)  # strain per time
     slow_ramp: wp.array(dtype=wp.float64)  # time in which this speed is reached
     slow_end: wp.array(dtype=wp.float64)  # time at which the slow part ends
+    # tests with several cycles: after the first loading, each way down or up is one leg
+    leg_from: wp.array(dtype=wp.float64)  # strain at which the leg begins
+    leg_to: wp.array(dtype=wp.float64)
+    leg_start: wp.array(dtype=wp.float64)  # time at which it begins
+    leg_time: wp.array(dtype=wp.float64)  # how long it takes; 0 during the first loading
     size_start: wp.array(dtype=V2)
     size_old: wp.array(dtype=V2)
     size_new: wp.array(dtype=V2)
@@ -673,6 +678,9 @@ def smooth(t: wp.float64) -> wp.float64:
 @wp.func
 def loading_curve(clock: Clock, c: int, t: wp.float64) -> wp.float64:
     """Average strain at the time t. First comes a slow part with an even speed, if the cell needs one."""
+    if clock.leg_time[c] > ZERO:
+        share = smooth((t - clock.leg_start[c]) / clock.leg_time[c])
+        return clock.leg_from[c] + (clock.leg_to[c] - clock.leg_from[c]) * share
     if t < clock.slow_end[c]:
         s = wp.min(t / clock.slow_ramp[c], ONE)
         begun = clock.slow_ramp[c] * s * s * s * (ONE - HALF * s)  # the speed rises like 3 s^2 - 2 s^3

@@ -1,0 +1,29 @@
+schema: metareferee/recipe/1
+name: waves
+track: W
+version: "0.1"
+status: experimental
+test: waves
+summary: The frequencies at which no wave can travel through an endless lattice without damping.
+materials: [house-plastic-1, house-rubber-1, unit-elastic]   # one card per material, the first one is the default
+settings:
+  bands: {plane: 20, space: 40} # so many of the lowest frequencies are calculated for each wave vector
+  wave_steps: {plane: 12, space: 8}   # wave vectors in every direction, from one full swing per cell down to endless waves
+  steps_along_load: 13          # wave vectors on the line along the load
+  rounds: 4                     # the ends of a blocked range are found by halving the steps so many times
+  ranges: 3                     # so many blocked ranges are reported, the widest ones first
+  narrowest: 0.01               # width over middle; narrower ranges are left out
+  # plane cells: walls made of small elements
+  side: free
+  outline: smooth
+  corner_radius: 0.25           # rounding where the walls of a strut design meet, times the wall thickness
+  elements_across_wall: [3, 4]  # check mesh and standard mesh
+  elements_along_cell: 50       # at least so many on the shorter side of the cell, for the standard mesh
+  smallest_element: 0.004       # times the shorter side of the cell
+  flaw: {share_of_wall: 0, seed: 0}   # the lattice is perfect
+  average: 0.95                 # share of the volume change taken from the element average, against locking
+  # struts as slender beams
+  parts_per_strut: 4
+  expected_error: 2.0           # times diameter / length of the stoutest strut, because real joints have a size
+quality_limits:
+  numerical: 0.25               # above this the card says "unresolved"

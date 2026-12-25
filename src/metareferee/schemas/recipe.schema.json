@@ -33,7 +33,8 @@
    "enum": [
     "stiffness",
     "crushing",
-    "stability"
+    "stability",
+    "waves"
    ]
   },
   "settings": {

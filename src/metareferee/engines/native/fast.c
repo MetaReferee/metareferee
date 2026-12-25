@@ -46,6 +46,7 @@ typedef struct {
     double lam, shear, c1, c2, bulk, log_term, average, viscosity, guard, guard_start;
     double distance, k, friction, plate_friction, damping;
     double duration, strain_max, slow_strain, slow_speed, slow_ramp, slow_end, start_x, start_y, side_mass, side_damping;
+    double leg_from, leg_to, leg_start, leg_time;
     double time, dt, old_x, old_y, new_x, new_y, side_speed, side_lost, drop, last_out, work;
     double mean_out_x, mean_out_y, mean_width, mean_strain, mean_top, mean_bottom;
     double out_x, out_y, stored, guarded, viscous, motion, damped, contact, rubbed, top, bottom, gap;
@@ -700,6 +701,10 @@ static void contact(Cell *c) {
 /* ---- motion --------------------------------------------------------------------------------------------------- */
 
 double cell_loading(const Cell *c, double t) {
+    if (c->leg_time > 0) {
+        const double u = MIN(MAX((t - c->leg_start) / c->leg_time, 0), 1);
+        return c->leg_from + (c->leg_to - c->leg_from) * (u * u * u * (10 - 15 * u + 6 * u * u));
+    }
     if (t < c->slow_end) {
         double s = MIN(t / c->slow_ramp, 1), begun = c->slow_ramp * s * s * s * (1 - 0.5 * s);
         return c->slow_speed * (begun + MAX(t - c->slow_ramp, 0));

@@ -1,0 +1,32 @@
+schema: metareferee/recipe/1
+name: crush-struts-3d
+track: C
+version: "0.1"
+status: experimental
+test: crushing
+summary: A lattice of slender struts in space is squeezed slowly by up to 50%, with permanent bending or rubber, self-contact and friction.
+materials: [house-plastic-1, house-rubber-1]   # one card per material, the first one is the default
+sampling_points: 101
+settings:
+  engine: strut-crush           # beam elements; no second engine for this test exists so far
+  cells: [2, 2, 2]              # copies along every edge that move together as one repeating block
+  strain: 0.5
+  side: free                    # the average sideways stress is zero
+  friction: 0.4
+  copies: true                  # the block also touches its own copies
+  flaw: {share_of_wall: 0.01, seed: 20260101, buckling_share_of_wall: 0.05}  # every strut is bent a little, and the block gets the shape in which it bends shortly before it buckles; both in shares of the diameter
+  elements_along_strut: [6, 9]  # check mesh and standard mesh, for the shortest struts; longer ones get up to four times as many
+  rigid_joints: 0.55            # near a joint, struts lie inside of each other; this share of that length counts as rigid
+  speed: 1.0e-3                 # highest loading speed divided by the speed of sound in a thin bar
+  swings_before_buckling: 10    # slender struts are squeezed so slowly that they could swing this many times before they buckle
+  longest_slow_start: 10        # normal tests
+  damping: 0.1                  # weak resistance against fast movement, times the speed of sound divided by the block height
+  compare_until: 2              # behind the second plateau end, curves are compared until the stress exceeds this many times that same average
+quality_limits:
+  motion_energy_share: 0.01
+  jump_share: 0.1               # a lattice that snaps to a new shape may exceed this limit during less than a tenth of the tested strain
+  energy_account_error: 0.02
+  engine_difference: 0.10
+  mesh_difference: 0.10
+  overlap_share: 0.001          # share of the solid that lies on top of other solid at the end, besides the joints
+  least_length_over_diameter: 4 # shorter struts are no beams any more

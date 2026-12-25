@@ -5,6 +5,12 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - Version 0.1.0.dev2 of the software: the own crushing engine has a second version, written in C. On an ordinary processor it is about nine times as fast with one core, and it can use all cores. The C compiler of the computer translates it at the first use. Without a compiler, and on graphics cards, the version in Warp does the same work. Both versions agree in every single time step up to rounding.
+- New engine `strut-crush` for lattices of struts in space, and the recipe `crush-struts-3d` (experimental): every strut is a chain of beams that bends, yields, buckles and touches other struts with friction. A block of 2 × 2 × 2 cells takes a few minutes.
+- New Track R (experimental): a plane cell is squeezed by 40% and relieved, up to ten times. The card says how much height comes back and how much energy is lost.
+- New Track W (experimental): the ranges of frequencies that cannot travel through a lattice, and how strongly each cell weakens them. Two methods, as in Track B.
+- New Track T, target curves: `metareferee submission` checks a folder with designs for wanted stress-strain curves, tests them and writes a report. See the guide [Submit a method](docs/guides/submit-a-method.md).
+- `metareferee assistant` lets an AI assistant on your own computer check designs, run tests and read cards. See [Ask with an assistant](docs/guides/ask-with-an-assistant.md).
+- Programs that calculate the data set MR-2D: random plane cells of five families with their crushing curves.
 - Recipe `replica-r1` 0.4 loads more slowly and has a tiny flaw, so that symmetric cells can buckle to one side as they do in the original.
 - Recipe `replica-r1` 0.3 repeats more settings of the original test: smooth curves through the middles of the pixel edges, damping in the solid, elements with a single point, and the time weighting of the original solver.
 - New Track B (experimental): the stress at which an endless lattice buckles, in patterns that repeat after up to eight cells or that are much longer, and whether the solid yields before that. Two methods: small elements for plane cells, and slender beams for struts in the plane and in space.

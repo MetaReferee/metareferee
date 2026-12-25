@@ -1,0 +1,38 @@
+schema: metareferee/recipe/1
+name: reuse-cell-2d
+track: R
+version: "0.1"
+status: experimental
+test: crushing
+summary: A plane cell is squeezed by 40% and relieved, up to ten times, to see how much of its shape and strength comes back.
+materials: [house-rubber-1, house-plastic-1]   # one card per material, the first one is the default
+sampling_points: 101
+settings:
+  cells: [2, 2]                 # everything up to the speed is the same as in the recipe crush-cell-2d
+  strain: 0.4
+  cycles: 10                    # each one goes to the full strain and back, until the cell no longer pushes
+  steady: 0.01                  # end earlier when the energy of a cycle differs by less than this share from the one before
+  stop_ratio: 10
+  stop_filled: 0.9
+  side: free
+  friction: 0.4
+  copies: true
+  flaw: {share_of_wall: 0.01, seed: 20260101, buckling_share_of_wall: 0.05}
+  outline: smooth
+  corner_radius: 0.25
+  elements_across_wall: [4, 6]  # check mesh and standard mesh
+  elements_along_cell: 80
+  smallest_element: 0.004
+  speed: 1.0e-3
+  sound_poisson: 0.35
+  swings_before_buckling: 10
+  longest_slow_start: 10
+  damping: 0.1
+  compare_until: 2
+quality_limits:
+  motion_energy_share: 0.01     # of the work of one loading
+  jump_share: 0.1
+  energy_account_error: 0.02
+  engine_difference: 0.10
+  mesh_difference: 0.10
+  overlap_share: 0.0001
