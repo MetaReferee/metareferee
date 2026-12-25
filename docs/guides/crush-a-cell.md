@@ -87,13 +87,16 @@ These are the most frequent reasons for "unresolved":
 
 ## 5. Try rubber instead of plastic
 
-The recipe knows two materials. The standard one is a hard plastic that bends for good. The other one is a rubber that would spring back.
+The recipe knows two materials. The standard one is a hard plastic that bends for good. The other one is a rubber that would spring back. The best cell for it is a sheet with round holes:
 
 ```bash
-metareferee score square.json --track C --quick --material house-rubber-1
+metareferee textbook holes --density 0.41 --cell-mm 10 --out holes.json
+metareferee score holes.json --track C --quick --material house-rubber-1
 ```
 
-In a rubber cell, buckling decides everything. A [study with measured data](../../studies/holes_in_rubber) shows how well the test works there. The test of a rubber cell takes about three times longer, because rubber walls need more time to bend.
+At first, all holes become a little flatter. At about 3% strain, the sheet suddenly changes its pattern: every second hole becomes flat, and its neighbours stand upright. From then on, the stress hardly rises any more. This change was measured on a testing machine, and [a study](../../studies/holes_in_rubber) shows how well our test repeats it.
+
+The test of a rubber cell takes about three times longer than that of a plastic one, because rubber walls need more time to bend.
 
 ## 6. Show it to others
 
@@ -103,6 +106,8 @@ This program makes an animation like the one on the front page:
 pip install matplotlib
 python examples/crushing_film.py square 0.3 square.gif --block 1 --strain 0.3
 ```
+
+With `holes 0.41 holes.gif --material house-rubber-1 --strain 0.2`, it shows how the rubber sheet changes its pattern.
 
 ## Good to know
 
