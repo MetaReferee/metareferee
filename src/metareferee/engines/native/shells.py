@@ -285,6 +285,8 @@ class ShellCrush(StrutCrush):
         for name in ("begin", "near"):
             self._own(name, np.zeros(n + 1), np.int32)
         self._own("near_shift", np.zeros(3))
+        self._own("grip", np.zeros((n, 2, 6)))
+        self._own("plate_grip", np.zeros((n, 2, 2)))
         c.reach, c.k = thick, 0.5 * young * float(np.median(parts["area"])) / thick
         c.plate_k = 10 * c.k  # the edges carry the whole load, so they must not sink into the plates
         self.c, self.looks = c, 0
@@ -292,7 +294,6 @@ class ShellCrush(StrutCrush):
         self.dt = self._stable(60)
         if c.side_mass:
             self.dt = min(self.dt, 0.5 * np.sqrt(s.side_mass) * float(self.size0[:2].min()) / self.sound)
-        c.drag = 0.1 * float(mass.min()) / self.dt
 
     def _stable(self, rounds: int) -> float:
         """The time step that the fastest swing allows. It is found by shaking the wall again and again."""

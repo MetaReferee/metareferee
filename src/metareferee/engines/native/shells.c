@@ -27,7 +27,7 @@ the block. There, the wall has edges. They are glued to the plates, or they touc
 typedef struct {
     int64_t nodes, elements, pairs, rubber, yields, steps, broken, trial, plates;
     double youngs, poisson, shear, c1, c2, table_step, thick;
-    double k, friction, drag, damping, reach, plate_k, plate_friction;
+    double k, friction, damping, reach, plate_k, plate_friction;
     double duration, strain_max, slow_strain, slow_speed, slow_ramp, slow_end;
     double start_x, start_y, start_z, side_mass, side_damping;
     double time, dt, old_x, old_y, old_z, new_x, new_y, new_z, speed_x, speed_y, side_lost, drop, last_out, work;
@@ -44,6 +44,9 @@ typedef struct {
     /* for each node: how close it may come to the lower and to the upper plate, or less than -1 if it is glued to one.
     For each side of a triangle: the direction in which the wall leaves a plate to which this side is glued, or zeros */
     double *touch, *mirror;
+    /* friction. For each node and each of its two contacts: how far it is stretched, and the direction of the contact.
+    For each node and plate: how far it is stretched. */
+    double *grip, *plate_grip;
 } Shell;
 
 int64_t shell_bytes(void) { return (int64_t)sizeof(Shell); }
@@ -253,6 +256,12 @@ static void contact(Shell *c) {
             }
             if (which[round] < 0) break;
         }
+        double kept[2][3] = {{0, 0, 0}, {0, 0, 0}}, *memory = c->grip + 12 * n;
+        FOR(round, 2) FOR(old, 2) { /* a contact goes on if it keeps its direction, also on the next triangle */
+            const double *grip = memory + 6 * old;
+            if (which[round] >= 0 && dot(grip + 3, away[round]) > 0.5) FOR(i, 3) kept[round][i] = grip[i];
+        }
+        FOR(i, 12) memory[i] = 0;
         for (int round = 0; round < 2 && which[round] >= 0; round++) {
             const int32_t e = c->near[which[round]], *node = c->patch + 6 * e;
             const double *s = c->shift + 18 * e, *m = c->near_shift + 3 * which[round], *part = share[round], *normal = away[round];
@@ -264,24 +273,26 @@ static void contact(Shell *c) {
                 held += push * more + 0.5 * stiff * more * more;
                 push += stiff * more;
             }
+            /* friction: a soft spring along the wall that begins to slide when it exceeds its share of the push */
             double slide[3], size = 0;
             FOR(i, 3) {
-                slide[i] = p[i] - c->xo[3 * n + i];
+                slide[i] = kept[round][i] + p[i] - c->xo[3 * n + i];
                 FOR(j, 3) slide[i] -= part[j] * (c->x[3 * node[j] + i] - c->xo[3 * node[j] + i] + (s[3 * j + i] + m[i]) * grow[i]);
             }
-            const double off = dot(slide, normal);
+            const double off = dot(slide, normal), side = c->k, most = c->friction * push;
             FOR(i, 3) slide[i] -= off * normal[i], size += slide[i] * slide[i];
-            size = sqrt(size);
-            const double drag = size > 0 ? MIN(c->friction * push, c->drag * size / c->dt) : 0, extra = stiff + c->drag / c->dt;
+            size = side * sqrt(size);
+            const double keep = size > most ? most / size : 1;
             FOR(i, 3) {
-                const double f = push * normal[i] - (size > 0 ? drag * slide[i] / size : 0);
+                memory[6 * round + i] = keep * slide[i], memory[6 * round + 3 + i] = normal[i];
+                const double f = push * normal[i] - side * keep * slide[i];
                 c->f[3 * n + i] += f;
                 FOR(j, 3) c->f[3 * node[j] + i] -= part[j] * f;
                 out[i] += f * best[round] * normal[i];
             }
-            c->stiffness[n] += extra;
-            FOR(j, 3) c->stiffness[node[j]] += part[j] * extra;
-            energy += held, rubbed += drag * size;
+            c->stiffness[n] += stiff + side;
+            FOR(j, 3) c->stiffness[node[j]] += part[j] * (stiff + side);
+            energy += held + 0.5 * keep * keep * size * size / side, rubbed += size > most ? most * (size - most) / side : 0;
             c->gap = MIN(c->gap, gap / layer);
         }
     }
@@ -296,18 +307,21 @@ static void plates(Shell *c) {
     FOR(n, c->nodes) FOR(upper, 2) {
         const double *p = c->x + 3 * n, plate = upper ? c->new_z : 0, far = upper ? plate - p[2] : p[2];
         const double gap = far - c->touch[2 * n + upper] + layer;
-        if (c->touch[2 * n + upper] < -1 || gap >= layer) continue;
+        double *grip = c->plate_grip + 4 * n + 2 * upper;
+        if (c->touch[2 * n + upper] < -1 || gap >= layer) { grip[0] = grip[1] = 0; continue; }
         const double wide = MAX(gap, FLOOR * layer), more = wide - gap, stiff = c->plate_k * layer * layer / (wide * wide);
         double push = c->plate_k * (layer - wide) * layer / wide;
         energy += c->plate_k * layer * (layer * log(layer / wide) - (layer - wide)) + push * more + 0.5 * stiff * more * more;
         push += stiff * more;
-        const double slide[2] = {p[0] - c->xo[3 * n], p[1] - c->xo[3 * n + 1]}, size = sqrt(slide[0] * slide[0] + slide[1] * slide[1]);
-        const double drag = size > 0 ? MIN(c->plate_friction * push, c->drag * size / c->dt) : 0;
-        const double f[3] = {size > 0 ? -drag * slide[0] / size : 0, size > 0 ? -drag * slide[1] / size : 0, upper ? -push : push};
+        const double slide[2] = {grip[0] + p[0] - c->xo[3 * n], grip[1] + p[1] - c->xo[3 * n + 1]}, side = 0.5 * c->plate_k;
+        const double size = side * sqrt(slide[0] * slide[0] + slide[1] * slide[1]), most = c->plate_friction * push;
+        const double keep = size > most ? most / size : 1;
+        grip[0] = keep * slide[0], grip[1] = keep * slide[1];
+        const double f[3] = {-side * grip[0], -side * grip[1], upper ? -push : push};
         FOR(i, 3) c->f[3 * n + i] += f[i];
         out[0] += f[0] * p[0], out[1] += f[1] * p[1], out[2] += f[2] * (p[2] - plate);
-        c->stiffness[n] += stiff + c->drag / c->dt;
-        rubbed += drag * size;
+        c->stiffness[n] += stiff + side;
+        energy += 0.5 * keep * keep * size * size / side, rubbed += size > most ? most * (size - most) / side : 0;
         c->gap = MIN(c->gap, gap / layer);
     }
     c->contact += energy, c->rubbed += rubbed;

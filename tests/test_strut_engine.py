@@ -1,5 +1,7 @@
 """Crushing of lattices made of struts: exact answers, energy, contact, and the way from the recipe to the card."""
 
+import ctypes
+
 import numpy as np
 import pytest
 
@@ -135,6 +137,35 @@ def test_crossed_bars_carry_nothing_until_they_touch():
     h = crush_struts(pile, np.ones(3), PLASTIC, strain=0.3, speed=2e-3, bow=0.0, rigid=0.0).history
     stress = np.interp([0.15, 0.195, 0.25, 0.28], h["strain"], h["stress_MPa"])
     assert np.abs(stress[:2]).max() < 1e-6 and stress[3] > stress[2] > 0.1
+
+
+def test_friction_between_two_bars_holds_until_its_share_of_the_push():
+    """Two crossed bars lie on each other. The upper one is pushed along the lower one."""
+    pile = struts_from_list([[0, 0, 0.25], [0, 0, 0.75]], [(0, 0, (1, 0, 0)), (1, 1, (0, 1, 0))], 0.1)
+    crush = StrutCrush(pile, np.ones(3), ELASTIC, StrutSettings(bow=0.0, rigid=0.0, friction=0.4, side="fixed"))
+    x, before, f = (crush.kept[k].reshape(-1, 3) for k in ("x", "xo", "f"))
+    upper = x[:, 2] > 0.5
+    x[upper, 2] -= 0.5 - 0.95 * 0.2  # both radii together are 0.2
+    x[upper, 0] += 1 / 12  # they cross in the middle of two elements
+    x[~upper, 1] += 1 / 12
+    crush._pairs()
+
+    def push(way):
+        before[:] = x
+        x[upper, 0] += way
+        f[:] = 0
+        crush.forces(ctypes.byref(crush.c))
+        return f[upper].sum(0)[[0, 2]]
+
+    load, tiny = push(0.0)[1], 1e-6
+    one = push(tiny)[0]
+    assert load > 0 and one < 0 and push(tiny)[0] == pytest.approx(2 * one)
+    crush._pairs()  # a new search for contacts forgets nothing
+    assert push(tiny)[0] == pytest.approx(3 * one) and push(-3 * tiny)[0] == pytest.approx(0, abs=1e-9)
+    assert crush.c.rubbed == 0 and push(0.01)[0] == pytest.approx(-0.4 * load) and crush.c.rubbed > 0
+    # on the way back, the friction first lets go and then holds in the other direction
+    assert push(-0.005)[0] == pytest.approx(-0.4 * load + 0.005 * crush.c.k)
+    assert push(-0.015)[0] == pytest.approx(0.4 * load)
 
 
 def test_struts_inside_of_each_other_are_noticed():

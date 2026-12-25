@@ -335,11 +335,11 @@ class StrutCrush:
         self._own("twisted", np.zeros(e))
         self._table(yields)
         c.k = 0.5 * float((young * area / length).min())
-        c.drag = 0.1 * float(self.kept["mass"].min()) / self.dt
         for name in ("first", "second"):
             self._own(name, np.zeros(1), np.int32)
         self._own("pair_shift", np.zeros(3))
         self._own("pair_distance", np.zeros(1))
+        self._own("grip", np.zeros(3))
         self.c = c
 
     def _table(self, yields: np.ndarray) -> None:
@@ -387,6 +387,21 @@ class StrutCrush:
                 ok &= ~((p == q) & (np.abs(ps - qs) < 0.5).all(1))
         e, h, m = e[ok], h[ok], m[ok]
         start = self._distance(self.x0, self.size0, e, h, m)
+        # friction remembers how far it is stretched, so pairs that touch already keep this
+        name = lambda e, h, m: (
+            (e.astype(np.int64) * len(self.a) + h) * 27 + ((np.rint(m) + 1) @ [9, 3, 1]).astype(np.int64)
+        )
+        grip = np.zeros((len(e), 3))
+        if c.pairs:
+            old, pull = (
+                self.kept["grip"].reshape(-1, 3),
+                name(self.kept["first"], self.kept["second"], self.kept["pair_shift"].reshape(-1, 3)),
+            )
+            order = np.argsort(pull)
+            at = order[np.minimum(np.searchsorted(pull[order], name(e, h, m)), len(pull) - 1)]
+            same = pull[at] == name(e, h, m)
+            grip[same] = old[at[same]]
+        self._own("grip", grip)
         c.pairs = len(e)
         self._own("first", e, np.int32)
         self._own("second", h, np.int32)

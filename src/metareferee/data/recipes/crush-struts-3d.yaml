@@ -1,11 +1,11 @@
 schema: metareferee/recipe/1
 name: crush-struts-3d
 track: C
-version: "0.1"
+version: "0.2"
 status: experimental
 test: crushing
 summary: A lattice of slender struts in space is squeezed slowly by up to 50%, with permanent bending or rubber, self-contact and friction.
-materials: [house-plastic-1, house-rubber-1]   # one card per material, the first one is the default
+materials: [house-plastic-1, house-rubber-1, house-steel-1]   # one card per material, the first one is the default
 sampling_points: 101
 settings:
   engine: strut-crush           # beam elements; no second engine for this test exists so far

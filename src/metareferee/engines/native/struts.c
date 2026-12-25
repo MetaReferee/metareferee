@@ -25,7 +25,7 @@ All forces on nodes are the exact slope of the energy in the fibres. Units: the 
 typedef struct {
     int64_t nodes, elements, pairs, rubber, yields, plates, steps, broken;
     double youngs, shear, c1, c2, table_step;
-    double k, friction, drag, damping;
+    double k, friction, damping;
     double duration, strain_max, slow_strain, slow_speed, slow_ramp, slow_end;
     double start_x, start_y, start_z, side_mass, side_damping;
     double time, dt, old_x, old_y, old_z, new_x, new_y, new_z, speed_x, speed_y, side_lost, drop, last_out, work;
@@ -41,6 +41,7 @@ typedef struct {
     /* pairs of elements that may touch */
     int32_t *first, *second;
     double *pair_shift, *pair_distance;
+    double *grip; /* how far friction is stretched at every pair */
 } Lattice;
 
 int64_t lattice_bytes(void) { return (int64_t)sizeof(Lattice); }
@@ -195,12 +196,12 @@ static void contact(Lattice *c) {
         double far = 0; /* a quick look first: are the middles near enough? */
         FOR(i, 3) far += (w[i] + 0.5 * (d[i] - g[i])) * (w[i] + 0.5 * (d[i] - g[i]));
         const double most = reach + 0.5 * (sqrt(dot(d, d)) + sqrt(dot(g, g)));
-        if (far > most * most) continue;
+        if (far > most * most) { FOR(i, 3) c->grip[3 * n + i] = 0; continue; }
         double s, u, r[3];
         closest(d, g, w, &s, &u);
         FOR(i, 3) r[i] = w[i] + s * d[i] - u * g[i];
         const double distance = sqrt(dot(r, r)), layer = 0.1 * reach, gap = distance - (reach - layer);
-        if (gap >= layer || distance < 1e-12) continue;
+        if (gap >= layer || distance < 1e-12) { FOR(i, 3) c->grip[3 * n + i] = 0; continue; }
         /* the push grows ever faster when the gap closes, as in the engine for plane cells */
         const double wide = MAX(gap, FLOOR * layer), stiff = c->k * layer * layer / (wide * wide);
         double push = c->k * (layer - wide) * layer / wide, held = c->k * layer * (layer * log(layer / wide) - (layer - wide));
@@ -209,26 +210,27 @@ static void contact(Lattice *c) {
             held += push * more + 0.5 * stiff * more * more;
             push += stiff * more;
         }
-        /* friction: a resistance against sliding that never exceeds its share of the push */
-        double slide[3], normal[3], part = 0;
+        /* friction: a soft spring along the surface that begins to slide when it exceeds its share of the push */
+        double *grip = c->grip + 3 * n, slide[3], normal[3], part = 0;
         FOR(i, 3) {
             normal[i] = r[i] / distance;
-            slide[i] = (c->x[3 * ea + i] - c->xo[3 * ea + i]) * (1 - s) + (c->x[3 * eb + i] - c->xo[3 * eb + i] + es[i] * grow[i]) * s -
+            slide[i] = grip[i] + (c->x[3 * ea + i] - c->xo[3 * ea + i]) * (1 - s) + (c->x[3 * eb + i] - c->xo[3 * eb + i] + es[i] * grow[i]) * s -
                        (c->x[3 * ha + i] - c->xo[3 * ha + i] + m[i] * grow[i]) * (1 - u) -
                        (c->x[3 * hb + i] - c->xo[3 * hb + i] + (hs[i] + m[i]) * grow[i]) * u;
         }
-        const double off = dot(slide, normal);
+        const double off = dot(slide, normal), side = c->k, most_drag = c->friction * push;
         FOR(i, 3) slide[i] -= off * normal[i], part += slide[i] * slide[i];
-        part = sqrt(part);
-        const double speed = part / c->dt, drag = part > 0 ? MIN(c->friction * push, c->drag * speed) : 0;
+        part = side * sqrt(part);
+        const double keep = part > most_drag ? most_drag / part : 1;
         FOR(i, 3) {
-            const double f = push * normal[i] - (part > 0 ? drag * slide[i] / part : 0);
+            grip[i] = keep * slide[i];
+            const double f = push * normal[i] - side * grip[i];
             c->f[3 * ea + i] += f * (1 - s), c->f[3 * eb + i] += f * s, c->f[3 * ha + i] -= f * (1 - u), c->f[3 * hb + i] -= f * u;
             (i == 0 ? &ox : i == 1 ? &oy : &oz)[0] += f * r[i];
         }
-        const double extra = stiff + c->drag / c->dt;
+        const double extra = stiff + side;
         c->stiffness[ea] += extra * (1 - s), c->stiffness[eb] += extra * s, c->stiffness[ha] += extra * (1 - u), c->stiffness[hb] += extra * u;
-        energy += held, rubbed += drag * part;
+        energy += held + 0.5 * dot(grip, grip) * side, rubbed += part > most_drag ? most_drag * (part - most_drag) / side : 0;
         c->gap = MIN(c->gap, gap / layer);
     }
     c->contact = energy, c->rubbed += rubbed;
