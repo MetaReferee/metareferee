@@ -14,7 +14,6 @@ import numpy as np
 from scipy.linalg import eigh
 
 from metareferee.core.design import Struts
-from metareferee.errors import RefereeError
 from metareferee.geometry.struts import normalise
 
 # one strut with a sideways shape of third order: end positions and end slopes, for length 1
@@ -68,6 +67,7 @@ class Frame:
         r = np.repeat(s.radius_mm, parts)
         area, bend = (2 * r, (2 * r) ** 3 / 12) if d == 2 else (np.pi * r**2, np.pi * r**4 / 4)
         self.pull = youngs * area / self.length
+        self.radius, self.area, self.inertia = r, area, bend
 
         def expand(x: np.ndarray) -> np.ndarray:
             return x[:, None, None]
@@ -146,17 +146,40 @@ class Frame:
         move = self._stretched(strain).reshape(len(self.dof), 2, self.per_node)[:, :, : self.d]
         return np.asarray(self.pull * np.einsum("ni,ni->n", move[:, 1] - move[:, 0], self.along))
 
+    def squeezed(self, load: np.ndarray) -> tuple[np.ndarray, float]:
+        """Average strain when the lattice is squeezed by 1 along `load` while its sides are free, and the stress.
+
+        load: unit vector. The lattice cannot shear on average, as in the crushing test.
+        """
+        side = np.linalg.svd(np.asarray(load, float)[None])[2][1:]
+        axes = [np.outer(a, a) for a in (np.asarray(load, float), *side)]
+        moves = [self._stretched(a) for a in axes]
+        volume = abs(np.linalg.det(self.cell))
+        c = np.array([[np.einsum("ni,nij,nj->", u, self.k, v) for v in moves] for u in moves]) / volume
+        wider = np.linalg.lstsq(c[1:, 1:], c[1:, 0], rcond=1e-9)[0]
+        strain = -axes[0] + sum((w * a for w, a in zip(wider, axes[1:])), np.zeros_like(axes[0]))
+        return strain, float(c[0, 0] - c[0, 1:] @ wider)
+
+    def highest_stress(self, strain: np.ndarray) -> float:
+        """Highest stress in the outer fibres of the struts for a small average strain."""
+        u = self._stretched(strain)
+        ends = np.einsum("nij,nj->ni", self.k, u).reshape(len(u), 2, self.per_node)
+        pull = np.einsum("ni,ni->n", ends[:, 1, : self.d], self.along)
+        turn = ends[:, :, self.d :]
+        if self.d == 3:  # without the part that twists the strut
+            turn = turn - np.einsum("nei,ni->ne", turn, self.along)[..., None] * self.along[:, None]
+        bend = np.linalg.norm(turn, axis=2).max(1)
+        return float((np.abs(pull) / self.area + bend * self.radius / self.inertia).max())
+
     def buckling(self, forces: np.ndarray, q: np.ndarray) -> float:
         """Factor by which the forces must grow until the lattice buckles in a wave q. Infinite if it never does.
 
         The slopes and forces before buckling count as small, as in the classical theory.
         """
         q = np.asarray(q, float)
-        if not np.any(np.abs(q - np.rint(q)) > 1e-9):
-            raise RefereeError(
-                "Buckling needs a wave vector that is not zero.", advice="Use a small one, such as 0.001."
-            )
         k = self._matrix(self.k, q)
         push = self._matrix(-forces[:, None, None] * self.tension, q)
+        if not np.any(np.abs(q - np.rint(q)) > 1e-9):  # every cell moves alike, so the first joint is held in its place
+            k, push = k[self.d :, self.d :], push[self.d :, self.d :]
         largest = eigh(push, k, eigvals_only=True, subset_by_index=(len(k) - 1, len(k) - 1))[0]
         return float(1 / largest) if largest > 0 else float("inf")

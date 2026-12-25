@@ -210,3 +210,6 @@ def test_only_thin_walls_get_a_slow_start():
     assert until == pytest.approx(1.5 * facts["buckling_strain"])
     assert facts["buckling_strain"] / speed == pytest.approx(5 * facts["buckling_period"])
     assert slow_start(facts, {**rules, "swings_before_buckling": 0}) is None
+    slow = facts | {"buckling_period": 1e6}  # two parts that only hang together by a narrow neck
+    until, speed = slow_start(slow, {**rules, "longest_slow_start": 10})
+    assert facts["buckling_strain"] / speed == pytest.approx(10 * 1.875 * rules["strain"] / rules["speed"])

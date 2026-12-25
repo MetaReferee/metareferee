@@ -4,7 +4,7 @@ message: "If you use this software, please cite it as below, and name the versio
 type: software
 authors:
   - name: "The MetaReferee contributors"
-version: 0.1.0.dev1
+version: 0.1.0.dev2
 license: Apache-2.0
 repository-code: "https://github.com/MetaReferee/metareferee"
 abstract: >-

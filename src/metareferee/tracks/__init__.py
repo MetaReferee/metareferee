@@ -9,6 +9,14 @@ from metareferee.core.design import Design
 from metareferee.core.result import RawResult
 from metareferee.errors import UnsupportedError
 
+TRACKS = {
+    "L (stiffness)": "L",
+    "B (buckling)": "B",
+    "C (crushing of plane cells)": "C",
+    "D (stiffness of imperfect copies)": "D",
+    "E (energy of plane cells)": "E",
+}
+
 
 def run_track(
     track: str,
@@ -33,7 +41,12 @@ def run_track(
         from metareferee.tracks.tolerance import run_tolerance
 
         return run_tolerance(design, recipe, printer, library, quick=quick)
-    raise UnsupportedError(
-        f"Track {track} does not exist yet.",
-        advice="Available: L (stiffness), C (crushing of plane cells) and D (stiffness of imperfect copies).",
-    )
+    if track == "B":
+        from metareferee.tracks.stability import run_stability
+
+        return run_stability(design, recipe, printer, library, material=material, quick=quick)
+    if track == "E":
+        from metareferee.tracks.energy import run_energy
+
+        return run_energy(design, recipe, printer, library, material=material, quick=quick)
+    raise UnsupportedError(f"Track {track} does not exist yet.", advice=f"Available: {', '.join(TRACKS)}.")

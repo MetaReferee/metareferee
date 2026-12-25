@@ -11,9 +11,9 @@ permissions:
   contents: read
 
 jobs:
-  choose:
+  compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       # the long codes fix the exact version of each building block
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,54 +36,16 @@ jobs:
           curves=$(find data -name stress_strain_data.csv | head -1)
           head -c 300 "$curves"; echo; wc -l "$curves"
           python validation/video_metamaterials.py pick "$shapes" "$curves" work
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: picked
-          path: work
-          retention-days: 7
-
-  crush:
-    needs: choose
-    runs-on: ubuntu-latest
-    timeout-minutes: 240
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - run: python -m pip install -e . -c constraints.txt
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: picked
-          path: work
-      - name: Crush five designs
-        run: python validation/video_metamaterials.py run work --part ${{ matrix.part }}/10
-      - run: rm work/picked.npz
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: crushed-${{ matrix.part }}
-          path: work
-          retention-days: 7
-
-  report:
-    needs: crush
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - run: python -m pip install -e . -c constraints.txt
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: work
-          merge-multiple: true
-      - run: |
-          python validation/video_metamaterials.py report work --curves | tee all.txt | grep -v RESULT | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Crush them, four at a time
+        env:
+          OMP_NUM_THREADS: 1
+        run: |
+          python -c "from metareferee.engines.native import fast; print('fast version:', fast.library() is not None)"
+          seq 50 | xargs -P 4 -I{} python validation/video_metamaterials.py run work --part {}/50
+      - name: Compare
+        if: always()
+        run: |
+          python validation/video_metamaterials.py report work --curves > all.txt
+          grep -v RESULT all.txt | tee -a "$GITHUB_STEP_SUMMARY"
           grep RESULT all.txt
-      - run: cat work/report.csv
+          cat work/report.csv

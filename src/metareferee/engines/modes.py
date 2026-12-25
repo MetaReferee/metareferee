@@ -131,6 +131,9 @@ class _Squeezed:
         squeezed = -(move[1] + side * move[0])
         self.stress = float(c[1, 1] + side * c[0, 1])  # average stress for the strain 1
         inside = np.einsum("ab,eqbi,ei->eqa", d, b, squeezed)
+        sx, sy, sxy = np.moveaxis(inside, 2, 0)
+        sz = lame / (2 * (lame + shear)) * (sx + sy)  # the sheet keeps its thickness
+        self.mises = np.sqrt(0.5 * ((sx - sy) ** 2 + (sy - sz) ** 2 + (sz - sx) ** 2) + 3 * sxy**2)
         tensor = np.stack([inside[..., [0, 2]], inside[..., [2, 1]]], -2)
         softer = np.einsum("eqna,eqab,eqmb,eq->enm", slope, tensor, slope, area)
         self.softer = -np.einsum("enm,ab->enamb", softer, np.eye(2)).reshape(len(k), 8, 8)
@@ -168,6 +171,17 @@ class _Squeezed:
             return float("inf")
         return float(1 / factor[0]) if factor[0] > 1e-9 else float("inf")
 
+    def first_yield(self, limit: float, share: float = 0.01) -> float:
+        """Average strain at which this share of the solid has reached the stress `limit` (von Mises).
+
+        In sharp corners the highest stress has no fixed value, because it grows with every finer mesh. A small share of
+        the solid gives a number that hardly depends on the mesh.
+        """
+        stress, area = self.mises.ravel(), self.area.ravel()
+        order = np.argsort(-stress)
+        reached = np.searchsorted(np.cumsum(area[order]), share * area.sum())
+        return float(limit / stress[order[min(reached, len(order) - 1)]])
+
 
 def _waves(repeats: Iterable[int]) -> list[tuple[Fraction, Fraction]]:
     """All waves that repeat after one of these numbers of cells, each only once. q and -q are the same pattern."""
@@ -197,9 +211,8 @@ def first_pattern(
     block:   size of the block that is tested, in cells.
     repeats: the numbers of cells after which a pattern may repeat. The answer is only as complete as this list.
     """
-    cell, found = _Squeezed(mesh, lame, shear, free_sides, average), {}
-    for q in _waves(sorted({*repeats, *block})):
-        found[q] = cell.wave(q)
+    cell = _Squeezed(mesh, lame, shear, free_sides, average)
+    found = {q: cell.wave(q) for q in _waves(sorted({*repeats, *block}))}
     first = min(found, key=lambda q: round(found[q], 9))  # among equal ones, the wave over the fewest cells comes first
     fits = min(v for q, v in found.items() if not any(n % p.denominator for n, p in zip(block, q)))
     if not np.isfinite(found[first]):

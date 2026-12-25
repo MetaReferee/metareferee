@@ -4,6 +4,12 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- Version 0.1.0.dev2 of the software: the own crushing engine has a second version, written in C. On an ordinary processor it is about nine times as fast with one core, and it can use all cores. The C compiler of the computer translates it at the first use. Without a compiler, and on graphics cards, the version in Warp does the same work. Both versions agree in every single time step up to rounding.
+- New Track B (experimental): the stress at which an endless lattice buckles, in patterns that repeat after up to eight cells or that are much longer, and whether the solid yields before that. Two methods: small elements for plane cells, and slender beams for struts in the plane and in space.
+- New Track E (experimental): the useful energy of a plane cell, compared with the best textbook lattice of the same weight.
+- New command `metareferee density`: makes the walls of a design thinner or thicker until it has the wanted density.
+- New generators for five families of random plane cells (`metareferee.geometry.families`).
+- Recipe `crush-cell-2d` 0.7 also limits the slow start of a test to ten times the length of a normal test. Before, a cell whose parts only hang together by narrow necks would have needed weeks.
 - Recipe `crush-cell-2d` 0.7: a cell may snap to a new shape if all its fast movement takes less than a tenth of the tested strain. The card then names each strain at which it snaps. Before, such a cell was always "unresolved". All curves and figures stay the same. The owner of the project approved this change.
 - Version 0.1.0.dev1 of the software: in the own crushing engine, a stressed wall that swings quickly no longer gains or loses energy from nothing. Slow tests keep their results: in a square grid with thin walls, the stress changed by about one part in 100,000. In three of about 290 runs of our studies, the energy account was wrong by more than the permitted 2%, and in six more by 0.2% to 1.1%. All nine are repeated. See [our own errors](project/ERRORS.md).
 - A drop of the stress after the holes have closed no longer counts as the first peak. A rubber sheet had got a "first peak" at 47% strain. No published result changes.

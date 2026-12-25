@@ -1,0 +1,28 @@
+schema: metareferee/recipe/1
+name: stability
+track: B
+version: "0.1"
+status: experimental
+test: stability
+summary: The stress at which an endless lattice begins to buckle, in patterns that repeat after up to eight cells.
+materials: [house-plastic-1, house-rubber-1, unit-elastic]   # one card per material, the first one is the default
+settings:
+  repeats:                      # a pattern may repeat after so many cells
+    plane: [1, 2, 3, 4, 8]
+    space: [1, 2, 3, 4, 8]
+  longest_wave: 64              # cells; a few waves of this length show whether whole regions sway or bulge together
+  side: free                    # the average sideways stress is zero, and the lattice cannot shear on average
+  yield_share: 0.01             # the solid begins to yield when this share of it has reached the yield stress
+  # plane cells: walls made of small elements
+  outline: smooth
+  corner_radius: 0.25           # rounding where the walls of a strut design meet, times the wall thickness
+  elements_across_wall: [4, 6]  # check mesh and standard mesh
+  elements_along_cell: 60       # at least so many on the shorter side of the cell, for the standard mesh
+  smallest_element: 0.004       # times the shorter side of the cell
+  flaw: {share_of_wall: 0, seed: 0}   # the lattice is perfect
+  average: 0.95                 # share of the volume change taken from the element average, against locking
+  # struts as slender beams
+  parts_per_strut: 3
+  expected_error: 2.0           # times diameter / length of the stoutest strut, because real joints have a size
+quality_limits:
+  numerical: 0.25               # above this the card says "unresolved"
