@@ -136,6 +136,9 @@ def report(a: argparse.Namespace) -> None:
         reached = x[-1] >= at[-1] * (1 - 1e-3)
         # a run that ends too early counts as an error of 1, like every other failure
         error = float(curve_error(resample(x, y, np.minimum(at, x[-1])), data["stress"][k])) if reached else 1.0
+        now = r.history.get("stress_now_MPa", np.zeros(0))  # without the time weighting of the original solver
+        now = resample(r.history["strain"], now, at) if reached and len(now) else resample(x, y, at.clip(max=x[-1]))
+        plain = min(float(curve_error(now, data["stress"][k])), 1.0) if reached else 1.0
         rows.append(
             {
                 "row": int(row),
@@ -144,6 +147,7 @@ def report(a: argparse.Namespace) -> None:
                 "published_MPa_at_end": round(float(data["stress"][k][-1]), 3),
                 "own_MPa_at_end": round(float(y[-1]), 3) if reached else "",
                 "error": round(min(error, 1.0), 4),
+                "error_without_time_weighting": round(plain, 4),
             }
         )
         if a.curves:
@@ -165,6 +169,8 @@ def report(a: argparse.Namespace) -> None:
     middle, good = float(np.median(errors)), float((errors < LIMITS["error"]).mean())
     print(f"{len(rows)} of {len(data['rows'])} designs are finished.")
     print(f"Median curve error {middle:.3f} (limit {LIMITS['median']})")
+    now = float(np.median([r["error_without_time_weighting"] for r in rows]))
+    print(f"Without the time weighting of the original solver, the median error is {now:.3f}.")
     print(f"{good:.0%} of the designs lie below {LIMITS['error']} (limit {LIMITS['share']:.0%})")
     if len(rows) < len(data["rows"]) or len(rows) < 50:
         print("This is not enough for the gate, which needs 50 designs.")

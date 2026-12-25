@@ -16,6 +16,7 @@ from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget, CaseResult, Support
 from metareferee.engines.modes import buckling
 from metareferee.errors import DesignError, UnsupportedError
+from metareferee.geometry.curves import curved_outline
 from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline, pixel_mesh
 
 
@@ -69,7 +70,9 @@ def cell_mesh(
         mesh = pixel_mesh(design.shape.solid, size, plates=plates)
         element = float((size / design.shape.solid.shape).max())
     else:
-        mesh = fitted_mesh(outline(design, corner_mm=rules["corner_radius"] * wall), size, element, plates=plates)
+        curves = rules["outline"] == "curves"
+        level = curved_outline(design) if curves else outline(design, corner_mm=rules["corner_radius"] * wall)
+        mesh = fitted_mesh(level, size, element, plates=plates)
         if mesh.loose():
             raise DesignError(
                 f"With elements of {element:.4g} mm, the mesh falls into {mesh.pieces()} separate parts.",
@@ -119,6 +122,29 @@ def slow_start(facts: dict[str, float], rules: dict[str, Any]) -> tuple[float, f
     if share * normal >= needed:
         return None
     return 1.5 * strain, strain / needed
+
+
+def as_reported(
+    history: dict[str, np.ndarray], *, earlier_share: float, every: float, first_from: float
+) -> dict[str, np.ndarray]:
+    """The curve as the implicit solver of a published test reports it. Only replicas of published tests need this.
+
+    Such a solver takes a few long time steps. To stay calm, it balances a mixture of the forces at the end and at the
+    beginning of each step, and it also reports this mixture. The curve then lags behind a little, which matters most
+    at its steep start.
+
+    earlier_share: share of the force at the beginning of the step.
+    every:         the solver stops at multiples of this strain, with a single step between two stops.
+    first_from:    strain at the beginning of the step that ends at the first stop.
+    """
+    strain = np.maximum.accumulate(history["strain"])
+    stops = np.arange(int(strain[-1] / every * (1 + 1e-9)) + 1) * every
+    if len(stops) < 2:
+        return history
+    out = {k: np.interp(stops, strain, v) for k, v in history.items() if np.shape(v) == strain.shape}
+    now = out["stress_MPa"]
+    before = np.concatenate([now[:1], [np.interp(first_from, strain, history["stress_MPa"])], now[1:-1]])
+    return {**out, "strain": stops, "stress_MPa": now + earlier_share * (before - now), "stress_now_MPa": now}
 
 
 def pace(material: Material, rules: dict[str, Any]) -> float:
@@ -191,10 +217,10 @@ class NativeCrush:
         rules |= {k: factor * rules[k] for k in ("speed", "damping") if k in rules}
         across = rules.pop("across", rules["elements_across_wall"][-1])
         names = ("strain", "friction", "plate_friction", "contact_stiffness", "copies", "side")
-        names += ("speed", "damping", "stop_ratio", "stop_filled", "device")
+        names += ("speed", "damping", "stop_ratio", "stop_filled", "device", "reduced", "hourglass", "material_damping")
         settings = CrushSettings(**{k: rules[k] for k in names if k in rules})
         kept = (*names, "support", "element_share", "elements_along_cell", "cells", "flaw", "outline", "corner_radius")
-        kept += ("swings_before_buckling",)
+        kept += ("swings_before_buckling", "reported_force")
         result.settings = {k: rules[k] for k in kept if k in rules} | {"across": across}
         try:
             mesh, facts = cell_mesh(upright(design), rules, across, material)
@@ -204,6 +230,8 @@ class NativeCrush:
             result.outcome, result.reason = "failed", problem.problem
             return result
         result.outcome, result.reason, result.history, result.log = r.outcome, r.reason, r.history, r.log
+        if "reported_force" in rules and len(r.history.get("strain", ())):
+            result.history = as_reported(r.history, **rules["reported_force"])
         result.health = {**facts, **r.health}
         result.final_shape = {
             "nodes_mm": r.nodes,

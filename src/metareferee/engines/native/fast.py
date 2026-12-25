@@ -11,81 +11,24 @@ from __future__ import annotations
 
 import ctypes
 import functools
-import hashlib
 import os
 import pathlib
-import platform
-import re
-import shutil
-import subprocess
-import tempfile
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+
+from metareferee.engines.native.compiler import ALWAYS, fields, translated
 
 if TYPE_CHECKING:
     from metareferee.engines.native.crush import Crush
 
 SOURCE = pathlib.Path(__file__).with_name("fast.c")
-ALWAYS = ("-O3", "-std=gnu11", "-fno-math-errno", "-fno-trapping-math", "-ffp-contract=fast", "-fPIC", "-shared", "-w")
-TRIES = (("-march=native", "-fopenmp"), ("-march=native", "-fopenmp-simd"), ("-fopenmp",), ())
-"""Compilers differ in what they know. The first set of switches that works is used."""
 PER_THREAD = 2000
 """A thread is only worth its trouble if it has at least so many elements."""
 
 
-def _fields() -> list[tuple[str, Any]]:
-    """The content of the struct Cell, read from the C file, so that both sides can never disagree."""
-    text = re.sub(r"/\*.*?\*/", "", SOURCE.read_text(encoding="utf-8"), flags=re.S)
-    body = re.search(r"typedef struct \{([^}]*)\} Cell;", text)
-    assert body is not None
-    kinds = {
-        "int64_t": ctypes.c_int64, "double": ctypes.c_double, "int32_t": ctypes.c_int32, "uint8_t": ctypes.c_uint8,
-    }  # fmt: skip
-    out: list[tuple[str, Any]] = []
-    for line in body[1].split(";")[:-1]:
-        kind, names = line.split(None, 1)
-        for name in names.split(","):
-            pointer, plain = "*" in name, name.strip(" *\n")
-            out.append((plain, ctypes.POINTER(kinds[kind]) if pointer else kinds[kind]))
-    return out
-
-
 class _Cell(ctypes.Structure):
-    _fields_ = _fields()
-
-
-def _processor() -> str:
-    """What this processor can do. A program that was made for another one could fail."""
-    try:
-        lines = pathlib.Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines()
-        return "".join(sorted({x for x in lines if x.startswith(("model name", "flags", "Features", "CPU part"))}))
-    except OSError:
-        return f"{platform.machine()} {platform.processor()} {platform.node()}"
-
-
-def _folder() -> pathlib.Path:
-    base = os.environ.get("METAREFEREE_CACHE") or os.path.join(
-        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "metareferee"
-    )
-    folder = pathlib.Path(base)
-    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    return folder
-
-
-def _compile(compiler: str, extra: tuple[str, ...], goal: pathlib.Path) -> bool:
-    """Translate fast.c. The finished file appears at once, so that two programs can do this at the same time."""
-    with tempfile.TemporaryDirectory(dir=goal.parent) as work:
-        made = pathlib.Path(work) / "fast.so"
-        command = [compiler, *ALWAYS, *extra, "-o", str(made), str(SOURCE), "-lm"]
-        try:
-            done = subprocess.run(command, capture_output=True, timeout=300, check=False)
-        except (OSError, subprocess.TimeoutExpired):
-            return False
-        if done.returncode or not made.exists():
-            return False
-        os.replace(made, goal)
-    return True
+    _fields_ = fields(SOURCE, "Cell")
 
 
 def load(path: pathlib.Path) -> ctypes.CDLL:
@@ -107,22 +50,7 @@ def load(path: pathlib.Path) -> ctypes.CDLL:
 @functools.cache
 def library() -> ctypes.CDLL | None:
     """The translated program, or nothing if this computer has no suitable compiler."""
-    if os.environ.get("METAREFEREE_FAST", "1") == "0":
-        return None
-    found = [os.environ.get("CC"), "cc", "gcc", "clang"]
-    compilers = [path for name in found if name and (path := shutil.which(name))]
-    source = SOURCE.read_bytes()
-    for compiler in dict.fromkeys(compilers):
-        for extra in TRIES:
-            what = "\0".join((compiler, str(os.path.getmtime(compiler)), *ALWAYS, *extra, _processor()))
-            try:
-                goal = _folder() / f"fast-{hashlib.sha256(source + what.encode()).hexdigest()[:20]}.so"
-                if not goal.exists() and not _compile(compiler, extra, goal):
-                    continue
-                return load(goal)
-            except OSError:
-                continue
-    return None
+    return translated(SOURCE, load)
 
 
 def threads_for(elements: int) -> int:
@@ -161,6 +89,9 @@ class FastCell:
         for name in ("lam", "shear", "c1", "c2", "bulk", "log_term", "average", "viscosity", "guard", "guard_start"):
             setattr(c, name, float(getattr(law, name)))
         c.rows = 0 if c.rubber else int(law.rows)
+        c.reduced, c.hourglass = int(s.reduced), s.hourglass
+        c.thick = s.material_damping * float(crush.duration[0])
+        c.relax = 3 * c.thick  # short against the test, but long enough for the time step
         c.distance, c.k = float(crush.touch.distance.numpy()[0]), float(crush.touch.k)
         c.friction, c.plate_friction = float(crush.touch.friction), float(crush.touch.plate_friction)
         c.damping, c.side_free = float(w["damping"].numpy()[0]), int(k.side_free.numpy()[0])
@@ -306,6 +237,10 @@ class FastCell:
             w[name].numpy()[:] = self.kept[name]
         w["resistance"].numpy()[:] = self._rows("resistance", 1)[:, 0]
         if not self.cell.rubber:
-            w["stress"].numpy()[:] = self._rows("stress", 16).reshape(-1, 4, 4)
-            w["plastic"].numpy()[:] = self._rows("plastic", 4)
+            stress, plastic = self._rows("stress", 16).reshape(-1, 4, 4), self._rows("plastic", 4)
+            w["stress"].numpy()[:] = stress[:, :1] if self.cell.reduced else stress
+            w["plastic"].numpy()[:] = plastic[:, :1] if self.cell.reduced else plastic
         self.show()
+
+
+__all__ = ["ALWAYS", "FastCell", "library", "load", "threads_for"]
