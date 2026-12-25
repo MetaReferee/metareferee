@@ -24,8 +24,8 @@ def test_linked_parts_are_refused(tmp_path):
 
 def test_a_repeated_entry_is_refused(tmp_path):
     """Most readers silently take the last value."""
-    with pytest.raises(FileError, match="appears twice near line 2"):
-        read_yaml(written(tmp_path, "speed: 1\nspeed: 100\n"))
+    with pytest.raises(FileError, match="'speed' appears twice, for the second time in line 3"):
+        read_yaml(written(tmp_path, "speed: 1\nname: x\nspeed: 100\n"))
 
 
 def test_no_objects_of_the_programming_language(tmp_path):

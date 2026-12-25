@@ -28,9 +28,14 @@ class _StrictLoader(yaml.SafeLoader):
     """A safe YAML reader that also refuses repeated keys, which would silently hide a value."""
 
     def construct_mapping(self, node: Any, deep: bool = False) -> dict:
-        keys = [self.construct_object(k, deep=deep) for k, _ in node.value]
-        if len(keys) != len(set(map(str, keys))):
-            raise yaml.YAMLError(f"a key appears twice near line {node.start_mark.line + 1}")
+        seen: set[str] = set()
+        for k, _ in node.value:
+            name = str(self.construct_object(k, deep=deep))
+            if name in seen:
+                raise yaml.YAMLError(
+                    f"the entry '{name}' appears twice, for the second time in line {k.start_mark.line + 1}"
+                )
+            seen.add(name)
         return super().construct_mapping(node, deep=deep)
 
 
