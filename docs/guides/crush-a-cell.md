@@ -94,7 +94,7 @@ These are the most frequent reasons for "unresolved":
 | --- | --- | --- |
 | A coarser mesh changes the curve | Even the finest mesh is not fine enough | Nothing at present. Such cells need more computing time than the recipe allows. |
 | The two engines disagree | The cell probably has several ways to fold, and tiny differences decide which one it takes | Look at both curves on the page. The part up to the first difference can still be useful. |
-| The cell snapped to a new shape | The cell flips over like a bent ruler | Use the numbers before the snap |
+| The cell snapped to a new shape | The cell flips over like a bent ruler, and the movement lasts for more than a tenth of the test. A shorter snap is only a note on the card. | Use the numbers before the snap |
 | The thinnest wall is only … elements thick | Some wall is very thin compared with the cell | Make this wall thicker |
 
 ## 5. Try rubber instead of plastic

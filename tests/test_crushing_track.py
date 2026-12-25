@@ -13,7 +13,7 @@ from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import random_cell, textbook
 from metareferee.metrics.energy import energy_figures
 from metareferee.tracks import run_track
-from metareferee.tracks.crushing import _too_much_motion, curve, distance
+from metareferee.tracks.crushing import _too_much_motion, curve, distance, jumps
 
 
 @pytest.fixture(scope="module")
@@ -327,6 +327,42 @@ def test_a_recipe_can_keep_the_pixels_or_fix_the_element_size():
     with pytest.raises(UnsupportedError, match="Only a pixel design"):
         cell_mesh(struts, {**rules, "outline": "pixels"}, 4)
     assert cell_mesh(struts, {**rules, "element_share": 0.03}, 4)[1]["element_mm"] == pytest.approx(0.03)
+
+
+class Jumping(MadeUp):
+    """The cell jumps twice, at 20% and at 40% strain. Together, both jumps last for `lasting` of the test."""
+
+    lasting = 0.0
+
+    def run(self, *a, **options):
+        r = super().run(*a, **options)
+        x = np.linspace(0, 0.6, 6001)
+        stress = np.interp(x, r.history["strain"], r.history["stress_MPa"])
+        jump = np.abs(x - 0.2) < self.lasting * 0.6 / 4 + 1e-9
+        jump |= np.abs(x - 0.4) < self.lasting * 0.6 / 4 + 1e-9
+        motion = np.where(jump, 0.5, 1e-4)
+        r.history = {"strain": x, "stress_MPa": stress, "motion": motion, "work": np.ones(len(x))}
+        r.health["motion_energy_share"] = 0.5
+        return r
+
+
+@pytest.mark.parametrize("lasting, verdict", [(0.09, "scored"), (0.11, "unresolved")])
+def test_a_short_jump_is_allowed_and_its_strain_stands_on_the_card(monkeypatch, lasting, verdict):
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    monkeypatch.setattr("metareferee.tracks.crushing.get_engine", lambda name: Jumping())
+    monkeypatch.setattr(Jumping, "lasting", lasting)
+    design = textbook("square", density=0.2, cell_mm=1.0)
+    card, raw = run_track("C", design)
+    assert card.verdict == verdict
+    begins = [0.2 - lasting * 0.15, 0.4 - lasting * 0.15]
+    assert jumps(raw[0], 0.01) == (pytest.approx(begins, abs=2e-4), pytest.approx(lasting, abs=1e-3))
+    if verdict == "scored":
+        assert card.results["jump_strains"] == pytest.approx(begins, abs=2e-4)
+        assert any("snaps to a new shape at 18.6% and 38.6% strain" in t for t in card.notes)
+        assert "Strains at which the cell snaps" in card_page(card, raw, design)
+    else:
+        assert "stayed in fast motion for 11% of the test" in " ".join(card.reasons)
+        assert "jump_strains" not in card.results
 
 
 @pytest.mark.parametrize("fast, words", [(0.47, "snapped to a new shape"), (0.53, "too fast for a slow test")])

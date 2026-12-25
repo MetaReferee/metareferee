@@ -72,6 +72,11 @@ FIGURES = {
         "MPa",
         "If it is clearly higher, the block is too small to show the first pattern of a large part.",
     ),
+    "jump_strains": (
+        "Strains at which the cell snaps to a new shape",
+        "",
+        "The cell flips over like a bent ruler. Just after that, the stress depends on the speed of the test.",
+    ),
     "pattern_cells": (
         "Cells in the first pattern",
         "",

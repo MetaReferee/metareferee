@@ -1,12 +1,25 @@
-# Open questions for the owner
+# Questions for the owner
 
 Each question has a suggested answer. Work continues with the suggestion until the owner decides.
 
-1. **Is the Apache License 2.0 right for the main package?** Suggested answer: yes. It allows everybody to use the code, also in companies, and protects the project against patent claims from contributors.
-2. **Which names should appear as authors in `CITATION.cff`?** Suggested answer: "The MetaReferee contributors" for now. Real names are needed before a paper or a release with a permanent identifier.
-3. **Who becomes the second maintainer?** Suggested answer: a colleague from mechanics or additive manufacturing. A referee needs at least two people who can check each other.
-4. **May the project use the published crushing curves of VideoMetamaterials?** The licence (CC BY 4.0) allows it. The open point is the download of 9.9 GB from the archive of ETH Zurich, which this development computer cannot reach. Suggested answer: start the prepared workflow [published-curves.yml](../.github/workflows/published-curves.yml). It downloads the data to a computer of GitHub, chooses 50 designs by a fixed rule, crushes them and prints the comparison. The authors should see the result at least 30 days before it becomes public in a text, and the log of a workflow in a public repository can be read by everybody. If you prefer a private comparison, download the data to your own computer and follow the steps in [validation/README.md](../validation/README.md).
-5. **How should the referee treat cells that snap?** Some cells jump to a new shape at a certain strain, like a bent ruler that flips over. Just after the jump, the stress depends on the speed of the test. The present limit (energy of motion at most 1% of the stored energy) therefore refuses every such cell. Since tests begin slowly, this is rare: none of the 20 cells of the study [plane_calibration](../studies/plane_calibration) exceeds the limit any more. Of 99 runs with flawed cells, nine still do, and two of them reach 17%. Suggested answer: allow the jump if it takes less than a tenth of the tested strain, and print the strain of the jump on the card. This would loosen a limit, so the decision is yours.
-6. **May this project get its own page on GitHub, and a few settings?** Only the owner can change these: a page for the organisation ([ready text](organisation_page.md)), a short description and keywords for the repository, the switch "private vulnerability reporting" under Settings → Security, and a rule that protects the branch `main`. Suggested answer: yes, it takes about ten minutes.
-7. **Who sends the letters to the other groups, and when?** Seven letters are ready for the owner. The first one goes to the authors of the truss catalogue, because they should see our differences before anybody else does. Suggested answer: the owner sends them after reading and changing them.
-8. **Should the official block become larger than 2 × 2 cells?** In ten cells of the study [rules_matter](../studies/rules_matter), a block of 4 × 4 cells changed the energy by −21% to +13%. It takes about six times as long to calculate. Suggested answer: keep 2 × 2 cells for now, because the card warns about the cells that need more. Before version 1.0 of the recipe, the cells with a warning should be tested in a larger block.
+## Open: only a person can do this
+
+1. **Who becomes the second maintainer?** The owner agreed that a second person is needed. Suggested answer: a colleague from mechanics or additive manufacturing. A referee needs at least two people who can check each other.
+2. **When do the seven letters go out?** The owner sends them after reading and changing them. The first one goes to the authors of the truss catalogue, because they should see our differences before anybody else does.
+3. **The page and the settings on GitHub.** The owner agreed. The program that writes this project has no right to change them, so a person has to do it. It takes about ten minutes:
+   - create a public repository named `.github` in the organisation, with a file `profile/README.md` that holds [this text](organisation_page.md);
+   - give the repository a short description and keywords;
+   - switch on "private vulnerability reporting" under Settings → Security;
+   - protect the branch `main` with a rule.
+
+## Answered by the owner on 25 December 2026
+
+| Question | Answer |
+| --- | --- |
+| Licence of the main package | Apache License 2.0 |
+| Names of the authors in `CITATION.cff` | "The MetaReferee contributors" for now. Real names are needed before a paper or a release with a permanent identifier. |
+| May the project use the published crushing curves of VideoMetamaterials? | Yes. The workflow [published-curves.yml](../.github/workflows/published-curves.yml) was started on the same day. The authors should see the result at least 30 days before it becomes public in a text. |
+| How should the referee treat cells that snap? | A snap is allowed if all fast movement takes less than a tenth of the tested strain. The card names the strains. This is recipe `crush-cell-2d` 0.7. |
+| Should the official block become larger than 2 × 2 cells? | Not now, because the card warns about the cells that need more. Before version 1.0 of the recipe, the cells with a warning should be tested in a larger block. |
+| Who sends the letters? | The owner |
+| May the work go on with Stage 3 and the later stages? | Yes |
