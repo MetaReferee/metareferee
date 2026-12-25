@@ -21,9 +21,11 @@ THICKEST = 0.6
 
 
 def wall_mesh(design: Design, coarseness: float, rules: dict[str, Any]) -> ShellMesh:
-    """The middle surface of one cell, turned so that the load runs along the third direction.
+    """The middle surface of all cells of the test, turned so that the load runs along the third direction.
 
-    coarseness: size of the triangles divided by the thickness of the wall. The recipe also limits their number.
+    coarseness: size of the triangles divided by the thickness of the wall. The recipe also limits their number. It can
+    also put the block between two plates (support: plates), and let it end at the sides, like a printed sample
+    (sides: open).
     """
     assert isinstance(design.shape, Surface)
     size, load = np.diag(design.cell_mm), np.abs(np.asarray(design.load_direction, float))
@@ -32,9 +34,26 @@ def wall_mesh(design: Design, coarseness: float, rules: dict[str, Any]) -> Shell
         raise UnsupportedError("The load must run along an edge of the cell.", source=design.name)
     fewest, most = rules["triangles_along_cell"]
     side = float(size.min())
-    m = surface_mesh(design.shape.equation, size, float(np.clip(coarseness * thick, side / most, side / fewest)))
+    element = float(np.clip(coarseness * thick, side / most, side / fewest))
     order = np.roll(np.arange(3), 2 - axis)  # a turn, not a mirror image
+    if between_plates(rules):
+        cells, cut = np.ones(3, int), np.zeros(3, bool)
+        cells[order], cut[order] = rules["cells"], [open_sides(rules)] * 2 + [True]
+        m = surface_mesh(design.shape.equation, size, element, cells=tuple(cells.tolist()), cut=tuple(cut.tolist()))
+    else:
+        m = surface_mesh(design.shape.equation, size, element)
+        cells = np.ones(3, int)
+        cells[order] = rules["cells"]
+        m = m.tiled(tuple(cells.tolist()))
     return joined(m.nodes[:, order], m.triangles, m.shift[..., order], m.size[order], m.cut[:, order])
+
+
+def between_plates(rules: dict[str, Any]) -> bool:
+    return bool(rules.get("support", "periodic") == "plates")
+
+
+def open_sides(rules: dict[str, Any]) -> bool:
+    return bool(rules.get("sides", "repeat") == "open")
 
 
 class ShellCrushing:
@@ -52,8 +71,8 @@ class ShellCrushing:
             return Support(False, "This engine needs a cell that repeats in every direction.")
         if not np.allclose(design.cell_mm, np.diag(np.diag(design.cell_mm))):
             return Support(False, "This engine needs a cell with right angles.")
-        if recipe.settings.get("support", "periodic") != "periodic":
-            return Support(False, "This engine cannot put a lattice between two plates yet.")
+        if open_sides(recipe.settings) and not between_plates(recipe.settings):
+            return Support(False, "A block with open sides needs two plates.")
         return Support(True)
 
     def run(
@@ -70,24 +89,27 @@ class ShellCrushing:
             return result
         rules = {**recipe.settings, **options}
         coarseness, flaw = rules.pop("coarseness", rules["triangle_over_thickness"][-1]), rules["flaw"]
+        plates, glued = between_plates(rules), rules.get("plates", "glued") == "glued"
         settings = ShellSettings(
             strain=rules["strain"], speed=rules["speed"], friction=rules["friction"], damping=rules["damping"],
-            side=rules.get("side", "free"), seed=flaw["seed"], wave=flaw["share_of_wall"],
+            side="fixed" if plates and (glued or open_sides(rules)) else rules.get("side", "free"), seed=flaw["seed"],
+            wave=flaw["share_of_wall"], glued=glued, plate_friction=rules.get("plate_friction", rules["friction"]),
         )  # fmt: skip
-        kept = ("cells", "strain", "speed", "friction", "damping", "side", "flaw", "triangles_along_cell")
+        kept = ("cells", "strain", "speed", "friction", "damping", "side", "flaw", "triangles_along_cell",
+                "support", "sides", "plates", "plate_friction")  # fmt: skip
         result.settings = {k: rules[k] for k in kept if k in rules} | {"coarseness": coarseness, "program": "shells.c"}
         assert isinstance(design.shape, Surface)
         thick = design.shape.wall_mm
         try:
-            cell = wall_mesh(design, coarseness, rules)
-            crush = ShellCrush(cell.tiled(tuple(rules["cells"])), thick, material, settings)
+            block = wall_mesh(design, coarseness, rules)
+            crush = ShellCrush(block, thick, material, settings)
             bent = crush.kept["curved"].reshape(-1, 3)
             radius = 1 / float(np.abs(np.linalg.eigvalsh(bent[:, [[0, 2], [2, 1]]])).max())
             facts = {
-                "solid_share": float(cell.areas.sum() * thick / cell.size.prod()),
+                "solid_share": float(block.areas.sum() * thick / block.size.prod()),
                 "thickness_over_radius": thick / radius,
-                "triangles": len(cell.triangles),
-                "triangle_mm": float(np.sqrt(4 / np.sqrt(3) * np.median(cell.areas))),
+                "triangles": len(block.triangles),
+                "triangle_mm": float(np.sqrt(4 / np.sqrt(3) * np.median(block.areas))),
             }
             if facts["thickness_over_radius"] > THICKEST:
                 raise UnsupportedError(

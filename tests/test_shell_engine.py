@@ -230,6 +230,101 @@ def test_two_floors_stop_each_other():
     assert middle[upper].mean() - middle[~upper].mean() == pytest.approx(thick, rel=0.06)
 
 
+def test_friction_holds_until_its_share_of_the_push():
+    """Two floors lie on each other. The upper one is pushed sideways: first friction holds like a spring, then it slides."""
+    thick, mesh = 0.1, surface_mesh("cos(z)", np.ones(3), 0.125)
+    crush = ShellCrush(mesh, thick, ELASTIC, ShellSettings(wave=0.0, side="fixed", friction=0.4))
+    x, before, f = (crush.kept[k].reshape(-1, 3) for k in ("x", "xo", "f"))
+    upper = x[:, 2] > 0.5
+    x[upper, 2] -= 0.5 - 0.95 * thick
+    crush._pairs()
+
+    def push(way):
+        """Sideways and upward force on the upper floor after it has moved by this distance."""
+        before[:] = x
+        x[upper, 0] += way
+        f[:] = 0
+        crush.forces(ctypes.byref(crush.c))
+        return f[upper].sum(0)[[0, 2]]
+
+    start, load = push(0.0)
+    spring, tiny = crush.c.k * len(x), 1e-5
+    assert abs(start) < 1e-9 and load > 0  # every node of both floors touches the other floor
+    assert push(tiny)[0] == pytest.approx(-spring * tiny) and push(tiny)[0] == pytest.approx(-2 * spring * tiny)
+    assert push(-2 * tiny)[0] == pytest.approx(0, abs=1e-9 * load) and crush.c.rubbed == 0
+    longest = 0.4 * load / spring
+    assert push(3 * longest)[0] == pytest.approx(-0.4 * load) and crush.c.rubbed == pytest.approx(0.8 * load * longest)
+    # the way back: friction first lets go, and then it holds in the other direction, also on other triangles
+    assert push(-longest)[0] == pytest.approx(0, abs=1e-6 * load)
+    assert push(-0.02)[0] == pytest.approx(0.4 * load) and push(0.5 * longest)[0] == pytest.approx(0.2 * load)
+
+
+# ---- two plates -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", ["gyroid", "primitive", "diamond"])
+def test_a_wall_that_is_cut_ends_in_the_plane_of_the_cut(name):
+    d = textbook(name, density=0.1)
+    whole = surface_mesh(d.shape.equation, np.full(3, 10.0), 0.8).areas.sum()
+    for cells, cut in (((1, 1, 1), (False, False, True)), ((1, 2, 1), (True, True, True))):
+        m = surface_mesh(d.shape.equation, np.full(3, 10.0), 0.8, cells=cells, cut=cut)
+        assert m.areas.sum() == pytest.approx(whole * np.prod(cells), rel=4e-3)
+        assert m.size == pytest.approx(10 * np.array(cells)) and (m.cut.any(0) == cut).all()
+        for k in range(3):
+            assert (m.nodes[m.cut[:, k] == -1, k] == 0).all()
+            assert m.nodes[m.cut[:, k] == 1, k] == pytest.approx(m.size[k])
+        assert not (m.shift[..., np.array(cut)]).any()  # nothing repeats where the block ends
+        side = np.linalg.norm(m.corners - np.roll(m.corners, 1, 1), axis=2)
+        assert side.min() > 0.1 and (m.beside < 0).any()
+    with pytest.raises(DesignError, match="cannot be repeated"):
+        m.tiled((2, 1, 1))
+
+
+@pytest.mark.parametrize(("glued", "waves"), [(True, 4), (False, 1)])
+def test_a_wall_between_two_plates_buckles_at_the_known_load(glued, waves):
+    """A glued wall cannot turn at its ends, and buckles in a full wave. A loose one turns, and buckles in half a wave."""
+    thick, mesh = 0.03, surface_mesh("cos(x)", np.ones(3), 1 / 12, cut=(False, False, True))  # two upright walls
+    h = crush_shells(mesh, thick, ELASTIC, strain=0.02, speed=1e-4, wave=0.02, side="fixed", glued=glued).history
+    plane = E * thick / (1 - NU**2)
+    one, late = 2 * np.pi**2 * plane * thick**2 / 12, h["strain"] > 0.012
+    assert h["stress_MPa"][late].mean() / one == pytest.approx(1.01 * waves, rel=0.03)
+    first = (h["strain"] > 3e-4) & (h["strain"] < 7e-4)
+    slope = np.polyfit(h["strain"][first], h["stress_MPa"][first], 1)[0]
+    assert slope == pytest.approx(2 * plane, rel=0.02)  # the edges do not sink into the plates
+
+
+@pytest.mark.parametrize(("friction", "holds"), [(1.2, True), (0.6, False)])
+def test_a_leaning_wall_slips_if_friction_is_too_small(friction, holds):
+    """The walls lean by 45 degrees, so they need a friction of 1 to stand."""
+    mesh = surface_mesh("cos(x)*cos(z) - sin(x)*sin(z)", np.ones(3), 1 / 12, cut=(False, False, True))
+    rules = {"wave": 0.0, "side": "fixed", "glued": False, "plate_friction": friction}
+    r = crush_shells(mesh, 0.05, ELASTIC, strain=0.02, speed=2e-4, **rules)
+    exact = (
+        2 * E * 0.05 / (1 - NU**2) * 0.5**1.5
+    )  # two walls; each one is longer, and only a part of its force is upright
+    ratio = np.interp(0.01, r.history["strain"], r.history["stress_MPa"]) / 0.01 / exact
+    assert ratio == pytest.approx(1, rel=0.05) if holds else abs(ratio) < 0.02
+    assert r.health["energy_account_error"] < 1e-3
+
+
+def test_a_single_block_between_two_plates():
+    """The sides are open, like those of a printed sample. The wall ends at the plates and stays there."""
+    d = textbook("primitive", density=0.12)
+    mesh = surface_mesh(d.shape.equation, np.full(3, 10.0), 1.0, cells=(1, 1, 1), cut=(True, True, True))
+    r = crush_shells(mesh, d.shape.wall_mm, PLASTIC, strain=0.3, speed=2e-3, side="fixed", wave=0.02)
+    assert r.outcome == "completed" and r.health["energy_account_error"] < 1e-3
+    x, height = r.shape["nodes_mm"], r.shape["size_mm"][2]
+    assert height == pytest.approx(7, rel=1e-3)
+    assert x[mesh.cut[:, 2] == 1, 2] == pytest.approx(height) and x[mesh.cut[:, 2] == -1, 2] == pytest.approx(0)
+    assert x[:, 2].min() > -1e-9 and x[:, 2].max() < height + 1e-9  # nothing passes through a plate
+    assert x[:, 0].min() < -0.05  # but the wall may bulge out at the sides
+    with pytest.raises(UnsupportedError, match="keep their width"):
+        crush_shells(mesh, d.shape.wall_mm, PLASTIC, strain=0.1)
+    sideways = surface_mesh(d.shape.equation, np.full(3, 10.0), 1.0, cut=(True, False, False))
+    with pytest.raises(UnsupportedError, match="needs two plates"):
+        crush_shells(sideways, d.shape.wall_mm, PLASTIC, strain=0.1, side="fixed")
+
+
 def test_a_gyroid_folds_and_touches_itself():
     d = textbook("gyroid", density=0.1)
     mesh = surface_mesh(d.shape.equation, np.full(3, 10.0), 1.0)
@@ -306,13 +401,31 @@ def test_the_load_can_run_along_every_edge():
     assert abs(found[0, 0, 1.0] / found[1.0, 0, 0] - 1) > 0.15
 
 
+def test_a_recipe_can_ask_for_plates():
+    """A block between plates is softer or stiffer than an endless lattice, depending on its edges and on its sides."""
+    gyroid, found = textbook("gyroid", density=0.1), {}
+    turned = Design("turned", gyroid.shape, gyroid.cell_mm, load_direction=(1.0, 0, 0))
+    for name, rules in {
+        "endless": {},
+        "glued": {"support": "plates"},
+        "loose": {"support": "plates", "plates": "touching", "plate_friction": 0.6},
+        "sample": {"support": "plates", "sides": "open"},
+    }.items():
+        r = ShellCrushing().run(turned, quick_recipe(strain=0.05, cells=[1, 1, 1], **rules), PLASTIC)
+        assert r.outcome == "completed", r.reason
+        found[name] = float(np.interp(0.01, r.history["strain"], r.history["stress_MPa"]))
+        assert all(r.settings[k] == v for k, v in rules.items())
+        assert (np.abs(r.history["side_strain"]).max() > 1e-3) == (name == "endless" or name == "loose")
+    assert found["glued"] > 1.3 * found["endless"] and found["loose"] < found["glued"]
+    assert found["sample"] < 0.9 * found["endless"]  # one cell with open sides
+
+
 def test_what_the_engine_refuses():
     engine, recipe = ShellCrushing(), quick_recipe()
     gyroid = textbook("gyroid", density=0.1)
     assert "surface equation" in engine.run(textbook("octet", density=0.1), recipe, PLASTIC).reason
     assert "only crushes" in engine.run(gyroid, Recipe.load("stiffness"), PLASTIC).reason
-    plates = quick_recipe(support="plates")
-    assert "plates" in engine.run(gyroid, plates, PLASTIC).reason
+    assert "needs two plates" in engine.run(gyroid, quick_recipe(sides="open"), PLASTIC).reason
     slanted = Design("x", gyroid.shape, gyroid.cell_mm, load_direction=(1.0, 0, 1.0))
     assert "along an edge" in engine.run(slanted, recipe, PLASTIC).reason
     thick = engine.run(textbook("gyroid", density=0.45), recipe, PLASTIC)
