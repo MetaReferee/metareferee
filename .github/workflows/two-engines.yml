@@ -1,0 +1,49 @@
+# The study in studies/two_engines_three_materials: both crushing programs on 40 plane cells of rubber and steel.
+# It only runs on request.
+name: study of two programs in three materials
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: two-engines-${{ github.ref }}
+
+jobs:
+  cells:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        material: [rubber, steel]
+        pair: ["01 02", "03 04", "05 06", "07 08", "09 10", "11 12", "honeycomb-15 honeycomb-30", "square-15 square-30", "triangle-15 triangle-30", "re-entrant-15 re-entrant-30"]
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install MetaReferee, the plug-in and fedoo
+        run: |
+          python -m pip install -e .
+          python -m pip install -e "./plugins/metareferee-engine-fedoo[solver]"
+      - name: Both programs repeat their reference cases
+        run: metareferee selftest native-crush fedoo-crush
+      - name: Crush the cells
+        env:
+          MATERIAL: ${{ matrix.material }}
+          PAIR: ${{ matrix.pair }}
+          OMP_NUM_THREADS: "1"
+        run: |
+          hundred=2; [ "$MATERIAL" = steel ] && hundred=3
+          cells=()
+          for c in $PAIR; do
+            case "$c" in
+              [0-9]*) cells+=("$MATERIAL:random-$hundred$c") ;;
+              *) cells+=("$MATERIAL:$c") ;;
+            esac
+          done
+          python studies/two_engines_three_materials/run.py run --cells "${cells[@]}"
