@@ -39,7 +39,8 @@ Two checks speak against an error of the program:
 
 *The energy is counted up to 40% strain and divided by the share of solid material. The typical size is the median, without the sign. For the first two rules, it says little, because the cells form two groups.*
 
-**Without a result:** random cell 104, random cell 107, random cell 108 and random cell 111.
+**Still being calculated:** random cells 104, 108 and 111.
+**Without a result:** random cell 107. The coarse mesh of cell 107 falls into separate parts.
 
 - **Friction** hardly matters for most of these cells. In three of them, the energy changes by more than 5% without it.
 - **Contact with the neighbours** matters in cells that fold far enough to touch their copies. In four cells, the energy changes by more than 5% if walls can pass through the neighbours.
@@ -63,7 +64,7 @@ The quick calculation can go further than any block. It looks for the first buck
 - The runs use only the own engine and its coarser mesh. In the study [plane_calibration](../plane_calibration), a finer mesh changed the curve by less than 5% in 15 of 20 cells.
 - All cells are plane, and the material is one hard plastic.
 - The quick calculation treats the material as elastic and all strains before buckling as small. For thick walls, it is only a hint.
-- The connection between the quick calculation and the energy was found after the first results were known. It should be tested with new cells.
+- The connection between the quick calculation and the energy was found after the first results were known. A [test with twelve new cells](../one_cell_or_block) has its predictions in writing, and it shows whether the connection is more than a coincidence.
 
 ## Repeat it
 
