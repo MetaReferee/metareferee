@@ -27,7 +27,7 @@ The curves of the last two were stored before the engine of this project existed
 
 A difference is the typical gap between two curves, as a share of their typical height ([formula](../../docs/design.md)). The engine lost or gained less than one part in 100,000 of the energy that was put in.
 
-Part of the gap to fedoo has a known cause: these stored curves use another definition of stress. The [comparison of the two engines](../engine_comparison) explains it.
+The gap to fedoo has known causes. These stored curves use another definition of stress, and another rule for turning the stress in strong shear. The plug-in of this project corrects both, and the study [plane_calibration](../plane_calibration) shows how well the engines agree since then.
 
 ## Limits
 
