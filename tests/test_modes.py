@@ -6,7 +6,7 @@ from scipy.spatial import cKDTree
 
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.engines.frames import Frame
-from metareferee.engines.modes import buckling
+from metareferee.engines.modes import buckling, first_pattern
 from metareferee.engines.native.engine import cell_mesh, slow_start, upright
 from metareferee.geometry.library import random_cell, textbook, unit_struts
 from metareferee.geometry.quads import pixel_mesh
@@ -42,6 +42,37 @@ def test_a_block_of_cells_buckles_earlier_than_one_cell():
     assert exact < four.stress < 1.05 * exact
     assert one.stress == pytest.approx(4 * four.stress, rel=0.03)
     assert four.strain == pytest.approx(four.stress / (E / (1 - NU**2) * wall), rel=0.05)
+
+
+@pytest.mark.parametrize("name", ["square", "honeycomb", "random"])
+def test_waves_in_one_cell_find_the_same_as_a_block_of_cells(name):
+    """A block of 4 x 4 cells holds all patterns that repeat after one, two or four cells, and no others."""
+    design = upright(random_cell(2, 16) if name == "random" else textbook(name, density=0.2, cell_mm=1.0))
+    rules = {**RULES, "elements_along_cell": 10}
+    one, four, sixteen = (cell_mesh(design, {**rules, "cells": [n, n]}, 3)[0] for n in (1, 2, 4))
+    for n, block in ((2, four), (4, sixteen)):
+        found = first_pattern(one, PLASTIC.lame_MPa, PLASTIC.shear_MPa, block=(n, n), repeats=(8,))
+        direct = buckling(block, PLASTIC.lame_MPa, PLASTIC.shear_MPa)
+        assert found.block_stress == pytest.approx(direct.stress, rel=1e-3)
+        assert found.stress <= found.block_stress
+
+
+def test_a_long_wave_agrees_with_beam_theory():
+    """In an endless square grid, whole columns lean to and fro in a long wave. The longer it is, the less it needs."""
+    wall = 0.04
+    mesh, _ = cell_mesh(textbook("square", radius_mm=wall / 2, cell_mm=1.0), {**RULES, "cells": [1, 1]}, 4)
+    for n in (4, 8):
+        found = first_pattern(mesh, PLASTIC.lame_MPa, PLASTIC.shear_MPa, repeats=(n,))
+        exact = theory("square", wall, [(0, 1 / n)])
+        assert found.cells == (1, n)
+        assert exact < found.stress < 1.05 * exact
+        assert found.strain == pytest.approx(found.stress / (E / (1 - NU**2) * wall), rel=0.05)
+
+
+def test_a_honeycomb_needs_no_longer_pattern():
+    mesh, _ = cell_mesh(upright(textbook("honeycomb", density=0.15, cell_mm=1.0)), {**RULES, "cells": [1, 1]}, 4)
+    found = first_pattern(mesh, PLASTIC.lame_MPa, PLASTIC.shear_MPa)
+    assert found.cells == (1, 1) and found.stress == pytest.approx(found.block_stress)
 
 
 def test_a_column_between_two_plates():

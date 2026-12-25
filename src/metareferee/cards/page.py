@@ -58,6 +58,21 @@ FIGURES = {
     "efficiency": ("Efficiency", "", "1 would be a perfectly level stress."),
     "first_peak_MPa": ("First peak", "MPa", "Highest stress before the first drop."),
     "first_peak_strain": ("Strain at the first peak", "", "Share of the height that was squeezed away by then."),
+    "buckling_MPa": (
+        "Stress at which a large part begins to buckle",
+        "MPa",
+        "Calculated for a perfect elastic sheet without end. Thick walls bend for good before they reach it.",
+    ),
+    "buckling_in_block_MPa": (
+        "The same for the tested block of cells",
+        "MPa",
+        "If it is clearly higher, the block is too small to show the first pattern of a large part.",
+    ),
+    "pattern_cells": (
+        "Cells in the first pattern",
+        "",
+        "The pattern in which a large part buckles first repeats after so many cells sideways and along the load.",
+    ),
     "peak_ratio": ("First peak / plateau", "", "Values far above 1 mean a hard first blow."),
     "flatness": ("Unevenness of the plateau", "", "0 would be perfectly level."),
     "second_end": ("End of the plateau, from efficiency", "", "Strain at which the part works most efficiently."),

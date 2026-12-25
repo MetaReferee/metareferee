@@ -124,6 +124,18 @@ def test_the_page_draws_the_curve_and_names_every_figure(monkeypatch):
     assert all(FIGURES[name][0] in page for name in card.results if name not in drawn)
 
 
+@pytest.mark.parametrize("name, long", [("square", True), ("honeycomb", False)])
+def test_the_card_warns_if_a_large_part_would_buckle_earlier(monkeypatch, name, long):
+    """The columns of a square grid lean in long waves, which do not fit into the tested block of 2 x 2 cells."""
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    monkeypatch.setattr("metareferee.tracks.crushing.get_engine", lambda _: MadeUp())
+    card, _ = run_track("C", textbook(name, density=0.15, cell_mm=1.0), quick=True)
+    assert any("A large part may be weaker" in t for t in card.notes) == long
+    assert card.results["pattern_cells"] == ([1, 8] if long else [1, 1])
+    ratio = card.results["buckling_MPa"] / card.results["buckling_in_block_MPa"]
+    assert ratio == pytest.approx(0.64 if long else 1.0, abs=0.02)
+
+
 def test_walls_that_pass_through_each_other_make_a_card_unresolved(monkeypatch):
     """This is how an engine that misses a contact is caught, even if both curves agree."""
     square = np.array([[0.0, 0.0], [0.5, 0], [0.5, 0.5], [0, 0.5]])
@@ -158,7 +170,7 @@ def test_a_first_peak_above_the_buckling_stress_is_pointed_out(monkeypatch):
     """The made-up curve has no peak at first, and then one that is far above the theory of 0.7 MPa."""
     monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
     monkeypatch.setattr("metareferee.tracks.crushing.get_engine", lambda name: MadeUp())
-    words = "begin to buckle"
+    words = "times as high as the stress"
     card, _ = run_track("C", textbook("square", density=0.2, cell_mm=1.0))
     assert not any(words in t for t in card.notes)
     usual = MadeUp.run

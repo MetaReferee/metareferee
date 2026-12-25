@@ -11,11 +11,18 @@ This module finds the point beforehand, with the mesh of the crushing test:
 
 The material counts as elastic, and all changes of shape before buckling count as small. For thick walls, the material
 yields first, and the buckling strain is then only a large number without a meaning.
+
+A second question belongs here as well: how many cells must be tested together? The first pattern may repeat only after
+two, four or more cells, and a smaller block cannot show it. `first_pattern` finds the answer with a single cell, by the
+method of Bloch waves: in a wave, each cell moves like its neighbour, only a certain part of a swing later.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
+from fractions import Fraction
+from functools import cached_property
 from typing import Any
 
 import numpy as np
@@ -55,6 +62,22 @@ class Buckling:
     shape: np.ndarray
 
 
+@dataclass(frozen=True)
+class FirstPattern:
+    """The first buckling pattern of an endless sheet of cells.
+
+    strain, stress: average strain and stress at which the sheet buckles. Infinite if it never does.
+    cells:          the pattern repeats after so many cells sideways and along the load.
+    block_stress:   the stress at which a repeating block of a given size buckles. It is higher if the first pattern
+                    does not fit into the block.
+    """
+
+    strain: float
+    stress: float
+    cells: tuple[int, int]
+    block_stress: float
+
+
 def _slopes(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Slopes of the corner functions at the four points of each element (elements, points, corners, 2), and areas."""
     local = np.array([0.25 * _CORNERS * (1 + _CORNERS[:, ::-1] * p[::-1]) for p in _POINTS])  # points, corners, 2
@@ -77,6 +100,112 @@ def _strain_rows(slope: np.ndarray, area: np.ndarray, average: float) -> np.ndar
     return b
 
 
+class _Squeezed:
+    """A cell under a tiny squeeze: its resistance, and how the stress in its walls lowers this resistance."""
+
+    def __init__(self, mesh: QuadMesh, lame: float, shear: float, free_sides: bool, average: float) -> None:
+        self.mesh = mesh
+        x, n = mesh.corners, len(mesh.nodes)
+        slope, area = _slopes(x)
+        b = _strain_rows(slope, area, average)
+        d = np.array([[lame + 2 * shear, lame, 0], [lame, lame + 2 * shear, 0], [0, 0, shear]])
+        self.k = k = np.einsum("eqai,ab,eqbj,eq->eij", b, d, b, area)
+        self.dof = dof = (2 * mesh.quads[:, :, None] + np.arange(2)).reshape(len(k), 8)
+        self.rows, self.cols = np.repeat(dof, 8, axis=1).ravel(), np.tile(dof, (1, 8)).ravel()
+        self.area = area
+
+        held = mesh.bottom | mesh.top if mesh.plates else np.arange(n) == 0  # without plates, one held node is enough
+        self.free = np.flatnonzero(np.repeat(~held, 2))
+        self.stiff = self.assemble(k)
+        self.solve = splu(self.stiff, **_SYMMETRIC).solve
+        # movement for one unit of average strain sideways and along the load
+        even = np.zeros((2, len(k), 8))
+        even[0, :, 0::2], even[1, :, 1::2] = x[..., 0], x[..., 1]
+        move = []
+        for u in even:
+            load = np.bincount(dof.ravel(), np.einsum("eij,ej->ei", k, u).ravel(), 2 * n)
+            move.append(u + self.every(self.solve(-load[self.free]))[dof])
+        size = mesh.size.prod()
+        c = np.array([[np.einsum("ei,eij,ej->", p, k, q) / size for q in move] for p in move])
+        side = -c[0, 1] / c[0, 0] if free_sides and not mesh.plates else 0.0
+        squeezed = -(move[1] + side * move[0])
+        self.stress = float(c[1, 1] + side * c[0, 1])  # average stress for the strain 1
+        inside = np.einsum("ab,eqbi,ei->eqa", d, b, squeezed)
+        tensor = np.stack([inside[..., [0, 2]], inside[..., [2, 1]]], -2)
+        softer = np.einsum("eqna,eqab,eqmb,eq->enm", slope, tensor, slope, area)
+        self.softer = -np.einsum("enm,ab->enamb", softer, np.eye(2)).reshape(len(k), 8, 8)
+
+    def assemble(self, parts: np.ndarray, free: np.ndarray | None = None) -> csc_matrix:
+        n, free = 2 * len(self.mesh.nodes), self.free if free is None else free
+        return coo_matrix((parts.ravel(), (self.rows, self.cols)), (n, n)).tocsc()[free][:, free]
+
+    def every(self, moves: np.ndarray) -> np.ndarray:
+        """Movement of all nodes, also of the ones that are held."""
+        out = np.zeros(2 * len(self.mesh.nodes))
+        out[self.free] = moves
+        return out
+
+    @cached_property
+    def push(self) -> csc_matrix:
+        return self.assemble(self.softer)
+
+    def wave(self, q: tuple[Fraction, Fraction]) -> float:
+        """Strain at which the sheet buckles in a wave. Each cell is the share q of a swing ahead of the one before."""
+        if not any(q):
+            free, k, push = self.free, self.stiff, self.push
+        else:  # no node must be held, because a wave cannot move the whole sheet
+            lag = np.exp(2j * np.pi * (self.mesh.shift @ np.array(q, float)))
+            turn = np.repeat(lag, 2, axis=1)
+            both, free = turn.conj()[:, :, None] * turn[:, None, :], np.arange(2 * len(self.mesh.nodes))
+            k, push = self.assemble(self.k * both, free), self.assemble(self.softer * both, free)
+        inverse = LinearOperator(k.shape, splu(k, **_SYMMETRIC).solve, dtype=k.dtype)
+        start = np.random.default_rng(1).normal(size=len(free)).astype(k.dtype)
+        try:
+            factor = eigsh(push, k=1, M=k, Minv=inverse, which="LA", tol=1e-5, v0=start, return_eigenvectors=False)
+        except ArpackNoConvergence:
+            return float("inf")
+        return float(1 / factor[0]) if factor[0] > 1e-9 else float("inf")
+
+
+def _waves(repeats: Iterable[int]) -> list[tuple[Fraction, Fraction]]:
+    """All waves that repeat after one of these numbers of cells, each only once. q and -q are the same pattern."""
+    found: dict[tuple[Fraction, Fraction], None] = {}
+    for n in repeats:
+        for i in range(n):
+            for j in range(n):
+                q = (Fraction(i, n), Fraction(j, n))
+                if ((-q[0]) % 1, (-q[1]) % 1) not in found:
+                    found[q] = None
+    return list(found)
+
+
+def first_pattern(
+    mesh: QuadMesh,
+    lame: float,
+    shear: float,
+    *,
+    block: tuple[int, int] = (2, 2),
+    repeats: Iterable[int] = (1, 2, 3, 4, 8),
+    free_sides: bool = True,
+    average: float = 0.95,
+) -> FirstPattern:
+    """First buckling of an endless sheet, whatever the number of cells after which its pattern repeats.
+
+    mesh:    a single cell.
+    block:   size of the block that is tested, in cells.
+    repeats: the numbers of cells after which a pattern may repeat. The answer is only as complete as this list.
+    """
+    cell, found = _Squeezed(mesh, lame, shear, free_sides, average), {}
+    for q in _waves([*repeats, *block]):
+        found[q] = cell.wave(q)
+    first = min(found, key=lambda q: (round(found[q], 9), q[0].denominator * q[1].denominator))
+    fits = min(v for q, v in found.items() if not any(n % p.denominator for n, p in zip(block, q)))
+    if not np.isfinite(found[first]):
+        return FirstPattern(float("inf"), float("inf"), (1, 1), float("inf"))
+    cells = (first[0].denominator, first[1].denominator)
+    return FirstPattern(found[first], found[first] * cell.stress, cells, fits * cell.stress)
+
+
 def buckling(
     mesh: QuadMesh, lame: float, shear: float, *, free_sides: bool = True, average: float = 0.95, seed: int = 1
 ) -> Buckling:
@@ -93,43 +222,8 @@ def buckling(
     another question: how does a cell with a fixed small waviness bend under 98% of the buckling stress? This grows
     mainly in the first patterns, and it does not depend on the mesh or on chance.
     """
-    x, n = mesh.corners, len(mesh.nodes)
-    slope, area = _slopes(x)
-    b = _strain_rows(slope, area, average)
-    d = np.array([[lame + 2 * shear, lame, 0], [lame, lame + 2 * shear, 0], [0, 0, shear]])
-    k = np.einsum("eqai,ab,eqbj,eq->eij", b, d, b, area)
-    dof = (2 * mesh.quads[:, :, None] + np.arange(2)).reshape(len(k), 8)
-    rows, cols = np.repeat(dof, 8, axis=1).ravel(), np.tile(dof, (1, 8)).ravel()
-
-    held = mesh.bottom | mesh.top if mesh.plates else np.arange(n) == 0  # without plates, holding one node is enough
-    free = np.flatnonzero(np.repeat(~held, 2))
-
-    def assemble(parts: np.ndarray) -> csc_matrix:
-        return coo_matrix((parts.ravel(), (rows, cols)), (2 * n, 2 * n)).tocsc()[free][:, free]
-
-    def every(moves: np.ndarray) -> np.ndarray:  # movement of all nodes, also of the ones that are held
-        out = np.zeros(2 * n)
-        out[free] = moves
-        return out
-
-    stiff = assemble(k)
-    solve = splu(stiff, **_SYMMETRIC).solve
-    # movement for one unit of average strain sideways and along the load
-    even = np.zeros((2, len(k), 8))
-    even[0, :, 0::2], even[1, :, 1::2] = x[..., 0], x[..., 1]
-    move = []
-    for u in even:
-        load = np.bincount(dof.ravel(), np.einsum("eij,ej->ei", k, u).ravel(), 2 * n)
-        move.append(u + every(solve(-load[free]))[dof])
-    size = mesh.size.prod()
-    c = np.array([[np.einsum("ei,eij,ej->", p, k, q) / size for q in move] for p in move])
-    side = -c[0, 1] / c[0, 0] if free_sides and not mesh.plates else 0.0
-    squeezed = -(move[1] + side * move[0])
-    stress = float(c[1, 1] + side * c[0, 1])  # average stress for the strain 1
-    inside = np.einsum("ab,eqbi,ei->eqa", d, b, squeezed)
-    tensor = np.stack([inside[..., [0, 2]], inside[..., [2, 1]]], -2)
-    softer = np.einsum("eqna,eqab,eqmb,eq->enm", slope, tensor, slope, area)
-    push = assemble(-np.einsum("enm,ab->enamb", softer, np.eye(2)).reshape(len(k), 8, 8))
+    cell, n = _Squeezed(mesh, lame, shear, free_sides, average), len(mesh.nodes)
+    stiff, push, solve, free, area = cell.stiff, cell.push, cell.solve, cell.free, cell.area
     start, inverse = np.random.default_rng(1).normal(size=len(free)), LinearOperator(stiff.shape, solve, dtype=float)
     try:
         factor, pattern = eigsh(push, k=1, M=stiff, Minv=inverse, which="LA", tol=1e-6, v0=start)
@@ -141,12 +235,12 @@ def buckling(
     wave = mesh.waviness(seed)
     wave = wave if mesh.plates else wave - wave[0]
     nearly = splu(stiff - (NEARLY_BETWEEN_PLATES if mesh.plates else NEARLY) * strain * push, **_SYMMETRIC)
-    shape = every(nearly.solve(push @ wave.ravel()[free])).reshape(n, 2)
-    v = every(first).reshape(n, 2)
+    shape = cell.every(nearly.solve(push @ wave.ravel()[free])).reshape(n, 2)
+    v = cell.every(first).reshape(n, 2)
     mass = np.bincount(mesh.quads.ravel(), np.repeat(area.sum(1) / 4, 4), n)
     if not mesh.plates:
         for move_all in (shape, v):  # without the movement of the whole cell
             move_all -= (mass[:, None] * move_all).sum(0) / mass.sum()
     swing = np.sqrt((mass[:, None] * v**2).sum() / float(first @ (stiff @ first)))
     period = float(2 * np.pi * swing * np.sqrt(lame + 2 * shear) / mesh.size[1])
-    return Buckling(strain, strain * stress, period, shape / np.linalg.norm(shape, axis=1).max())
+    return Buckling(strain, strain * cell.stress, period, shape / np.linalg.norm(shape, axis=1).max())
