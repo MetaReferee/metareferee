@@ -125,6 +125,14 @@ FIGURES = {
     "block_sizes": ("Tested blocks", "", "Cells in each direction."),
     "block_energy": ("Their energy, divided by that of the endless pattern", "", "In the same order."),
     "block_error": ("Distance between their curves and that of the endless pattern", "", "0 would be a perfect match."),
+    "crack_strain": (
+        "First cracks from this compression on",
+        "",
+        "For a solid that breaks when it is stretched by 20%. The cell is safe before this point.",
+    ),
+    "break_strains": ("Other elongations at break", "", "Look up the value of your own material."),
+    "cracks_from": ("First cracks for these values", "", "In the same order. A dash means not before the end."),
+    "energy_until_cracks_MPa": ("Energy until then", "MJ/m³", "In the same order."),
     "gain_fair": (
         "Energy of the graded part, divided by that of the even one",
         "",

@@ -12,6 +12,7 @@ The newest changes come first. Recipe versions are independent of the version of
 - New command `metareferee guess` (in preparation): a trained network guesses the crushing curve of a square plane cell in a moment. The program is ready, and the network will follow when its training data is complete.
 - Submissions can arrive as a pull request. An automatic check reads the files, but never runs anything from them. See [submissions](submissions).
 - New command `metareferee export`: writes the crushing test of a plane cell as an input file for CalculiX, Abaqus or LS-DYNA. See the guide [Repeat a test in your own solver](docs/guides/other-solvers.md).
+- New Track F (experimental): warns at which compression the solid could begin to crack, for several values of the elongation at break.
 - New Track G (experimental): a part with four layers of different density against an even part of the same weight, for several allowed stresses.
 - New Track P (experimental): `metareferee prediction` gives out pictures of cells and scores predicted curves, their ranges and the order of the cells.
 - The diagrams of cards name the parts that are compared, for example the blocks of Track S.

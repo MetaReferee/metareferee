@@ -43,6 +43,8 @@ TRACKS: dict[str, dict[str, Any]] = {
           "designs": "struts", "main_result": "retention"},
     "E": {"question": "How much energy does a plane cell take in, compared with the best textbook lattice?",
           "recipe": "energy-cell-2d", "designs": "plane cells", "main_result": "energy_share"},
+    "F": {"question": "At which compression could the solid begin to crack?", "recipe": "crack-cell-2d",
+          "designs": "plane cells", "main_result": "crack_strain"},
     "G": {"question": "Does a part whose layers have different densities take in more energy than an even part?",
           "recipe": "graded-cell-2d", "designs": "plane cells", "main_result": "gain_fair"},
     "R": {"question": "How much height and strength does a cell keep when it is squeezed again and again?",

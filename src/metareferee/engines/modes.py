@@ -19,7 +19,7 @@ method of Bloch waves: in a wave, each cell moves like its neighbour, only a cer
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import cached_property
@@ -29,6 +29,7 @@ import numpy as np
 from scipy.sparse import coo_matrix, csc_matrix, identity
 from scipy.sparse.linalg import ArpackNoConvergence, LinearOperator, eigsh, splu
 
+from metareferee.errors import UnsupportedError
 from metareferee.geometry.quads import QuadMesh
 
 _G = 1 / np.sqrt(3)
@@ -100,6 +101,26 @@ def _strain_rows(slope: np.ndarray, area: np.ndarray, average: float) -> np.ndar
     return b
 
 
+def softest(push: csc_matrix, stiff: csc_matrix, solve: Callable, exact: float) -> tuple[float, np.ndarray]:
+    """The movement for which the stress takes away the largest share of the resistance, and this share.
+
+    In a nearly solid block, very many movements are almost equally soft. No search can separate them, and none has to:
+    after a while, any of them is good enough.
+    """
+    start = np.random.default_rng(1).normal(size=stiff.shape[0]).astype(stiff.dtype)
+    inverse = LinearOperator(stiff.shape, solve, dtype=stiff.dtype)
+    for limit, tries in ((exact, 50), (max(exact, 0.01), 500)):
+        try:
+            share, moves = eigsh(push, k=1, M=stiff, Minv=inverse, which="LA", tol=limit, maxiter=tries, v0=start)
+            return float(share[0]), moves[:, 0]
+        except ArpackNoConvergence:
+            continue
+    raise UnsupportedError(
+        "The search for the first buckling pattern did not come to an end.",
+        advice="Use a slightly different number of elements or pixels.",
+    )
+
+
 class _Squeezed:
     """A cell under a tiny squeeze: its resistance, and how the stress in its walls lowers this resistance.
 
@@ -160,24 +181,21 @@ class _Squeezed:
     def push(self) -> csc_matrix:
         return self.assemble(self.softer)
 
-    def wave(self, q: tuple[Fraction, Fraction]) -> float:
+    def wave(self, q: tuple[Fraction, Fraction], exact: float = 1e-5) -> float:
         """Strain at which the sheet buckles in a wave. Each cell is the share q of a swing ahead of the one before."""
         if not any(q):
             free, k, push = self.free, self.stiff, self.push
         else:  # no node must be held, because a wave cannot move the whole sheet to one side
             lag = np.exp(2j * np.pi * (self.mesh.shift @ np.array(q, float)))
+            if all((2 * v).denominator == 1 for v in q):  # the next cell moves alike or in the opposite way
+                lag = np.rint(lag.real)
             turn = np.repeat(lag, 2, axis=1)
             both, free = turn.conj()[:, :, None] * turn[:, None, :], np.arange(2 * len(self.mesh.nodes))
             k, push = self.assemble(self.k * both, free), self.assemble(self.softer * both, free)
             k = k + 1e-12 * float(k.diagonal().real.mean()) * identity(len(free), format="csc")
             # without this tiny resistance, columns that hang together with nothing could slide past each other freely
-        inverse = LinearOperator(k.shape, splu(k, **_SYMMETRIC).solve, dtype=k.dtype)
-        start = np.random.default_rng(1).normal(size=len(free)).astype(k.dtype)
-        try:
-            factor = eigsh(push, k=1, M=k, Minv=inverse, which="LA", tol=1e-5, v0=start, return_eigenvectors=False)
-        except ArpackNoConvergence:
-            return float("inf")
-        return float(1 / factor[0]) if factor[0] > 1e-9 else float("inf")
+        share, _ = softest(push, k, splu(k, **_SYMMETRIC).solve if any(q) else self.solve, exact)
+        return 1 / share if share > 1e-9 else float("inf")
 
     def first_yield(self, limit: float, share: float = 0.01) -> float:
         """Average strain at which this share of the solid has reached the stress `limit` (von Mises).
@@ -247,14 +265,10 @@ def buckling(
     """
     cell, n = _Squeezed(mesh, lame, shear, free_sides, average), len(mesh.nodes)
     stiff, push, solve, free, area = cell.stiff, cell.push, cell.solve, cell.free, cell.area
-    start, inverse = np.random.default_rng(1).normal(size=len(free)), LinearOperator(stiff.shape, solve, dtype=float)
-    try:
-        factor, pattern = eigsh(push, k=1, M=stiff, Minv=inverse, which="LA", tol=1e-6, v0=start)
-    except ArpackNoConvergence:
-        factor = np.zeros(1)
-    if factor[0] <= 1e-9:
+    share, first = softest(push, stiff, solve, 1e-6)
+    if share <= 1e-9:
         return Buckling(float("inf"), float("inf"), 0.0, np.zeros((n, 2)))
-    strain, first = float(1 / factor[0]), pattern[:, 0]
+    strain = 1 / share
     wave = mesh.waviness(seed)
     wave = wave if mesh.plates else wave - wave[0]
     nearly = splu(stiff - (NEARLY_BETWEEN_PLATES if mesh.plates else NEARLY) * strain * push, **_SYMMETRIC)

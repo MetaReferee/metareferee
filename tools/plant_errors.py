@@ -84,6 +84,7 @@ TESTS = {
     "geometry/density.py": ["targets_and_energy", "families"],
     "geometry/families.py": ["families"],
     "prediction.py": ["prediction"],
+    "tracks/cracks.py": ["cracks"],
     "tracks/energy.py": ["targets_and_energy"],
     "tracks/graded.py": ["graded"],
     "tracks/references.py": ["targets_and_energy", "stability_track"],
@@ -96,7 +97,7 @@ TESTS = {
 }
 QUICK = "design struts readers equations raster metrics stats frames cards tracks testdata checks quads planted".split()
 SLOW = (
-    "curves families modes defects stability_track waves size reuse graded prediction targets_and_energy "
+    "curves families modes defects stability_track waves size reuse graded cracks prediction targets_and_energy "
     "crushing_track stiffness_engines fast_engine crushing_engine strut_engine validation assistant cli examples docs"
 ).split()
 PHYSICS = ("engines/", "geometry/", "metrics/", "stats/", "tracks/", "defects/")

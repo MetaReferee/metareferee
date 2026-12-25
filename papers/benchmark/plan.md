@@ -10,7 +10,7 @@ Several methods design cells for a wanted stress-strain curve. Each paper report
 
 ## The main measure
 
-The capped curve error of [Track T](../../docs/design.md#15-measurements), averaged over the 200 targets of the set `mr-2d-test`, with 1 and with 10 tries per target. Each target counts as one observation. The ranges come from drawing the targets again, and methods that cannot be separated share a rank.
+The capped curve error of [Track T](../../docs/design.md#16-measurements), averaged over the 200 targets of the set `mr-2d-test`, with 1 and with 10 tries per target. Each target counts as one observation. The ranges come from drawing the targets again, and methods that cannot be separated share a rank.
 
 ## What will be reported in any case
 

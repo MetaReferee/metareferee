@@ -42,6 +42,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track C for lattices of struts in space, calculated with beams | Works, experimental. A test takes a few minutes. No second engine confirms it yet. |
 | Track R: how much height and strength a plane cell keeps when it is squeezed again and again | Works, experimental |
 | Track S: how many cells a real block needs before the result of an endless pattern holds | Works, experimental |
+| Track F: at which compression the solid could begin to crack | Works as a warning, experimental. It does not simulate the cracks themselves. |
 | Track G: does a part whose layers have different densities take in more energy than an even part of the same weight? | Works, experimental |
 | Track P: how well a program predicts crushing curves from pictures | The scoring works. The cells and their curves are being calculated. |
 | Track W: frequencies that cannot travel through a lattice | Works, experimental |

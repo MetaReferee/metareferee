@@ -218,8 +218,8 @@ class NativeCrush:
         across = rules.pop("across", rules["elements_across_wall"][-1])
         names = ("strain", "friction", "plate_friction", "contact_stiffness", "copies", "side")
         names += ("speed", "damping", "stop_ratio", "stop_filled", "device", "reduced", "hourglass", "material_damping")
-        names += ("cycles", "steady")
-        settings = CrushSettings(**{k: rules[k] for k in names if k in rules})
+        names += ("cycles", "steady", "watch")
+        settings = CrushSettings(**{k: tuple(rules[k]) if k == "watch" else rules[k] for k in names if k in rules})
         kept = (*names, "support", "element_share", "elements_along_cell", "cells", "flaw", "outline", "corner_radius")
         kept += ("swings_before_buckling", "reported_force")
         result.settings = {k: rules[k] for k in kept if k in rules} | {"across": across}

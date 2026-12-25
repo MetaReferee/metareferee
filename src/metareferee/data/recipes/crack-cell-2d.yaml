@@ -1,0 +1,40 @@
+schema: metareferee/recipe/1
+name: crack-cell-2d
+track: F
+version: "0.1"
+status: experimental
+test: crushing
+summary: The crushing test of crush-cell-2d, which also watches how far the solid is stretched. It warns of first cracks.
+materials: [house-plastic-1]
+sampling_points: 101
+settings:                       # the same as in crush-cell-2d 0.7 where no remark follows
+  cells: [2, 2]
+  strain: 0.6
+  stop_ratio: 10
+  stop_filled: 0.9
+  watch: [0.05, 0.1, 0.2, 0.5, 1.0]   # plastic strains under tension at which a solid could break
+  main_limit: 0.2               # the one that counts for the main figure
+  cracked_share: 0.01           # first cracks: this share of the solid has passed the limit
+  side: free
+  friction: 0.4
+  copies: true
+  flaw: {share_of_wall: 0.01, seed: 20260101, buckling_share_of_wall: 0.05}
+  outline: smooth
+  corner_radius: 0.25
+  elements_across_wall: [4, 6]
+  elements_along_cell: 80
+  smallest_element: 0.004
+  speed: 1.0e-3
+  sound_poisson: 0.35
+  swings_before_buckling: 10
+  longest_slow_start: 10
+  damping: 0.1
+  compare_until: 2
+quality_limits:
+  crack_strain_difference: 0.05   # as a share of the height
+  motion_energy_share: 0.01
+  jump_share: 0.1
+  energy_account_error: 0.02
+  engine_difference: 0.10
+  mesh_difference: 0.10
+  overlap_share: 0.0001

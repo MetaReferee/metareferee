@@ -16,9 +16,10 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.linalg import eigh
 from scipy.sparse import coo_matrix, csc_matrix
-from scipy.sparse.linalg import ArpackNoConvergence, LinearOperator, eigsh, splu
+from scipy.sparse.linalg import splu
 
 from metareferee.core.design import Struts
+from metareferee.engines.modes import softest
 from metareferee.geometry.struts import normalise
 
 # one strut with a sideways shape of third order: end positions and end slopes, for length 1
@@ -264,16 +265,11 @@ def first_pattern(
     ends = squeezed.reshape(len(f.dof), 2, p)[:, :, :d]
     forces = f.pull * np.einsum("ni,ni->n", ends[:, 1] - ends[:, 0], f.along)
     push = sparse(-forces[:, None, None] * f.tension)
-    inverse = LinearOperator(stiff.shape, solve, dtype=float)
-    start = np.random.default_rng(1).normal(size=len(free))
-    try:
-        factor, vector = eigsh(push, k=1, M=stiff, Minv=inverse, which="LA", tol=1e-6, v0=start)
-    except ArpackNoConvergence:
-        factor = np.zeros(1)
+    share, first = softest(push, stiff, solve, 1e-6)
     count = len(f.start) // parts
-    if factor[0] <= 1e-9:
+    if share <= 1e-9:
         return Pattern(float("inf"), float("inf"), 0.0, np.zeros((count, parts + 1, d)))
-    strain, first = float(1 / factor[0]), vector[:, 0]
+    strain = 1 / share
     heavy = coo_matrix((f.m.ravel(), (rows, cols)), (whole, whole)).tocsr()
     swinging, even = every(first), np.tile(np.eye(d, p), (whole // p, 1, 1)).transpose(0, 2, 1).reshape(whole, d)
     swinging -= even @ np.linalg.solve(even.T @ (heavy @ even), even.T @ (heavy @ swinging))  # the block stays in place
