@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The second engine against an exact answer, and against the engine of the main package."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 from metareferee_engine_fedoo import FedooCrush, joined, make_job, run_job
@@ -69,7 +71,7 @@ def test_a_thin_walled_cell_buckles_at_the_stress_of_classical_theory():
 
 def _run(strain, stress, **more):
     strain, stress = np.asarray(strain, float), np.asarray(stress, float)
-    rest = {k: np.zeros(len(strain)) for k in ("side_strain", "side_stress_MPa", "gap")}
+    rest = {k: np.zeros(len(strain)) for k in ("side_strain", "side_stress_MPa", "gap", "guard")}
     return {"strain": strain, "stress_MPa": stress, "damped": 0.1 * strain, "steps": len(strain), **rest, **more}
 
 
@@ -87,6 +89,56 @@ def test_two_runs_that_do_not_fit_together_are_not_joined():
     first = _run([0.1, 0.2], [1.0, 2.0])
     assert joined(first, _run([0.1, 0.4], [3.0, 3.0])) is None  # another stress at the joint
     assert joined(first, _run([0.1, 0.15], [1.0, 1.5])) is None  # the second run came less far
+
+
+@pytest.fixture
+def folded_square():
+    """One square element whose third corner is pushed almost onto the diagonal, and the barrier that acts on it."""
+    fd = pytest.importorskip("fedoo")  # this test needs fedoo in the same environment
+    from metareferee_engine_fedoo.solver import CornerGuard
+
+    space = fd.ModelingSpace("2D")
+    for name in ("DispX", "DispY"):
+        space.new_variable(name)
+    space.new_vector("Disp", ("DispX", "DispY"))
+    start, quad = np.array([[0, 0], [1, 0], [1, 1], [0, 1.0]]), np.array([[0, 1, 2, 3]])
+    guard = CornerGuard(fd.Mesh(start, quad, "quad4"), quad, start, 3.0, 0.2)
+    guard.initialize(SimpleNamespace(n_global_dof=0, add_line_search=lambda *a, **k: None))
+    return guard, start, np.array([[0.004, 0.009], [0.993, 0.009], [0.546, 0.499], [0.006, 0.998]])
+
+
+def test_the_barrier_pushes_along_the_slope_of_its_energy(folded_square):
+    guard, _, x = folded_square
+
+    def slope(v):
+        guard._assemble(v.reshape(2, 4).T)
+        return -guard.global_vector
+
+    def energy(v):
+        slope(v)
+        return guard.energy
+
+    v, steps = x.T.ravel(), 1e-6 * np.eye(8)
+    assert energy(v) > 0
+    assert slope(v) == pytest.approx([(energy(v + h) - energy(v - h)) / 2e-6 for h in steps], abs=1e-6)
+    slope(v)
+    used = guard.global_matrix.toarray()
+    value, shape = np.linalg.eigh([(slope(v + h) - slope(v - h)) / 2e-6 for h in steps])
+    assert value.min() < -1  # along some directions the barrier becomes weaker, and these are left out
+    assert np.allclose(used, (shape * np.maximum(value, 0)) @ shape.T, atol=1e-4)
+    guard._assemble(np.array([[0, 0], [1, 0], [1, 1], [0, 1.0]]))
+    assert guard.energy == 0 and guard.global_matrix.nnz == 0  # an ordinary element feels nothing
+
+
+def test_no_step_turns_an_element_inside_out(folded_square):
+    guard, start, x = folded_square
+    pb = SimpleNamespace(get_disp=lambda: (x - start).T)
+    step = np.zeros((4, 2))
+    step[2] = -0.2  # the full step would push the corner through the diagonal
+    assert guard._areas(x + step).min() < 0 < guard._areas(x).min()
+    share = guard._longest_step(pb, step.T.ravel())
+    assert 0 < share < 1 and guard._areas(x + share * step).min() > 0.1 * guard._areas(x).min()
+    assert guard._longest_step(pb, -step.T.ravel()) == 1
 
 
 def test_jobs_that_are_not_possible_are_refused_with_a_reason():

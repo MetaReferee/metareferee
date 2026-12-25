@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Engine A: crush a flat, repeating cell with fedoo, which finds the balance of forces step by step.
 
-fedoo is a separate program by other authors (https://github.com/3MAH/fedoo, GPL-3.0). This file adds three things that
+fedoo is a separate program by other authors (https://github.com/3MAH/fedoo, GPL-3.0). This file adds four things that
 its version 1.3.0 does not offer: plastic flow that is governed by the true stress, contact between a cell and its own
-copies, and a mesh whose elements may reach into the neighbouring cell. It needs only NumPy and fedoo.
+copies, a mesh whose elements may reach into the neighbouring cell, and a barrier against elements that turn inside out.
+It needs only NumPy, SciPy and fedoo.
 """
 
 from __future__ import annotations
@@ -17,10 +18,13 @@ from typing import Any
 import fedoo as fd
 import numpy as np
 from fedoo.constraint.ipc_contact import IPCSelfContact, _import_ipctk
+from fedoo.core.base import AssemblyBase, InvalidKinematicStateError
 from fedoo.util.voigt_tensors import StrainTensorList, StressTensorList
 from scipy import sparse
 
 warnings.filterwarnings("ignore")
+GUARD_BEGINS = 0.2
+"""The barrier against elements that turn inside out acts on corners that are smaller than this share of the start."""
 
 
 class TrueStressPlasticity(fd.constitutivelaw.ElastoPlasticity):
@@ -207,6 +211,88 @@ class CellContact(IPCSelfContact):
         return share if share >= 1 else 0.9 * share
 
 
+class CornerGuard(AssemblyBase):
+    """A barrier that keeps the corners of the elements from turning inside out.
+
+    fedoo averages the change of volume over each element, because a plastic solid would become too stiff otherwise.
+    In places of strong squeezing, one corner of an element can then shrink to nothing while the others grow, and the
+    calculation stops there. The barrier acts only on corners that have lost most of their area. Its energy for each
+    corner is w (r - 1 - ln r), where r is the area of the corner divided by the area at which the barrier begins.
+    """
+
+    def __init__(self, mesh: fd.Mesh, corner: np.ndarray, points: np.ndarray, stiffness: float, begin: float) -> None:
+        AssemblyBase.__init__(self, "Corner guard", fd.ModelingSpace.get_active())
+        self.mesh, self._points = mesh, points
+        # each corner with the next and the previous one of its element
+        self._three = np.concatenate([corner[:, [k, (k + 1) % 4, (k + 3) % 4]] for k in range(4)])
+        area = self._areas(points)
+        self._begin, self._weight = begin * area, stiffness * area / 4
+        self.energy = 0.0
+        # the area is a product of coordinates, so its second derivative is a fixed table
+        table = np.zeros((6, 6))
+        for sign, a, b in ((1, 2, 5), (-1, 2, 1), (-1, 0, 5), (-1, 3, 4), (1, 3, 0), (1, 1, 4)):
+            table[a, b] = table[b, a] = sign
+        self._bend = table
+
+    def _areas(self, x: np.ndarray) -> np.ndarray:
+        """Area of the parallelogram at each corner."""
+        a, b = x[self._three[:, 1]] - x[self._three[:, 0]], x[self._three[:, 2]] - x[self._three[:, 0]]
+        return np.asarray(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
+
+    def initialize(self, pb: Any) -> None:
+        n, ranks = self.mesh.n_nodes, np.array(self.space.get_rank_vector("Disp"))[:2]
+        self._size = self.space.nvar * n + pb.n_global_dof
+        self._dof = (self._three[:, :, None] + ranks * n).reshape(-1, 6)
+        pb.add_line_search(self._longest_step, name="corners")
+        self._assemble(self._points)
+
+    def _now(self, pb: Any) -> np.ndarray:
+        move = pb.get_disp()
+        return self._points if np.isscalar(move) else self._points + np.asarray(move)[:2].T
+
+    def _assemble(self, x: np.ndarray) -> None:
+        r = self._areas(x) / self._begin
+        near = np.flatnonzero(r < 1)
+        if len(near) and r[near].min() <= 0:
+            raise InvalidKinematicStateError("The corner of an element has turned inside out.")
+        t, r, w, begin = self._three[near], r[near], self._weight[near], self._begin[near]
+        a, b = x[t[:, 1]] - x[t[:, 0]], x[t[:, 2]] - x[t[:, 0]]
+        slope = np.stack([a[:, 1] - b[:, 1], b[:, 0] - a[:, 0], b[:, 1], -b[:, 0], -a[:, 1], a[:, 0]], 1)
+        pull = w * (1 - 1 / r) / begin
+        self.energy = float((w * (r - 1 - np.log(r))).sum())
+        dof = self._dof[near]
+        self.global_vector = -np.bincount(dof.ravel(), (pull[:, None] * slope).ravel(), self._size)
+        full = (w / (r * begin) ** 2)[:, None, None] * slope[:, :, None] * slope[:, None, :]
+        value, shape = np.linalg.eigh(full + pull[:, None, None] * self._bend)
+        full = np.einsum("nik,nk,njk->nij", shape, np.maximum(value, 0), shape)  # never push along a falling slope
+        rows, cols = np.repeat(dof, 6, axis=1), np.tile(dof, (1, 6))
+        self.global_matrix = sparse.csc_matrix((full.ravel(), (rows.ravel(), cols.ravel())), (self._size, self._size))
+
+    def set_start(self, pb: Any) -> None:
+        self._assemble(self._now(pb))
+
+    def to_start(self, pb: Any) -> None:
+        self._assemble(self._now(pb))
+
+    def update(self, pb: Any, compute: str = "all") -> None:
+        self._assemble(self._now(pb))
+
+    def _longest_step(self, pb: Any, step: np.ndarray) -> float:
+        """Largest share of a step that leaves every corner at least a tenth of its present or of its limiting area."""
+        x, move = self._now(pb), np.asarray(step)[self._dof].reshape(-1, 3, 2)
+        a, b = x[self._three[:, 1]] - x[self._three[:, 0]], x[self._three[:, 2]] - x[self._three[:, 0]]
+        c, d = move[:, 1] - move[:, 0], move[:, 2] - move[:, 0]
+        cross = lambda p, q: p[:, 0] * q[:, 1] - p[:, 1] * q[:, 0]  # noqa: E731
+        now, first, second = cross(a, b), cross(a, d) + cross(c, b), cross(c, d)  # area = now + first t + second t^2
+        rest = now - 0.1 * np.minimum(now, self._begin)
+        root = first**2 - 4 * second * rest
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = np.where(root >= 0, 2 * rest / (-first + np.sqrt(np.maximum(root, 0))), np.inf)
+        t = t[(t > 0) & np.isfinite(t)]
+        share = float(t.min()) if len(t) else np.inf
+        return 1.0 if share >= 1 else 0.9 * share
+
+
 class _Dense(Exception):
     """The stress has risen far above its plateau."""
 
@@ -216,7 +302,7 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
 
     The job holds the mesh (nodes, quads, shift, size, edges, edge_shift), the material (youngs, poisson, table_stress,
     table_plastic), the test (strain, side, friction, copies, stop_ratio) and the numerical settings (contact_distance,
-    first_step, largest_step, tolerance, damping).
+    first_step, largest_step, tolerance, damping, guard).
     """
     began, size, strain = time.time(), np.asarray(job["size"], float), float(job["strain"])
     nodes, quads = np.asarray(job["nodes"], float), np.asarray(job["quads"], int)
@@ -259,7 +345,9 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
             friction_coefficient=float(job["friction"]),
             use_ccd=True,
         )
-    pb = fd.problem.NonLinear(fd.Assembly.sum(solid, contact) if contact else solid)
+    stiffness = job["youngs"] * (1 - job["poisson"]) / ((1 + job["poisson"]) * (1 - 2 * job["poisson"]))
+    guard = CornerGuard(mesh, corner.reshape(-1, 4), points, float(job["guard"]) * stiffness, GUARD_BEGINS)
+    pb = fd.problem.NonLinear(fd.Assembly.sum(*[part for part in (solid, contact, guard) if part is not None]))
     tied, original, ones = np.arange(len(nodes), n), extra[:, 0], np.ones(len(extra))
     for name in ("DispX", "DispY"):
         pb.bc.add(
@@ -276,7 +364,7 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
     if job["side"] == "fixed":
         pb.bc.add("Dirichlet", [right], "DispX", 0)
 
-    rows: list[tuple[float, ...]] = [(0.0,) * 4 + (1.0, 0.0)]
+    rows: list[tuple[float, ...]] = [(0.0,) * 4 + (1.0, 0.0, 0.0)]
     last: dict[str, Any] = {"move": np.zeros((2, n + 2)), "time": 0.0}
 
     def record(p: Any) -> None:
@@ -296,6 +384,7 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
                 + float(
                     thickness * (weight * damping.local(move[:2] - last["move"]) ** 2).sum() / passed / size.prod()
                 ),
+                guard.energy / float(size.prod()),
             )
         )
         last["move"], last["time"] = move[:2].copy(), p.time
@@ -341,6 +430,7 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
         "side_stress_MPa": a[:, 3],
         "gap": a[:, 4],
         "damped": a[:, 5],
+        "guard": a[:, 6],
         "nodes": nodes + move[: len(nodes)],
         "size": size + np.array([move[right, 0], move[up, 1]]),
         "steps": len(a) - 1,

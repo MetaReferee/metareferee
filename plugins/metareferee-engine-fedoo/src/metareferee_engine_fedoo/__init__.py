@@ -39,6 +39,8 @@ It also delays the buckling of thin walls, which makes the first peak of the str
 damping at all. Only if it stops early, a second run with damping adds the rest of the curve."""
 LARGEST_JUMP = 0.05
 """The rest is only added if both runs give nearly the same stress at the point where they are joined."""
+GUARD = 0.05
+"""Strength of the barrier against elements that turn inside out, as a share of the stiffness of the solid."""
 TOLERANCE = 5e-4
 """Largest accepted imbalance of the forces, as a share of the forces."""
 
@@ -71,6 +73,7 @@ def make_job(mesh: QuadMesh, material: Material, rules: dict[str, Any]) -> dict[
         "largest_step": STEPS[1],
         "tolerance": TOLERANCE,
         "damping": 0.0,
+        "guard": GUARD,
     }
 
 
@@ -105,7 +108,7 @@ def joined(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any] | No
     later = second["strain"] > stop
     out = dict(second) | {"joint_strain": stop, "joint_jump": jump}
     before = float(first["damped"][-1] - np.interp(stop, second["strain"], second["damped"]))
-    for name in ("strain", "stress_MPa", "side_strain", "side_stress_MPa", "gap", "damped"):
+    for name in ("strain", "stress_MPa", "side_strain", "side_stress_MPa", "gap", "damped", "guard"):
         rest = second[name][later] + (before if name == "damped" else 0)
         out[name] = np.concatenate([first[name], rest])
     out["steps"] = int(first["steps"]) + int(later.sum())
@@ -162,12 +165,13 @@ class FedooCrush:
             result.outcome, result.reason = "failed", problem.problem
             return result
         result.outcome, result.reason, result.steps = r["outcome"], r["reason"], int(r["steps"])
-        names = ("strain", "stress_MPa", "side_strain", "side_stress_MPa", "gap", "damped")
+        names = ("strain", "stress_MPa", "side_strain", "side_stress_MPa", "gap", "damped", "guard")
         result.history = {k: r[k] for k in names}
         result.final_shape = {"nodes_mm": r["nodes"], "quads": mesh.quads, "shift": mesh.shift, "size_mm": r["size"]}
         result.health = {**facts, "smallest_gap": float(r["gap"].min()), "fedoo": r["version"]}
         work = float(np.trapezoid(r["stress_MPa"], r["strain"]))
-        result.health["damping_share"] = float(r["damped"][-1]) / work if work > 0 else 0.0
+        for name, energy in (("damping_share", r["damped"]), ("guard_energy_share", r["guard"])):
+            result.health[name] = float(energy[-1]) / work if work > 0 else 0.0
         result.health |= {k: r[k] for k in ("joint_strain", "joint_jump") if k in r}
         result.seconds = time.perf_counter() - began
         return result
