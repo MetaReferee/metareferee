@@ -160,7 +160,7 @@ The card says "unresolved" in these cases:
 - the two engines, or the two finest meshes, differ by more than 10%;
 - the energy of motion exceeds 1% of the stored energy. Then the cell was squeezed too fast, or it snapped to a new shape. The card tells these two cases apart;
 - the thinnest wall is too thin for the smallest element that the recipe allows;
-- the energy account is wrong by more than 2%;
+- the energy account is wrong by more than 2%. The own engine adds up all the work that is put into the cell, and all the energy that is stored, moving or lost. Both sums must agree. This account once led us to a [fault of the engine itself](../project/ERRORS.md), although the curve looked normal;
 - walls lie on top of each other at the end of a run, because an engine missed a contact. The referee measures this itself;
 - the run stops before the end.
 

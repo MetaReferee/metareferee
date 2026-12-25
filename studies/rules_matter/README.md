@@ -6,6 +6,8 @@
 
 A quick calculation of the buckling stress gives a hint beforehand. The referee now makes it for every design, and the card warns if a large part may be weaker than the tested block.
 
+> **Some runs are being repeated.** On 25 December 2026, we found a fault in our own engine. When stressed walls swing quickly, for example because they touch and rattle, it created or lost energy ([our own errors](../../project/ERRORS.md)). In this study, it concerns eight runs: the block of 2 × 2 cells of the re-entrant honeycomb with 15% solid, of the triangle with 15% solid and of random cell 110, the block of 4 × 4 cells of the re-entrant honeycomb and of the square with 15% solid, and random cells 109, 110 and 112 without friction. Their numbers on this page may change.
+
 ![A square grid and a random cell after 20% strain, each calculated once as a single repeating cell and once as a block of 2 × 2 cells. In the single cell of the square grid, all walls bulge in the same way. In the block, the upper row leans to one side and the lower row to the other. The diagrams show that the block bears far less stress.](one_cell_or_block.png)
 
 *Left: a single cell, drawn four times. Middle: a block of 2 × 2 cells. Both are shown after 20% strain. Right: the curves of both.*
@@ -29,19 +31,17 @@ Two checks speak against an error of the program:
 | --- | --- | --- | --- | --- |
 | A block of 2 × 2 cells instead of one cell | 16 | 19.2% | −86% (random cell 106) | 20 of 120 |
 | A block of 4 × 4 cells instead of one cell | 10 | 32.2% | −86% (random cell 106) | 8 of 45 |
-| One cell between two smooth plates | 17 | 14.3% | +46% (re-entrant honeycomb, 15% solid) | 4 of 136 |
-| The cell cannot become wider or narrower | 17 | 8.2% | +22% (random cell 109) | 4 of 136 |
-| The flaw in the shape of the first pattern has 20% of the wall thickness instead of 5% | 17 | 3.1% | −25% (random cell 106) | 4 of 136 |
-| Only a random flaw of 1%, and none in the shape of the first pattern | 17 | 1.6% | +14% (random cell 106) | 2 of 136 |
-| No friction | 17 | 2.1% | −42% (random cell 108) | 4 of 136 |
-| Friction of 0.6 instead of 0.4 | 17 | 0.1% | +5% (random cell 108) | 0 of 136 |
-| Walls can pass through neighbouring copies | 17 | 0.0% | −20% (random cell 106) | 6 of 136 |
+| One cell between two smooth plates | 18 | 13.8% | +46% (re-entrant honeycomb, 15% solid) | 5 of 153 |
+| The cell cannot become wider or narrower | 18 | 8.5% | +22% (random cell 109) | 5 of 153 |
+| The flaw in the shape of the first pattern has 20% of the wall thickness instead of 5% | 18 | 2.7% | −25% (random cell 106) | 4 of 153 |
+| Only a random flaw of 1%, and none in the shape of the first pattern | 18 | 1.4% | +14% (random cell 106) | 2 of 153 |
+| No friction | 18 | 1.6% | −42% (random cell 108) | 4 of 153 |
+| Friction of 0.6 instead of 0.4 | 18 | 0.2% | +5% (random cell 108) | 0 of 153 |
+| Walls can pass through neighbouring copies | 18 | 0.1% | −20% (random cell 106) | 7 of 153 |
 
 *The energy is counted up to 40% strain and divided by the share of solid material. The typical size is the median, without the sign. For the first two rules, it says little, because the cells form two groups.*
 
-**Still being calculated:** random cell 111.
-
-**Without a result for the block:** random cells 104, 107 and 108. The walls of cell 104 are so thin that its mesh is very fine, and the time limit ended its runs too early. The coarse mesh of cell 107 falls into separate parts. A block of cell 108 begins to buckle at 0.1% strain already, so its slow start alone takes more than five hours.
+**Without a result for the block:** random cells 104, 107, 108 and 111. The walls of cell 104 are so thin that its mesh is very fine, and the time limit ended its runs too early. The coarse mesh of cell 107 falls into separate parts. A block of cell 108 begins to buckle at 0.1% strain already, so its slow start alone takes more than five hours. A block of cell 111 needs more than five hours, because its mesh is fine as well.
 
 - **Friction** hardly matters for most of these cells. In four of them, the energy changes by more than 5% without it. The random cell 108 even loses 42%.
 - **Contact with the neighbours** matters in cells that fold far enough to touch their copies. In four cells, the energy changes by more than 5% if walls can pass through the neighbours.
