@@ -27,7 +27,7 @@ Each sample has between 90 and 204 holes. Two rigid plates hold its upper and lo
 
 **Still being calculated:** sample 3 across the long axis. The results will be added here.
 
-**Our plan was not good enough.** It asked for a random flaw only, a smooth and long wave of the outline. In samples 1 and 2, this flaw led the sheet past the right point and into another pattern, with a line in the middle where the two halves meet. So the start of the change came too late. The authors avoided this with a tiny flaw in the shape of the first pattern, and we then did the same: 0.5% of the wall thickness. These extra runs were added after the first result, and the [plan](PLAN.md) says so. In sample 3-along and 5, both flaws give the same point.
+**Our plan was not good enough.** It asked for a random flaw only, a smooth and long wave of the outline. In samples 1 and 2, this flaw led the sheet past the right point and into another pattern, with a line in the middle where the two halves meet. So the start of the change came too late. The authors avoided this with a tiny flaw in the shape of the first pattern, and we then did the same: 0.5% of the wall thickness. These extra runs were added after the first result, and the [plan](PLAN.md) says so. In samples 3 (along the long axis) and 5, both flaws give the same point.
 
 This shows once more that **the choice of the flaw can decide a crushing test.** For this reason, the official recipe always includes a flaw in the shape of the first pattern.
 
