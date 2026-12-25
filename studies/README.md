@@ -5,7 +5,7 @@ Each folder answers one question. It holds a page with the answer, the program a
 | Question | Answer |
 | --- | --- |
 | [Do printing flaws change which lattice is the stiffest?](imperfect_lattices) | Often, if the lead is below 5%. Hardly ever, if it is above 10%. |
-| [Do both crushing engines and two meshes agree on 20 plane cells?](plane_calibration) | See the page |
+| [Do both crushing engines and two meshes agree on 20 plane cells?](plane_calibration) | The engines differ by 1.4% in a typical cell, but by 20% in one cell that folds in several ways. It took four repairs to get there. |
 | [Does the crushing result depend on the speed of the test and on the contact?](speed_and_contact) | Hardly: at half the speed, the curve changes by at most 1.8%. An earlier recipe failed this test. |
 | [How much do the rules of a crushing test change its result?](rules_matter) | Still running |
 | [Do small flaws of the outline change which cell takes in the most energy?](imperfect_crushing) | Only if the lead is small. But one of eleven cells lost a quarter of its energy. |
