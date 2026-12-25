@@ -4,9 +4,9 @@ Updated on 25 December 2026.
 
 **Done.** Stage 1 of the plan: core objects, safe readers, checks, two stiffness methods, energy figures, fair statistics, cards and the command line. Most of Stage 2: two separate crushing engines for plane cells of plastic and rubber, a track for imperfect lattices, complete [example cards](../examples/cards), a first comparison with a [measured test](../studies/holes_in_rubber), and [ten other studies](../studies). [GATES.md](GATES.md) lists the evidence.
 
-**Next.** The owner decides at the gate of Stage 2. Two of its three requirements need people: the comparison with 50 published curves (a download of 9.9 GB), and the interest of three outside groups. The questions are in [QUESTIONS.md](QUESTIONS.md).
+**Now.** On 25 December 2026, the owner approved the open decisions and asked for the remaining stages. The comparison with 50 published curves is running. Work on Stage 3 has begun: the tracks for buckling, energy absorption and target curves, and the first public table.
 
-**After that, if the answer is yes.** Stage 3: all 60 calibration designs in three materials, crushing of lattices in space, the tracks for target curves and energy absorption, and the first public ranking.
+**Still open from Stage 2.** The interest of three outside groups. Only people can do this. The questions are in [QUESTIONS.md](QUESTIONS.md).
 
 **Known weak points.**
 

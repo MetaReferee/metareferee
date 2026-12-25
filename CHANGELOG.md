@@ -4,6 +4,7 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- Recipe `crush-cell-2d` 0.7: a cell may snap to a new shape if all its fast movement takes less than a tenth of the tested strain. The card then names each strain at which it snaps. Before, such a cell was always "unresolved". All curves and figures stay the same. The owner of the project approved this change.
 - Version 0.1.0.dev1 of the software: in the own crushing engine, a stressed wall that swings quickly no longer gains or loses energy from nothing. Slow tests keep their results: in a square grid with thin walls, the stress changed by about one part in 100,000. In three of about 290 runs of our studies, the energy account was wrong by more than the permitted 2%, and in six more by 0.2% to 1.1%. All nine are repeated. See [our own errors](project/ERRORS.md).
 - A drop of the stress after the holes have closed no longer counts as the first peak. A rubber sheet had got a "first peak" at 47% strain. No published result changes.
 - The card of a crushing test says in which pattern a large part would buckle first, and after how many cells this pattern repeats. It warns if the tested block of 2 × 2 cells is too small to show it.

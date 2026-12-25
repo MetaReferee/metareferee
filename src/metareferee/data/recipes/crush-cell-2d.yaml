@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: crush-cell-2d
 track: C
-version: "0.6"
+version: "0.7"
 status: experimental
 test: crushing
 summary: A plane cell is squeezed slowly by up to 60%, with permanent bending or rubber, self-contact and friction.
@@ -28,6 +28,7 @@ settings:
   compare_until: 2              # behind the second plateau end, curves are compared until the stress exceeds this many times that same average
 quality_limits:
   motion_energy_share: 0.01
+  jump_share: 0.1               # a cell that snaps to a new shape may exceed this limit during less than a tenth of the tested strain
   energy_account_error: 0.02
   engine_difference: 0.10
   mesh_difference: 0.10

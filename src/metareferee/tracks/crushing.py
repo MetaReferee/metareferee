@@ -160,20 +160,37 @@ def distance(a: RawResult, b: RawResult, ratio: float) -> float:
     return float(curve_error(resample(x, y, at), resample(u, v, at)))
 
 
-def _too_much_motion(r: RawResult, limit: float) -> str:
-    """Say whether the whole test was too fast, or whether the cell snapped to a new shape at one point."""
+def jumps(r: RawResult, limit: float) -> tuple[list[float], float]:
+    """Strains at which the cell jumps to a new shape, and the share of the tested strain with fast movement.
+
+    A jump begins where the energy of motion exceeds `limit` times the work done so far. It ends when the cell has
+    calmed down. Jumps that are less than 1% of strain apart count as one.
+    """
     h = r.history
     if "motion" not in h or "work" not in h:
+        return [], 1.0
+    strain, share = h["strain"], (h["motion"] + h.get("side_motion", 0)) / np.maximum(h["work"], 1e-300)
+    fast = (share > limit) & (strain > 0.01)
+    if not fast.any():
+        return [], 0.0
+    x = strain[fast]
+    begins = np.concatenate([[True], np.diff(x) > 0.01])
+    return [float(v) for v in x[begins]], float(np.gradient(strain)[fast].sum() / strain[-1])
+
+
+def _too_much_motion(r: RawResult, limit: float) -> str:
+    """Say whether the whole test was too fast, or whether the cell snapped to a new shape at one point."""
+    at, share = jumps(r, limit)
+    if not at or share > 0.5:
         return "The cell was squeezed too fast for a slow test."
-    share = (h["motion"] + h.get("side_motion", 0)) / np.maximum(h["work"], 1e-300)
-    fast = (share > limit) & (h["strain"] > 0.01)
-    if not fast.any() or fast.mean() > 0.5:
-        return "The cell was squeezed too fast for a slow test."
-    first = float(h["strain"][np.argmax(fast)])
     return (
-        f"The cell snapped to a new shape at a strain of about {first:.0%}. Just after such a point, the stress "
-        "depends on the speed of the test and has no fixed value."
+        f"The cell snapped to a new shape at a strain of about {at[0]:.0%}, and it stayed in fast motion for "
+        f"{share:.0%} of the test. Meanwhile, the stress depends on the speed of the test and has no fixed value."
     )
+
+
+def _listing(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
 def _compare_figures(card: Card, other: RawResult) -> dict[str, float]:
@@ -236,10 +253,20 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
             "buckle, or the test was too fast for them, or this estimate is too low. It treats the beginning of the "
             "test as a straight line, which fits thin walls best."
         )
+    if main.health.get("motion_energy_share", 0) > limits["motion_energy_share"]:
+        at, share = jumps(main, limits["motion_energy_share"])
+        if at and share < limits.get("jump_share", 0):
+            card.results["jump_strains"] = at
+            card.notes.append(
+                f"The cell snaps to a new shape at {_listing([f'{v:.1%}' for v in at])} strain, like a bent ruler that "
+                f"flips over. It is in fast motion for {share:.1%} of the test. Meanwhile, the stress depends on the "
+                "speed of the test."
+            )
+        else:
+            card.reasons.append(_too_much_motion(main, limits["motion_energy_share"]))
     for name, value, text in (
         ("mesh_difference", doubt, "A coarser mesh changes the curve by more than the recipe allows."),
         ("engine_difference", doubt, "The two engines disagree by more than the recipe allows."),
-        ("motion_energy_share", main.health, _too_much_motion(main, limits["motion_energy_share"])),
         ("energy_account_error", main.health, "The energy account of the run does not close."),
     ):
         if value.get(name, 0) > limits[name]:
