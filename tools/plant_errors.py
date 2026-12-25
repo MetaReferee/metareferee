@@ -59,6 +59,7 @@ TESTS = {
     "engines/beams.py": ["stiffness_engines"],
     "engines/blocks.py": ["stiffness_engines"],
     "engines/frames.py": ["frames"],
+    "engines/modes.py": ["modes", "crushing_track"],
     "tracks/stiffness.py": ["tracks"],
     "cards/card.py": ["cards"],
     "core/cards_in.py": ["design", "tracks"],
@@ -71,7 +72,7 @@ TESTS = {
     "engines/native/kernels.py": ["crushing_engine"],
 }
 QUICK = "design struts readers equations raster metrics stats frames cards tracks testdata checks quads".split()
-SLOW = "defects crushing_track stiffness_engines crushing_engine cli examples docs".split()
+SLOW = "modes defects crushing_track stiffness_engines crushing_engine cli examples docs".split()
 PHYSICS = ("engines/", "geometry/", "metrics/", "stats/", "tracks/", "defects/")
 """Folders with calculations. The others hold formats, readers, checks and cards."""
 
