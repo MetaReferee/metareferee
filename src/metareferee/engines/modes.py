@@ -34,6 +34,9 @@ _SYMMETRIC: dict[str, Any] = {
 }
 NEARLY = 0.98
 """Share of the buckling stress under which the shape of the flaw grows."""
+NEARLY_BETWEEN_PLATES = 0.9999
+"""The same for a cell or a whole sample between two plates. The smooth wave hardly contains the short waves in which
+many small walls buckle, so these need more room to grow."""
 
 
 @dataclass(frozen=True)
@@ -83,6 +86,8 @@ def buckling(
 
     seed: random start of the smooth wave from which the shape grows.
 
+    If the mesh lies between two plates, its lowest and highest nodes are held by them, and the cell keeps its width.
+
     Symmetric cells often have two or more patterns that need the same stress. A computer then returns any mixture of
     them, with any sign, so the pattern itself is no good description of a flaw. The shape is therefore the answer to
     another question: how does a cell with a fixed small waviness bend under 98% of the buckling stress? This grows
@@ -96,8 +101,16 @@ def buckling(
     dof = (2 * mesh.quads[:, :, None] + np.arange(2)).reshape(len(k), 8)
     rows, cols = np.repeat(dof, 8, axis=1).ravel(), np.tile(dof, (1, 8)).ravel()
 
+    held = mesh.bottom | mesh.top if mesh.plates else np.arange(n) == 0  # without plates, holding one node is enough
+    free = np.flatnonzero(np.repeat(~held, 2))
+
     def assemble(parts: np.ndarray) -> csc_matrix:
-        return coo_matrix((parts.ravel(), (rows, cols)), (2 * n, 2 * n)).tocsc()[2:, 2:]  # the first node is held
+        return coo_matrix((parts.ravel(), (rows, cols)), (2 * n, 2 * n)).tocsc()[free][:, free]
+
+    def every(moves: np.ndarray) -> np.ndarray:  # movement of all nodes, also of the ones that are held
+        out = np.zeros(2 * n)
+        out[free] = moves
+        return out
 
     stiff = assemble(k)
     solve = splu(stiff, **_SYMMETRIC).solve
@@ -107,18 +120,17 @@ def buckling(
     move = []
     for u in even:
         load = np.bincount(dof.ravel(), np.einsum("eij,ej->ei", k, u).ravel(), 2 * n)
-        inner = np.concatenate([[0.0, 0.0], solve(-load[2:])])
-        move.append(u + inner[dof])
+        move.append(u + every(solve(-load[free]))[dof])
     size = mesh.size.prod()
     c = np.array([[np.einsum("ei,eij,ej->", p, k, q) / size for q in move] for p in move])
-    side = -c[0, 1] / c[0, 0] if free_sides else 0.0
+    side = -c[0, 1] / c[0, 0] if free_sides and not mesh.plates else 0.0
     squeezed = -(move[1] + side * move[0])
     stress = float(c[1, 1] + side * c[0, 1])  # average stress for the strain 1
     inside = np.einsum("ab,eqbi,ei->eqa", d, b, squeezed)
     tensor = np.stack([inside[..., [0, 2]], inside[..., [2, 1]]], -2)
     softer = np.einsum("eqna,eqab,eqmb,eq->enm", slope, tensor, slope, area)
     push = assemble(-np.einsum("enm,ab->enamb", softer, np.eye(2)).reshape(len(k), 8, 8))
-    start, inverse = np.random.default_rng(1).normal(size=2 * n - 2), LinearOperator(stiff.shape, solve, dtype=float)
+    start, inverse = np.random.default_rng(1).normal(size=len(free)), LinearOperator(stiff.shape, solve, dtype=float)
     try:
         factor, pattern = eigsh(push, k=1, M=stiff, Minv=inverse, which="LA", tol=1e-6, v0=start)
     except ArpackNoConvergence:
@@ -127,12 +139,14 @@ def buckling(
         return Buckling(float("inf"), float("inf"), 0.0, np.zeros((n, 2)))
     strain, first = float(1 / factor[0]), pattern[:, 0]
     wave = mesh.waviness(seed)
-    nearly = splu(stiff - NEARLY * strain * push, **_SYMMETRIC)
-    shape = np.concatenate([[0.0, 0.0], nearly.solve(push @ (wave - wave[0]).ravel()[2:])]).reshape(n, 2)
-    v = np.concatenate([[0.0, 0.0], first]).reshape(n, 2)
+    wave = wave if mesh.plates else wave - wave[0]
+    nearly = splu(stiff - (NEARLY_BETWEEN_PLATES if mesh.plates else NEARLY) * strain * push, **_SYMMETRIC)
+    shape = every(nearly.solve(push @ wave.ravel()[free])).reshape(n, 2)
+    v = every(first).reshape(n, 2)
     mass = np.bincount(mesh.quads.ravel(), np.repeat(area.sum(1) / 4, 4), n)
-    for move_all in (shape, v):  # without the movement of the whole cell
-        move_all -= (mass[:, None] * move_all).sum(0) / mass.sum()
+    if not mesh.plates:
+        for move_all in (shape, v):  # without the movement of the whole cell
+            move_all -= (mass[:, None] * move_all).sum(0) / mass.sum()
     swing = np.sqrt((mass[:, None] * v**2).sum() / float(first @ (stiff @ first)))
     period = float(2 * np.pi * swing * np.sqrt(lame + 2 * shear) / mesh.size[1])
     return Buckling(strain, strain * stress, period, shape / np.linalg.norm(shape, axis=1).max())

@@ -64,3 +64,9 @@ We rebuild the whole samples with all their holes. The upper and the lower edge 
 - The rubber law was fitted by the authors to the same rubber. So this study tests the shapes and the solution method, and not the choice of the material.
 - Rubber does not bend for good. The test says nothing about plastic.
 - Friction between the rubber and the glass-like plates in front and behind is ignored, as in the paper.
+
+## Added later on the same day
+
+The first whole sample showed that one choice in Part B was wrong. Its random flaw is a smooth, long wave, and the walls between the holes buckle in very short waves. So the flaw did not lead the sample into its first pattern. It went on past the right point and then found the second pattern: the upper and the lower half changed their holes in opposite ways, with a line between them. The start of the change came too late, at 4.2% strain. In the real test, the pattern runs through the whole sample.
+
+The authors avoided this with a tiny flaw in the shape of the first pattern. We do the same as an **extra**: all six tests are repeated with a flaw of 0.5% of the wall thickness in this shape, which is the same as in Part A. For this, our buckling analysis was extended to samples between two plates. The planned runs are kept and shown as well.
