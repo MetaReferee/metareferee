@@ -158,6 +158,16 @@ def test_bent_walls_of_the_mesh_generator():
     assert buckled(slanted, 0.03, 0.01, (1, 1, 0)) / (2 * np.sqrt(2)) == pytest.approx(1.011, rel=0.01)
 
 
+def test_six_nodes_on_one_ellipse_do_not_slow_the_test_down():
+    """There, no single parabola fits the wall. Before, one such triangle made the time steps forty times shorter."""
+    text = "-5.4*sin(y)*sin(z)+5.3*sin(x)*cos(z)-1.2*cos(z)*cos(z)+4.1"
+    mesh = surface_mesh(text, np.full(3, 10.0), 10 / 14, cut=(False, False, True))
+    crush = ShellCrush(mesh, 0.374, ELASTIC, ShellSettings(side="fixed", wave=0.0))
+    assert crush.dt * crush.sound > 0.1
+    turn = np.abs(crush.kept["turn"].reshape(-1, 9)).max(1)
+    assert turn.max() < 10 * np.median(turn)
+
+
 def test_a_closed_surface_that_turns_or_grows():
     """Turning costs nothing, however far. When a bubble becomes 10% larger, its wall stretches evenly in both ways."""
     mesh = surface_mesh("cos(x) + cos(y) + cos(z) - 2.2", np.ones(3), 0.05)

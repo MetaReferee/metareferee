@@ -22,6 +22,7 @@ from metareferee.core.design import Design
 from metareferee.geometry.density import at_density
 from metareferee.geometry.library import textbook
 from metareferee.tracks import run_track
+from metareferee.tracks.energy import energy_of_the_whole_test
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "src/metareferee/data/references"
 SPACE = ("simple-cubic", "body-centred", "body-centred-edges", "octet", "diamond-struts", "kelvin")
@@ -88,6 +89,9 @@ def main() -> None:
         if parts > 1:
             return
     recipe = Recipe.load("stability" if a.name == "stability" else "crush-cell-2d")
+    if a.name == "crushing":  # the holes of some lattices are still open at the end; then Track E counts the whole test
+        for r in rows:
+            r["useful_energy_MPa"] = r["useful_energy_MPa"] or energy_of_the_whole_test(r, recipe.settings["strain"])
     kept = [r for r in rows if r["verdict"] == "scored"]
     for r in rows:
         if r["verdict"] != "scored":

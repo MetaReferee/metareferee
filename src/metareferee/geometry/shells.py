@@ -104,22 +104,28 @@ def surface_mesh(
     size, ends = one * cells_, np.asarray(cut, bool)
     n = np.maximum(np.rint(size / element_mm), 4 * cells_).astype(int)
     # Two sheets in the same cube, or a sheet exactly through a grid point, confuse the method. Then the grid is moved
-    # a little, and if this does not help, it becomes finer.
+    # a little, and if this does not help, it becomes finer. The triangles at an edge can be narrow, which makes a
+    # calculation slow. A wall with edges therefore gets the best of several grids.
     problem = None
     for finer in range(5):
+        found: list[tuple[float, ShellMesh]] = []
         for k in range(6):
+            begin = np.where(ends, 0, np.array([0.37, 0.23, 0.29]) * (k + 1) % 1)
+            moved = np.where(ends, 0.004 * k, 0)
             try:
-                begin = np.where(ends, 0, np.array([0.37, 0.23, 0.29]) * (k + 1) % 1)
-                moved = np.where(ends, 0.004 * k, 0)
                 mesh = _cover(e, size, n + finer, begin, rounds, cells_, ends, moved)
-                x = mesh.corners
-                if ends.any() and np.linalg.norm(x - np.roll(x, 1, 1), axis=2).min() < 0.15 * (size / n).min():
-                    raise DesignError("The triangles at the edge of the wall are too narrow.", source="surface")
-                return mesh
-            except DesignError as found:
-                problem = found
-                if "does not exist" in found.problem:
+            except DesignError as fault:
+                problem = fault
+                if "does not exist" in fault.problem:
                     raise
+                continue
+            if not ends.any():
+                return mesh
+            x = mesh.corners
+            longest = np.linalg.norm(x - np.roll(x, 1, 1), axis=2).max(1)
+            found.append((float((mesh.areas / longest).min()), mesh))
+        if found:
+            return max(found, key=lambda pair: pair[0])[1]
     assert problem is not None
     raise problem
 
