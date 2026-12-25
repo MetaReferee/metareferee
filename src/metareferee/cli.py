@@ -230,6 +230,35 @@ def do_prediction(a: argparse.Namespace) -> int:
     return 0
 
 
+def do_guess(a: argparse.Namespace) -> int:
+    from metareferee.guess import about, guess
+
+    facts, rows, strain = about(a.level), [], None
+    for path in a.files:
+        design = _read(path, a)
+        try:
+            g = guess(design, a.level)
+        except RefereeError as problem:
+            print(f"{design.name}: {problem}", file=sys.stderr)
+            continue
+        strain = g.strain
+        inside = (g.strain >= 0.2) & (g.strain <= 0.4)
+        low, high = float(g.low_MPa[inside].mean()), float(g.high_MPa[inside].mean())
+        print(f"{design.name}: about {g.level_MPa:.3g} MPa between 20% and 40% strain (range {low:.3g} to {high:.3g})")
+        print(f"  energy up to 40% strain: about {g.energy_MPa:.3g} MJ/m3, solid share {g.solid_share:.3f}")
+        for note in g.notes:
+            print(f"  note: {note}")
+        rows.append({"name": design.name, "file": str(path), "stress_MPa": g.stress_MPa.round(5).tolist(),
+                     "low_MPa": g.low_MPa.round(5).tolist(), "high_MPa": g.high_MPa.round(5).tolist(),
+                     "notes": g.notes})  # fmt: skip
+    print(f"This is a guess and not a score. For new cells, its typical error was {facts['test']['median_error']:.0%}.")
+    if a.out and strain is not None:
+        out = {"level": a.level, "strain": strain.round(5).tolist(), "guesses": rows, "about": facts}
+        pathlib.Path(a.out).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"Saved as {a.out}")
+    return int(not rows)
+
+
 def do_export(a: argparse.Namespace) -> int:
     from metareferee.core.cards_in import Material
     from metareferee.exchange import model_of, write
@@ -408,6 +437,13 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("file")
     c.add_argument("out")
     c.add_argument("--name", help="name of the design")
+    _add_reading(c)
+
+    c = command("guess", do_guess, "Guess the crushing curve of a square plane cell. This is quick, but not a score.")
+    c.add_argument("files", nargs="+")
+    c.add_argument("--level", choices=("instant", "rough"), default="instant",
+                   help="instant: a moment. rough: seconds, with a very rough test that is then corrected")  # fmt: skip
+    c.add_argument("--out", help="file for the curves (.json)")
     _add_reading(c)
 
     c = command("export", do_export, "Write the crushing test of a plane cell as a file for another solver.")

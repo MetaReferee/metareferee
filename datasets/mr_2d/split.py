@@ -19,8 +19,7 @@ import pathlib
 
 import numpy as np
 
-from metareferee.checks.validity import beside
-from metareferee.geometry.grids import grid_pieces
+from metareferee.checks.validity import carries_load
 
 SIMILAR = 0.15
 """Cells closer than this belong to the same group. In the first 748 cells, the curves of such pairs differ by a tenth
@@ -57,12 +56,6 @@ def distances(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     square = (a**2).sum(1)[:, None] + (b**2).sum(1)[None] - 2 * a @ b.T
     size = np.sqrt(np.linalg.norm(a, axis=1)[:, None] * np.linalg.norm(b, axis=1)[None])
     return np.sqrt(np.maximum(square, 0)) / np.maximum(size, 1e-300)
-
-
-def carries(cell: np.ndarray) -> bool:
-    """Can the cell carry a load along its second direction? Slanted bands would tilt to the side."""
-    loops = [r for r in grid_pieces(cell)[1].loops if len(r)]
-    return any(beside(np.array([0.0, 1.0]), r.astype(float)) < 1e-6 for r in loops)
 
 
 def groups(a: np.ndarray, similar: float = SIMILAR) -> np.ndarray:
@@ -110,7 +103,7 @@ def main() -> None:
     with np.load(a.data, allow_pickle=False) as f:
         order = np.lexsort((f["number"], f["family"]))
         cells, family, number = pictures(f["picture"])[order], f["family"][order], f["number"][order]
-    good = np.array([carries(c) for c in cells])
+    good = np.array([carries_load(c) for c in cells])
     side = np.full(len(cells), "refused", dtype="<U7")
     side[good] = split(cells[good], family[good])
     table = {s: {n: sorted(int(v) for v in number[(side == s) & (family == n)]) for n in sorted(set(family.tolist()))}
