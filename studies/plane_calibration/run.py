@@ -133,7 +133,10 @@ def report(a: argparse.Namespace) -> None:
         row["buckling stress of theory MPa"] = coarse.health.get("buckling_MPa", "")
         long = [r is not None and curve(r)[0][-1] > 0.05 for r in runs]
         row["engine_distance"] = round(distance(other, coarse, ratio), 4) if long[0] and long[2] else ""
-        row["mesh_distance"] = round(distance(coarse, fine, ratio), 4) if long[0] and long[1] else ""
+        # walls thinner than the smallest element that the recipe allows give the same mesh twice, which proves nothing
+        same_mesh = fine is not None and coarse.health.get("elements") == fine.health.get("elements")
+        apart = long[0] and long[1] and not same_mesh
+        row["mesh_distance"] = round(distance(coarse, fine, ratio), 4) if apart else ""
         row["engine_distance_finer_mesh"] = round(distance(other_fine, fine, ratio), 4) if long[1] and long[3] else ""
         rows.append(row)
         print(row)
