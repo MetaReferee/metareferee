@@ -1,0 +1,40 @@
+schema: metareferee/recipe/1
+name: graded-cell-2d
+track: G
+version: "0.1"
+status: experimental
+test: crushing
+summary: A part with four layers of different density is squeezed between two plates and compared with an even part of the same weight.
+materials: [house-plastic-1, house-rubber-1]   # one card per material, the first one is the default
+sampling_points: 101
+settings:
+  layers: [0.7, 0.9, 1.1, 1.3]  # density of each layer of cells as a share of the average, from the lowest to the highest
+  columns: 2                    # cells side by side, then the pattern repeats
+  allowed_stresses: [0.5, 0.75, 1.0, 1.5, 2.0, 3.0]   # multiples of the average stress of the even part (20% to 40% strain)
+  pixels: 192                   # each cell is drawn on so many pixels before the part is put together
+  strain: 0.6
+  stop_ratio: 10
+  stop_filled: 0.9
+  support: plates               # the lowest and the highest points of the part are glued to the plates
+  plate_friction: 0.4
+  side: free
+  friction: 0.4
+  copies: true
+  flaw: {share_of_wall: 0.01, seed: 20260101, buckling_share_of_wall: 0.05}
+  outline: smooth
+  corner_radius: 0.25
+  elements_across_wall: [4, 4]  # across the walls of the lightest layer, in both parts
+  smallest_element: 0.004       # times the shorter side of one cell
+  speed: 1.0e-3
+  sound_poisson: 0.35
+  swings_before_buckling: 10
+  longest_slow_start: 10
+  damping: 0.1
+  compare_until: 2
+quality_limits:
+  motion_energy_share: 0.01
+  jump_share: 0.1
+  energy_account_error: 0.02
+  engine_difference: 0.10
+  mesh_difference: 0.10
+  overlap_share: 0.0001

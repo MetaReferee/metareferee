@@ -125,6 +125,33 @@ FIGURES = {
     "block_sizes": ("Tested blocks", "", "Cells in each direction."),
     "block_energy": ("Their energy, divided by that of the endless pattern", "", "In the same order."),
     "block_error": ("Distance between their curves and that of the endless pattern", "", "0 would be a perfect match."),
+    "gain_fair": (
+        "Energy of the graded part, divided by that of the even one",
+        "",
+        "For an allowed stress at which the even part just collapses completely. Above 1, the graded part is better.",
+    ),
+    "allowed_MPa": ("This allowed stress", "MPa", "5% above the first peak, or above the plateau of the even part."),
+    "gain_total": (
+        "The same without any limit of the stress",
+        "",
+        "Up to the last common strain. Parts of equal weight often come close to 1 here.",
+    ),
+    "layers": (
+        "Densities of the layers",
+        "",
+        "As a share of the average density, from the lowest to the highest layer.",
+    ),
+    "allowed_stresses": (
+        "Other allowed stresses",
+        "",
+        "As multiples of the average stress of the even part between 20% and 40% strain.",
+    ),
+    "gains": (
+        "Energy of the graded part, divided by that of the even one",
+        "",
+        "For these stresses, in the same order.",
+    ),
+    "even_height_MPa": ("Average stress of the even part", "MPa", "Between 20% and 40% strain."),
     "blocked_width": (
         "Width of the widest blocked range",
         "",
@@ -189,6 +216,7 @@ code{font-size:.86em;overflow-wrap:anywhere}
 svg{max-width:100%;height:auto;background:var(--card);border:1px solid var(--line)}
 svg text{fill:var(--soft);font:12px system-ui,sans-serif}svg .axis{stroke:var(--line)}
 svg polyline{fill:none;stroke-width:2.2;stroke:var(--blue)}svg .second{stroke:var(--warn);stroke-dasharray:7 4}
+svg .third{stroke:var(--good);stroke-dasharray:2 4}svg .fourth{stroke:var(--soft);stroke-dasharray:12 3 2 3}
 svg .blocked{fill:var(--blue);opacity:.16}
 """
 
@@ -228,17 +256,25 @@ def _ticks(end: float) -> np.ndarray:
 
 
 def curve_svg(raw: list[RawResult]) -> str:
-    """Stress against strain of the main run and of one more: the other engine if there is one, else a coarser mesh."""
+    """Stress against strain of the main run and of one more: the other engine if there is one, else a coarser mesh.
+
+    If a track has given names to its runs, because they belong to different parts, up to four of them are drawn.
+    """
     curves = [
-        (ENGINES.get(r.engine, r.engine), r.history["strain"], r.history["stress_MPa"])
+        (r.settings.get("shown_as") or ENGINES.get(r.engine, r.engine), r.history["strain"], r.history["stress_MPa"])
         for r in raw
         if "stress_MPa" in r.history
     ]
     if not curves:
         return ""
-    others = [c for c in curves[1:] if c[0] != curves[0][0]] or [(f"{n}, coarser mesh", x, y) for n, x, y in curves[1:]]
-    curves = [curves[0], *others[:1]]
+    if any("shown_as" in r.settings for r in raw):
+        curves = curves[:4]
+    else:
+        others = [c for c in curves[1:] if c[0] != curves[0][0]]
+        curves = [curves[0], *(others or [(f"{n}, coarser mesh", x, y) for n, x, y in curves[1:]])[:1]]
     wide, high, left, low, above = 640, 384, 64, 48, 40  # the names of the curves stand above the diagram
+    if len(curves) > 2:
+        high, above = high + 22, above + 22
     right = max(float(x.max()) for _, x, _ in curves) or 1.0
     top = max(float(np.nanmax(y)) for _, _, y in curves) * 1.05 or 1.0
     sx, sy = (wide - left - 16) / right, (high - low - above) / top
@@ -252,12 +288,12 @@ def curve_svg(raw: list[RawResult]) -> str:
     for k, (name, x, s) in enumerate(curves):
         pick = np.unique(np.linspace(0, len(x) - 1, 400).astype(int))
         points = " ".join(f"{left + a * sx:.1f},{high - low - b * sy:.1f}" for a, b in zip(x[pick], s[pick]))
-        style = "second" if k else "first"
+        style, colour = (("first", "blue"), ("second", "warn"), ("third", "good"), ("fourth", "soft"))[k]
         out.append(f'<polyline class="{style}" points="{points}"/>')
-        begin = left + k * (wide - left) // 2
-        out.append(f'<line x1="{begin}" x2="{begin + 28}" y1="18" y2="18" class="{style}"')
-        out.append(f' stroke="var(--{"warn" if k else "blue"})" stroke-width="2.2"/>')
-        out.append(f'<text x="{begin + 36}" y="22">{escape(name)}</text>')
+        begin, line = left + k % 2 * (wide - left) // 2, 18 + 22 * (k // 2)
+        out.append(f'<line x1="{begin}" x2="{begin + 28}" y1="{line}" y2="{line}" class="{style}"')
+        out.append(f' stroke="var(--{colour})" stroke-width="2.2"/>')
+        out.append(f'<text x="{begin + 36}" y="{line + 4}">{escape(name)}</text>')
     across = "strain (share of the height that is squeezed away)"
     out.append(f'<text x="{(wide + left) / 2}" y="{high - 8}" text-anchor="middle">{across}</text>')
     out.append(f'<text x="16" y="{high / 2}" text-anchor="middle" transform="rotate(-90 16 {high / 2})">')

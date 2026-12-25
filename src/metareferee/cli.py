@@ -202,6 +202,34 @@ def do_submission(a: argparse.Namespace) -> int:
     return 0
 
 
+def do_prediction(a: argparse.Namespace) -> int:
+    from metareferee import prediction
+
+    if a.action == "pictures":
+        cells = prediction.PredictionSet.load(a.what)
+        out = pathlib.Path(a.out or f"{cells.name}.npz")
+        names = list(cells.pictures)
+        np.savez_compressed(out, name=np.array(names), solid=np.array([cells.pictures[n] for n in names]),
+                            strain=cells.strain)  # fmt: skip
+        print(f"Saved {len(names)} pictures as {out}. The load runs along the second direction of each picture.")
+        return 0
+    data = prediction.read_predictions(a.what)
+    score = prediction.score(data, prediction.PredictionSet.load(a.set or data["set"]))
+    out = pathlib.Path(a.out or pathlib.Path(a.what).with_suffix(".score.json"))
+    out.write_text(json.dumps(score, indent=1, ensure_ascii=False), encoding="utf-8")
+    low, high = score["capped_error_range"]
+    print(f"{score['method']['name']}, {score['set']}, {score['cells']} cells")
+    print(f"  average capped error: {score['capped_error']:.4f}   (95% range {low:.4f} to {high:.4f})")
+    print(f"  median error: {score['median_error']:.4f}")
+    if "ranges" in score:
+        r = score["ranges"]
+        print(f"  ranges: {r['found_share']:.0%} of the curves lie inside, {r['stated_share']:.0%} were announced")
+    if "best_tenth_found" in score:
+        print(f"  share of the best tenth that was recognised: {score['best_tenth_found']:.0%}")
+    print(f"  saved as {out}")
+    return 0
+
+
 def do_convert(a: argparse.Namespace) -> int:
     design = _read(a.file, a)
     if a.name:
@@ -312,8 +340,9 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument(
         "--track",
         default="L",
-        help="L: stiffness (default), B: buckling, C: crushing, D: stiffness of imperfect copies, E: energy absorption, "
-        "R: reuse after crushing, S: effect of the size of a block, W: blocked vibrations",
+        help="L: stiffness (default), B: buckling, C: crushing, D: stiffness of imperfect copies, "
+        "E: energy absorption, G: graded parts, R: reuse after crushing, S: effect of the size of a block, "
+        "W: blocked vibrations",
     )
     c.add_argument("--material", help="one of the materials of the recipe (default: the first one)")
     c.add_argument("--recipe", help="recipe: a built-in name or a file (default: the newest recipe of the track)")
@@ -364,6 +393,12 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("out")
     c.add_argument("--name", help="name of the design")
     _add_reading(c)
+
+    c = command("prediction", do_prediction, "Give out the pictures of a prediction set, or score predicted curves.")
+    c.add_argument("action", choices=("pictures", "score"))
+    c.add_argument("what", help="pictures: name or file of the set. score: file with the predicted curves")
+    c.add_argument("out", nargs="?", help="file for the pictures or for the score")
+    c.add_argument("--set", help="file of the set, if it is not a built-in one")
 
     c = command("card", do_card, "Show a card and check that it was not changed.")
     c.add_argument("file")

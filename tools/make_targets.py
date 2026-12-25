@@ -1,4 +1,4 @@
-"""Make the sets of wanted stress curves for Track T.
+"""Make the sets of wanted stress curves for Track T, and the sets of cells for Track P.
 
     python tools/make_targets.py choose DATA.npz SPLIT.json cells.json      which cells give their curves
     python tools/make_targets.py run cells.json --part 3/40                 crush them by the official rules
@@ -7,6 +7,8 @@
 Four in five targets are curves of real cells, so they can be reached. The cells come from the parts of MR-2D that no
 method may train with: the tuning part for the set `mr-2d-dev`, and the testing part for `mr-2d-test`. One in five is a
 wish, such as a perfectly level stress. Nobody knows whether a cell can fulfil it.
+
+The same cells and their official curves are the sets `predict-2d-dev` and `predict-2d-test` of Track P.
 """
 
 from __future__ import annotations
@@ -18,7 +20,9 @@ import pathlib
 import numpy as np
 
 from metareferee.core.cards_in import Recipe, TargetSet
-from metareferee.geometry.families import family_cell
+from metareferee.core.encoding import pack_array
+from metareferee.geometry.families import PIXELS, family_cell
+from metareferee.prediction import PredictionSet
 from metareferee.tracks.crushing import curve, run_crushing
 
 RECIPE, MATERIAL = "crush-cell-2d", "house-plastic-1"
@@ -96,12 +100,14 @@ def collect(a: argparse.Namespace) -> None:
     with np.load(a.data, allow_pickle=False) as f:
         inside = (f["strain"] >= 0.1) & (f["strain"] <= 0.4)
         levels = np.nanmean(f["stress_MPa"][:, inside], axis=1)
+        pictures = {(str(n), int(k)): p for n, k, p in zip(f["family"], f["number"], f["picture"])}
     recipe, rows = Recipe.load(RECIPE), {}
     for line in a.lines.read_text().splitlines():
         if line.startswith("RESULT "):
             r = json.loads(line[7:])
             rows[r["set"], r["family"], r["number"]] = r
-    a.out.mkdir(parents=True, exist_ok=True)
+    for folder in ("targets", "predictions"):
+        (a.out / folder).mkdir(parents=True, exist_ok=True)
     for name, cells in json.loads(a.cells.read_text()).items():
         _, wanted, drawn = SETS[name]
         found = [rows[name, n, k] for n, k in cells if (name, n, k) in rows]
@@ -117,12 +123,26 @@ def collect(a: argparse.Namespace) -> None:
             "strain": [round(float(v), 4) for v in STRAIN], "targets": targets,
         }  # fmt: skip
         TargetSet.from_dict(data, source=name)
-        (a.out / f"{name}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
-        # the cells behind the targets are public as well, because the pictures belong to a public data set
+        save(data, a.out / "targets" / f"{name}.json")
+        other = name.replace("mr-2d", "predict-2d")
+        shown = []
+        for k, r in enumerate(good):
+            picture = np.unpackbits(pictures[r["family"], r["number"]]).astype(bool).reshape(PIXELS, PIXELS)
+            entry = {"name": f"cell-{k + 1:03d}", "family": r["family"], "number": r["number"]}
+            shown.append(entry | {"picture": pack_array(picture), "stress_MPa": r["stress_MPa"]})
+        about = {k: data[k] for k in ("recipe", "recipe_version", "material", "licence", "strain")}
+        cells_too = {"schema": "metareferee/prediction-set/1", "name": other, "track": "P", **about, "cells": shown,
+                     "source": "tools/make_targets.py, the cells of the target set " + name}  # fmt: skip
+        PredictionSet.from_dict(cells_too, source=other)
+        save(cells_too, a.out / "predictions" / f"{other}.json")
         print(
             f"{name}: {len(found)} of {len(cells)} cells were crushed, {len(good)} of {wanted} are used, {drawn} wishes"
         )
         print("  not used:", sum(r["verdict"] != "scored" for r in found), "unresolved or failed")
+
+
+def save(data: dict, path: pathlib.Path) -> None:
+    path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
 def main() -> None:

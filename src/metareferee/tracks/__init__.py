@@ -15,6 +15,7 @@ TRACKS = {
     "C (crushing)": "C",
     "D (stiffness of imperfect copies)": "D",
     "E (energy of plane cells)": "E",
+    "G (graded parts)": "G",
     "R (reuse after crushing)": "R",
     "S (cells that a real block needs)": "S",
     "W (blocked vibrations)": "W",
@@ -52,6 +53,10 @@ def run_track(
         from metareferee.tracks.energy import run_energy
 
         return run_energy(design, recipe, printer, library, material=material, quick=quick)
+    if track == "G":
+        from metareferee.tracks.graded import run_graded
+
+        return run_graded(design, recipe, printer, library, material=material, quick=quick)
     if track == "R":
         from metareferee.tracks.reuse import run_reuse
 

@@ -11,7 +11,19 @@ import jsonschema
 
 from metareferee.errors import FileError
 
-NAMES = ("design", "material", "printer", "recipe", "target", "target-set", "submission", "result", "card")
+NAMES = (
+    "design",
+    "material",
+    "printer",
+    "recipe",
+    "target",
+    "target-set",
+    "submission",
+    "prediction-set",
+    "predictions",
+    "result",
+    "card",
+)
 
 
 @functools.cache

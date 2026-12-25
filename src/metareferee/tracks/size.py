@@ -78,7 +78,9 @@ def run_size(
             )
         )
         shares.append(share)
-    for r, share in zip(raw, shares):
+    names = ["endless pattern", *(f"block of {n} × {n} cells" for n in sizes)]
+    for r, share, name in zip(raw, shares, names):
+        r.settings["shown_as"] = name
         if "stress_MPa" in r.history:
             r.history["stress_MPa"] = (
                 r.history["stress_MPa"] / share
