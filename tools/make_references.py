@@ -24,7 +24,6 @@ from metareferee.geometry.library import textbook
 from metareferee.tracks import run_track
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "src/metareferee/data/references"
-PLANE = ("honeycomb", "square", "triangle", "re-entrant")
 SPACE = ("simple-cubic", "body-centred", "body-centred-edges", "octet", "diamond-struts", "kelvin")
 FIGURES = {
     "stability": ("strength_MPa", "buckling_MPa", "yield_MPa", "first", "pattern_cells"),
@@ -44,14 +43,15 @@ FIGURES = {
 
 
 def jobs(name: str) -> list[tuple[str, float, int, str]]:
-    """Lattice, density, load direction and material of every calculation."""
-    if name == "stability":
-        recipe, plane, space = Recipe.load("stability"), (0.05, 0.08, 0.12, 0.2, 0.3, 0.4), (0.01, 0.02, 0.04, 0.08)
-    else:
-        recipe, plane, space = Recipe.load("crush-cell-2d"), (0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5), ()
-    out = [(n, rho, d, m) for m in recipe.materials for rho in reversed(plane) for n in PLANE for d in (1, 0)]
-    out = [j for j in out if j[0] != "square" or j[2] == 1]  # the square is the same in both directions
-    return out + [(n, rho, 2, m) for m in recipe.materials for rho in space for n in SPACE]
+    """Lattice, density, load direction and material of every calculation, the slowest ones first."""
+    ways = [(n, d) for n in ("triangle", "re-entrant", "honeycomb", "square") for d in (1, 0) if n != "square" or d]
+    if name == "crushing":  # rubber takes three times as long, because sound is faster in it
+        light, more = (0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5), (0.15, 0.2, 0.3, 0.4)
+        out = [(n, rho, d, "house-plastic-1") for rho in light for n, d in ways]
+        return [(n, rho, d, "house-rubber-1") for rho in more for n, d in ways] + out
+    kinds = Recipe.load("stability").materials
+    out = [(n, rho, d, m) for m in kinds for rho in (0.05, 0.08, 0.12, 0.2, 0.3, 0.4) for n, d in ways]
+    return out + [(n, rho, 2, m) for m in kinds for rho in (0.01, 0.02, 0.04, 0.08) for n in SPACE]
 
 
 def calculate(name: str, job: tuple[str, float, int, str]) -> dict:

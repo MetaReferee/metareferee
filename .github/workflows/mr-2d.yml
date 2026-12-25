@@ -1,0 +1,52 @@
+# Calculates the data set MR-2D: random plane cells and how they behave when they are crushed. See datasets/mr_2d.
+#
+# This workflow never starts by itself. The log of each job holds one line per cell that begins with RESULT.
+name: data set MR-2D
+
+on:
+  workflow_dispatch:
+    inputs:
+      each:
+        description: "Cells of each of the five families"
+        default: "1000"
+      material:
+        description: "Material"
+        default: "house-plastic-1"
+      extra:
+        description: "Use --fine for the standard mesh and speed of the official recipe"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  crush:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+               21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Crush the cells, four at a time
+        env:
+          OMP_NUM_THREADS: 1
+          EACH: ${{ inputs.each }}
+          MATERIAL: ${{ inputs.material }}
+          EXTRA: ${{ inputs.extra }}
+        run: |
+          python -c "from metareferee.engines.native import fast; print('fast version:', fast.library() is not None)"
+          for k in 0 1 2 3; do
+            python datasets/mr_2d/generate.py run --part $((4 * (${{ matrix.part }} - 1) + k + 1))/160 \
+              --each "$EACH" --material "$MATERIAL" $EXTRA > "part$k.txt" &
+          done
+          wait
+          cat part?.txt
+          grep -c RESULT part?.txt
