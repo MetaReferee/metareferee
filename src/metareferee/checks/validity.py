@@ -131,6 +131,12 @@ def beside(direction: np.ndarray, runs: np.ndarray) -> float:
     return float(np.linalg.norm(direction - q @ (q.T @ direction)))
 
 
+def carries_load(solid: np.ndarray) -> bool:
+    """Quick check for a square picture that repeats: can it carry a load along its second direction?"""
+    loops = [r for r in grid_pieces(solid)[1].loops if len(r)]
+    return any(beside(np.array([0.0, 1.0]), r.astype(float)) < 1e-6 for r in loops)
+
+
 def _faces(solid: np.ndarray, design: Design, report: Report) -> None:
     """How much solid on one face of the cell meets a hole on the opposite face?
 

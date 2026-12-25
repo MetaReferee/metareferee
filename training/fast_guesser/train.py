@@ -1,0 +1,282 @@
+"""Train the fast guesser with the data set MR-2D.
+
+    pip install jax optax
+    python training/fast_guesser/train.py DATA.npz ROUGH.npz SPLIT.json model.npz --level instant
+    python training/fast_guesser/train.py DATA.npz ROUGH.npz SPLIT.json model.npz --level rough
+
+There are two levels. The instant one looks at the picture and at quick numbers. The rough one also gets the curve of a
+very rough crushing test (recipe crush-cell-2d-rough), and it learns how such curves must be corrected.
+
+Options for experiments: --share 0.25 uses a quarter of the training cells, --shuffle mixes up the answers (the model
+must then fail, or the data leaks), --without voronoi leaves out a whole family, --blind picture|shape|load hides one
+input.
+
+README.md in this folder describes the finished model, its limits and its tests.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import time
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+import optax
+
+from metareferee.core.cards_in import Material
+from metareferee.guess.numbers import LOAD, SHAPE, for_network, load_numbers, shape_numbers
+
+GRID = np.linspace(0.01, 0.4, 40)
+"""Strains at which the network learns the curve."""
+PARTS = 10
+"""A curve is described by the strength of so many typical shapes."""
+FLOOR = 0.05
+"""MPa. It is added to every stress before the logarithm, so that tiny stresses do not dominate."""
+WIDTH = 24
+BATCH = 64
+PIXELS = 96
+
+
+def pictures(packed: np.ndarray) -> np.ndarray:
+    return np.unpackbits(packed, axis=1)[:, : PIXELS**2].reshape(-1, PIXELS, PIXELS).astype(np.float32)
+
+
+def curves(f) -> np.ndarray:
+    """Stress at the strains of GRID. Behind the end of a test, the last stress counts."""
+    out = []
+    for y in f["stress_MPa"].astype(float):
+        known = np.isfinite(y)
+        out.append(np.interp(GRID, f["strain"][known], y[known]))
+    return np.array(out)
+
+
+def quick_numbers(solid: np.ndarray, store: pathlib.Path) -> np.ndarray:
+    """The quick numbers of all cells. They are kept in a file, because they take a third of a second per cell."""
+    if store.exists():
+        with np.load(store) as f:
+            if len(f["numbers"]) == len(solid):
+                return f["numbers"]
+    material, out = Material.load("house-plastic-1"), []
+    for k, cell in enumerate(solid):
+        out.append(for_network(shape_numbers(cell > 0), load_numbers(cell > 0, material)))
+        if k % 500 == 499:
+            print(f"quick numbers of {k + 1} cells", flush=True)
+    np.savez_compressed(store, numbers=np.array(out))
+    return np.array(out)
+
+
+def start(key, inputs: int, outputs: int, sees: bool) -> dict:
+    keys, p = jax.random.split(key, 8), {}
+    if sees:
+        channels = [1, WIDTH, 2 * WIDTH, 3 * WIDTH, 4 * WIDTH]
+        for k in range(4):
+            a, b, n = channels[k], channels[k + 1], 5 if k == 0 else 3
+            p[f"w{k}"] = jax.random.normal(keys[k], (n, n, a, b)) * np.sqrt(2 / (n * n * a))
+            p[f"b{k}"] = jnp.zeros(b)
+        inputs += 2 * channels[-1]
+    sizes = [inputs, 192, 192, outputs]
+    for k in range(3):
+        scale = np.sqrt(2 / sizes[k]) if k < 2 else 0.01
+        p[f"d{k}"] = jax.random.normal(keys[4 + k], (sizes[k], sizes[k + 1])) * scale
+        p[f"e{k}"] = jnp.zeros(sizes[k + 1])
+    return p
+
+
+def answer(p: dict, a, z, key=None):
+    """The same calculation as in metareferee/guess/network.py, for many cells at once."""
+    parts = []
+    bend = lambda x: jax.nn.gelu(x, approximate=False)  # noqa: E731
+    if "w0" in p:
+        h = a[..., None] - 0.45
+        for k, step in enumerate((2, 2, 2, 1)):
+            n = p[f"w{k}"].shape[0] // 2
+            h = jnp.pad(h, ((0, 0), (n, n), (n, n), (0, 0)), mode="wrap")
+            h = jax.lax.conv_general_dilated(
+                h, p[f"w{k}"], (step, step), "VALID", dimension_numbers=("NHWC", "HWIO", "NHWC")
+            )
+            h = bend(h + p[f"b{k}"])
+        parts = [h.mean((1, 2)), h.max((1, 2))]
+    h = jnp.concatenate([*parts, z], 1)
+    if key is not None:  # some values are hidden during the training, so that no single one becomes too important
+        h = h * jax.random.bernoulli(key, 0.9, h.shape) / 0.9
+    h = bend(h @ p["d0"] + p["e0"])
+    h = bend(h @ p["d1"] + p["e1"])
+    return h @ p["d2"] + p["e2"]
+
+
+def train(seed: int, cells, numbers, wanted, basis, steps: int, rate: float, sees: bool) -> dict:
+    p = start(jax.random.PRNGKey(seed), numbers.shape[1], len(basis), sees)
+    plan = optax.adamw(optax.cosine_onecycle_schedule(steps, rate, 0.1), weight_decay=0.03)
+    state, rng, basis = plan.init(p), np.random.default_rng(seed), jnp.array(basis, jnp.float32)
+
+    @jax.jit
+    def step(p, state, a, z, t, key):
+        def loss(p):
+            off = answer(p, a, z, key) @ basis - t
+            return (off**2).mean() + 0.1 * (jnp.diff(off, axis=1) ** 2).mean() * len(GRID)  # level and slope
+
+        value, slope = jax.value_and_grad(loss)(p)
+        change, state = plan.update(slope, state, p)
+        return optax.apply_updates(p, change), state, value
+
+    for i in range(steps):
+        k = rng.choice(len(numbers), min(BATCH, len(numbers)), replace=False)
+        z = numbers[k] + 0.03 * rng.normal(size=numbers[k].shape).astype(np.float32)
+        a = np.zeros((len(k), 1, 1), np.float32)
+        if sees:  # a shifted or mirrored cell behaves in the same way
+            a = np.roll(cells[k], tuple(rng.integers(0, PIXELS, 2)), (1, 2))
+            a = a[:, ::-1] if rng.random() < 0.5 else a
+            a = a[:, :, ::-1] if rng.random() < 0.5 else a
+            a = a.reshape(len(k), 48, 2, 48, 2).mean((2, 4))
+        p, state, _ = step(p, state, a, z, wanted[k], jax.random.PRNGKey(i))
+    return {n: np.asarray(v) for n, v in p.items()}
+
+
+def errors(guess: np.ndarray, real: np.ndarray) -> np.ndarray:
+    return np.sqrt(((guess - real) ** 2).sum(1) / (real**2).sum(1))
+
+
+def honest_range(each: np.ndarray, real: np.ndarray, promised: float = 0.9) -> dict:
+    """How wide must a range be, so that it holds the promised share of whole curves?
+
+    The copies of the network disagree more where they know less. `power` says how much this disagreement counts, and
+    `width` is chosen on cells that were not used for the training (conformal prediction).
+    """
+    off = np.log(np.maximum(real, 0) + FLOOR) - each.mean(0)
+    typical = np.sqrt((off**2).mean(0))
+    doubt = np.sqrt((each.std(0) ** 2).mean(1)) + 1e-6
+    middle = float(np.median(doubt))
+    needed = np.abs(off / typical).max(1)
+    power = float(np.clip(np.polyfit(np.log(doubt / middle), np.log(needed), 1)[0], 0, 2)) if len(each) > 1 else 0.0
+    needed = np.sort(needed / (doubt / middle) ** power)
+    k = min(int(np.ceil(promised * (len(needed) + 1))), len(needed)) - 1
+    return {"typical": typical, "middle": middle, "power": power, "width": float(needed[k]), "promised": promised}
+
+
+def inside(each: np.ndarray, real: np.ndarray, r: dict) -> np.ndarray:
+    """True for every cell whose whole curve lies in the range."""
+    off = np.log(np.maximum(real, 0) + FLOOR) - each.mean(0)
+    doubt = np.sqrt((each.std(0) ** 2).mean(1)) + 1e-6
+    return (np.abs(off / r["typical"]).max(1) / (doubt / r["middle"]) ** r["power"]) <= r["width"]
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for name in ("data", "rough", "split", "out"):
+        p.add_argument(name, type=pathlib.Path)
+    p.add_argument("--level", choices=("instant", "rough"), default="instant")
+    p.add_argument("--copies", type=int, default=5)
+    p.add_argument("--steps", type=int, default=6000)
+    p.add_argument("--rate", type=float, default=1e-3)
+    p.add_argument("--share", type=float, default=1.0)
+    p.add_argument("--shuffle", action="store_true")
+    p.add_argument("--without")
+    p.add_argument("--blind", action="append", default=[], choices=("picture", "shape", "load"))
+    a = p.parse_args()
+    began = time.time()
+
+    split = json.loads(a.split.read_text())
+    with np.load(a.data, allow_pickle=False) as f:
+        family, number, packed, real = f["family"], f["number"], f["picture"], curves(f)
+    side = np.full(len(family), "none", dtype="<U7")
+    for part in ("train", "tune", "test"):
+        for n, numbers_of in split[part].items():
+            side[(family == n) & np.isin(number, numbers_of)] = part
+    cells = pictures(packed)
+    quick = quick_numbers(cells, a.data.with_suffix(".numbers.npz"))
+    keep = np.isfinite(quick).all(1)
+    if a.level == "rough":
+        with np.load(a.rough, allow_pickle=False) as f:
+            at = {(n, int(k)): i for i, (n, k) in enumerate(zip(f["family"], f["number"]))}
+            rough_curves = curves(f)
+        index = np.array([at.get((n, int(k)), -1) for n, k in zip(family, number)])
+        keep &= index >= 0
+        rough = rough_curves[index]
+    training = np.flatnonzero((side == "train") & keep & (family != (a.without or "")))
+    rng = np.random.default_rng(0)
+    if a.share < 1:
+        training = np.sort(rng.permutation(training)[: round(a.share * len(training))])
+    if a.shuffle:
+        real[training] = real[rng.permutation(training)]
+
+    # what the network learns: the logarithm of the stress, or its distance from the rough curve
+    goal = np.log(np.maximum(real, 0) + FLOOR)
+    blind = np.zeros(quick.shape[1], bool)
+    blind[: len(SHAPE)] = "shape" in a.blind
+    blind[len(SHAPE) :] = "load" in a.blind
+    inputs = [np.where(blind, 0, quick)]
+    if a.level == "rough":
+        level = np.log(np.maximum(rough, 0) + FLOOR)
+        goal = goal - level
+        middle = level[training].mean(0)
+        shapes = np.linalg.svd(level[training] - middle, full_matrices=False)[2][:PARTS]
+        inputs.append((level - middle) @ shapes.T)
+    x = np.concatenate(inputs, 1)
+    mean, spread = x[training].mean(0), x[training].std(0) + 1e-9
+    x = np.clip((x - mean) / spread, -5, 5).astype(np.float32)
+    centre, size = goal[training].mean(0), goal[training].std()
+    wanted = ((goal - centre) / size).astype(np.float32)
+    basis = np.linalg.svd(wanted[training], full_matrices=False)[2][:PARTS]
+    sees = "picture" not in a.blind
+    copies = [train(s, cells[training], x[training], wanted[training], basis, a.steps, a.rate, sees)
+              for s in range(a.copies)]  # fmt: skip
+
+    def guess(chosen: np.ndarray) -> np.ndarray:
+        """Logarithm of the stress for each copy, as the average over a few shifted and mirrored pictures."""
+        out = np.zeros((len(copies), len(chosen), len(GRID)))
+        views = [(0, 0, 1), (1, 1, 1), (3, 2, -1), (2, 3, -1)] if sees else [(0, 0, 1)]
+        run = jax.jit(answer)
+        for i, w in enumerate(copies):
+            for dx, dy, turn in views:
+                for some in np.array_split(np.arange(len(chosen)), max(1, len(chosen) // 256)):
+                    k = chosen[some]
+                    small = np.roll(cells[k], (2 * dx, 2 * dy), (1, 2))[:, ::turn].reshape(len(k), 48, 2, 48, 2)
+                    found = np.asarray(run(w, small.mean((2, 4)), x[k])) @ basis
+                    out[i, some] += found / len(views)
+        out = out * size + centre
+        return out + level[chosen] if a.level == "rough" else out
+
+    rows = {}
+    for part in ("tune", "test"):
+        chosen = np.flatnonzero((side == part) & keep)
+        each = guess(chosen)
+        e = errors(np.exp(each.mean(0)) - FLOOR, real[chosen])
+        rows[part] = {
+            "cells": len(chosen), "median_error": float(np.median(e)), "nine_in_ten_below": float(np.quantile(e, 0.9)),
+            "by_family": {n: float(np.median(e[family[chosen] == n])) for n in sorted(set(family.tolist()))},
+        }  # fmt: skip
+        if part == "tune":
+            reach = honest_range(each, real[chosen])
+            rows["range"] = {k: v for k, v in reach.items() if k != "typical"}
+        else:
+            check = {"check_pictures": packed[chosen[:3]], "check_answers": each.mean(0)[:3]}
+            if a.level == "rough":
+                check["check_rough"] = rough[chosen[:3]]
+            ok, of = inside(each, real[chosen], reach), family[chosen]
+            energy = [np.trapezoid(y, GRID, axis=1) / cells[chosen].mean((1, 2))
+                      for y in (real[chosen], np.exp(each.mean(0)) - FLOOR)]  # fmt: skip
+            tenth = max(1, len(chosen) // 10)
+            best, picked = (set(np.argsort(-v)[:tenth].tolist()) for v in energy)
+            rows[part] |= {
+                "inside_range": float(ok.mean()), "best_tenth_found": len(best & picked) / tenth,
+                "inside_range_by_family": {n: float(ok[of == n].mean()) for n in sorted(set(of.tolist()))},
+            }  # fmt: skip
+    about = {"level": a.level, "copies": a.copies, "steps": a.steps, "rate": a.rate, "share": a.share,
+             "shuffled": a.shuffle, "without": a.without, "blind": a.blind, "training_cells": len(training),
+             "minutes": round((time.time() - began) / 60, 1), **rows}  # fmt: skip
+    model = {f"{k}.{n}": v.astype(np.float16 if v.ndim > 1 else np.float32) for k, w in enumerate(copies)
+             for n, v in w.items()}  # fmt: skip
+    if a.level == "rough":
+        model |= {"rough_middle": middle, "rough_shapes": shapes}
+    np.savez_compressed(
+        a.out, about=json.dumps(about), strain=GRID, floor=FLOOR, mean=mean, spread=spread, blind=blind, centre=centre,
+        size=size, basis=basis, typical=reach["typical"], names=np.array([*SHAPE, *LOAD]), **check, **model,
+    )  # fmt: skip
+    print("TRAINED " + json.dumps(about), flush=True)
+
+
+if __name__ == "__main__":
+    main()
