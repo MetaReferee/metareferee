@@ -180,9 +180,9 @@ A beam element knows how its ends move and turn. From this, it calculates how mu
 | Slender lattices are squeezed slowly at first. | A strut that buckles needs time to bend sideways. |
 | Struts that are shorter than four diameters make a card "unresolved". | Such struts are no beams any more. |
 
-**What this engine does not know:** the cross-section of a strut stays round, so a joint cannot be squashed. The solid does not break. A block between two plates is not possible yet. No second engine for lattices in space exists so far, and every card says so.
+**What this engine does not know:** the cross-section of a strut stays round, so a joint cannot be squashed. The solid does not break. No second engine for lattices in space exists so far, and every card says so.
 
-The engine passes four kinds of exact tests: a column that bends far to the side, a strut that only yields, the plastic collapse of an octet lattice, and that of a honeycomb (`tests/test_strut_engine.py`).
+The engine passes five kinds of exact tests: a column that bends far to the side, a column that buckles between two plates, a strut that only yields, the plastic collapse of an octet lattice, and that of a honeycomb (`tests/test_strut_engine.py`).
 
 ### Lattices of smooth walls in space
 
@@ -202,9 +202,25 @@ The engine covers the middle of the wall with **triangles**. Each triangle compa
 | The triangles are 2.6 and 2.0 times as large as the wall is thick, with 12 to 24 triangles along a cell. | Two sizes show how far the result depends on the mesh. |
 | Walls touch each other at their true surface, with a friction of 0.4. | A crushed gyroid ends as a pile of folds. |
 
-**What this engine does not know:** the wall must be thin. If it is thicker than 60% of the smallest radius in which it is bent, the engine refuses the lattice. For a gyroid, this happens at about 25% solid. The faces of a wall cannot slide against each other, and the solid does not break. A block between two plates is not possible yet. No second engine for crushing such lattices exists so far, and every card says so. Only the first stiffness is compared with a calculation with small cubes: 0.0308 against 0.0311 for a gyroid with 10% solid.
+**What this engine does not know:** the wall must be thin. If it is thicker than 60% of the smallest radius in which it is bent, the engine refuses the lattice. For a gyroid, this happens at about 25% solid. The faces of a wall cannot slide against each other, and the solid does not break. No second engine for crushing such lattices exists so far, and every card says so. Only the first stiffness is compared with a calculation with small cubes: 0.0308 against 0.0311 for a gyroid with 10% solid.
 
 The engine passes exact tests for stretching, bending, buckling and yielding of single walls (`tests/test_shell_engine.py`).
+
+### A lattice in space between two plates
+
+A testing machine presses a sample between two plates. The official recipes for lattices in space do not do this, because the result would depend on the number of cells. But both engines can. A recipe of your own only needs these settings:
+
+| Setting | Meaning |
+| --- | --- |
+| `support: plates` | The block ends at two rigid plates. Struts and walls that reach a plate are cut off there. |
+| `sides: open` | The block also ends at its sides, like a printed sample. Without this setting, it repeats sideways. |
+| `plates: glued` | The lattice is one piece with the plates, as in most printed samples. `hinged` holds the ends but lets them turn. For walls, `touching` only presses the plates against the edges, with friction. |
+
+The plates change the result a lot. The table shows blocks of 2 × 2 × 2 cells with 10% of hard plastic, with open sides and glued plates, against the endless lattice.
+
+STRUT_TABLE
+
+Four engines of this project and the small programs in `verification/` keep an energy account. For blocks between plates, it once more [found an error of our own](../project/ERRORS.md).
 
 ### Two tracks that use the same test
 

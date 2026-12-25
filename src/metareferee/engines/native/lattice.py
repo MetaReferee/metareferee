@@ -16,7 +16,7 @@ from metareferee.engines.interface import Budget, CaseResult, Support
 from metareferee.engines.native.engine import slow_start
 from metareferee.engines.native.struts import StrutCrush, StrutSettings
 from metareferee.errors import RefereeError, UnsupportedError
-from metareferee.geometry.struts import crossings, normalise, relative_density
+from metareferee.geometry.struts import crossings, cut_block, normalise, relative_density
 
 
 def standing(design: Design) -> Design:
@@ -52,8 +52,13 @@ class StrutCrushing:
             return Support(False, "This engine needs a cell with right angles.")
         if crossings(normalise(design.shape), design.cell_mm):
             return Support(False, "Some struts cross without a common joint, so their ends are unknown.")
-        if recipe.settings.get("support", "periodic") != "periodic":
-            return Support(False, "This engine cannot put a lattice between two plates yet.")
+        if recipe.settings.get("support", "periodic") == "plates":
+            if design.dim == 2:
+                return Support(False, "This engine puts only lattices in space between two plates.")
+            if recipe.settings.get("plates", "glued") == "touching":
+                return Support(False, "In this engine, struts are always fixed to the plates.")
+        elif recipe.settings.get("sides", "repeat") == "open":
+            return Support(False, "A block with open sides needs two plates.")
         return Support(True)
 
     def run(
@@ -72,9 +77,10 @@ class StrutCrushing:
         rules = {**recipe.settings, **options}
         along = rules.pop("along", rules["elements_along_strut"][-1])
         flaw = rules["flaw"]
+        plates = rules.get("support", "periodic") == "plates"
         settings = StrutSettings(
             strain=rules["strain"], speed=rules["speed"], friction=rules["friction"], damping=rules["damping"],
-            side=rules.get("side", "free"), seed=flaw["seed"], bow=flaw["share_of_wall"], rigid=rules["rigid_joints"],
+            plates=rules.get("plates", "glued"), side="fixed" if plates else rules.get("side", "free"), seed=flaw["seed"], bow=flaw["share_of_wall"], rigid=rules["rigid_joints"],
             pattern=flaw.get("buckling_share_of_wall", 0.0), fewest=along, most=4 * along, longest=7.5 / along,
         )  # fmt: skip
         kept = (
@@ -87,6 +93,9 @@ class StrutCrushing:
             "flaw",
             "rigid_joints",
             "swings_before_buckling",
+            "support",
+            "sides",
+            "plates",
         )
         result.settings = {k: rules[k] for k in kept if k in rules} | {"along": along, "program": "struts.c"}
         try:
@@ -114,7 +123,13 @@ class StrutCrushing:
                     "buckling_period": pattern.period * float(np.sqrt(stiff)) / float(size[-1]),
                 }
             slow = slow_start(facts, rules)
-            r = StrutCrush(block.shape, size, material, settings, slow, pattern).run(budget.seconds if budget else None)
+            if plates:  # the endless lattice only tells how slowly the test must begin
+                ends = (rules.get("sides", "repeat") == "open",) * 2 + (True,)
+                piece = cut_block(shape, tuple(rules["cells"]), ends)
+                crush = StrutCrush(piece, size, material, settings, slow, ends=ends)
+            else:
+                crush = StrutCrush(block.shape, size, material, settings, slow, pattern)
+            r = crush.run(budget.seconds if budget else None)
         except (RefereeError, np.linalg.LinAlgError, RuntimeError) as problem:
             result.outcome, result.reason = "failed", getattr(problem, "problem", str(problem))
             return result

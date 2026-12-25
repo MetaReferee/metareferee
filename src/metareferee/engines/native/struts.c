@@ -25,7 +25,7 @@ All forces on nodes are the exact slope of the energy in the fibres. Units: the 
 typedef struct {
     int64_t nodes, elements, pairs, rubber, yields, plates, steps, broken;
     double youngs, shear, c1, c2, table_step;
-    double k, friction, damping;
+    double k, friction, damping, plate_k;
     double duration, strain_max, slow_strain, slow_speed, slow_ramp, slow_end;
     double start_x, start_y, start_z, side_mass, side_damping;
     double time, dt, old_x, old_y, old_z, new_x, new_y, new_z, speed_x, speed_y, side_lost, drop, last_out, work;
@@ -42,6 +42,9 @@ typedef struct {
     int32_t *first, *second;
     double *pair_shift, *pair_distance;
     double *grip; /* how far friction is stretched at every pair */
+    /* for each node: how close it may come to the lower and to the upper plate, or less than -1 if it is fixed to one,
+    and how far friction is stretched there */
+    double *touch, *plate_grip;
 } Lattice;
 
 int64_t lattice_bytes(void) { return (int64_t)sizeof(Lattice); }
@@ -145,13 +148,14 @@ static void elements(Lattice *c) {
         stored += 0.5 * torque * psi - c->twisted[e];
         c->twisted[e] = 0.5 * torque * psi;
         /* forces and torques: the slope of the energy */
-        const double q2 = (sa2 * ca + sb2 * cb) * inv, q3 = (sa3 * ca + sb3 * cb) * inv;
-        double fb[3], xa2[3], xa3[3], xb2[3], xb3[3], ua[3], ub[3], h[3], k[3];
-        const double spin = 0.5 * (sa2 * pa3 - sa3 * pa2 + sb2 * pb3 - sb3 * pb2);
+        const double spin = size * (sa2 * pa3 - sa3 * pa2 + sb2 * pb3 - sb3 * pb2); /* the frame turns around the line */
+        const double q2 = (sa2 * ca + sb2 * cb) * inv, q3 = (sa3 * ca + sb3 * cb + spin * along) * inv;
+        double fb[3], xa2[3], xa3[3], xb2[3], xb3[3], ya[3], yb[3], ua[3], ub[3], h[3], k[3];
         const double across = dot(u2, e1) + dot(u3, e1);
         FOR(i, 3) fb[i] = -pull * e1[i] + q2 * e2[i] + q3 * e3[i] - 0.5 * torque * (u2[i] + u3[i] - across * e1[i]) * inv;
         cross(ta[0], e2, xa2), cross(ta[0], e3, xa3), cross(tb[0], e2, xb2), cross(tb[0], e3, xb3);
-        FOR(i, 3) ua[i] = -sa2 * xa2[i] - sa3 * xa3[i] - spin * e1[i], ub[i] = -sb2 * xb2[i] - sb3 * xb3[i] - spin * e1[i];
+        cross(ta[1], e3, ya), cross(tb[1], e3, yb);
+        FOR(i, 3) ua[i] = -sa2 * xa2[i] - sa3 * xa3[i] - spin * ya[i], ub[i] = -sb2 * xb2[i] - sb3 * xb3[i] - spin * yb[i];
         for (int j = 1; j < 3; j++) {
             cross(tb[j], e1, h), cross(ta[j], h, k);
             FOR(i, 3) ua[i] -= 0.5 * torque * k[i];
@@ -233,8 +237,35 @@ static void contact(Lattice *c) {
         energy += held + 0.5 * dot(grip, grip) * side, rubbed += part > most_drag ? most_drag * (part - most_drag) / side : 0;
         c->gap = MIN(c->gap, gap / layer);
     }
-    c->contact = energy, c->rubbed += rubbed;
+    c->contact += energy, c->rubbed += rubbed;
     c->out_x += ox / c->new_x, c->out_y += oy / c->new_y, c->out_z += oz / c->new_z;
+}
+
+/* Two rigid plates at the heights 0 and new_z. They do not move sideways. A strut pushes them with its nodes. */
+static void plates(Lattice *c) {
+    double out[3] = {0, 0, 0}, energy = 0, rubbed = 0;
+    FOR(n, c->nodes) FOR(upper, 2) {
+        const double reach = c->touch[2 * n + upper], *p = c->x + 3 * n, plate = upper ? c->new_z : 0, layer = 0.1 * reach;
+        const double gap = (upper ? plate - p[2] : p[2]) - reach + layer;
+        double *grip = c->plate_grip + 4 * n + 2 * upper;
+        if (reach <= 0 || gap >= layer) { grip[0] = grip[1] = 0; continue; }
+        const double wide = MAX(gap, FLOOR * layer), more = wide - gap, stiff = c->plate_k * layer * layer / (wide * wide);
+        double push = c->plate_k * (layer - wide) * layer / wide;
+        energy += c->plate_k * layer * (layer * log(layer / wide) - (layer - wide)) + push * more + 0.5 * stiff * more * more;
+        push += stiff * more;
+        const double slide[2] = {grip[0] + p[0] - c->xo[3 * n], grip[1] + p[1] - c->xo[3 * n + 1]}, side = c->plate_k;
+        const double size = side * sqrt(slide[0] * slide[0] + slide[1] * slide[1]), most = c->friction * push;
+        const double keep = size > most ? most / size : 1;
+        grip[0] = keep * slide[0], grip[1] = keep * slide[1];
+        const double f[3] = {-side * grip[0], -side * grip[1], upper ? -push : push};
+        FOR(i, 3) c->f[3 * n + i] += f[i];
+        out[0] += f[0] * p[0], out[1] += f[1] * p[1], out[2] += f[2] * (p[2] - plate);
+        c->stiffness[n] += stiff + side;
+        energy += 0.5 * keep * keep * size * size / side, rubbed += size > most ? most * (size - most) / side : 0;
+        c->gap = MIN(c->gap, gap / layer);
+    }
+    c->contact += energy, c->rubbed += rubbed;
+    c->out_x += out[0] / c->new_x, c->out_y += out[1] / c->new_y, c->out_z += out[2] / c->new_z;
 }
 
 /* Average strain at the time t, as in kernels.py: first a slow part with an even speed, if the lattice needs one */
@@ -306,6 +337,7 @@ static void move_nodes(Lattice *c) {
 void lattice_forces(Lattice *c) {
     elements(c);
     if (c->pairs) contact(c);
+    if (c->plates) plates(c);
 }
 
 void lattice_steps(Lattice *c, int64_t count) {

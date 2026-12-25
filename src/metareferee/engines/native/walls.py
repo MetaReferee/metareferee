@@ -89,11 +89,12 @@ class ShellCrushing:
             return result
         rules = {**recipe.settings, **options}
         coarseness, flaw = rules.pop("coarseness", rules["triangle_over_thickness"][-1]), rules["flaw"]
-        plates, glued = between_plates(rules), rules.get("plates", "glued") == "glued"
+        ends = rules.get("plates", "glued")
+        still = between_plates(rules) and (ends != "touching" or open_sides(rules))  # the block keeps its width
         settings = ShellSettings(
             strain=rules["strain"], speed=rules["speed"], friction=rules["friction"], damping=rules["damping"],
-            side="fixed" if plates and (glued or open_sides(rules)) else rules.get("side", "free"), seed=flaw["seed"],
-            wave=flaw["share_of_wall"], glued=glued, plate_friction=rules.get("plate_friction", rules["friction"]),
+            side="fixed" if still else rules.get("side", "free"), seed=flaw["seed"],
+            wave=flaw["share_of_wall"], plates=ends, plate_friction=rules.get("plate_friction", rules["friction"]),
         )  # fmt: skip
         kept = ("cells", "strain", "speed", "friction", "damping", "side", "flaw", "triangles_along_cell",
                 "support", "sides", "plates", "plate_friction")  # fmt: skip

@@ -71,6 +71,7 @@ class StrutSettings:
     side_mass: float = 0.01
     contact: bool = True
     margin: float = 0.5  # reach of the list of struts that could touch, in radii
+    plates: str = "glued"  # if the block ends at two plates: is every strut "glued" to them, or only "hinged"?
 
 
 @dataclass
@@ -152,6 +153,8 @@ class StrutCrush:
 
     shape: struts with positions as shares of the block. size_mm: the three (or two) edge lengths of the block.
     The load runs along the last direction.
+    ends: directions in which the block ends instead of repeating, see `geometry.struts.cut_block`. If it ends in the
+    last direction, it stands between two rigid plates, and all struts that reach a plate are fixed to it.
     """
 
     def __init__(
@@ -162,6 +165,7 @@ class StrutCrush:
         settings: StrutSettings,
         slow: tuple[float, float] | None = None,
         pattern: Pattern | None = None,
+        ends: tuple[bool, bool, bool] = (False, False, False),
     ) -> None:
         """slow: strain up to which the test is slow, and its speed. pattern: shape of the second part of the flaw."""
         lib = library()
@@ -171,7 +175,13 @@ class StrutCrush:
             )
         self.s, self.material = settings, material
         self.forces, self.steps = lib.lattice_forces, lib.lattice_steps
-        shape, size = normalise(shape), np.asarray(size_mm, float)
+        self.ends = np.asarray(ends, bool)
+        if self.ends.any() and not (self.ends[2] and shape.dim == 3 and settings.side == "fixed"):
+            raise UnsupportedError(
+                "A block of struts that ends needs three dimensions, two plates, and side='fixed'.",
+                source="strut-crush",
+            )
+        shape, size = shape if self.ends.any() else normalise(shape), np.asarray(size_mm, float)
         self.plane = shape.dim == 2
         if self.plane:  # a plane lattice stands upright in space and has the depth 1
             up = lambda a: np.column_stack([a[:, 0], np.zeros(len(a)), a[:, 1]])
@@ -314,7 +324,15 @@ class StrutCrush:
         for name, values in (("mass", heavy), ("turning", spin), ("stiffness", np.zeros(n))):
             self._own(name, values)
         self._own("inertia", self.kept["mass"])
-        self._own("held", np.zeros((n, 2)))
+        height = self.x0[:, 2] / self.size0[2]
+        foot = self.ends[2] & np.isclose(np.abs(height - 0.5), 0.5) & (np.arange(n) < len(self.joints))
+        self._own("held", np.column_stack([foot, foot & (s.plates == "glued")]))
+        thick = np.zeros(n)
+        np.maximum.at(thick, np.concatenate([self.a, self.b]), np.tile(r, 2))
+        room = 0.9 * self.size0[2] * np.column_stack([height, 1 - height])
+        self._own("touch", np.where(foot[:, None], 0, np.minimum(thick[:, None], room)))
+        self._own("plate_grip", np.zeros((n, 2, 2)))
+        c.plates = int(self.ends[2] and s.contact)
         self._own("a", self.a, np.int32)
         self._own("b", self.b, np.int32)
         self._own("area", area)
@@ -334,7 +352,7 @@ class StrutCrush:
         self._own("before", np.zeros((e, 2, 3)))
         self._own("twisted", np.zeros(e))
         self._table(yields)
-        c.k = 0.5 * float((young * area / length).min())
+        c.k = c.plate_k = 0.5 * float((young * area / length).min())
         for name in ("first", "second"):
             self._own(name, np.zeros(1), np.int32)
         self._own("pair_shift", np.zeros(3))
@@ -358,8 +376,8 @@ class StrutCrush:
     def _pairs(self) -> None:
         """All pairs of elements that could touch before the next search. Neighbours along a strut never count.
 
-        Struts that meet in a joint overlap there from the start. A pair therefore only touches when it comes closer
-        than it was at the start.
+        Struts that meet in a joint overlap there from the start. When the struts of a joint fold together, this overlap
+        grows, and the solid gives way. Such a pair therefore only touches when it has lost half of its first distance.
         """
         c, r = self.c, self.radius
         size = np.array([c.new_x, c.new_y, c.new_z])
@@ -367,9 +385,9 @@ class StrutCrush:
         d = x[self.b] - x[self.a] + self.shift * size
         middle, half = x[self.a] + 0.5 * d, 0.5 * np.linalg.norm(d, axis=1)
         reach = 2 * float(r.max()) * (1 + self.s.margin) + 2 * float(half.max())
-        steps = np.array(
-            [(i, j, k) for i in (0, -1, 1) for j in ((0,) if self.plane else (0, -1, 1)) for k in (0, -1, 1)]
-        )
+        turns = [(0,) if end else (0, -1, 1) for end in self.ends]
+        turns[1] = (0,) if self.plane else turns[1]
+        steps = np.array([(i, j, k) for i in turns[0] for j in turns[1] for k in turns[2]])
         tree, found = cKDTree(middle), []
         for m in steps:
             other = cKDTree(middle + m * size)
@@ -406,7 +424,8 @@ class StrutCrush:
         self._own("first", e, np.int32)
         self._own("second", h, np.int32)
         self._own("pair_shift", m)
-        self._own("pair_distance", np.minimum(r[e] + r[h], 0.98 * start))
+        whole = r[e] + r[h]
+        self._own("pair_distance", np.where(start > 0.98 * whole, np.minimum(whole, 0.98 * start), 0.5 * start))
         self.listed = x.copy(), size
 
     def _distance(self, x: np.ndarray, size: np.ndarray, e: np.ndarray, h: np.ndarray, m: np.ndarray) -> np.ndarray:
@@ -510,6 +529,7 @@ class StrutCrush:
             "size_mm": np.array([self.c.new_x, self.c.new_y, self.c.new_z]),
             "nodes_at_start_mm": self.x0,
             "size_at_start_mm": self.size0,
+            "ends": self.ends,
             "plastic_strain": self.kept["plastic"].reshape(-1, 2 * FIBRES).max(1),
         }
 
@@ -529,9 +549,15 @@ class StrutCrush:
         return self.kept["x"].reshape(-1, 3).copy()
 
 
-def crush_struts(shape: Struts, size_mm: np.ndarray, material: Material, **changes: Any) -> StrutResult:
-    """Crush one repeating block of struts along its last direction."""
+def crush_struts(
+    shape: Struts,
+    size_mm: np.ndarray,
+    material: Material,
+    ends: tuple[bool, bool, bool] = (False, False, False),
+    **changes: Any,
+) -> StrutResult:
+    """Crush one block of struts along its last direction."""
     s = replace(StrutSettings(), **changes)
     if s.side not in ("free", "fixed"):
         raise RefereeError(f"side must be 'free' or 'fixed', not '{s.side}'.")
-    return StrutCrush(shape, size_mm, material, s).run()
+    return StrutCrush(shape, size_mm, material, s, ends=ends).run()

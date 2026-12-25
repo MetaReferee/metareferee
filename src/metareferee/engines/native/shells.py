@@ -61,7 +61,9 @@ class ShellSettings:
     side_mass: float = 0.01
     contact: bool = True
     margin: float = 0.5  # a node may move by a quarter of this share of the thickness before the next search
-    glued: bool = True  # if the block ends at two plates: is the wall glued to them, or does it only touch them?
+    plates: str = (
+        "glued"  # if the block ends at two plates: is the wall "glued" or "hinged" to them, or only "touching"?
+    )
     plate_friction: float = 0.4
 
 
@@ -146,7 +148,7 @@ class ShellCrush(StrutCrush):
         self.ends = mesh.cut.any(0)
         if self.ends[:2].any() and not self.ends[2]:
             raise UnsupportedError("A block that ends sideways needs two plates.", source="shell-crush")
-        if settings.side == "free" and self.ends.any() and (settings.glued or self.ends[:2].any()):
+        if settings.side == "free" and self.ends.any() and (settings.plates != "touching" or self.ends[:2].any()):
             raise UnsupportedError("Rigid plates that hold the wall keep their width.", advice="Use side='fixed'.")
         wavy = waviness(mesh.nodes, mesh.size, settings.seed) * (mesh.cut[:, 2:] == 0)
         self.x0 = mesh.nodes + settings.wave * self.thickness * wavy
@@ -164,7 +166,7 @@ class ShellCrush(StrutCrush):
         # At an edge, no neighbour exists. Its place takes a point that lies as far beyond the side as the third corner
         # lies before it. If the side is glued to a plate, this mirror image really counts for the bending.
         edge = m.beside < 0
-        glued = edge & self.s.glued & (m.cut[t[e, j], 2] != 0) & (m.cut[t[e, j], 2] == m.cut[t[e, k], 2])
+        glued = edge & (self.s.plates == "glued") & (m.cut[t[e, j], 2] != 0) & (m.cut[t[e, j], 2] == m.cut[t[e, k], 2])
         other, q = np.divmod(np.where(edge, 0, m.beside), 3)  # the triangle beyond each side, and its far corner
         far = np.where(edge, t[:, :1], t[other, q])
         # both triangles share a side. Its first end here is the second end there.
@@ -270,11 +272,12 @@ class ShellCrush(StrutCrush):
         for name in ("v", "f", "load"):
             self._own(name, np.zeros((n, 3)))
         ends = self.mesh.cut[:, 2]
-        self._own("held", np.repeat(((ends != 0) & s.glued)[:, None], 3, 1))
+        holds = s.plates != "touching"  # a hinge holds the edge too, but the wall can turn there
+        self._own("held", np.repeat(((ends != 0) & holds)[:, None], 3, 1))
         # The wall may come as close to a plate as half of its thickness. An edge stands on the plate from the start.
         below = np.column_stack([self.x0[:, 2], self.size0[2] - self.x0[:, 2]])
         touch = np.where(
-            np.column_stack([ends == -1, ends == 1]), -2.0 if s.glued else 0.0, np.minimum(0.5 * thick, 0.9 * below)
+            np.column_stack([ends == -1, ends == 1]), -2.0 if holds else 0.0, np.minimum(0.5 * thick, 0.9 * below)
         )
         self._own("touch", touch)
         c.plates, c.plate_friction = int(self.ends[2] and s.contact), s.plate_friction
@@ -400,4 +403,6 @@ def crush_shells(mesh: ShellMesh, thickness_mm: float, material: Material, **cha
     s = replace(ShellSettings(), **changes)
     if s.side not in ("free", "fixed"):
         raise RefereeError(f"side must be 'free' or 'fixed', not '{s.side}'.")
+    if s.plates not in ("glued", "hinged", "touching"):
+        raise RefereeError(f"plates must be 'glued', 'hinged' or 'touching', not '{s.plates}'.")
     return ShellCrush(mesh, thickness_mm, material, s).run()
