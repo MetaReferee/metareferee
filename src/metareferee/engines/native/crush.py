@@ -55,7 +55,8 @@ class CrushSettings:
     guard: float = 0.05  # times the side-restrained stiffness, against elements that turn inside out
     guard_start: float = 0.2
     slowest_step: float = 0.5  # elements that would need a step below this share of the first one get more mass
-    stop_ratio: float = 10.0  # end when the stress exceeds this many times the average up to the second plateau end
+    stop_ratio: float = 10.0  # end when the stress exceeds this many times the average up to the second plateau end,
+    stop_filled: float = 0.9  # and when the solid fills at least this share of the space that is left
     side_mass: float = 0.01  # inertia of the free side, times the mass of the cell
     device: str = "cpu"
 
@@ -173,6 +174,7 @@ class Crush:
         if self.corner0.min() <= 0:
             raise RefereeError("The mesh contains an element that is inside out from the start.", source="mesh")
         self.element_size = np.array([np.sqrt(np.mean(x.areas)) for x in m])
+        self.solid_share = np.array([x.solid_share for x in m])
         edges = [x.edges() for x in m]
         self.segment = np.concatenate([e + n for (e, _), n in zip(edges, n0)])
         self.segment_shift = np.concatenate([s for _, s in edges]).astype(float)
@@ -407,7 +409,7 @@ class Crush:
             rows[c].append(row)
             if now[c] >= self.duration[c]:
                 active[c] = False
-            elif self._dense(rows[c]):
+            elif self._dense(rows[c], self.solid_share[c]):
                 active[c], ending[c] = (
                     False,
                     ("completed", "The holes are closed: the stress has risen far above the plateau."),
@@ -417,8 +419,12 @@ class Crush:
         for a in (k.steps, k.mean_out, k.mean_strain, k.mean_width, k.mean_top, k.mean_bottom):
             a.zero_()
 
-    def _dense(self, rows: list) -> bool:
-        """The stress is far above the average stress up to the second plateau end."""
+    def _dense(self, rows: list, solid_share: float) -> bool:
+        """Nearly all holes are closed, and the stress is far above the average up to the second plateau end.
+
+        The stress alone is not enough. A cell that is very soft at first can also become ten times stronger when a
+        first gap closes, long before all holes are closed.
+        """
         if len(rows) < 100 or len(rows) % 20:
             return False
         a = np.array(rows)
@@ -426,6 +432,8 @@ class Crush:
         energy = np.concatenate([[0], np.cumsum(0.5 * (stress[1:] + stress[:-1]) * np.diff(strain))])
         ratio = np.where(stress > 0.01 * stress.max(), energy / np.maximum(stress, 1e-300), 0)
         end = int(np.argmax(ratio))
+        if solid_share < self.s.stop_filled * (1 - strain[-1]) * (1 + a[-1, 3]):
+            return False
         return bool(strain[end] > 0.05 and stress[-1] > self.s.stop_ratio * energy[end] / strain[end])
 
     def _finish(self, c: int, rows: list, ending: tuple[str, str], seconds: float) -> CrushResult:

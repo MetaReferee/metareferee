@@ -105,7 +105,7 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 1. **Block.** Two by two cells move together and repeat in every direction. They are squeezed along the load direction, and the sides move freely.
 2. **Contact.** Friction is 0.4 everywhere. The block can also touch its own copies.
 3. **Shape.** The mesh follows the smooth outline of the walls. Joints between struts are rounded by a quarter of the wall thickness, because a perfectly sharp corner has no definite stress. The outline carries a fixed shape error, so that buckling is not missed: a random wave of 1% of the wall thickness, and 5% in the shape in which the walls bend shortly before they buckle.
-4. **End.** The test ends at 60% strain. It ends earlier when the stress exceeds ten times the average up to the second plateau end, because all holes are closed then.
+4. **End.** The test ends at 60% strain. It ends earlier when all holes are closed: the solid fills at least 90% of the space that is left, and the stress exceeds ten times the average up to the second plateau end.
 5. **Materials.** One hard plastic and one rubber. Each card is for one material.
 6. **Mesh.** The thinnest wall is four and then six elements thick. The cell is also at least 53 and then 80 elements wide, because thick walls can enclose narrow holes. A third, finer mesh follows if the first two curves differ by more than 10%.
 7. **Speed.** The highest loading speed is a thousandth of the speed of sound in the solid. Cells with thin walls start much more slowly, see below.

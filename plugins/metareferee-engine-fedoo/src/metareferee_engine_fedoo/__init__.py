@@ -64,6 +64,8 @@ def make_job(mesh: QuadMesh, material: Material, rules: dict[str, Any]) -> dict[
         "friction": rules["friction"],
         "side": rules["side"],
         "stop_ratio": rules["stop_ratio"],
+        "stop_filled": rules.get("stop_filled", 0.9),
+        "solid_share": mesh.solid_share,
         "contact_distance": CONTACT_DISTANCE * float(np.sqrt(np.mean(mesh.areas))),
         "youngs": material.youngs_MPa,
         "poisson": material.poisson,

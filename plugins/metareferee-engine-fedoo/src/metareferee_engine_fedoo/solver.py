@@ -300,9 +300,9 @@ class _Dense(Exception):
 def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, Any]:
     """Squeeze one cell. All lengths are in millimetres and all stresses in megapascals.
 
-    The job holds the mesh (nodes, quads, shift, size, edges, edge_shift), the material (youngs, poisson, table_stress,
-    table_plastic), the test (strain, side, friction, copies, stop_ratio) and the numerical settings (contact_distance,
-    first_step, largest_step, tolerance, damping, guard).
+    The job holds the mesh (nodes, quads, shift, size, edges, edge_shift, solid_share), the material (youngs, poisson,
+    table_stress, table_plastic), the test (strain, side, friction, copies, stop_ratio, stop_filled) and the numerical
+    settings (contact_distance, first_step, largest_step, tolerance, damping, guard).
     """
     began, size, strain = time.time(), np.asarray(job["size"], float), float(job["strain"])
     nodes, quads = np.asarray(job["nodes"], float), np.asarray(job["quads"], int)
@@ -394,7 +394,9 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
         if len(a) > 20:
             work = np.concatenate([[0], np.cumsum(0.5 * (a[1:, 1] + a[:-1, 1]) * np.diff(a[:, 0]))])
             end = int(np.argmax(np.where(a[:, 1] > 0.01 * a[:, 1].max(), work / np.maximum(a[:, 1], 1e-300), 0)))
-            if a[end, 0] > 0.05 and a[-1, 1] > job["stop_ratio"] * work[end] / a[end, 0]:
+            filled = float(job["solid_share"]) / ((1 - a[-1, 0]) * (1 + a[-1, 2]))
+            steep = a[end, 0] > 0.05 and a[-1, 1] > job["stop_ratio"] * work[end] / a[end, 0]
+            if steep and filled >= job["stop_filled"]:
                 raise _Dense
 
     pb.set_nr_criterion("Force", tol=float(job["tolerance"]), max_subiter=25)

@@ -56,6 +56,16 @@ def test_both_engines_agree_on_a_small_cell_with_contact():
     assert wide[0] == pytest.approx(wide[1], abs=0.01)
 
 
+def test_a_run_ends_early_only_when_the_holes_are_closed():
+    """The stress reaches the made-up limit at once, but the holes of the cell are still open."""
+    solid = np.ones((4, 4), bool)
+    solid[1:3, 1:3] = False
+    rules = {"copies": False, "strain": 0.1, "friction": 0.0, "side": "free", "stop_ratio": 0.5}
+    job = make_job(pixel_mesh(solid, np.ones(2)), PLASTIC, rules)
+    reached = [run_job(job | {"stop_filled": filled})["strain"][-1] for filled in (0.5, 0.9)]
+    assert 0.05 < reached[0] < 0.09 and reached[1] == pytest.approx(0.1)
+
+
 def test_a_thin_walled_cell_buckles_at_the_stress_of_classical_theory():
     """Damping would delay the buckling. An earlier version of this plug-in gave a first peak three times too high.
 

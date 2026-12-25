@@ -77,18 +77,22 @@ def cell_mesh(
                 advice="Some connection is thinner than an element. A finer mesh may help.",
             )
     columns, rows = rules["cells"]
-    mesh = mesh.tiled(columns, rows)
+    mesh, facts = with_flaw(mesh.tiled(columns, rows), rules, wall, material)
+    return mesh, {"wall_mm": wall, "element_mm": element, "elements_across_wall": wall / element, **facts}
+
+
+def with_flaw(
+    mesh: QuadMesh, rules: dict[str, Any], wall: float, material: Material | None = None
+) -> tuple[QuadMesh, dict[str, float]]:
+    """The mesh with the starting flaw of the recipe. The facts also tell when the cell begins to buckle.
+
+    wall: thickness of the thinnest wall in millimetres, which sets the size of the flaw.
+    """
     flaw = rules["flaw"]
     if flaw["share_of_wall"] > 0:
         mesh = mesh.flawed(flaw["share_of_wall"] * wall, flaw["seed"])
-    facts = {
-        "wall_mm": wall,
-        "element_mm": element,
-        "elements_across_wall": wall / element,
-        "elements": len(mesh.quads),
-        "solid_share": mesh.solid_share,
-    }
-    if material is not None and not plates:
+    facts: dict[str, float] = {"elements": len(mesh.quads), "solid_share": mesh.solid_share}
+    if material is not None and not mesh.plates:
         free = rules.get("side", "free") == "free"
         b = buckling(mesh, material.lame_MPa, material.shear_MPa, free_sides=free, seed=flaw["seed"])
         if np.isfinite(b.strain):
@@ -149,7 +153,7 @@ class NativeCrush:
         rules = {**recipe.settings, **options}
         across = rules.pop("across", rules["elements_across_wall"][-1])
         names = ("strain", "friction", "plate_friction", "contact_stiffness", "copies", "side")
-        names += ("speed", "damping", "stop_ratio", "device")
+        names += ("speed", "damping", "stop_ratio", "stop_filled", "device")
         settings = CrushSettings(**{k: rules[k] for k in names if k in rules})
         kept = (*names, "support", "element_share", "elements_along_cell", "cells", "flaw", "outline", "corner_radius")
         kept += ("swings_before_buckling",)

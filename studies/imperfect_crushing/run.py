@@ -21,20 +21,21 @@ import numpy as np
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.defects import flawed_outline
 from metareferee.engines.native.crush import Crush, CrushSettings
-from metareferee.engines.native.engine import wall_thickness
+from metareferee.engines.native.engine import slow_start, wall_thickness, with_flaw
 from metareferee.geometry.library import random_cell
 from metareferee.geometry.quads import QuadMesh, fitted_mesh, outline
 from metareferee.metrics.curves import curve_error
 
 CELLS, COPIES, END = range(101, 113), 8, 0.4
+LONGEST_SECONDS = 6000
 SPREAD, LENGTH = 0.01, 0.1
 """Flaws of the outline: standard deviation of the shift, and distance over which it changes, as shares of the cell."""
 AT = np.linspace(0, END, 81)
 
 
 @functools.cache
-def meshes(cell: int) -> tuple[int, list[QuadMesh]]:
-    """Elements across the wall, and the meshes of all copies. Copy 0 is the perfect one.
+def meshes(cell: int) -> tuple[int, float, list[QuadMesh]]:
+    """Elements across the wall, thickness of the wall, and the meshes of all copies. Copy 0 is the perfect one.
 
     If one of the meshes falls into separate parts, all copies of the cell get the next finer mesh.
     """
@@ -47,19 +48,20 @@ def meshes(cell: int) -> tuple[int, list[QuadMesh]]:
         found = [fitted_mesh(level, size, element) for level in levels]
         if all(m.pieces() == 1 for m in found):
             break
-    return across, [m.flawed(s["flaw"]["share_of_wall"] * wall, s["flaw"]["seed"]) for m in found]
+    return across, wall, found
 
 
 def one(cell: int, copy: int) -> dict[str, Any]:
     """Crush one copy of one cell."""
     recipe = Recipe.load("crush-cell-2d")
-    s, (across, all_meshes) = recipe.settings, meshes(cell)
-    mesh = all_meshes[copy]
+    s, material, (across, wall, all_meshes) = recipe.settings, Material.load(recipe.materials[0]), meshes(cell)
+    mesh, facts = with_flaw(all_meshes[copy], s, wall, material)
     row: dict[str, Any] = {"cell": cell, "copy": copy, "across": across, "pieces": mesh.pieces()}
-    row["solid_share"] = mesh.solid_share
-    names = ("friction", "copies", "side", "speed", "damping", "stop_ratio")
+    row |= {"recipe": recipe.version, "solid_share": mesh.solid_share, "buckling_strain": facts.get("buckling_strain")}
+    names = ("friction", "copies", "side", "speed", "damping", "stop_ratio", "stop_filled")
     settings = CrushSettings(strain=END, **{k: s[k] for k in names})
-    r = Crush([mesh], Material.load(recipe.materials[0]), settings).run(3600)[0]
+    slow = slow_start(facts, {**s, "strain": END})
+    r = Crush([mesh], material, settings, slow=[slow]).run(LONGEST_SECONDS)[0]
     x, y = np.append(0, r.history["strain"]), np.append(0, r.history["stress_MPa"])
     reached = AT[AT <= x[-1] + 1e-3]
     row |= {"outcome": r.outcome, "reason": r.reason, "strain_reached": float(x[-1]), "seconds": round(r.seconds)}

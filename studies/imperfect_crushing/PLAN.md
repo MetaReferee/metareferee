@@ -28,3 +28,9 @@ The twelve random pixel cells `random_cell(101)` to `random_cell(112)`, the same
 - A run that ends early counts up to the strain that it reached. A cell whose perfect copy does not reach 40% is listed as failed.
 - The size of the flaws is an assumption. It does not describe a certain printer.
 - The numerical uncertainty of this mesh is about 5%, as the study plane_calibration shows. Smaller changes of single curves prove nothing.
+
+## Added on 25 December 2026: a second round
+
+The first round, with recipe 0.2, is finished. Two things in it were wrong. Nine flawed copies of the cells 107 and 108 ended too early, because the program took a first closed gap for the end of the test. Another 29 runs reached the time limit of one hour, among them the perfect copies of the cells 101, 104 and 111. The recipe was also improved in the meantime: every cell now gets a small flaw in the shape in which its walls bend first ([DECISIONS](../../project/DECISIONS.md)).
+
+The second round repeats everything with recipe 0.4 and a time limit of 100 minutes. The cells, the flaws, the questions and the rules stay the same. Cell 104 has very thin walls beside thick ones and would need about four hours for each run, so it will probably fail again. The table of the first round is kept in `results/round_1.csv`.
