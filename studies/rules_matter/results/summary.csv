@@ -2,10 +2,10 @@ rule,against,cells,energy_change_median,energy_change_largest,largest_in,plateau
 sixteen cells,normal,10,0.322,-0.8564,random-106,0.3012,45,8
 four cells,normal,16,0.1923,-0.8603,random-106,0.1777,120,20
 no friction,normal,18,0.0155,-0.4176,random-108,0.0193,153,4
-more friction,normal,18,0.0016,0.0498,random-108,0.0023,153,0
+more friction,normal,18,0.0016,0.0499,random-108,0.0023,153,0
 fixed sides,normal,18,0.0847,0.2212,random-109,0.0916,153,5
 no neighbours,normal,18,0.0008,-0.2033,random-106,0.0014,153,7
 two plates,normal,18,0.1384,0.4641,re-entrant-15,0.067,153,5
 hardly any flaw,normal,18,0.0143,0.135,random-106,0.0061,153,2
 larger flaw,normal,18,0.0273,-0.2524,random-106,0.0221,153,4
-sixteen cells,four cells,10,0.0531,-0.2055,square-15,0.122,45,1
+sixteen cells,four cells,10,0.0549,-0.2026,square-15,0.1186,45,1

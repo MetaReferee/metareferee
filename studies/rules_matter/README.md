@@ -6,8 +6,6 @@
 
 A quick calculation of the buckling stress gives a hint beforehand. The referee now makes it for every design, and the card warns if a large part may be weaker than the tested block.
 
-> **Some runs are being repeated.** On 25 December 2026, we found a fault in our own engine. When stressed walls swing quickly, for example because they touch and rattle, it created or lost energy ([our own errors](../../project/ERRORS.md)). In this study, it concerns eight runs: the block of 2 × 2 cells of the re-entrant honeycomb with 15% solid, of the triangle with 15% solid and of random cell 110, the block of 4 × 4 cells of the re-entrant honeycomb and of the square with 15% solid, and random cells 109, 110 and 112 without friction. Their numbers on this page may change.
-
 ![A square grid and a random cell after 20% strain, each calculated once as a single repeating cell and once as a block of 2 × 2 cells. In the single cell of the square grid, all walls bulge in the same way. In the block, the upper row leans to one side and the lower row to the other. The diagrams show that the block bears far less stress.](one_cell_or_block.png)
 
 *Left: a single cell, drawn four times. Middle: a block of 2 × 2 cells. Both are shown after 20% strain. Right: the curves of both.*
@@ -50,7 +48,7 @@ Two checks speak against an error of the program:
 
 ## Is the official block of 2 × 2 cells large enough?
 
-Often, but not always. In 10 cells, a block of 4 × 4 cells could be calculated within five hours. It changed the energy by −21% to +13%, compared with 2 × 2 cells. The largest loss was in the square, 15% solid, and the largest gain in the triangle, 30% solid.
+Often, but not always. In 10 cells, a block of 4 × 4 cells could be calculated within five hours. It changed the energy by −20% to +13%, compared with 2 × 2 cells. The largest loss was in the square, 15% solid, and the largest gain in the triangle, 30% solid.
 
 The quick calculation can go further than any block. It looks for the first buckling pattern of an endless sheet, which may repeat after 1, 2, 3, 4 or 8 cells ([explanation](../../docs/design.md)). In 9 of 20 cells, an endless sheet would begin to buckle at less than 95% of the stress of the official block. The card of such a cell now says so. The square grid with 15% solid is an extreme case: its columns lean to and fro in waves of eight cells or more, and it begins to buckle at 64% of the stress of the block.
 
@@ -66,6 +64,14 @@ The quick calculation can go further than any block. It looks for the first buck
 - All cells are plane, and the material is one hard plastic.
 - The quick calculation treats the material as elastic and all strains before buckling as small. For thick walls, it is only a hint.
 - The connection between the quick calculation and the energy was found after the first results were known. A [test with twelve new cells](../one_cell_or_block) then showed that it is real, but gradual. A sharp border between "one cell is enough" and "one cell is not enough" does not exist.
+
+## Some runs were repeated
+
+On 25 December 2026, we found a fault in our own engine: stressed walls that swing quickly gained or lost energy from nothing ([our own errors](../../project/ERRORS.md)). Each run keeps an energy account, so we could tell which runs may be wrong. It was off by more than 0.2% in eight runs of this study. We calculated them again with the corrected engine, and this page shows the new results.
+
+- **Results that changed:** in the block of 4 × 4 cells of the re−entrant honeycomb, 15% solid, the energy changed by +4.2% and the curve by 14.5%; in the block of 4 × 4 cells of the square, 15% solid, the energy changed by +1.6% and the curve by 9.7%.
+- **Results that stayed the same:** in the other six runs, the curves moved by less than 0.25%.
+- **A control:** we also repeated nine runs whose account had been in order. Their curves moved by less than 0.02%.
 
 ## Repeat it
 
