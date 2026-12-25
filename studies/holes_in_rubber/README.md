@@ -12,7 +12,7 @@ This is one kind of test with one kind of rubber. It says nothing about printed 
 
 ## The whole samples
 
-Each sample has between 90 and 204 holes. Two rigid plates hold its upper and lower edge, and its sides are free. These runs use the second engine, which is based on the free program fedoo. Our own engine would need about twelve hours for each sample.
+Each sample has between 90 and 204 holes. Two rigid plates hold its upper and lower edge, and its sides are free. These runs use the second engine, which is based on the free program fedoo. By our estimate, our own engine would need longer for a sample than the six hours that GitHub allows.
 
 | Sample | Measured | Calculated, with a tiny flaw in the shape of the first pattern | Calculated as planned, with a random flaw |
 | --- | --- | --- | --- |
@@ -39,11 +39,11 @@ The authors also calculated a sheet without end. This compares program with prog
 | --- | --- | --- | --- | --- |
 | 1 | 3%, 30 kPa | 3.0%, 29 kPa | 3.1%, 31 kPa | 2.8%, 25 kPa |
 | 2 | 8%, 114 to 116 kPa | 7.5%, 111 kPa | 7.8%, 116 kPa | 7.3%, 96 kPa |
-| 3, across the long axis of the holes | 3.3% | 3.1%, 21 kPa | – | – |
+| 3, across the long axis of the holes | 3.3% | 3.1%, 21 kPa | 3.3%, 23 kPa | 2.9%, 19 kPa |
 | 4 | 13%, 91 kPa | 13.1%, 88 kPa | – | – |
 | 5 | 18%, 204 kPa | 17.7%, 198 kPa | – | – |
 
-Our own engine and fedoo give nearly the same curves. On the same mesh, they differ by 1.7% to 2.2%. Some runs of our own engine are still being calculated. The plan had set these limits for fedoo:
+Our own engine and fedoo give nearly the same curves. On the same mesh, they differ by 1.7% to 3.0%. Some runs of our own engine are still being calculated. The plan had set these limits for fedoo:
 
 | Sample | Difference of the strain | Difference of the stress | Limit met? |
 | --- | --- | --- | --- |

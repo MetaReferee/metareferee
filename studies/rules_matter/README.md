@@ -17,7 +17,7 @@ In a single cell that repeats, every copy must do the same thing at the same tim
 Two checks speak against an error of the program:
 
 - **The theory says the same.** Classical buckling theory gives the stress at which the walls begin to bend sideways. In the cells with a large change, this stress is only 16% to 59% of the one for a single cell. In the cells with a small change, it is 70% to 100%.
-- **The second engine gives the same curves for blocks.** The [example cards](../../examples/cards) show this for both square grids, which lose 60% and 65% of their energy here. The two engines differ there by about 1%.
+- **The second engine confirms the loss.** We repeated three blocks with the separately written engine, among them the most extreme one. In the block of random cell 106, it finds 86% less energy than our own engine finds in the single cell. The curves of both engines differ by 1.2% to 1.6% (`results/second_engine.csv`).
 
 ## All rules
 
@@ -39,7 +39,7 @@ Two checks speak against an error of the program:
 
 *The energy is counted up to 40% strain and divided by the share of solid material. The typical size is the median, without the sign. For the first two rules, it says little, because the cells form two groups.*
 
-**Still being calculated:** random cells 111.
+**Still being calculated:** random cell 111.
 
 **Without a result for the block:** random cells 104, 107 and 108. The walls of cell 104 are so thin that its mesh is very fine, and the time limit ended its runs too early. The coarse mesh of cell 107 falls into separate parts. A block of cell 108 begins to buckle at 0.1% strain already, so its slow start alone takes more than five hours.
 
@@ -73,6 +73,7 @@ The quick calculation can go further than any block. It looks for the first buck
 python studies/rules_matter/run.py run out --cell square-15
 python studies/rules_matter/run.py report out
 python studies/rules_matter/run.py patterns out
+python studies/rules_matter/run.py run out --cell square-15 --rule "four cells" --engine fedoo-crush
 ```
 
-The first command takes from half an hour to many hours for each cell. The [plan](PLAN.md) was written before the calculation, and it says what was added later. `results/` holds the energies, all curves and the buckling patterns. [RUNS](../../project/RUNS/README.md) leads to the complete printed output.
+The first command takes from half an hour to many hours for each cell. The last one asks the second engine, which needs its [plug-in](../../plugins/metareferee-engine-fedoo). The [plan](PLAN.md) was written before the calculation, and it says what was added later. `results/` holds the energies, all curves and the buckling patterns. [RUNS](../../project/RUNS/README.md) leads to the complete printed output.

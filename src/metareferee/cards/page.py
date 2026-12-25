@@ -56,7 +56,11 @@ FIGURES = {
     "energy_MPa": ("Energy taken up to the end of the plateau", "MJ/m³", "Work taken up per volume."),
     "energy_to_50_MPa": ("Energy taken up to 50% strain", "MJ/m³", "Work taken up per volume."),
     "efficiency": ("Efficiency", "", "1 would be a perfectly level stress."),
-    "first_peak_MPa": ("First peak", "MPa", "Highest stress before the first drop."),
+    "first_peak_MPa": (
+        "First peak",
+        "MPa",
+        "Highest stress before the first drop. A drop after the holes have closed does not count.",
+    ),
     "first_peak_strain": ("Strain at the first peak", "", "Share of the height that was squeezed away by then."),
     "buckling_MPa": (
         "Stress at which a large part begins to buckle",

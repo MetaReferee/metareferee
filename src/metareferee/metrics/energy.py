@@ -41,7 +41,10 @@ def _area(strain: np.ndarray, stress: np.ndarray, end: float) -> float:
 
 
 def first_peak(strain: np.ndarray, stress: np.ndarray, drop: float = 0.02) -> tuple[float, float] | None:
-    """The first maximum that is followed by a real drop of at least 2% of its height."""
+    """The first maximum that is followed by a real drop of at least 2% of its height.
+
+    The energy figures leave it out if it comes only after the end of the plateau.
+    """
     best = 0
     for i in range(1, len(stress)):
         if stress[i] > stress[best]:
@@ -107,6 +110,9 @@ def energy_figures(
         w = _area(x, y, end)
         highest = max(float(y[x <= end].max(initial=0.0)), float(np.interp(end, x, y)))
         out |= {"plateau_end": end, "energy_MPa": w, "efficiency": w / (highest * end)}
+        if peak and peak[0] > end:  # a drop after the holes have closed says nothing about the collapse
+            for name in ("first_peak_strain", "first_peak_MPa", "peak_ratio"):
+                del out[name]
     return EnergyFigures(**out, flags=flags)
 
 

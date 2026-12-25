@@ -16,6 +16,10 @@ sheet,2,fedoo-crush,4,sharp,0.0754,111.43,0.15,completed,128
 sheet,2,native-crush,4,official,0.073,97.5,0.15,completed,998
 sheet,2,native-crush,4,sharp,0.0786,117.51,0.15,completed,1032
 sheet,2,native-crush,6,sharp,0.078,116.28,0.15,completed,3116
-sheet,3,fedoo-crush,4,sharp,0.0306,21.13,0.1,completed,167
+sheet,3,fedoo-crush,4,official,0.0294,19.21,0.1,completed,88
+sheet,3,fedoo-crush,4,sharp,0.0306,21.13,0.1,completed,90
+sheet,3,native-crush,4,official,0.03,19.79,0.1,completed,1193
+sheet,3,native-crush,4,sharp,0.0332,23.27,0.1,completed,1240
+sheet,3,native-crush,6,sharp,0.033,23.08,0.1,completed,3800
 sheet,4,fedoo-crush,4,sharp,0.1308,88.25,0.25,completed,454
 sheet,5,fedoo-crush,4,sharp,0.1766,197.98,0.25,completed,468
