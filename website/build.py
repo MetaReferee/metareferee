@@ -9,6 +9,7 @@ methods in results/, and the calculated film of a honeycomb. Nothing is typed in
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import pathlib
 import shutil
@@ -21,6 +22,7 @@ import numpy as np
 from metareferee import __version__
 from metareferee.assistant import TRACKS
 from metareferee.core.cards_in import Material, Recipe
+from metareferee.geometry.families import family_cell
 from metareferee.stats.compare import rank_methods
 from metareferee.tracks.references import best_textbook, curves
 
@@ -30,6 +32,12 @@ FILES = f"{CODE}/blob/main"
 START = 0.32
 """Strain that the first page shows before anybody touches it."""
 VIEW = {"wide": 560, "high": 520, "above": 34, "plate": 18, "rows": 1, "left": 0}
+SURPRISES = (
+    ("honeycomb", 451), ("honeycomb", 637), ("honeycomb", 797), ("honeycomb", 842), ("re-entrant", 579), ("re-entrant", 739),
+    ("symmetric", 381), ("symmetric", 413), ("symmetric", 739), ("symmetric", 989), ("voronoi", 661), ("voronoi", 986),
+    ("noise", 3), ("noise", 587), ("noise", 731), ("symmetric", 11), ("voronoi", 11), ("symmetric", 200),
+)  # fmt: skip
+"""Cells of the data set MR-2D for the button "Surprise me"."""
 GRAPH = {"wide": 560, "high": 442, "x0": 52, "y0": 384}
 
 
@@ -37,7 +45,8 @@ GRAPH = {"wide": 560, "high": 442, "x0": 52, "y0": 384}
 
 
 def page(name: str, title: str, about: str, body: str, *, plain: bool = True) -> str:
-    links = (("scoreboards.html", "Scoreboards"), ("lattices.html", "Lattices to beat"), (CODE, "Code"))
+    links = (("own.html", "Crush your own"), ("guess.html", "Guess the winner"), ("scoreboards.html", "Scoreboards"),
+             ("lattices.html", "Lattices to beat"), (CODE, "Code"))  # fmt: skip
     menu = "".join(f'<a href="{to}"{" aria-current=page" if to == name else ""}>{text}</a>' for to, text in links)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -215,7 +224,7 @@ def chart(title: str, unit: str, series: dict[str, tuple[np.ndarray, np.ndarray]
 # ---- pages --------------------------------------------------------------
 
 STATES = {"experimental": "Works, rules may still change", "candidate": "Open for comments", "frozen": "Fixed for good"}
-SHORT = {"L": "Stiffness", "B": "Buckling", "C": "Crushing", "D": "Printing flaws", "E": "Energy", "G": "Graded parts", "R": "Reuse", "S": "Size",
+SHORT = {"L": "Stiffness", "B": "Buckling", "C": "Crushing", "D": "Printing flaws", "E": "Energy", "F": "First cracks", "G": "Graded parts", "R": "Reuse", "S": "Size",
          "T": "Target curves", "W": "Vibrations"}  # fmt: skip
 
 
@@ -223,7 +232,7 @@ def home(film: dict[str, Any], boards: dict[tuple, list[dict]]) -> str:
     rows = []
     asked = {**TRACKS, "T": {"question": "How close does a method come to a wanted stress curve?", "recipe": "crush-cell-2d",
                              "designs": "plane cells"}}  # fmt: skip
-    for name in sorted(asked, key=lambda k: "LBCETDGRSW".index(k)):
+    for name in sorted(asked, key=lambda k: "LBCETDFGRSW".index(k)):
         t = asked[name]
         state = STATES[Recipe.load(t["recipe"]).status]
         rows.append(
@@ -244,6 +253,8 @@ designed inner structure. It takes a design from anyone, tests it on the compute
 certain the answer is.</p>
 <p class="lead">Papers on new lattices often use their own test, their own plastic and their own idea of a good result.
 Their numbers cannot be compared. Here, every design gets the same test.</p>
+<p class="lead"><a href="own.html">Draw your own lattice and crush it</a> without installing anything. Or play a round:
+<a href="guess.html">which of two lattices takes in more energy?</a> It is not always the stiffer one.</p>
 <h2>What the referee can answer</h2>
 {table(["Test", "Question", "Designs", "State"], rows, stack=True)}
 <h2>Test your own design</h2>
@@ -373,6 +384,133 @@ def lattices() -> str:
     return "\n".join(out)
 
 
+def game(films: dict[str, Any]) -> str:
+    """Two cells of equal weight, and the question which one takes in more energy. Without scripts, a table answers it."""
+    pairs = films["pairs"]
+    stiffer = sum((a["energy"] > b["energy"]) == (a["stiffness"] > b["stiffness"]) for a, b in pairs)
+    words = ("none", "one", "two", "three", "four", "five", "six", "seven", "eight")
+    rows = []
+    for k, pair in enumerate(pairs, 1):
+        for f in pair:
+            best = "more" if f["energy"] == max(g["energy"] for g in pair) else ""
+            rows.append(
+                [str(k), escape(f["name"]), f"{f['density']:.0%}", f"{f['stiffness']:.0f}", f"{f['energy']:.2f}", best]
+            )
+    head = ["Pair", "Cell of the data set MR-2D", "Solid", "Stiffness in MPa", "Energy in J/cm³", ""]
+    side = lambda name: (  # noqa: E731
+        f'<button type="button" class="choice" id="{name}"><svg role="img" aria-label="The {name} cell"></svg>'
+        '<span class="bar"><i></i></span><span class="value"></span></button>'
+    )
+    data = json.dumps(films, separators=(",", ":"))
+    return f"""<h1>Same weight. Which one takes in more energy?</h1>
+<p class="lead">Both cells hold the same amount of hard plastic, and their patterns repeat in every direction. The plates
+come down until half of the height is gone. A good bumper takes in as much energy as possible on this way.</p>
+<section id="game" class="game" data-stiffer="{stiffer}" hidden aria-label="Guessing game">
+<p id="round" class="round"></p>
+<div class="pair">{side("left")}{side("right")}</div>
+<div class="answer"><p id="verdict" aria-live="polite"></p><button type="button" id="next" class="next" hidden></button></div>
+</section>
+<script type="application/json" id="films">{data}</script><script src="press.js"></script><script src="guess.js"></script>
+<h2>Why the stiffer cell can lose</h2>
+<p>Stiffness tells how strongly a cell pushes back at the first touch. Energy counts the whole way. Straight walls along
+the load are stiff, but they buckle suddenly, and afterwards they hardly resist. Slanted and curved walls bend from the
+beginning, so they are softer, but they keep pushing back until they touch each other. In {words[len(pairs) - stiffer]} of these
+{words[len(pairs)]} pairs, the stiffer cell takes in less energy. We chose the pairs on purpose, so this says nothing about how
+often it happens.</p>
+<p>All shapes and numbers come from calculated tests with the recipe {escape(films["recipe"])}, which is a quicker version
+of the official test. Yellow marks places that stay bent for good.</p>
+<details><summary>All pairs as a table</summary>{table(head, rows, (2, 3, 4))}</details>
+<noscript><p>The game needs JavaScript. The table above holds the answers.</p></noscript>
+"""
+
+
+def _packed(solid: np.ndarray) -> str:
+    """A picture as a short text, row by row from the top. The first direction of the picture runs to the right."""
+    return base64.urlsafe_b64encode(np.packbits(solid.T[::-1]).tobytes()).decode()
+
+
+def patterns() -> dict[str, str]:
+    """Pictures from which visitors can start."""
+    n = 96
+    x, y = np.meshgrid((np.arange(n) + 0.5) / n, (np.arange(n) + 0.5) / n, indexing="ij")
+    from_border = lambda v: np.minimum(v, 1 - v)  # noqa: E731
+    holes = np.minimum(np.hypot(from_border(x), from_border(y)), np.hypot(x - 0.5, y - 0.5))
+    slanted = np.minimum(from_border((x + y) % 1), from_border((x - y) % 1))
+    own = {
+        "Honeycomb": family_cell("honeycomb", 899).shape.solid,
+        "Squares": np.minimum(from_border(x), from_border(y)) < 0.055,
+        "Diamonds": slanted < 0.075,
+        "Holes": holes > 0.27,
+        "Arrows": family_cell("re-entrant", 949).shape.solid,
+        "Foam": family_cell("voronoi", 387).shape.solid,
+    }
+    return {name: _packed(solid) for name, solid in own.items()}
+
+
+def own(collection: dict[str, Any], size: int) -> str:
+    """A cell that visitors draw themselves, and the crushing test that runs in their browser."""
+    data = {k: collection[k] for k in ("density", "energy")}
+    data["surprises"] = [_packed(family_cell(f, k).shape.solid) for f, k in SURPRISES]
+    load = f"about {size / 1e6:.0f} MB" if size else "the program"
+    tools = "".join(
+        f'<label><input type="radio" name="tool" value="{value}"{" checked" if value == "strut" else ""}>{text}</label>'
+        for value, text in (("strut", "Straight wall"), ("pen", "Free line"), ("rubber", "Eraser"))
+    )
+    grid = "".join(f'<line class="grid" x1="44" x2="430" y1="{y}" y2="{y}"/>' for y in (14, 86, 158))
+    ticks = "".join(
+        f'<text x="{44 + 386 * s / 40:.0f}" y="178" text-anchor="{"end" if s == 40 else "middle"}">{s}{"%" if s else ""}</text>'
+        for s in (0, 10, 20, 30, 40)
+    )
+    return f"""<h1>Draw a lattice and crush it</h1>
+<p class="lead">Draw one cell. It repeats in all directions, as if you had tiled a wall with it. Then the program of the
+referee crushes the lattice inside your browser. Your drawing never leaves your computer.</p>
+<section id="own" class="own" hidden aria-label="Draw and crush">
+<div class="half">
+<h2>Your cell</h2>
+<div class="starts" id="starts" role="group" aria-label="Start from a pattern"></div>
+<div class="board"><canvas id="board" width="144" height="144" role="img" aria-label="Drawing of the cell"></canvas></div>
+<fieldset class="tools"><legend>Draw with</legend>{tools}</fieldset>
+<label class="thick"><span>Thickness</span><input type="range" id="thick" min="3" max="20" step="1" value="9"></label>
+<label class="mirror"><input type="checkbox" id="mirror" checked> Mirror everything to the other sides</label>
+<p class="buttons"><button type="button" id="undo" class="quiet" disabled>Undo</button>
+<button type="button" id="clear" class="quiet">Empty the cell</button>
+<button type="button" id="surprise" class="quiet">Surprise me</button><span id="share" class="soft"></span></p>
+</div>
+<div class="half">
+<h2>The test</h2>
+<p class="buttons"><button type="button" id="go" class="next">Crush it</button><span id="stage" class="soft" role="status">The first
+time, your browser loads {load}.</span></p>
+<svg id="press" class="press" viewBox="0 -30 440 470" role="img" aria-label="The lattice between two plates"></svg>
+<svg id="curve" class="curve" viewBox="0 0 440 202" role="img" aria-label="Stress over the squeezed share of the height">{grid}
+<text x="38" y="19" text-anchor="end" id="top"></text><text x="38" y="162" text-anchor="end">0</text>
+<text x="52" y="30">Stress in MPa</text>{ticks}<text x="430" y="196" text-anchor="end">Squeezed share of the height</text>
+<polyline id="old" class="old"/><polygon id="area" class="area"/><polyline id="line"/><circle id="dot" class="dot" r="5" visibility="hidden"/></svg>
+<p id="answer" class="lead" aria-live="polite"></p>
+<div id="after" hidden>
+<label class="pull"><span>Squeeze it by hand</span><input type="range" id="strain" min="0" max="0.4" step="0.002"></label>
+<dl id="facts" class="reading"></dl>
+<p class="buttons"><button type="button" id="link" class="quiet">Copy a link to this cell</button>
+<a id="save" class="quiet" download="my-cell.json">Save the cell as a file</a></p>
+</div></div>
+</section>
+<noscript><p>This page needs JavaScript, because the test runs in your browser.</p></noscript>
+<script type="application/json" id="collection">{json.dumps(data, separators=(",", ":"))}</script>
+<script type="application/json" id="patterns">{json.dumps(patterns(), separators=(",", ":"))}</script>
+<script src="press.js"></script><script src="own.js"></script>
+<h2>What the numbers mean</h2>
+<p>The lattice consists of a hard plastic. The plate comes down until 40% of the height is gone. The stress is the force on
+the plate divided by its area. The area under the curve is the energy that the lattice takes in, counted in joules for
+each cubic centimetre of the lattice. A good bumper takes in much of it. Heavier lattices nearly always take in more, so your cell is only compared with cells of about the same weight:
+{len(collection["density"])} cells of <a href="{FILES}/docs/datasets.md">our data set MR-2D</a>, which went through the same test.</p>
+<h2>This is the quick version of our test</h2>
+<p>It uses the same program as our official test, but a much rougher mesh, and it squeezes the lattice faster. So it takes
+seconds and not hours. It is good for playing and for a first idea. It gives no score and no place on a scoreboard. For
+the full test, save your cell as a file, <a href="{FILES}/docs/guides/crush-a-cell.md">install the referee</a>, and run this line:</p>
+<pre><code>metareferee score my-cell.json --track C --html</code></pre>
+<p>The page works with <a href="https://pyodide.org">Pyodide</a>, a version of the programming language Python for browsers.</p>
+"""
+
+
 ICON = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#0d2b36"/>'
     '<path d="M5 6h22" stroke="#7d929b" stroke-width="4"/><path d="M8 11l8 5 8-5M8 21l8-5 8 5M8 26v-5M24 26v-5" fill="none" '
@@ -393,6 +531,7 @@ def read_reports(folder: pathlib.Path) -> dict[tuple, list[dict]]:
 def build(out: pathlib.Path, results: pathlib.Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     film, boards = json.loads((HERE / "film.json").read_text(encoding="utf-8")), read_reports(results)
+    size = sum(f.stat().st_size for f in (out / "python").glob("*"))  # what browser_files.py has put there
     pages = {
         "index.html": page("index.html", "MetaReferee: the same test for every lattice",
                            "A free and open referee that tests mechanical metamaterials by published rules.",
@@ -401,10 +540,25 @@ def build(out: pathlib.Path, results: pathlib.Path) -> None:
                                  "How close do methods come to wanted stress curves?", scoreboards(boards)),
         "lattices.html": page("lattices.html", "Lattices to beat: MetaReferee",
                               "Strength and energy of textbook lattices in the tests of MetaReferee.", lattices()),
+        "guess.html": page("guess.html", "Which lattice takes in more energy?",
+                           "A game: two cells of equal weight are crushed. Which one takes in more energy?",
+                           game(json.loads((HERE / "game.json").read_text(encoding="utf-8")))),
+        "own.html": page("own.html", "Draw a lattice and crush it: MetaReferee",
+                         "Draw a cell, and the program of the referee crushes the lattice inside your browser.",
+                         own(json.loads((HERE / "collection.json").read_text(encoding="utf-8")), size)),
     }  # fmt: skip
     for name, text in pages.items():
         (out / name).write_text(text, encoding="utf-8")
-    for name in ("page.css", "squeeze.js", "archivo.woff2", "archivo-licence.txt"):
+    for name in (
+        "page.css",
+        "squeeze.js",
+        "guess.js",
+        "press.js",
+        "own.js",
+        "own-worker.js",
+        "archivo.woff2",
+        "archivo-licence.txt",
+    ):
         shutil.copy(HERE / name, out / name)
     (out / "icon.svg").write_text(ICON, encoding="utf-8")
     (out / ".nojekyll").write_text("")
