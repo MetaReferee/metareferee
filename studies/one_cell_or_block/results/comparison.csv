@@ -1,0 +1,13 @@
+cell,ratio,prediction,energy_one_MPa,energy_block_MPa,change,right
+random-113,0.570,the block is weaker,27.041,17.029,-0.3702,True
+random-114,0.243,the block is weaker,15.995,5.465,-0.6583,True
+random-115,0.634,the block is weaker,11.542,9.7018,-0.1595,False
+random-116,0.442,the block is weaker,nan,nan,nan,False
+random-117,0.474,the block is weaker,13.684,8.7183,-0.3629,True
+random-118,0.982,one cell is enough,nan,nan,nan,False
+random-119,0.348,the block is weaker,nan,nan,nan,False
+random-120,0.772,one cell is enough,15.804,12.002,-0.2406,False
+random-121,0.609,the block is weaker,12.089,8.7743,-0.2742,True
+random-122,0.416,the block is weaker,nan,nan,nan,False
+random-123,0.656,one cell is enough,20.142,13.663,-0.3217,False
+random-124,0.865,one cell is enough,15.143,13.661,-0.0979,True
