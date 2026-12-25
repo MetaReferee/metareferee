@@ -3,6 +3,7 @@
     python studies/rules_matter/run.py run out --cell random-101       up to ten runs, four side by side
     python studies/rules_matter/run.py report out                      table of all finished cells
     python studies/rules_matter/run.py report out --lines saved_output.txt
+    python studies/rules_matter/run.py patterns out                    first buckling pattern of every cell
 
 Each run also prints its curve in one line that begins with RESULT. The report can be made from such lines alone.
 """
@@ -25,8 +26,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "plane_calibration"))
 import run as base  # noqa: E402  (the 20 cells and the run itself are those of the study plane_calibration)
 
-from metareferee.core.cards_in import Recipe  # noqa: E402
-from metareferee.engines.native.engine import cell_mesh  # noqa: E402
+from metareferee.core.cards_in import Material, Recipe  # noqa: E402
+from metareferee.engines.modes import first_pattern  # noqa: E402
+from metareferee.engines.native.engine import cell_mesh, upright  # noqa: E402
 from metareferee.errors import DesignError  # noqa: E402
 
 RULES: dict[str, dict[str, Any]] = {  # the longest runs come first
@@ -132,16 +134,36 @@ def report(a: argparse.Namespace) -> None:
         csv.writer(f).writerows([["cell", "rule", "strain", "stress_MPa"], *points])
 
 
+def patterns(a: argparse.Namespace) -> None:
+    """Stress at which one cell, two blocks and an endless sheet begin to buckle, and the first pattern of the sheet."""
+    solid, rules = Material.load("house-plastic-1"), Recipe.load("crush-cell-2d").settings | {"cells": [1, 1]}
+    keys = ["cell", "elements_across_wall", "elements", "one_MPa", "four_MPa", "sixteen_MPa", "endless_MPa"]
+    with (pathlib.Path(a.out) / "patterns.csv").open("w", newline="") as f:
+        table = csv.writer(f)
+        table.writerow([*keys, "columns", "rows"])
+        for cell in base.CELLS:
+            for across in rules["elements_across_wall"]:
+                try:
+                    mesh = cell_mesh(upright(base.design(cell)), rules, across)[0]
+                    break
+                except DesignError:  # the mesh falls into separate parts
+                    continue
+            found = {n: first_pattern(mesh, solid.lame_MPa, solid.shear_MPa, block=(n, n)) for n in (1, 2, 4)}
+            stress = [*(found[n].block_stress for n in (1, 2, 4)), found[1].stress]
+            table.writerow([cell, across, len(mesh.quads), *(f"{v:.5g}" for v in stress), *found[1].cells])
+            print(cell, *(f"{v:.4g}" for v in stress), found[1].cells, flush=True)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Crush 20 plane cells under ten sets of rules.")
-    p.add_argument("action", choices=["run", "report"])
+    p.add_argument("action", choices=["run", "report", "patterns"])
     p.add_argument("out")
     p.add_argument("--cell", choices=base.CELLS)
     p.add_argument("--rule", choices=list(RULES), help="only this run")
     p.add_argument("--lines", help="text file with RESULT lines (needed for the report)")
     a = p.parse_args()
     pathlib.Path(a.out).mkdir(parents=True, exist_ok=True)
-    run(a) if a.action == "run" else report(a)
+    {"run": run, "report": report, "patterns": patterns}[a.action](a)
 
 
 if __name__ == "__main__":

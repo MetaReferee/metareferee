@@ -2,6 +2,7 @@
 
     python run.py sheet  --sample 1 --engine native-crush --across 4 --flaw sharp
     python run.py sample --sample 1 --engine fedoo-crush --across 4
+    python run.py waves
     python run.py report RESULTS --lines LINES
 
 Each run prints one line that starts with RESULT. The report collects these lines.
@@ -20,6 +21,8 @@ import numpy as np
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid
 from metareferee.engines.interface import Budget, get_engine
+from metareferee.engines.modes import first_pattern
+from metareferee.engines.native.engine import cell_mesh, upright
 
 MATERIAL, RECIPE = "house-rubber-1", "crush-cell-2d"
 LONGEST_SECONDS = 5 * 3600
@@ -66,11 +69,13 @@ def picture(size: np.ndarray, centres: np.ndarray, hole: tuple[float, float], pi
 
 def sheet(name: str) -> Design:
     """The smallest rectangle that repeats in an endless sheet."""
-    s = SAMPLES[name]
-    rows = 2 if s.shifted else 1
+    s = SAMPLES[name.removesuffix("-along")]
+    rows, hole = 2 if s.shifted else 1, s.hole
     size = np.array([s.spacing[0], rows * s.spacing[1]])
     centres = np.array([[0.25, 0.25], [0.75, 0.75]] if s.shifted else [[0.5, 0.5]]) * size
-    solid = picture(size, centres, s.hole, size.min() / 400, repeat=True)
+    if name.endswith("along"):  # squeezed along the long axis of the holes: the sheet is turned by 90 degrees
+        size, centres, hole = size[::-1], centres[:, ::-1], hole[::-1]
+    solid = picture(size, centres, hole, size.min() / 400, repeat=True)
     return Design(f"endless sheet {name}", Grid(solid), np.diag(size), load_direction=(0.0, 1.0))
 
 
@@ -135,6 +140,17 @@ def run(a: argparse.Namespace) -> None:
     print("RESULT " + json.dumps(line), flush=True)
 
 
+def waves(a: argparse.Namespace) -> None:
+    """In which pattern would an endless sheet buckle first? A quick calculation that treats all strains as small."""
+    material, rules = Material.load(MATERIAL), Recipe.load(RECIPE).settings | {"cells": [1, 1]}
+    print("sample,columns,rows,strain,stress_kPa,stress_of_2x2_kPa")
+    for name in (*SAMPLES, "3-along"):
+        mesh = cell_mesh(upright(sheet(name)), rules, a.across)[0]
+        f = first_pattern(mesh, material.lame_MPa, material.shear_MPa, repeats=(1, 2, 3, 4, 8, 16))
+        kpa = (1000 * f.stress, 1000 * f.block_stress)
+        print(f"{name},{f.cells[0]},{f.cells[1]},{f.strain:.4f},{kpa[0]:.1f},{kpa[1]:.1f}", flush=True)
+
+
 def report(a: argparse.Namespace) -> None:
     lines = [json.loads(t[t.index("{") :]) for t in pathlib.Path(a.lines).read_text().splitlines() if "RESULT {" in t]
     names = ("part", "sample", "engine", "across", "flaw", "start_strain", "start_kPa", "reached", "outcome", "seconds")
@@ -165,6 +181,9 @@ if __name__ == "__main__":
         q.add_argument("--strain", type=float, default=0)
         q.add_argument("--out", default="")
         q.set_defaults(func=run)
+    q = sub.add_parser("waves")
+    q.add_argument("--across", type=int, default=4)
+    q.set_defaults(func=waves)
     q = sub.add_parser("report")
     q.add_argument("out")
     q.add_argument("--lines", required=True)
