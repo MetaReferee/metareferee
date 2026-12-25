@@ -7,8 +7,9 @@ These are complete cards of [Track C](../../docs/guides/crush-a-cell.md) for eig
 | [Honeycomb, 15% solid](honeycomb-15.card.json) | scored | 0.853 | 0.655 | 0.328 | 3.0% | 2.2% |
 | [Square, 15% solid](square-15.card.json) | scored | 0.956 | 0.438 | 0.258 | 1.0% | 0.9% |
 | [Square, 30% solid](square-30.card.json) | scored | 6.59 | 2.14 | 1.35 | 2.1% | 1.1% |
+| [Re-entrant honeycomb, 30% solid](re-entrant-30.card.json) | scored | 1.93 | 1.29 | 0.654 | 1.8% | 3.5% |
 
-**Still being calculated** on 25 December 2026: honeycomb with 30% solid; triangle with 15% solid; triangle with 30% solid; re-entrant honeycomb with 15% solid; re-entrant honeycomb with 30% solid. Their cards will be added here.
+**Still being calculated** on 25 December 2026: honeycomb with 30% solid; triangle with 15% solid; triangle with 30% solid; re-entrant honeycomb with 15% solid. Their cards will be added here.
 
 - **The first peak** is the stress at which the walls give way for the first time. **The plateau** is the average stress between 20% and 40% strain.
 - **The last two columns** say how certain the curve is. They give the typical gap between two curves, as a share of their typical height. Above 10%, the card says "unresolved".
