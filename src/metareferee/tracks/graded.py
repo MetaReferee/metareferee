@@ -126,10 +126,10 @@ def judge(card: Card, raw: list[RawResult], shares: list[float], recipe: Recipe)
     needed = 1.05 * max(figures.first_peak_MPa or 0.0, height)
     """With this allowed stress, the even part collapses completely. It is the best case for the even part."""
     limits = [round(f, 2) for f in recipe.settings["allowed_stresses"]]
-    gains = []
+    gains: list[float | None] = []
     for f in limits:
         a, b = energy_below(at, y, f * height), energy_below(at, v_same, f * height)
-        gains.append(b / a if a > 0 else float("inf"))
+        gains.append(b / a if a > 0 else None)
     results: dict[str, Any] = {
         "relative_density": weights[0],
         "layers": shares,
@@ -145,7 +145,7 @@ def judge(card: Card, raw: list[RawResult], shares: list[float], recipe: Recipe)
         "even_stress_MPa": y,
     }
     card.results = results
-    better = [f for f, g in zip(limits, gains) if g > 1.05]
+    better = [f for f, g in zip(limits, gains) if g and g > 1.05]
     card.notes.append(
         f"The graded part takes in more energy than the even one for {len(better)} of {len(limits)} allowed stresses. "
         "Each stress is given as a multiple of the average stress of the even part between 20% and 40% strain."

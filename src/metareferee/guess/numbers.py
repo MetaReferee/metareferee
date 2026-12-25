@@ -75,11 +75,12 @@ def shape_numbers(solid: np.ndarray) -> np.ndarray:
     return np.array(parts, float)
 
 
-def load_numbers(solid: np.ndarray, material: Material, pixels: int = 48) -> np.ndarray:
+def load_numbers(solid: np.ndarray, material: Material, pixels: int = 96) -> np.ndarray:
     """One value for each entry of LOAD, all in MPa except for the last ones, which are shares of the average stress.
 
     The cell becomes a mesh of `pixels` x `pixels` squares. If only a part of a square is solid, it counts as a thinner
-    sheet.
+    sheet. Larger squares are quicker, but they can close a narrow gap, and then a soft cell seems to be 17 times as
+    stiff as it is. So the guesser uses every pixel of its pictures.
     """
     step = len(solid) // pixels
     share = solid[: step * pixels, : step * pixels].reshape(pixels, step, pixels, step).mean((1, 3))
@@ -88,7 +89,7 @@ def load_numbers(solid: np.ndarray, material: Material, pixels: int = 48) -> np.
     cell = _Squeezed(mesh, material.lame_MPa, material.shear_MPa, True, 0.95, share[there])
     out = [cell.stress]
     for a, b in WAVES:
-        out.append(cell.wave((Fraction(a, 2), Fraction(b, 2))) * cell.stress)
+        out.append(cell.wave((Fraction(a, 2), Fraction(b, 2)), exact=0.01) * cell.stress)
     stress = cell.mises.mean(1)
     order = np.argsort(stress)
     passed = np.cumsum(share[there][order]) / share[there].sum()

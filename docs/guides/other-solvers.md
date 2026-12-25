@@ -29,7 +29,7 @@ These names belong to their owners, who have nothing to do with this project.
 
 ## 3. Compare the curves
 
-Calculate the same cell with the referee, and compare the stress at the same strains. The error between two curves is explained in [section 15 of the design document](../design.md#15-measurements).
+Calculate the same cell with the referee, and compare the stress at the same strains. The error between two curves is explained in [section 16 of the design document](../design.md#16-measurements).
 
 A small difference is normal. Use smaller elements in both programs, for example `--across 8`, and see whether the curves come closer together. If they do not, please open an issue with your file. A real difference between two solvers is a finding, not a nuisance.
 

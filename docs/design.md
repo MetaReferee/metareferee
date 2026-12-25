@@ -188,7 +188,7 @@ The engine passes four kinds of exact tests: a column that bends far to the side
 
 **Track E: energy.** How much energy does a cell take in, compared with the best textbook lattice of the same weight? The energy is counted up to the second plateau end, because behind this point the stress rises steeply and hurts what the cell should protect. The yardstick is a table of honeycombs, square and triangular grids and re-entrant cells at several densities, crushed with the same recipe in both load directions. A value of 1.3 means 30% more energy than the best of them. A ranking takes designs with a relative density of 10%, 20% or 30%. The command `metareferee density` makes the walls of a design thinner or thicker until it fits.
 
-**Track T: target curves.** How close does a design come to a wanted stress-strain curve? The error is the distance between both curves, as explained in [section 15](#15-measurements). If a test ends before the last strain of the target, because all holes are closed, the last stress counts for the rest. The guide [Submit a method](guides/submit-a-method.md) shows the whole path from a set of targets to a score.
+**Track T: target curves.** How close does a design come to a wanted stress-strain curve? The error is the distance between both curves, as explained in [section 16](#16-measurements). If a test ends before the last strain of the target, because all holes are closed, the last stress counts for the rest. The guide [Submit a method](guides/submit-a-method.md) shows the whole path from a set of targets to a score.
 
 ## 8. Track B: buckling
 
@@ -265,7 +265,17 @@ The program builds two parts from the cell. The even one has four equal layers o
 
 A recipe file of your own can change the number of layers and their densities. Their average must stay 1, because otherwise the comparison would not be fair.
 
-## 13. Track D: tolerance to printing flaws
+## 13. Track F: first cracks
+
+**Question:** At which compression could the solid begin to crack?
+
+The crushing test of Track C treats the solid as endlessly tough. A real plastic breaks when it is stretched too far. In this track, the engine notes for every place of the solid how far it has been stretched for good. Only stretching under tension counts, because plastic that is pressed together does not crack. When 1% of the solid has passed a limit, the card calls this the first cracks.
+
+The limit is the **elongation at break**, which the maker of a plastic states. We do not invent a value for it. The main figure uses 20%, and the card also gives the results for 5%, 10%, 50% and 100%, so you can look up your own material. Printed parts often break earlier than the solid material.
+
+**This is a warning and no simulation of fracture.** The program does not open any crack. From the first cracks on, the real stress lies below the calculated curve, and nobody knows by how much. No measured sample has been compared with this track yet.
+
+## 14. Track D: tolerance to printing flaws
 
 **Question:** How much of its stiffness does a lattice keep when it is printed imperfectly?
 
@@ -281,7 +291,7 @@ The main result is the **retention**: the stiffness that nine in ten copies exce
 
 The track is experimental. It covers only stiffness, and its flaws do not describe a certain printer. Real printer profiles need measurements.
 
-## 14. Track P: prediction
+## 15. Track P: prediction
 
 **Question:** How well does a program predict the curve of a cell without crushing it?
 
@@ -289,13 +299,13 @@ A set of cells is public, with pictures and official curves. The program looks a
 
 | Figure in the score | Meaning |
 | --- | --- |
-| Capped error | Average distance between the predicted and the real curves, as in [section 15](#15-measurements). A cell without a prediction counts as 1. |
+| Capped error | Average distance between the predicted and the real curves, as in [section 16](#16-measurements). A cell without a prediction counts as 1. |
 | Share inside of the ranges | A curve lies inside if all its points from 1% strain on do. An honest program comes close to the share that it promised, in every family of cells. |
 | Best tenth found | How many of the best cells for energy absorption are also among the best ones of the program. This is what counts in a search. |
 
 Everybody can calculate the answers, so they are no secret. A method must not be trained with these cells or with similar ones. [datasets/mr_2d](../datasets/mr_2d) shows how similar cells are kept together.
 
-## 15. Measurements
+## 16. Measurements
 
 ### Distance between two curves
 
@@ -324,7 +334,7 @@ They follow the ideas of ISO 13314, the standard for pressing porous metals, in 
 
 Many printed lattices close their holes before 40% strain, so the first definition can mislead. The second plateau end is always given, and curves without a real plateau are flagged instead of forced.
 
-## 16. Fair comparison of methods
+## 17. Fair comparison of methods
 
 1. Each target counts as one observation, not each design.
 2. Two methods are compared on the same targets. The targets are drawn again 10,000 times at random, which gives a range for the difference.
@@ -332,7 +342,7 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 4. When many pairs are compared, the Holm correction guards against chance findings.
 5. The number of tries (1, 10 or 100 designs per target) is always stated, with separate tables.
 
-## 17. Three kinds of uncertainty
+## 18. Three kinds of uncertainty
 
 | Kind | Cause | How it is measured |
 | --- | --- | --- |
@@ -342,7 +352,7 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 
 A result is called **unresolved**, and gets no score, when the engines or two meshes differ by more than the recipe allows.
 
-## 18. Status of a track
+## 19. Status of a track
 
 | Status | Meaning | Condition to move up |
 | --- | --- | --- |

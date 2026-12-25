@@ -232,6 +232,11 @@ class FastCell:
             theirs.numpy()[0] = getattr(c, ours)
         sums.broken.numpy()[0] = c.broken
 
+    def inside(self) -> tuple[np.ndarray, np.ndarray]:
+        """Stress (xx, yy, zz, xy) and plastic strain at every point of every element."""
+        points = 1 if self.cell.reduced else 4
+        return self._rows("stress", 16).reshape(-1, 4, 4)[:, :points], self._rows("plastic", 4)[:, :points]
+
     def store(self) -> None:
         """Return the whole state to the arrays of the `Crush`."""
         w = self.crush.w

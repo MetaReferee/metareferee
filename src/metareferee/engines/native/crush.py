@@ -66,6 +66,9 @@ class CrushSettings:
     fast: bool = True  # on an ordinary processor, use the version in fast.c if there is a C compiler
     cycles: int = 1  # after the first loading, the cell is relieved and squeezed again until it has seen so many cycles
     steady: float = 0.0  # end earlier when the energy of a cycle differs by less than this share from the one before
+    watch: tuple[
+        float, ...
+    ] = ()  # note how much of the solid was stretched for good by more than each of these strains
     # only for replicas of published tests, and only in fast.c
     reduced: bool = False  # elements with a single point
     hourglass: float = 0.005  # weak spring against the shape that this point does not feel, times the shear stiffness
@@ -161,6 +164,8 @@ class Crush:
         self._join_meshes()
         self._allocate()
         self._record()
+        self.stretched = np.zeros((len(self.quads), 1 if settings.reduced else 4))
+        self.seen = self.stretched.copy()
 
     # ---- set-up ---------------------------------------------------------
 
@@ -443,6 +448,8 @@ class Crush:
             k.mean_top.numpy() / steps / self.size0[:, 0], k.mean_bottom.numpy() / steps / self.size0[:, 0],
             *(a.numpy() / self.size0.prod(1) for a in (k.work, t.stored, t.guard, t.contact, t.motion, t.viscous, t.damped, t.rubbed, k.side_lost)),
             0.5 * k.side_mass.numpy() * k.side_speed.numpy() ** 2 / self.size0.prod(1), t.gap.numpy()])  # fmt: skip
+        if self.s.watch:
+            table = np.column_stack([table, self._watched()])
         broken, now = t.broken.numpy().copy(), k.time.numpy().copy()
         for c in np.nonzero(active)[0]:
             row = table[c]
@@ -469,6 +476,25 @@ class Crush:
                 active[c], ending[c] = False, ("stopped_early", f"The time limit of {seconds:.0f} seconds was reached.")
         for a in (k.steps, k.mean_out, k.mean_strain, k.mean_width, k.mean_top, k.mean_bottom):
             a.zero_()
+
+    def _watched(self) -> np.ndarray:
+        """Share of the solid of each cell that was stretched for good by more than each watched strain.
+
+        Only plastic strain under tension counts, because plastic that is pressed together does not crack.
+        """
+        if self.quick is not None:
+            stress, plastic = self.quick.inside()
+        else:
+            stress, plastic = self.w["stress"].numpy(), self.w["plastic"].numpy()
+        self.stretched += np.where(stress[..., :3].sum(-1) > 0, plastic - self.seen, 0)
+        self.seen = plastic.copy()
+        out = np.zeros((self.cells, len(self.s.watch)))
+        for c in range(self.cells):
+            own = slice(self.first_quad[c], self.first_quad[c + 1])
+            weight = self.area0[own] / self.area0[own].sum()
+            for j, limit in enumerate(self.s.watch):
+                out[c, j] = weight @ (self.stretched[own] > limit).mean(1)
+        return out
 
     def _relieved(self, c: int, stress: float) -> bool:
         """On the way back, the test turns around when the cell stops pushing. A real part would then lie loosely."""
@@ -519,6 +545,7 @@ class Crush:
     def _finish(self, c: int, rows: list, ending: tuple[str, str], seconds: float) -> CrushResult:
         names = ["strain", "side_stress_MPa", "stress_MPa", "side_strain", "top_MPa", "bottom_MPa", "work", "stored", "guard",
                  "contact", "motion", "viscous", "damped", "friction", "side_lost", "side_motion", "gap"]  # fmt: skip
+        names += [f"stretched_{limit:g}" for limit in self.s.watch]
         table = np.array(rows).reshape(-1, len(names))
         history = {name: table[:, j].copy() for j, name in enumerate(names)}
         if self.s.cycles > 1:

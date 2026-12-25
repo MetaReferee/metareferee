@@ -1,8 +1,9 @@
 """Train the fast guesser with the data set MR-2D.
 
     pip install jax optax
-    python training/fast_guesser/train.py DATA.npz ROUGH.npz SPLIT.json model.npz --level instant
-    python training/fast_guesser/train.py DATA.npz ROUGH.npz SPLIT.json model.npz --level rough
+    python training/fast_guesser/prepare.py PICTURES.npz numbers.npz
+    python training/fast_guesser/train.py DATA.npz ROUGH.npz numbers.npz SPLIT.json model.npz --level instant
+    python training/fast_guesser/train.py DATA.npz ROUGH.npz numbers.npz SPLIT.json model.npz --level rough
 
 There are two levels. The instant one looks at the picture and at quick numbers. The rough one also gets the curve of a
 very rough crushing test (recipe crush-cell-2d-rough), and it learns how such curves must be corrected.
@@ -26,8 +27,7 @@ import jax.numpy as jnp
 import numpy as np
 import optax
 
-from metareferee.core.cards_in import Material
-from metareferee.guess.numbers import LOAD, SHAPE, for_network, load_numbers, shape_numbers
+from metareferee.guess.numbers import LOAD, SHAPE
 
 GRID = np.linspace(0.01, 0.4, 40)
 """Strains at which the network learns the curve."""
@@ -53,19 +53,11 @@ def curves(f) -> np.ndarray:
     return np.array(out)
 
 
-def quick_numbers(solid: np.ndarray, store: pathlib.Path) -> np.ndarray:
-    """The quick numbers of all cells. They are kept in a file, because they take a third of a second per cell."""
-    if store.exists():
-        with np.load(store) as f:
-            if len(f["numbers"]) == len(solid):
-                return f["numbers"]
-    material, out = Material.load("house-plastic-1"), []
-    for k, cell in enumerate(solid):
-        out.append(for_network(shape_numbers(cell > 0), load_numbers(cell > 0, material)))
-        if k % 500 == 499:
-            print(f"quick numbers of {k + 1} cells", flush=True)
-    np.savez_compressed(store, numbers=np.array(out))
-    return np.array(out)
+def quick_numbers(store: pathlib.Path, family: np.ndarray, number: np.ndarray) -> np.ndarray:
+    """The quick numbers of all cells, from the file that prepare.py made."""
+    with np.load(store, allow_pickle=False) as f:
+        at = {(n, int(k)): v for n, k, v in zip(f["family"], f["number"], f["numbers"])}
+    return np.array([at[n, int(k)] for n, k in zip(family, number)])
 
 
 def start(key, inputs: int, outputs: int, sees: bool) -> dict:
@@ -165,7 +157,7 @@ def inside(each: np.ndarray, real: np.ndarray, r: dict) -> np.ndarray:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("data", "rough", "split", "out"):
+    for name in ("data", "rough", "numbers", "split", "out"):
         p.add_argument(name, type=pathlib.Path)
     p.add_argument("--level", choices=("instant", "rough"), default="instant")
     p.add_argument("--copies", type=int, default=5)
@@ -186,7 +178,7 @@ def main() -> None:
         for n, numbers_of in split[part].items():
             side[(family == n) & np.isin(number, numbers_of)] = part
     cells = pictures(packed)
-    quick = quick_numbers(cells, a.data.with_suffix(".numbers.npz"))
+    quick = quick_numbers(a.numbers, family, number)
     keep = np.isfinite(quick).all(1)
     if a.level == "rough":
         with np.load(a.rough, allow_pickle=False) as f:

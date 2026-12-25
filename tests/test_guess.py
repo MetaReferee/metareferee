@@ -66,6 +66,15 @@ def test_the_numbers_of_a_loaded_cell():
     assert n["buckling stress of the pattern 0 1"] == pytest.approx(slender * 4, rel=0.6)
 
 
+def test_a_gap_of_a_single_pixel_stays_open():
+    """Larger squares would close the two slits, and the cell would seem to be nearly as stiff as a solid block."""
+    solid = np.ones((96, 96), bool)
+    solid[:88, 24], solid[np.arange(48, 136) % 96, 72] = False, False
+    material = Material.load("house-plastic-1")
+    fine, rough = (load_numbers(solid, material, n)[0] for n in (96, 48))
+    assert fine < 0.5 * rough
+
+
 def test_partly_solid_squares_count_as_thinner_sheets():
     fine = np.zeros((96, 96), bool)
     fine[:12] = fine[:, :12] = True

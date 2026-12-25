@@ -32,7 +32,7 @@ def cards(desk):
 
 def test_all_tracks_have_a_recipe_and_a_main_result(desk):
     got = desk.list_tracks()["tracks"]
-    assert set(got) == set(TRACKS) == {"L", "B", "C", "D", "E", "G", "R", "S", "W"}
+    assert set(got) == set(TRACKS) == {"L", "B", "C", "D", "E", "F", "G", "R", "S", "W"}
     for name, about in TRACKS.items():
         assert Recipe.load(about["recipe"]).track == name and got[name]["materials"]
 
