@@ -92,6 +92,8 @@ class Card:
         card.printer = printer.name if printer else "none"
         if recipe.status == "experimental":
             card.notes.append(f"Track {recipe.track} is experimental. Its rules and results may still change.")
+        if abs(material.small_strain[0] - 1) < 1e-9:
+            card.notes.append("The solid counts as 1 MPa here. Multiply each stiffness by that of your own material.")
         return card
 
     def add_engine(self, result: RawResult) -> None:

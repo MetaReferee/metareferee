@@ -44,6 +44,7 @@ def test_from_design_to_card(recipe, monkeypatch):
     assert card.results["relative_density"] == pytest.approx(0.27, abs=0.03)  # overlaps at the joints count once
     assert 0 < card.uncertainty["mesh_difference"] < 0.3
     assert any("Only one engine" in t for t in card.notes) and any("experimental" in t for t in card.notes)
+    assert not any("counts as 1 MPa" in t for t in card.notes)  # the plastic has its real stiffness
     raw[0].history["motion"][:] = 1e9
     assert raw[0].health["energy_account_error"] < 1e-3
 

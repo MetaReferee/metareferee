@@ -37,7 +37,11 @@ FIGURES = {
     "average_bulk_MPa": ("Resistance to equal pressure", "MPa", "Pressure per unit of volume lost."),
     "average_shear_MPa": ("Average shear stiffness", "MPa", "Mean resistance to a change of shape."),
     "anisotropy": ("Difference between directions", "", "0 means that all directions are equally stiff."),
-    "limit_share": ("Share of the theoretical limit", "", "1 is the stiffest possible material with this density."),
+    "limit_share": (
+        "Share of the theoretical limit",
+        "",
+        "1 is the stiffest possible design of this density that is equally stiff in all directions.",
+    ),
     "retention": (
         "Stiffness kept by 90% of the copies",
         "",

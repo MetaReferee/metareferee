@@ -90,6 +90,7 @@ def test_every_figure_of_a_card_has_a_name_and_an_explanation(track):
     card, _ = run_track(track, textbook("octet", density=0.05, cell_mm=10.0), quick=track == "L")
     assert set(card.results) - set(FIGURES) <= {"stiffness_MPa"}
     assert set(card.uncertainty) <= set(DOUBTS)
+    assert sum("counts as 1 MPa" in t for t in card.notes) == 1
 
 
 def test_a_quick_run_is_marked():
