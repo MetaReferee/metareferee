@@ -3,6 +3,7 @@ sample,1,fedoo-crush,4,random,0.0424,45.13,0.1,completed,408
 sample,1,fedoo-crush,4,sharp,0.0324,33.6,0.1,completed,411
 sample,2,fedoo-crush,4,random,0.0986,165.91,0.1344,stopped_early,1215
 sample,2,fedoo-crush,4,sharp,0.0782,125.85,0.15,completed,587
+sample,3,fedoo-crush,4,sharp,0.032,23.26,0.0834,stopped_early,6362
 sample,3-along,fedoo-crush,4,random,0.0168,15.53,0.1,completed,4779
 sample,3-along,fedoo-crush,4,sharp,0.0166,15.22,0.1,completed,2626
 sample,4,fedoo-crush,4,sharp,0.115,87.21,0.125,completed,1441
@@ -23,5 +24,13 @@ sheet,3,fedoo-crush,4,sharp,0.0306,21.13,0.1,completed,90
 sheet,3,native-crush,4,official,0.03,19.79,0.1,completed,1193
 sheet,3,native-crush,4,sharp,0.0332,23.27,0.1,completed,1240
 sheet,3,native-crush,6,sharp,0.033,23.08,0.1,completed,3800
-sheet,4,fedoo-crush,4,sharp,0.1308,88.25,0.25,completed,454
-sheet,5,fedoo-crush,4,sharp,0.1766,197.98,0.25,completed,468
+sheet,4,fedoo-crush,4,official,0.1254,78.96,0.25,completed,171
+sheet,4,fedoo-crush,4,sharp,0.1308,88.25,0.25,completed,174
+sheet,4,native-crush,4,official,0.1258,79.46,0.25,completed,2746
+sheet,4,native-crush,4,sharp,0.1316,89.4,0.25,completed,3462
+sheet,4,native-crush,6,sharp,0.1312,88.68,0.25,completed,7731
+sheet,5,fedoo-crush,4,official,0.1724,177.02,0.2451,stopped_early,622
+sheet,5,fedoo-crush,4,sharp,0.1766,197.98,0.25,completed,262
+sheet,5,native-crush,4,official,0.173,178.08,0.25,completed,4087
+sheet,5,native-crush,4,sharp,0.1766,199.04,0.25,completed,4513
+sheet,5,native-crush,6,sharp,0.1756,197.34,0.25,completed,10012

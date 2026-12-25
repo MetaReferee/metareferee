@@ -4,7 +4,7 @@ Each folder answers one question. It holds a page with the answer, the program a
 
 | Question | Answer |
 | --- | --- |
-| [Does the crushing test agree with a measured one?](holes_in_rubber) | Yes, for rubber sheets with holes. The point where the holes change their pattern lies within 20% of the measured one in every sample that is finished. |
+| [Does the crushing test agree with a measured one?](holes_in_rubber) | Yes, for rubber sheets with holes. The point where the holes change their pattern lies within 20% of the measured one in all six tests. |
 | [Do printing flaws change which lattice is the stiffest?](imperfect_lattices) | Often, if the lead is below 5%. Hardly ever, if it is above 10%. |
 | [Do both crushing engines and two meshes agree on 20 plane cells?](plane_calibration) | The engines differ by 1.4% in a typical cell, but by 20% in one cell that folds in several ways. It took four repairs to get there. |
 | [Does the crushing result depend on the speed of the test and on the contact?](speed_and_contact) | Hardly: at half the speed, the curve changes by at most 1.8%. An earlier recipe failed this test. |
