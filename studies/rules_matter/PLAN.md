@@ -45,3 +45,9 @@ A small mirror-symmetric cell of the test suite showed the influence of the flaw
 
 - A run that ends early has no energy up to 40%. It is counted and listed.
 - The longest time for each run is five hours.
+
+## Added on 25 December 2026
+
+- **Version of the recipe.** The runs use version 0.5 instead of 0.3. The later versions only added checks for unusual cases. We compared the curves of the normal rules with those of the study plane_calibration, and they are exactly the same.
+- **The rule "two plates" was calculated twice.** In the first calculation, a cell between plates had no slow start and no flaw in the shape of its first buckling pattern, because the buckling analysis did not work between plates yet. Thin walls can then be squeezed too fast, an error that we know from the study [plane_calibration](../plane_calibration/PLAN.md). The analysis was extended on this day, and the rule was repeated for all 20 cells. Only the second calculation counts.
+- **Runs that ended a hair before 40% strain**, for example at 39.99%, count as complete.
