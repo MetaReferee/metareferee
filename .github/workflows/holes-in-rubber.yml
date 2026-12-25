@@ -73,11 +73,11 @@ jobs:
       - name: Press the whole sample together
         env:
           SAMPLE: ${{ matrix.sample }}
-          OMP_NUM_THREADS: 1
-        run: |
+          OMP_NUM_THREADS: 2
+        run: |  # only the second engine: the own one would need about 12 hours for a sample on an ordinary processor
           mkdir -p out && cd studies/holes_in_rubber
-          one() { python run.py sample --sample "$SAMPLE" --engine "$1" --flaw "$2" --out "../../out/sample_$SAMPLE.$1.$2.json"; }
-          one native-crush sharp & one fedoo-crush sharp & one native-crush random & one fedoo-crush random & wait
+          one() { python run.py sample --sample "$SAMPLE" --engine fedoo-crush --flaw "$1" --out "../../out/sample_$SAMPLE.$1.json"; }
+          one sharp & one random & wait
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sample-${{ matrix.sample }}
