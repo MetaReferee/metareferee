@@ -121,6 +121,8 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 | Weak point | Every fast movement needs care, because the engine has a sense of time | It can stop when many walls snap or touch at once, and it does not know the contact between a wall and a plate |
 | Installation | Included | [Separate plug-in](../plugins/metareferee-engine-fedoo), because its licence differs |
 
+The own engine exists in two versions that do exactly the same: one in C for ordinary processors, and one in NVIDIA Warp for graphics cards and for computers without a C compiler. The computer translates the C version when the engine is used for the first time. It is about nine times as fast as the other one on an ordinary processor. A test compares both versions step by step.
+
 The two share no physics code. They do share three choices, because these belong to the rules of the test:
 
 - The material table applies to the **true stress**, which is the force divided by the present area.
@@ -164,9 +166,31 @@ The card says "unresolved" in these cases:
 - walls lie on top of each other at the end of a run, because an engine missed a contact. The referee measures this itself;
 - the run stops before the end.
 
-Two later tracks will use the same crushing test: target curves (T) and energy absorption (E) *(planned)*.
+### Two tracks that use the same test
 
-## 8. Track D: tolerance to printing flaws
+**Track E: energy.** How much energy does a cell take in, compared with the best textbook lattice of the same weight? The energy is counted up to the second plateau end, because behind this point the stress rises steeply and hurts what the cell should protect. The yardstick is a table of honeycombs, square and triangular grids and re-entrant cells at several densities, crushed with the same recipe in both load directions. A value of 1.3 means 30% more energy than the best of them. A ranking takes designs with a relative density of 10%, 20% or 30%. The command `metareferee density` makes the walls of a design thinner or thicker until it fits.
+
+**Track T: target curves.** How close does a design come to a wanted stress-strain curve? The error is the distance between both curves, as explained in [section 10](#10-measurements). If a test ends before the last strain of the target, because all holes are closed, the last stress counts for the rest. The guide [Submit a method](guides/submit-a-method.md) shows the whole path from a set of targets to a score.
+
+## 8. Track B: buckling
+
+**Question:** At which stress does an endless lattice lose its stability, and does the solid yield before that?
+
+This is a quick calculation for a perfect lattice and small movements. It takes seconds to minutes. First, the lattice is squeezed by a tiny amount, with free sides. Then the program asks by which factor this load must grow until some pattern of sideways movement meets no resistance any more. The pattern may repeat after 1, 2, 3, 4 or 8 cells. A few waves of 64 cells show whether whole regions sway or bulge together.
+
+Two methods exist:
+
+| | Small elements | Slender beams |
+| --- | --- | --- |
+| For | Plane cells of every kind | Struts in the plane and in space |
+| Joints | Solid, with their real size | Points without a size |
+| Uncertainty on the card | Change between two meshes | Two diameters divided by the length of the stoutest strut |
+
+If both methods fit, the card shows the difference between them. Real joints make the walls a little shorter, so beams give lower values. For thin walls, the two differ by about 5% to 12%.
+
+The card compares the buckling stress with the stress at which one percent of the solid begins to yield. The lower one is the **strength**. It is divided by the strength of the best textbook lattice of the same density and material. The track is experimental.
+
+## 9. Track D: tolerance to printing flaws
 
 **Question:** How much of its stiffness does a lattice keep when it is printed imperfectly?
 
@@ -182,7 +206,7 @@ The main result is the **retention**: the stiffness that nine in ten copies exce
 
 The track is experimental. It covers only stiffness, and its flaws do not describe a certain printer. Real printer profiles need measurements.
 
-## 9. Measurements
+## 10. Measurements
 
 ### Distance between two curves
 
@@ -211,7 +235,7 @@ They follow the ideas of ISO 13314, the standard for pressing porous metals, in 
 
 Many printed lattices close their holes before 40% strain, so the first definition can mislead. The second plateau end is always given, and curves without a real plateau are flagged instead of forced.
 
-## 10. Fair comparison of methods
+## 11. Fair comparison of methods
 
 1. Each target counts as one observation, not each design.
 2. Two methods are compared on the same targets. The targets are drawn again 10,000 times at random, which gives a range for the difference.
@@ -219,7 +243,7 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 4. When many pairs are compared, the Holm correction guards against chance findings.
 5. The number of tries (1, 10 or 100 designs per target) is always stated, with separate tables.
 
-## 11. Three kinds of uncertainty
+## 12. Three kinds of uncertainty
 
 | Kind | Cause | How it is measured |
 | --- | --- | --- |
@@ -229,7 +253,7 @@ Many printed lattices close their holes before 40% strain, so the first definiti
 
 A result is called **unresolved**, and gets no score, when the engines or two meshes differ by more than the recipe allows.
 
-## 12. Status of a track
+## 13. Status of a track
 
 | Status | Meaning | Condition to move up |
 | --- | --- | --- |

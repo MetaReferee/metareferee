@@ -157,6 +157,29 @@ stress_MPa: [0.0, 1.0, 1.0, 1.0, 1.0]
 source: Example for this page
 ```
 
+## A set of target curves (`metareferee/target-set/1`)
+
+Track T needs many wanted curves at once. All curves of a set belong to the same strains, the same material and the same test, so these are written only once. `kind` is `cell` for the curve of a real design, which can therefore be reached, and `wish` for a curve that somebody drew.
+
+```json
+{
+  "schema": "metareferee/target-set/1",
+  "name": "two-examples",
+  "track": "T",
+  "public": true,
+  "recipe": "crush-cell-2d",
+  "recipe_version": "0.7",
+  "material": "house-plastic-1",
+  "strain": [0, 0.1, 0.2, 0.3, 0.4],
+  "targets": [
+    {"name": "flat", "kind": "wish", "stress_MPa": [0, 5, 5, 5, 5]},
+    {"name": "rising", "kind": "wish", "stress_MPa": [0, 2, 4, 6, 8]}
+  ]
+}
+```
+
+A folder with designs for such a set, and the file `submission.json` inside it, are explained in the guide [Submit a method](guides/submit-a-method.md).
+
 ## A measured test
 
 `metareferee curve` and `metareferee compare` read a text table with one header line. Commas, semicolons and tabs work, and so does a decimal comma. The columns are either `strain` and `stress_MPa`, or `displacement_mm` and `force_N`. In the second case, add the original size of the sample:

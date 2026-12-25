@@ -6,6 +6,7 @@ Each one is a small file with a published format. The built-in ones live in meta
 from __future__ import annotations
 
 import functools
+import json
 import pathlib
 from dataclasses import dataclass, field
 from importlib import resources
@@ -249,6 +250,51 @@ class Target:
     @classmethod
     def load(cls, path: str | pathlib.Path) -> Target:
         return cls.from_dict(_read(path), source=str(path))
+
+
+@dataclass(frozen=True)
+class TargetSet:
+    """Many wanted curves for the same strains, material and test."""
+
+    name: str
+    public: bool
+    recipe: str
+    recipe_version: str
+    material: str
+    strain: np.ndarray
+    curves: dict[str, np.ndarray]
+    kinds: dict[str, str]  # "cell": the curve of a real design, "wish": drawn by hand
+    source: str = ""
+    licence: str = ""
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any], *, source: str = "") -> TargetSet:
+        check_schema("target-set", data, source=source)
+        strain = np.array(data["strain"], float)
+        curves = {t["name"]: np.array(t["stress_MPa"], float) for t in data["targets"]}
+        if len(curves) != len(data["targets"]):
+            raise FileError("Two targets have the same name.", source=source)
+        if strain[0] != 0 or (np.diff(strain) <= 0).any() or any(len(c) != len(strain) for c in curves.values()):
+            raise FileError(
+                "Every target curve needs one stress for each strain. The strains begin at 0 and grow.", source=source
+            )
+        kinds = {t["name"]: t["kind"] for t in data["targets"]}
+        about = {k: data[k] for k in ("name", "public", "recipe", "recipe_version", "material")}
+        return cls(
+            **about, strain=strain, curves=curves, kinds=kinds, source=data.get("source", ""),
+            licence=data.get("licence", ""),
+        )  # fmt: skip
+
+    @classmethod
+    def load(cls, name: str | pathlib.Path) -> TargetSet:
+        """A file, or the name of a built-in set."""
+        path = pathlib.Path(name)
+        if path.suffix == ".json":
+            return cls.from_dict(read_json(path), source=str(path))
+        file = DATA.joinpath("targets", f"{name}.json")
+        if not str(name).replace("-", "").replace(".", "").isalnum() or not file.is_file():
+            raise FileError(f"There is no target set called '{name}'.", source=str(name))
+        return cls.from_dict(json.loads(file.read_text(encoding="utf-8")), source=str(name))
 
 
 @functools.cache

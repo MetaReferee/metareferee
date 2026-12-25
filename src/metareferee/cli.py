@@ -78,7 +78,7 @@ def do_score(a: argparse.Namespace) -> int:
     folder = pathlib.Path(a.out)
     folder.mkdir(parents=True, exist_ok=True)
     if a.track in ("C", "E"):
-        much = "a few minutes to an hour" if a.quick else "half an hour to many hours"
+        much = "one minute to an hour" if a.quick else "ten minutes to several hours"
         tell(f"A crushing test takes from {much} for each design. You can stop it with Ctrl+C.")
     unscored = 0
     for path in a.files:
@@ -176,6 +176,32 @@ def do_density(a: argparse.Namespace) -> int:
     return int(not report.ok)
 
 
+def do_submission(a: argparse.Namespace) -> int:
+    from metareferee import submission
+    from metareferee.core.cards_in import TargetSet
+
+    s = submission.read_submission(a.folder, TargetSet.load(a.targets) if a.targets else None)
+    out = pathlib.Path(a.out or pathlib.Path(a.folder) / "results")
+    if a.action == "check":
+        problems = submission.check(s)
+        print("\n".join(problems) or "Everything looks right.")
+        return int(bool(problems))
+    if a.action == "test":
+        part, parts = map(int, a.part.split("/"))
+        submission.test(s, out, part=part, parts=parts, quick=a.quick)
+        return 0
+    score = submission.report(s, out)
+    (out / "score.json").write_text(json.dumps(score, indent=1, ensure_ascii=False), encoding="utf-8")
+    low, high = score["capped_error_range"]
+    print(f"{score['method']['name']}, {score['targets']}, {score['tries']} tries per target")
+    print(f"  average capped error: {score['capped_error']:.4f}   (95% range {low:.4f} to {high:.4f})")
+    print(f"  median error: {score['median_error']:.4f}")
+    print(f"  targets with an error below 0.10: {100 * score['share_below_10_percent']:.0f}%")
+    print("  designs: " + ", ".join(f"{n} {k}" for k, n in score["designs"].items()))
+    print(f"  saved as {out / 'score.json'}")
+    return 0
+
+
 def do_convert(a: argparse.Namespace) -> int:
     design = _read(a.file, a)
     if a.name:
@@ -231,6 +257,13 @@ def do_rerun(a: argparse.Namespace) -> int:
             print(f"  {key}: largest difference {off:.2e}")
     print(f"The largest difference is {largest:.2e} of the value.")
     return int(old.verdict != new.verdict or largest > a.limit)
+
+
+def do_assistant(a: argparse.Namespace) -> int:
+    from metareferee.assistant import Desk, server
+
+    server(Desk(a.folder, a.minutes)).run()
+    return 0
 
 
 def do_selftest(a: argparse.Namespace) -> int:
@@ -316,6 +349,16 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("out")
     _add_reading(c)
 
+    c = command(
+        "submission", do_submission, "Check, test and score the designs of a method for a set of target curves."
+    )
+    c.add_argument("action", choices=("check", "test", "report"))
+    c.add_argument("folder", help="folder with submission.json and the design files")
+    c.add_argument("--targets", help="target set: a built-in name or a file (default: the one that is named inside)")
+    c.add_argument("--out", help="folder for the results (default: 'results' inside the folder of the submission)")
+    c.add_argument("--part", default="1/1", help="which part of the designs to test, for example 2/8")
+    c.add_argument("--quick", action="store_true", help="only a coarse mesh, never valid for a ranking")
+
     c = command("convert", do_convert, "Turn any supported file into a design file (.json).")
     c.add_argument("file")
     c.add_argument("out")
@@ -331,6 +374,10 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("design")
     c.add_argument("--recipe", help="recipe file, if the card used one that is not built in")
     c.add_argument("--limit", type=float, default=0.005, help="largest accepted difference (default: 0.005)")
+
+    c = command("assistant", do_assistant, "Let an AI assistant on this computer ask the referee (MCP server).")
+    c.add_argument("--folder", default="assistant-cards", help="folder for the cards (default: assistant-cards)")
+    c.add_argument("--minutes", type=float, default=60.0, help="computing time for one session (default: 60)")
 
     c = command("selftest", do_selftest, "Run the reference cases of the engines on this computer.")
     c.add_argument("engines", nargs="*")

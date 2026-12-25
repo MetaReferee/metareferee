@@ -1,6 +1,6 @@
 # Compare methods that create designs
 
-Suppose that two programs claim to design lattices with a wanted stiffness or a wanted stress-strain curve. Which one is better? This guide shows a comparison that is fair to both. The rules are explained in [How MetaReferee works](../design.md#10-fair-comparison-of-methods).
+Suppose that two programs claim to design lattices with a wanted stiffness or a wanted stress-strain curve. Which one is better? This guide shows a comparison that is fair to both. The rules are explained in [How MetaReferee works](../design.md#11-fair-comparison-of-methods).
 
 ## The rules in short
 
