@@ -7,8 +7,10 @@ c2_MPa: 0.3
 bulk_MPa: 55.0
 source: >-
   Constants used by F. Hendriks and colleagues for the wallpaper-group dataset,
-  https://zenodo.org/records/15849549 and https://arxiv.org/abs/2507.11195
+  https://zenodo.org/records/15849549 and https://arxiv.org/abs/2507.11195. The law and the constants were fitted
+  earlier to the rubber PSM-4 by K. Bertoldi and colleagues, https://doi.org/10.1016/j.jmps.2008.03.006
 licence: CC BY 4.0
 notes: >-
-  The paper gives the constants in megapascals, while the guide to its code says kilopascals.
-  Compare only curves that are divided by the stiffness.
+  The paper of the dataset gives the constants in megapascals, while the guide to its code says kilopascals.
+  The older paper on the rubber itself also gives megapascals, and a bulk stiffness of 50 times the shear stiffness.
+  So megapascals are right.
