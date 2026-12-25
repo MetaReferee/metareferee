@@ -14,5 +14,6 @@ Updated on 25 December 2026.
 - The official block of 2 × 2 cells is too small for some cells. The card warns about it, but it cannot correct the number.
 - Some cells can fold in several ways. For one of 20 cells, the two engines end up 20% apart.
 - The second engine stops early in some very dense cells and in some soft sheets, so it confirms only a part of these curves.
+- Without friction, the tip of a tight fold can rattle in the own engine, because the contact there switches on and off. This created up to 0.5% of the energy in one of our studies. The official test has friction, and the same cells then closed their energy account to within 0.004%.
 - The own engine is slow without a graphics card, and it has never been tried on one. A complete crushing test takes from half an hour to many hours.
 - One author wrote the code and the tests. [INDEPENDENT_CHECK.md](INDEPENDENT_CHECK.md) describes the check by somebody else that is still missing.
