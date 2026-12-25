@@ -1,5 +1,7 @@
 # Do the two crushing engines agree?
 
+> **This page is outdated.** It used the first version of both engines, on 24 December 2026. One day later, two errors in the plug-in for fedoo were found and repaired ([ERRORS](../../project/ERRORS.md)). They explain most of the gap that is described here as "remaining". The larger study [plane_calibration](../plane_calibration) uses the repaired engines and replaces this one.
+
 **Question.** MetaReferee crushes plane cells with two programs that share no physics code. Do they give the same curve when friction, permanent bending and contact with neighbouring copies are all included?
 
 **Answer.** Yes for the four cells of this test. The distance between the curves is 1.4% to 3.4%. The recipe allows 10%. However, the second program did not reach the end of the test for three of the four cells.
@@ -34,7 +36,7 @@ The curve distance is the typical gap between two curves, as a share of their ty
 
 1. **An old gap is explained.** The first trial of this project found that fedoo gave 0.1% to 2.1% more stress than our program, at every point up to 10% compression. fedoo applies stiffness and yield limit to a stress that is multiplied by the change in volume. This project applies them to the true stress. Both definitions are in use. The plug-in now calculates with the true stress, and a solid block agrees with the exact answer to one part in 25,000.
 2. **Weak damping helps the second program only a little.** Without it, fedoo stopped at 7.6%, 27.1% and 22.2% in cells 1 to 3. With it, cell 1 reaches 30.5%, while the other two hardly change. The damping resists only movement that differs from the even deformation of the cell, and it takes at most 0.4% of the work.
-3. **The remaining gap has two sources.** Both programs keep a small distance between surfaces that touch, but not the same one. They also use different elements. A test without friction, on another cell, gave the same gap as with friction, so friction is not the reason.
+3. **A gap remains.** At that time, we blamed the small distance that both programs keep between touching surfaces, and the different elements. This was wrong. The plug-in missed some contacts at the border of the cell, and it used a rule for turning the stress that becomes too soft in strong shear bands.
 
 ## Limits
 
