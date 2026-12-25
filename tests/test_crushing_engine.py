@@ -128,6 +128,34 @@ def test_turning_a_loaded_element_turns_its_stress():
     assert sim.w["plastic"].numpy().max() == 0
 
 
+def test_the_stress_stays_level_in_strong_shear():
+    """One element is sheared by 200%, far beyond the end of the table.
+
+    The stress turns with the material by the rule of Jaumann, and plastic flow pulls it back. Both balance each other
+    where the stress sideways is the squared shear strength divided by the shear stiffness.
+    """
+    mesh = QuadMesh(
+        np.array([[4.0, 4], [5, 4], [5, 5], [4, 5]]),
+        np.array([[0, 1, 2, 3]]),
+        np.zeros((1, 4, 2), int),
+        np.array([10.0, 10]),
+    )
+    sim = Crush([mesh], PLASTIC, CrushSettings(contact=False))
+    sim.clock.dt.fill_(1.0)
+    steps, found = 4000, []
+    for k in range(steps):
+        for name, share in (("x_old", k / steps), ("x_new", (k + 1) / steps)):
+            sim.w[name].assign(mesh.nodes + np.array([[0, 0], [0, 0], [2.0 * share, 0], [2.0 * share, 0]]))
+        sim.step[2].launch()
+        if k + 1 in (steps // 2, steps):
+            found.append(sim.w["stress"].numpy()[0].mean(0))
+    level = PLASTIC.hardening[-1][0] / np.sqrt(3)
+    side = level**2 / PLASTIC.shear_MPa
+    for xx, yy, zz, xy in found:  # after 100% and after 200%
+        assert xy == pytest.approx(np.sqrt(level**2 - side**2), rel=1e-4)
+        assert xx == pytest.approx(side, rel=5e-3) and yy == pytest.approx(-side, rel=5e-3) and abs(zz) < 0.01
+
+
 def test_the_guard_pushes_along_the_slope_of_its_energy():
     """An element whose corners have lost most of their area: every force must match the change of the energy."""
     square = np.array([[0.0, 0], [1, 0], [1, 1], [0, 1]])
