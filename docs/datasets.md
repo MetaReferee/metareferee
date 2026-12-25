@@ -12,13 +12,14 @@ This page is the licence audit of the project. "Read" means that the licence was
 | [Truss catalogue of Lumpe and Stankovic](https://doi.org/10.1073/pnas.2003504118), a part of the collections above | 17,262 trusses with stiffness from a beam model | 8 MB | Not confirmed, because the [data page](https://doi.org/10.3929/ethz-b-000457598) gave an error | As above. `verification/compare_truss_catalogue.py` reads your own copy. |
 | [MetaGen database](https://arxiv.org/abs/2508.17568) | 153,263 design programs with stiffness | Not checked | Not checked | **Do not use** yet. |
 | [Compression tests of tensegrity-inspired lattices](https://doi.org/10.17632/9ng522f6wf.1) | Measured force and displacement for four designs with five samples each | Not checked | CC BY 4.0 | Licence read. Files not opened yet. A candidate for the comparison with real tests. |
+| [Paper on rubber sheets with holes](https://doi.org/10.1016/j.jmps.2008.03.006) by K. Bertoldi and others, 2008 | Sizes, material law and measured results of five pressed rubber samples | A few numbers | Article of a publisher, all rights reserved | We use only single numbers from its text and name the source. No picture and no curve was copied. See [the study](../studies/holes_in_rubber). |
 
 ## Traps that were found in the published files
 
 1. Several datasets are Python pickle files, which can run code when they are opened. MetaReferee never opens them. Convert such a file once, in a container without network access, to `.npz`.
 2. Strut graphs often hold no strut thickness. It must be worked out from the stated density, and there are two ways to count the density: with or without correcting for the overlap of struts at their joints. MetaReferee counts without correction and says so.
 3. Some pixel files hold one quarter of a cell, and others hold the full mirrored cell.
-4. One paper gives its material constants in megapascals while the guide to its code says kilopascals. Compare curves that are divided by the stiffness.
+4. The paper of the wallpaper-group dataset gives its material constants in megapascals while the guide to its code says kilopascals. The older paper on the same rubber (K. Bertoldi and others, see above) confirms megapascals.
 
 ## Rules for data in this repository
 
