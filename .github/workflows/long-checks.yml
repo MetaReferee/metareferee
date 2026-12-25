@@ -39,7 +39,7 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       # After tests were added because of missed errors, the next sample must be a new one. So the seed grows by one.
       - name: Plant errors, one at a time, and run the tests
-        run: python tools/plant_errors.py planted-${{ matrix.part }}.json --count 360 --seed 3 --part ${{ matrix.part }}/12
+        run: python tools/plant_errors.py planted-${{ matrix.part }}.json --count 360 --seed 4 --part ${{ matrix.part }}/12
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: planted-${{ matrix.part }}
