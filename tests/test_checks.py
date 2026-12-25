@@ -312,6 +312,13 @@ def test_the_thinnest_strut_decides_and_a_printable_design_keeps_its_size():
     assert report["smallest cell"].verdict == "pass" and report["smallest cell"].value == 10
 
 
+def test_a_block_without_holes_has_no_thin_walls_and_no_gaps():
+    block = Design("block", Grid(np.ones((8, 8, 8), bool)), cube(8))
+    report = check_printability(block, Printer.load("resin-desktop-assumed"))
+    assert report["thinnest wall"].verdict == "pass" and "no holes" in report["thinnest wall"].message
+    assert "smallest gap" not in [f.check for f in report.findings]
+
+
 def test_faces_that_do_not_fit_together_are_explained():
     a = np.zeros((10, 10), bool)
     a[:, 2:4] = True
