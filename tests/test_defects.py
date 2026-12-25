@@ -155,3 +155,18 @@ def test_the_doubt_of_the_retention_is_half_of_the_95_percent_range(monkeypatch)
     card, _ = run_track("D", textbook("octet", density=0.05), recipe=many)
     assert card.results["retention"] == pytest.approx(0.55, abs=0.002)
     assert card.uncertainty["sampling"] == pytest.approx(1.96 * 0.0075, rel=0.15)
+
+
+def test_every_copy_can_be_drawn_when_the_doubt_is_estimated(monkeypatch):
+    """Only the first of ten copies is weak. Without it, there would be no doubt at all."""
+    real, seen = lattice_stiffness, []
+
+    def first_is_weak(*a, **more):
+        seen.append(real(*a, **more) if not seen else seen[0] * (0.5 if len(seen) == 1 else 1.0))
+        return seen[-1]
+
+    monkeypatch.setattr("metareferee.tracks.tolerance.lattice_stiffness", first_is_weak)
+    r = Recipe.load("tolerance-stiffness")
+    few = Recipe(**{**r.__dict__, "settings": {**r.settings, "copies": 10, "cells": 1}})
+    card, _ = run_track("D", textbook("octet", density=0.05), recipe=few)
+    assert card.uncertainty["sampling"] > 0.05
