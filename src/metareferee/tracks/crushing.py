@@ -14,12 +14,16 @@ from metareferee.core.design import Design
 from metareferee.core.progress import tell
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Engine, get_engine
-from metareferee.errors import UnsupportedError
+from metareferee.engines.modes import first_pattern
+from metareferee.engines.native.engine import cell_mesh, upright
+from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.quads import QuadMesh, overlap_share
 from metareferee.metrics.curves import curve_error, grid, resample
 from metareferee.metrics.energy import energy_figures
 
 FIRST, SECOND = "native-crush", "fedoo-crush"
+WEAKER = 0.95
+"""The card says so if a large part buckles below this share of the stress at which the tested block buckles."""
 
 
 def run_crushing(
@@ -63,6 +67,8 @@ def run_crushing(
         look_for_overlap(r)
         card.add_engine(r)
     judge(card, raw, recipe)
+    if card.results:
+        look_for_longer_patterns(card, design, recipe, solid)
     if quick:
         card.notes.append("Quick run on a coarse mesh. It is not valid for a ranking.")
     elif second is None:
@@ -75,6 +81,39 @@ def look_for_overlap(r: RawResult) -> None:
     s = r.final_shape
     if all(name in s for name in ("nodes_mm", "quads", "shift", "size_mm")):
         r.health["overlap_share"] = overlap_share(QuadMesh(s["nodes_mm"], s["quads"], s["shift"], s["size_mm"]))
+
+
+def look_for_longer_patterns(card: Card, design: Design, recipe: Recipe, solid: Material) -> None:
+    """Ask whether a large part would buckle earlier than the tested block.
+
+    A repeating block can only fold in patterns that fit into it. The first pattern of an endless sheet may be longer,
+    and then a large part is weaker than the block. A quick calculation with a single cell finds this pattern.
+    """
+    rules, mesh = recipe.settings, None
+    if rules.get("support", "periodic") == "plates":
+        return
+    for across in rules["elements_across_wall"]:
+        try:
+            mesh = cell_mesh(upright(design), {**rules, "cells": [1, 1]}, across)[0]
+            break
+        except DesignError:  # this mesh falls into separate parts, so the next finer one is tried
+            continue
+    if mesh is None:
+        return
+    tell("Looking for the pattern in which a large part would buckle first.")
+    (columns, rows), free = rules["cells"], rules.get("side", "free") == "free"
+    first = first_pattern(mesh, solid.lame_MPa, solid.shear_MPa, block=(columns, rows), free_sides=free)
+    if not np.isfinite(first.stress):
+        return
+    card.results |= {"buckling_MPa": first.stress, "buckling_in_block_MPa": first.block_stress}
+    card.results["pattern_cells"] = list(first.cells)
+    if first.stress < WEAKER * first.block_stress:
+        card.notes.append(
+            f"A large part may be weaker than this card says. Its walls would begin to buckle at {first.stress:.3g} "
+            f"MPa, in a pattern that repeats only after {first.cells[0]} × {first.cells[1]} cells or more (sideways × "
+            f"along the load). The tested block of {columns} × {rows} cells cannot show this pattern and begins to "
+            f"buckle at {first.block_stress:.3g} MPa."
+        )
 
 
 def _has_curve(r: RawResult) -> bool:

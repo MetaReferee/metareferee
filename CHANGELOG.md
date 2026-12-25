@@ -4,6 +4,7 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- The card of a crushing test says in which pattern a large part would buckle first, and after how many cells this pattern repeats. It warns if the tested block of 2 × 2 cells is too small to show it.
 - Recipe `crush-cell-2d` 0.6: rubber is squeezed more slowly, because its walls bend more slowly than its high speed of sound suggests. All results for the plastic stay the same.
 - A crushing test tells every 20 seconds how far it is, and roughly how much time is left.
 - The new guide [Crush a plane cell](docs/guides/crush-a-cell.md) explains the crushing test step by step. The first [complete cards](examples/cards) of this test are published.
