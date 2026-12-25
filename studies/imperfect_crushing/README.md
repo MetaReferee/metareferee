@@ -40,7 +40,7 @@ The order of two cells changed in 2 of 55 pairs. In both of them, the lead was s
 
 Twelve random plastic cells from the study [plane_calibration](../plane_calibration) were squeezed by 40% with the own crushing engine: one perfect copy and eight flawed ones of each cell. In a flawed copy, the outline moves in and out by a smooth random distance. Its standard deviation is 1% of the cell width, and it changes over a distance of 10% of the cell width. The [plan](PLAN.md) was written before the first calculation.
 
-This is the second round. In the first one, nine copies ended too early because of an error in the recipe, and other runs were stopped by the time limit. `results/round_1.csv` keeps that table.
+This is the second round. In the first one, nine copies ended too early because of an error in the recipe, and other runs were stopped by the time limit. `results/round_1.csv` keeps that table. After a [correction of the engine](../../project/ERRORS.md), all 108 runs were repeated with version 0.1.0.dev1 of the software. The largest change of a curve was 0.23%. The table still shows the numbers of the second round.
 
 ## Limits
 
