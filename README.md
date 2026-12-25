@@ -56,7 +56,19 @@ Papers often call one lattice stiffer than another one because it is a few perce
 
 ![Left: the share of pairs that change their order falls from 29% for leads below 2% to almost zero for leads above 10%. Right: the simple cubic lattice is ahead of the body-centred one when both are perfect, and behind when both have flaws and little solid material.](studies/imperfect_lattices/order_changes.png)
 
-[The study](studies/imperfect_lattices) explains the calculation and its limits. [All studies](studies) are listed on one page.
+[The study](studies/imperfect_lattices) explains the calculation and its limits.
+
+## A second finding: one repeating cell is not enough
+
+To save time, a crushing test can calculate a single cell and let it repeat in all directions. We crushed 16 plane cells in this way, and then again as a repeating block of 2 × 2 cells. In eight of them, the block took in 34% to 86% less energy. In the other eight, hardly anything changed.
+
+![A square grid and a random cell after 20% strain, each calculated once as a single repeating cell and once as a block of 2 × 2 cells. In the single cell of the square grid, all walls bulge in the same way. In the block, the upper row leans to one side and the lower row to the other. The diagrams show that the block bears far less stress.](studies/rules_matter/one_cell_or_block.png)
+
+*Left: a single cell, drawn four times. Middle: a block of 2 × 2 cells.*
+
+In a single cell that repeats, every copy must fold in the same way at the same time. In a block, one row can lean to the left and the next one to the right, which needs much less force. A real part finds this easier way.
+
+A quick buckling calculation separated the two groups. The referee now does it for every design, and its card warns if a large part may be weaker than the tested block. [The study](studies/rules_matter) shows how much eight other rules matter. A [test of the quick calculation](studies/one_cell_or_block/PLAN.md) with twelve new cells is running, and its predictions are already written down.
 
 ## How it works
 
@@ -68,7 +80,7 @@ Papers often call one lattice stiffer than another one because it is a few perce
 
 [docs/design.md](docs/design.md) explains every step in plain English, with all formulas.
 
-## A second finding: two programs can agree and still be wrong
+## A third finding: two programs can agree and still be wrong
 
 MetaReferee never trusts a single program. Two separate engines crush each cell, and they share no physics code. That is not enough, as we learned from our own work.
 
@@ -76,7 +88,9 @@ In an early version, both engines said that the walls of a re-entrant honeycomb 
 
 ![Two diagrams of stress against compression. Before the repair, both engines rise to about 0.65 MPa and fall steeply. After the repair, both stay close to the 0.22 MPa of the theory.](studies/plane_calibration/first_peak.png)
 
-Both engines are repaired, and each card now compares the first peak with the theory as well. [The study](studies/plane_calibration) shows how well the engines agree on 20 cells. [ERRORS.md](project/ERRORS.md) lists every error that we found in our own work.
+Both engines are repaired, and each card now compares the first peak with the theory as well.
+
+The two engines still differed a little after this repair. We asked why, and this uncovered two more errors of our own. Today, their curves differ by 1.4% in a typical cell. In one of 20 cells, they still differ by 20%, because this cell can fold in several ways. [The study](studies/plane_calibration) shows all curves, and [ERRORS.md](project/ERRORS.md) lists every error that we found in our own work. [All studies](studies) are listed on one page.
 
 ## Try it
 
