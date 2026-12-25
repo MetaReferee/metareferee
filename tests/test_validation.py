@@ -29,7 +29,7 @@ def replica():
 
 def test_the_whole_way_with_made_up_data(replica, tmp_path, capsys):
     """Two "published" curves come from our own engine. The second one is made 20% too high on purpose."""
-    changes = {"strain": 0.02, "speed": 8e-3, "element_share": 0.04}
+    changes = {"strain": 0.0204, "speed": 8e-3, "element_share": 0.04}
     recipe, plastic, lines, curves = Recipe.load("replica-r1"), Material.load("house-plastic-1"), [], []
     for seed, factor in ((0, 1.0), (1, 1.2)):
         d = random_cell(seed, 24)
@@ -91,7 +91,7 @@ def test_the_choice_covers_all_densities_and_curve_types(replica):
 
 def test_the_recipe_holds_the_published_settings():
     r = Recipe.load("replica-r1")
-    assert r.status == "replica" and r.settings["strain"] == 0.2 and r.settings["element_share"] == 0.015
+    assert r.status == "replica" and r.settings["strain"] == 0.204 and r.settings["outline"] == "curves"
     d = random_cell(2)
     raw = NativeCrush().run(d, r, Material.load("house-plastic-1"), strain=0.015, speed=8e-3, element_share=0.04)
     assert raw.outcome == "completed" and raw.settings["support"] == "plates" and raw.settings["plate_friction"] == 0

@@ -5,6 +5,7 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - Version 0.1.0.dev2 of the software: the own crushing engine has a second version, written in C. On an ordinary processor it is about nine times as fast with one core, and it can use all cores. The C compiler of the computer translates it at the first use. Without a compiler, and on graphics cards, the version in Warp does the same work. Both versions agree in every single time step up to rounding.
+- Recipe `replica-r1` 0.3 repeats more settings of the original test: smooth curves through the middles of the pixel edges, damping in the solid, elements with a single point, and the time weighting of the original solver.
 - New Track B (experimental): the stress at which an endless lattice buckles, in patterns that repeat after up to eight cells or that are much longer, and whether the solid yields before that. Two methods: small elements for plane cells, and slender beams for struts in the plane and in space.
 - New Track E (experimental): the useful energy of a plane cell, compared with the best textbook lattice of the same weight.
 - New command `metareferee density`: makes the walls of a design thinner or thicker until it has the wanted density.

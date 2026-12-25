@@ -11,6 +11,7 @@ import pytest
 from metareferee.core.cards_in import Material
 from metareferee.engines.native import fast
 from metareferee.engines.native.crush import Crush, CrushSettings, _law, crush
+from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import random_cell
 from metareferee.geometry.quads import pixel_mesh
 
@@ -247,3 +248,53 @@ def test_the_number_of_threads(monkeypatch):
     assert [fast.threads_for(n) for n in (100, 4100, 6000, 100000)] == [1, 2, 3, 3]
     monkeypatch.delenv("OMP_NUM_THREADS")
     assert 1 <= fast.threads_for(10**6) <= 4096
+
+
+# ---- elements with a single point, which only replicas of published tests use ----
+
+
+def test_elements_with_one_point_agree_with_the_normal_ones_in_a_full_block():
+    block = pixel_mesh(np.ones((3, 3), bool), np.ones(2))
+    one, four = (crush(block, PLASTIC, strain=0.15, speed=2e-3, contact=False, reduced=r) for r in (True, False))
+    at = np.linspace(0.005, 0.15, 30)
+    a, b = (np.interp(at, r.history["strain"], r.history["stress_MPa"]) for r in (one, four))
+    assert a == pytest.approx(b, rel=2e-4)
+    assert one.health["energy_account_error"] < 1e-6
+
+
+def test_elements_with_one_point_bend_walls_like_the_normal_ones():
+    solid = np.ones((24, 24), bool)
+    solid[4:20, 4:20] = False
+    frame = pixel_mesh(solid, np.ones(2))
+    one, four = (crush(frame, PLASTIC, strain=0.1, speed=2e-3, reduced=r) for r in (True, False))
+    at = np.linspace(0.01, 0.1, 10)
+    a, b = (np.interp(at, r.history["strain"], r.history["stress_MPa"]) for r in (one, four))
+    assert a == pytest.approx(b, rel=0.05)
+    assert one.health["energy_account_error"] < 2e-3
+
+
+def test_the_solid_resists_fast_stretching():
+    """The extra stress is the stiffness times the speed of the squeezing, and it follows with a short delay."""
+    block, share = pixel_mesh(np.ones((8, 8), bool), np.ones(2)), 0.004
+    rules = dict(strain=0.01, speed=5e-5, contact=False, reduced=True, side="fixed")
+    plain, damped = crush(block, PLASTIC, **rules), crush(block, PLASTIC, **rules, material_damping=share)
+    time = np.linspace(0, 1, 4001)
+    speed = 30 * time**2 * (1 - time) ** 2 * 0.01  # strain per length of the test
+    late = np.zeros_like(speed)
+    for k in range(1, len(time)):
+        late[k] = late[k - 1] + (time[1] / (3 * share)) * (speed[k] - late[k - 1])
+    strain = 0.01 * time**3 * (10 - 15 * time + 6 * time**2)
+    at = np.linspace(0.002, 0.009, 15)
+    extra = np.interp(at, damped.history["strain"], damped.history["stress_MPa"])
+    extra -= np.interp(at, plain.history["strain"], plain.history["stress_MPa"])
+    expected = share * PLASTIC.side_restrained_MPa * np.interp(at, strain, late)
+    assert extra == pytest.approx(expected, rel=0.03)
+
+
+def test_only_elements_with_one_point_can_resist_fast_stretching(monkeypatch):
+    block = pixel_mesh(np.ones((2, 2), bool), np.ones(2))
+    with pytest.raises(UnsupportedError, match="single point"):
+        crush(block, PLASTIC, material_damping=0.01)
+    monkeypatch.setattr(fast, "library", lambda: None)
+    with pytest.raises(UnsupportedError, match="C compiler"):
+        crush(block, PLASTIC, reduced=True)

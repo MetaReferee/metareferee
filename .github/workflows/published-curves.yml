@@ -5,7 +5,15 @@
 # out only what is needed: one small picture per cell, and the table with the stresses.
 name: comparison with published curves
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "Number of designs"
+        default: "50"
+      seed:
+        description: "Another number chooses other designs. The gate uses 20261224."
+        default: "20261224"
 
 permissions:
   contents: read
@@ -30,18 +38,22 @@ jobs:
           python validation/published_archive.py 20.500.11850/629716 --to data \
             --take lagrangian.zip "*training/gifs/topo/*.gif" "*training/stress_strain_data.csv"
           rm -f data/lagrangian.zip
-      - name: Choose 50 designs by the fixed rule
+      - name: Choose the designs by the fixed rule
+        env:
+          COUNT: ${{ inputs.count }}
+          SEED: ${{ inputs.seed }}
         run: |
           shapes=$(dirname "$(find data -path '*topo/0.gif' | head -1)")
           curves=$(find data -name stress_strain_data.csv | head -1)
           head -c 300 "$curves"; echo; wc -l "$curves"
-          python validation/video_metamaterials.py pick "$shapes" "$curves" work
+          python validation/video_metamaterials.py pick "$shapes" "$curves" work --count "$COUNT" --seed "$SEED"
       - name: Crush them, four at a time
         env:
           OMP_NUM_THREADS: 1
+          COUNT: ${{ inputs.count }}
         run: |
           python -c "from metareferee.engines.native import fast; print('fast version:', fast.library() is not None)"
-          seq 50 | xargs -P 4 -I{} python validation/video_metamaterials.py run work --part {}/50
+          seq "$COUNT" | xargs -P 4 -I{} python validation/video_metamaterials.py run work --part "{}/$COUNT"
       - name: Compare
         if: always()
         run: |

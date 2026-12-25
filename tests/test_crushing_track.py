@@ -8,7 +8,7 @@ from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget
-from metareferee.engines.native.engine import NativeCrush, cell_mesh, upright, wall_thickness
+from metareferee.engines.native.engine import NativeCrush, as_reported, cell_mesh, upright, wall_thickness
 from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import random_cell, textbook
 from metareferee.metrics.energy import energy_figures
@@ -371,3 +371,28 @@ def test_motion_in_more_than_half_of_the_test_means_that_all_of_it_was_too_fast(
     motion = np.where(np.arange(1000) >= 1000 * (1 - fast), 0.02, 0.0)
     r = RawResult("d", "r", "one", "1", "completed", history={"strain": x, "motion": motion, "work": np.ones(1000)})
     assert words in _too_much_motion(r, 0.01)
+
+
+def test_the_curve_as_an_implicit_solver_reports_it():
+    """Such a solver mixes the forces at both ends of a long time step."""
+    strain = np.linspace(0, 0.1, 501)
+    history = {"strain": strain, "stress_MPa": 1000 * strain, "gap": np.cos(strain), "short": np.zeros(3)}
+    told = as_reported(history, earlier_share=0.4, every=0.01, first_from=0.005)
+    assert told["strain"] == pytest.approx(np.arange(11) * 0.01)
+    assert told["stress_now_MPa"] == pytest.approx(1000 * told["strain"])
+    assert told["stress_MPa"][:3] == pytest.approx([0, 10 - 0.4 * 5, 20 - 0.4 * 10])
+    assert np.diff(told["stress_MPa"])[2:] == pytest.approx(np.full(8, 10))
+    assert told["gap"] == pytest.approx(np.cos(told["strain"])) and "short" not in told
+    short = {"strain": np.array([0, 0.004]), "stress_MPa": np.array([0, 1.0])}
+    assert as_reported(short, earlier_share=0.4, every=0.01, first_from=0.005) is short
+
+
+def test_the_replica_reports_like_the_original():
+    cell = Design("frame", Grid(np.pad(np.zeros((24, 24), bool), 4, constant_values=True)), np.eye(2))
+    recipe = Recipe.load("replica-r1")
+    r = NativeCrush().run(cell, recipe, Material.load("house-plastic-1"), element_share=0.03, speed=4e-3)
+    assert r.outcome == "completed", r.reason
+    assert len(r.history["strain"]) == 52 and r.history["strain"][-1] == pytest.approx(0.204)
+    later = r.history["stress_now_MPa"][1:4] / r.history["stress_MPa"][1:4]
+    assert (later > 1.1).all()  # the steep start lags behind
+    assert r.settings["reported_force"]["every"] == 0.004

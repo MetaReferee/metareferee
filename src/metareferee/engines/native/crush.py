@@ -64,6 +64,10 @@ class CrushSettings:
     side_mass: float = 0.01  # inertia of the free side, times the mass of the cell
     device: str = "cpu"
     fast: bool = True  # on an ordinary processor, use the version in fast.c if there is a C compiler
+    # only for replicas of published tests, and only in fast.c
+    reduced: bool = False  # elements with a single point
+    hourglass: float = 0.005  # weak spring against the shape that this point does not feel, times the shear stiffness
+    material_damping: float = 0.0  # resistance of the reduced elements to fast stretching, times the length of the test
 
 
 @dataclass
@@ -364,6 +368,10 @@ class Crush:
         looks, told = 0, began
         library = fast.library() if s.fast and s.device == "cpu" and self.cells == 1 else None
         quick = fast.FastCell(self, library) if library is not None else None
+        if quick is None and s.reduced:
+            raise UnsupportedError("This replica of a published test needs a C compiler and an ordinary processor.")
+        if s.material_damping and not s.reduced:
+            raise UnsupportedError("Only elements with a single point can resist fast stretching.")
         while active.any():
             x, size = w["x_new"].numpy(), k.size_new.numpy()
             if s.contact and len(self.edge_nodes):

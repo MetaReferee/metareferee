@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: replica-r1
 track: C
-version: "0.2"
+version: "0.3"
 status: replica   # copies the test of one published study, and is never used for a ranking
 test: crushing
 summary: >-
@@ -14,21 +14,28 @@ sampling_points: 51
 settings:
   support: plates             # bottom and top edges are fixed to two rigid plates; the cell repeats sideways only
   cells: [1, 1]
-  strain: 0.2
+  strain: 0.204               # the original squeezes the cell by 20.4% and reports the first 20%
   stop_ratio: 1.0e+9          # the original never stops early
   side: fixed                 # left and right edges move together, and their distance never changes
   friction: 0.4               # where parts of the cell touch each other
   plate_friction: 0           # where the cell touches a plate
   copies: false               # the original has no contact between a cell and its own copies
   flaw: {share_of_wall: 0, seed: 0}
-  outline: smooth             # the original draws smooth curves through the middles of the pixel edges
+  outline: curves             # smooth curves through the middles of the pixel edges, as in the original
   corner_radius: 0
-  element_share: 0.015        # fixed element size as a share of the cell width, as in the original
+  element_share: 0.0075       # element size as a share of the cell width; the original has 0.015 and smaller elements at
+                              # curved edges, while this mesh has one size and needs the smaller one everywhere
+  reduced: true               # four-sided elements with a single point, as in the original
   elements_across_wall: [4]   # not used, because the element size is fixed
   smallest_element: 0.004
-  speed: 1.0e-3               # the original uses a slow implicit calculation with weak damping instead
-  swings_before_buckling: 10  # so thin walls must have enough time to bend, as in the official recipe
+  material_damping: 0.005     # the original solid resists fast stretching; this value counts in lengths of the test
+  speed: 1.0e-3               # the original uses a slow implicit calculation instead
+  swings_before_buckling: 0   # the original does not begin more slowly than its smooth loading curve
   damping: 0.1
+  reported_force:             # the original solver mixes the forces at both ends of each of its long time steps
+    earlier_share: 0.41421    # its standard value for application=MODERATE_DISSIPATION
+    every: 0.004              # it stops at 51 strains, and the usual step growth needs one step between two of them
+    first_from: 0.00197       # strain before the step that ends at the first stop (first step 0.001, growth 1.5)
   compare_until: 1.0e+9
 quality_limits:
   motion_energy_share: 0.01

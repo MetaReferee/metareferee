@@ -41,6 +41,8 @@ typedef double vu __attribute__((vector_size(8 * W), aligned(8), may_alias));
 typedef struct {
     int64_t nodes, quads, edges, rows, rubber, plates, side_free, threads, broken, steps;
     int64_t show; /* 1 in the last step of a round. Only then, somebody looks at the energy that rubber stores. */
+    int64_t reduced; /* 1: elements with a single point, only for replicas of published tests */
+    double thick, relax, hourglass; /* and their resistance against fast stretching; see one_point_elements */
     double lam, shear, c1, c2, bulk, log_term, average, viscosity, guard, guard_start;
     double distance, k, friction, plate_friction, damping;
     double duration, strain_max, slow_strain, slow_speed, slow_ramp, slow_end, start_x, start_y, side_mass, side_damping;
@@ -312,6 +314,91 @@ static void plastic_elements(Cell *c, int64_t b0, int64_t b1, Part *p) {
     }
 }
 
+/* The cheap element of many commercial programs, with a single point in its middle. Only replicas of published tests use
+it, because it bends too easily when a wall is only two or three elements thick. It has no version in Warp.
+
+The point does not feel when the element bends like an hourglass. A weak spring against this shape prevents wild
+patterns (D. P. Flanagan and T. Belytschko, 1981).
+
+Some published tests also give the solid a resistance against fast stretching: an extra stress of `thick` times the
+elastic stress that belongs to the present speed of the strain. Taken literally, this would need time steps that are
+hundreds of times smaller. Here the extra stress follows the speed with a short delay `relax`, which changes nothing in
+a slow test. The unused places of the other three points hold this extra stress and the force of the spring. */
+static void one_point_elements(Cell *c, int64_t b0, int64_t b1, Part *p) {
+    const double g2 = 2 * c->shear, lam = c->lam, third = 1.0 / 3, half = c->relax > 0 ? 0.5 * c->dt / c->relax : 0;
+    const double keep_old = (1 - half) / (1 + half), gain = c->relax > 0 ? c->thick / c->relax / (1 + half) : 0;
+    for (int64_t b = b0; b < b1; b++) {
+        vd xo[4], yo[4], x[4], y[4], mx[4], my[4], ux[4], uy[4], real = (vd){0} + 1;
+        corners(c, b, c->xo, c->yo, c->old_x, c->old_y, xo, yo);
+        corners(c, b, c->x, c->y, c->new_x, c->new_y, x, y);
+        LANES if (W * b + l >= c->quads) real[l] = 0;
+        FOUR(k) {
+            mx[k] = (xo[k] + x[k]) * 0.5, my[k] = (yo[k] + y[k]) * 0.5;
+            ux[k] = x[k] - xo[k], uy[k] = y[k] - yo[k];
+        }
+        /* slopes of the corner functions times the area: at half of the step and at its end */
+        vd sx[4] = {0.5 * (my[1] - my[3]), 0.5 * (my[2] - my[0]), 0.5 * (my[3] - my[1]), 0.5 * (my[0] - my[2])};
+        vd sy[4] = {0.5 * (mx[3] - mx[1]), 0.5 * (mx[0] - mx[2]), 0.5 * (mx[1] - mx[3]), 0.5 * (mx[2] - mx[0])};
+        vd ex[4] = {0.5 * (y[1] - y[3]), 0.5 * (y[2] - y[0]), 0.5 * (y[3] - y[1]), 0.5 * (y[0] - y[2])};
+        vd ey[4] = {0.5 * (x[3] - x[1]), 0.5 * (x[0] - x[2]), 0.5 * (x[1] - x[3]), 0.5 * (x[2] - x[0])};
+        vd area = (vd){0}, now = (vd){0}, lxx = (vd){0}, lxy = (vd){0}, lyx = (vd){0}, lyy = (vd){0}, hx = (vd){0}, hy = (vd){0};
+        FOUR(k) {
+            area += 0.5 * (sx[k] * mx[k] + sy[k] * my[k]), now += 0.5 * (ex[k] * x[k] + ey[k] * y[k]);
+            lxx += sx[k] * ux[k], lxy += sy[k] * ux[k], lyx += sx[k] * uy[k], lyy += sy[k] * uy[k];
+            hx += (k % 2 ? -1 : 1) * mx[k], hy += (k % 2 ? -1 : 1) * my[k];
+        }
+        const vd inv = 1 / area;
+        lxx *= inv, lxy *= inv, lyx *= inv, lyy *= inv;
+        const vd swelling = lxx + lyy, viscous = c->viscosity * root(area) * swelling / c->dt;
+        const vd exx = lxx, eyy = lyy, exy = 0.5 * (lxy + lyx), turn = 0.25 * (lxy - lyx), r = 1 / (1 + turn * turn);
+        const vd co = (1 - turn * turn) * r, si = 2 * turn * r;
+        double *state = c->stress + 16 * W * b, *slow = state + 4 * W, *spring = state + 8 * W;
+        vd s[4], v[4], o[4], w[4], mixed, pressure = lam * (exx + eyy);
+        FOUR(k) s[k] = get(state + k * W), v[k] = get(slow + k * W);
+        mixed = si * si * (s[1] - s[0]) + 2 * co * si * s[3];
+        o[0] = s[0] + mixed + pressure + g2 * exx, o[1] = s[1] - mixed + pressure + g2 * eyy, o[2] = s[2] + pressure;
+        o[3] = (co * co - si * si) * s[3] + co * si * (s[1] - s[0]) + g2 * exy;
+        mixed = si * si * (v[1] - v[0]) + 2 * co * si * v[3];
+        w[0] = keep_old * (v[0] + mixed) + gain * (pressure + g2 * exx), w[1] = keep_old * (v[1] - mixed) + gain * (pressure + g2 * eyy);
+        w[2] = keep_old * v[2] + gain * pressure;
+        w[3] = keep_old * ((co * co - si * si) * v[3] + co * si * (v[1] - v[0])) + gain * g2 * exy;
+        const vd mean = (o[0] + o[1] + o[2]) * third;
+        if (c->rows > 0) {
+            const vd a = o[0] - mean, h = o[1] - mean, d = o[2] - mean, limit = get(c->yield + 4 * W * b);
+            const vd mises2 = 1.5 * (a * a + h * h + d * d + 2 * o[3] * o[3]);
+            const vl yields = mises2 > limit * limit;
+            if (any(yields)) {
+                const vd keep = pick(yields, plastic_step(c, b, 0, yields, mises2), (vd){0} + 1);
+                o[0] = a * keep + mean, o[1] = h * keep + mean, o[2] = d * keep + mean, o[3] *= keep;
+            }
+        }
+        FOUR(k) put(state + k * W, o[k]), put(slow + k * W, w[k]);
+        p->stored += real * 0.5 * area * ((o[0] + s[0]) * exx + (o[1] + s[1]) * eyy + 2 * (o[3] + s[3]) * exy);
+        p->viscous += real * 0.5 * area * ((w[0] + v[0]) * exx + (w[1] + v[1]) * eyy + 2 * (w[3] + v[3]) * exy);
+        /* the spring against the hourglass shape */
+        vd g[4], qx = (vd){0}, qy = (vd){0}, sum = (vd){0};
+        FOUR(k) {
+            g[k] = (k % 2 ? -1 : 1) - (hx * sx[k] + hy * sy[k]) * inv;
+            qx += g[k] * ux[k], qy += g[k] * uy[k], sum += sx[k] * sx[k] + sy[k] * sy[k];
+        }
+        const vd stiff = c->hourglass * c->shear * sum * inv, fxo = get(spring), fyo = get(spring + W);
+        const vd fxn = fxo + stiff * qx, fyn = fyo + stiff * qy;
+        put(spring, fxn), put(spring + W, fyn);
+        p->stored += real * 0.5 * ((fxo + fxn) * qx + (fyo + fyn) * qy);
+        const vd txx = o[0] + w[0] + viscous, tyy = o[1] + w[1] + viscous, txy = o[3] + w[3];
+        vd fx[4], fy[4], ox = -txx * now, oy = -tyy * now;
+        FOUR(k) {
+            fx[k] = ex[k] * txx + ey[k] * txy + g[k] * fxn, fy[k] = ex[k] * txy + ey[k] * tyy + g[k] * fyn;
+            ox -= g[k] * fxn * x[k], oy -= g[k] * fyn * y[k];
+        }
+        double *resistance = c->resistance + W * b;
+        p->viscous += real * 0.5 * (get(resistance) + viscous) * swelling * area;
+        p->out_x += real * ox, p->out_y += real * oy;
+        put(resistance, viscous);
+        finish(c, b, x, y, fx, fy, p);
+    }
+}
+
 static inline vd volume_energy(vd j, vd logs, double c1, double bulk, double log_term) {
     return -2 * c1 * logs + 0.5 * bulk * (j - 1) * (j - 1) + 0.5 * log_term * logs * logs;
 }
@@ -372,6 +459,8 @@ static void elements(Cell *c) {
         parts[i] = (Part){0};
         if (c->rubber)
             rubber_elements(c, i * CHUNK, MIN(blocks, (i + 1) * CHUNK), &parts[i]);
+        else if (c->reduced)
+            one_point_elements(c, i * CHUNK, MIN(blocks, (i + 1) * CHUNK), &parts[i]);
         else
             plastic_elements(c, i * CHUNK, MIN(blocks, (i + 1) * CHUNK), &parts[i]);
     }
