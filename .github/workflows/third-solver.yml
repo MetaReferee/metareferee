@@ -1,0 +1,41 @@
+# Compares the own crushing engine with the free solver CalculiX, before the walls touch each other.
+# It runs on request. Each result is one line of the log that begins with RESULT.
+name: comparison with a third solver
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        case:
+          - "honeycomb-30 square-30 triangle-30 re-entrant-30 --across 8"
+          - "random-101 --across 6"
+          - "random-102 --across 6"
+          - "random-103 --across 6"
+          - "random-104 --across 6"
+          - "random-105 --across 6"
+          - "random-106 --across 6"
+          - "honeycomb-30 square-30 --across 6 --block 2"
+          - "random-101 --across 4 --block 2"
+          - "random-108 --across 4 --block 2"
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq calculix-ccx
+      - name: Calculate the same cells with both programs
+        env:
+          CASE: ${{ matrix.case }}
+          OMP_NUM_THREADS: 4
+        run: python verification/third_solver.py run out.txt --hours 2.5 --cells $CASE

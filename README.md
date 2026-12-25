@@ -130,6 +130,7 @@ Below this part, the card lists how certain the result is, all checks, all calcu
 | [Compare methods that create designs](docs/guides/compare-methods.md) | People who train computer models |
 | [Submit a method](docs/guides/submit-a-method.md) | People whose program designs cells for a wanted curve |
 | [Let an AI assistant ask the referee](docs/guides/ask-with-an-assistant.md) | People who design with an AI assistant |
+| [Repeat a test in your own solver](docs/guides/other-solvers.md) | People who use Abaqus, LS-DYNA or CalculiX |
 | [Connect another solver](docs/guides/add-a-solver.md) | People who write simulation programs |
 | [A referee in 200 lines](examples/referee_in_200_lines.py) | People who want to see the idea without the package |
 | [Make an animation of a crushing test](examples/crushing_film.py) | People who want to show how a cell folds |

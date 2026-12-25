@@ -28,6 +28,7 @@ Versions and licences were read from the installed packages and from the source 
 | Program | Version | Licence | Role |
 | --- | --- | --- | --- |
 | [fedoo](https://github.com/3MAH/fedoo) and [simcoon](https://github.com/3MAH/simcoon) | 1.3.0 and 2.7.1 | GPL-3.0, and GPL-3.0 or later | Second engine for crushing. It runs as a separate program and exchanges files only. The plug-in in `plugins/metareferee-engine-fedoo` is therefore under the GPL as well. |
+| [CalculiX](http://www.calculix.de) | 2.21 | GPL-2.0 or later | Third opinion about crushing curves, only in `verification/third_solver.py`. It is not part of the package. If it is installed on the computer, it runs as a separate program and exchanges files only. |
 
 ## Data and recipes
 
