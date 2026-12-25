@@ -37,12 +37,16 @@ TRACKS: dict[str, dict[str, Any]] = {
           "main_result": "limit_share"},
     "B": {"question": "At which stress does it buckle, and does it yield first?", "recipe": "stability",
           "designs": "plane cells, and struts in space", "main_result": "strength_MPa"},
-    "C": {"question": "How does a plane cell collapse when it is crushed?", "recipe": "crush-cell-2d",
-          "designs": "plane cells", "main_result": "second_average_MPa"},
+    "C": {"question": "How does a lattice collapse when it is crushed?", "recipe": "crush-cell-2d",
+          "designs": "plane cells, and struts in space with the recipe crush-struts-3d", "main_result": "second_average_MPa"},
     "D": {"question": "How much stiffness survives imperfect printing?", "recipe": "tolerance-stiffness",
           "designs": "struts", "main_result": "retention"},
     "E": {"question": "How much energy does a plane cell take in, compared with the best textbook lattice?",
           "recipe": "energy-cell-2d", "designs": "plane cells", "main_result": "energy_share"},
+    "R": {"question": "How much height and strength does a cell keep when it is squeezed again and again?",
+          "recipe": "reuse-cell-2d", "designs": "plane cells", "main_result": "recovered_height"},
+    "W": {"question": "Which vibrations cannot travel through the lattice?", "recipe": "waves",
+          "designs": "plane cells, and struts in space", "main_result": "blocked_width"},
 }  # fmt: skip
 """What each track asks, and the figure that matters most."""
 CURVES = ("strain", "stress_MPa")
@@ -128,14 +132,17 @@ class Desk:
             raise UnsupportedError(f"There is no track '{track}'.", advice=f"Known tracks: {', '.join(TRACKS)}.")
         if track in ("L", "D"):
             return 15.0 if quick or d.dim == 2 else 90.0
-        if track == "B":
+        if track in ("B", "W"):
             return 20.0 if d.dim == 3 or quick else 90.0
+        if d.dim == 3:  # struts as beams
+            return 60.0 if quick else 300.0
         from metareferee.engines.native.engine import expected_seconds
 
         recipe = Recipe.load("crush-cell-2d")
         solid = Material.load(material or recipe.materials[0])
         meshes = recipe.settings["elements_across_wall"][: 1 if quick else 2]
-        return 5.0 + sum(expected_seconds(d, recipe, solid, a) for a in meshes)
+        times = 3 if track == "R" else 1  # two cycles up to 40% and back, against one way to 60%
+        return 5.0 + times * sum(expected_seconds(d, recipe, solid, a) for a in meshes)
 
     # ---- tests ----------------------------------------------------------
 

@@ -10,8 +10,13 @@ of unit depth. For a wall that cannot move sideways out of the plane, give E / (
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
+from scipy.interpolate import CubicSpline
 from scipy.linalg import eigh
+from scipy.sparse import coo_matrix, csc_matrix
+from scipy.sparse.linalg import ArpackNoConvergence, LinearOperator, eigsh, splu
 
 from metareferee.core.design import Struts
 from metareferee.geometry.struts import normalise
@@ -183,3 +188,113 @@ class Frame:
             k, push = k[self.d :, self.d :], push[self.d :, self.d :]
         largest = eigh(push, k, eigvals_only=True, subset_by_index=(len(k) - 1, len(k) - 1))[0]
         return float(1 / largest) if largest > 0 else float("inf")
+
+
+# ---- the first buckling pattern of a block, as a starting flaw -----------
+
+NEARLY = 0.98
+"""Share of the buckling stress under which the shape of the flaw grows, as in modes.py."""
+
+
+@dataclass(frozen=True)
+class Pattern:
+    """How a block of a lattice bends shortly before it buckles.
+
+    strain: average strain along the load at which the block buckles. Infinite if it never does.
+    stress: average stress at this point.
+    period: time of one free swing of the pattern, for a solid with the density 1.
+    moves:  movement of points along each strut (struts, points, directions). The largest movement has the length 1.
+    """
+
+    strain: float
+    stress: float
+    period: float
+    moves: np.ndarray
+
+    def along(self, strut: int, share: np.ndarray) -> np.ndarray:
+        """Movement of the points of one strut that lie at these shares of its length."""
+        points = self.moves[strut]
+        return np.asarray(CubicSpline(np.linspace(0, 1, len(points)), points)(share))
+
+
+def first_pattern(
+    struts: Struts,
+    size_mm: np.ndarray,
+    youngs: float,
+    poisson: float,
+    *,
+    free_sides: bool = True,
+    parts: int = 6,
+    seed: int = 1,
+) -> Pattern:
+    """First buckling of a block that repeats in all directions and is squeezed along its last direction.
+
+    struts: all struts of the block. size_mm: the lengths of its edges.
+
+    Lattices often have several patterns that need the same stress, and a computer returns any mixture of them. The
+    shape is therefore the answer to another question, as in modes.py: how does a block with a fixed small waviness
+    bend under 98% of the buckling stress?
+    """
+    f, size = Frame(struts, np.diag(size_mm), youngs, poisson, parts=parts), np.asarray(size_mm, float)
+    d, p, whole = f.d, f.per_node, f.size
+    free = np.arange(d, whole)  # the first joint cannot move, but it can turn
+    rows, cols = np.repeat(f.dof, 2 * p, axis=1).ravel(), np.tile(f.dof, (1, 2 * p)).ravel()
+
+    def sparse(matrices: np.ndarray) -> csc_matrix:
+        return coo_matrix((matrices.ravel(), (rows, cols)), (whole, whole)).tocsc()[free][:, free]
+
+    def every(moves: np.ndarray) -> np.ndarray:
+        out = np.zeros(whole)
+        out[free] = moves
+        return out
+
+    options = {"permc_spec": "MMD_AT_PLUS_A", "diag_pivot_thresh": 0.0, "options": {"SymmetricMode": True}}
+    stiff = sparse(f.k)
+    solve = splu(stiff, **options).solve
+    moves = []  # movement of both ends of every part for one unit of average strain along each direction
+    for axis in range(d):
+        even = np.zeros((len(f.dof), 2 * p))
+        even[:, p + axis] = f.vector[:, axis]
+        load = np.bincount(f.dof.ravel(), np.einsum("nij,nj->ni", f.k, even).ravel(), whole)
+        moves.append(even + every(solve(-load[free]))[f.dof])
+    c = np.array([[np.einsum("ni,nij,nj->", u, f.k, v) for v in moves] for u in moves]) / size.prod()
+    wider = np.linalg.lstsq(c[:-1, :-1], c[:-1, -1], rcond=1e-9)[0] if free_sides else np.zeros(d - 1)
+    stress = float(c[-1, -1] - c[-1, :-1] @ wider)
+    squeezed = -moves[-1] + sum((w * u for w, u in zip(wider, moves)), np.zeros_like(moves[-1]))
+    ends = squeezed.reshape(len(f.dof), 2, p)[:, :, :d]
+    forces = f.pull * np.einsum("ni,ni->n", ends[:, 1] - ends[:, 0], f.along)
+    push = sparse(-forces[:, None, None] * f.tension)
+    inverse = LinearOperator(stiff.shape, solve, dtype=float)
+    start = np.random.default_rng(1).normal(size=len(free))
+    try:
+        factor, vector = eigsh(push, k=1, M=stiff, Minv=inverse, which="LA", tol=1e-6, v0=start)
+    except ArpackNoConvergence:
+        factor = np.zeros(1)
+    count = len(f.start) // parts
+    if factor[0] <= 1e-9:
+        return Pattern(float("inf"), float("inf"), 0.0, np.zeros((count, parts + 1, d)))
+    strain, first = float(1 / factor[0]), vector[:, 0]
+    heavy = coo_matrix((f.m.ravel(), (rows, cols)), (whole, whole)).tocsr()
+    swinging, even = every(first), np.tile(np.eye(d, p), (whole // p, 1, 1)).transpose(0, 2, 1).reshape(whole, d)
+    swinging -= even @ np.linalg.solve(even.T @ (heavy @ even), even.T @ (heavy @ swinging))  # the block stays in place
+    swing = np.sqrt(float(swinging @ (heavy @ swinging)) / float(first @ (stiff @ first)))
+    # a fixed smooth wave through the whole block, which is the same for every mesh
+    rng, wave = np.random.default_rng(seed), np.zeros((whole // p, p))
+    joints = normalise(struts)
+    place = np.zeros((whole // p, d))
+    place[: len(joints.nodes_fraction)] = joints.nodes_fraction
+    along = (np.arange(1, parts) / parts)[None, :, None]
+    vectors = joints.vectors_mm(np.diag(size)) / size
+    place[len(joints.nodes_fraction) :] = (
+        joints.nodes_fraction[joints.start][:, None] + along * vectors[:, None]
+    ).reshape(-1, d)
+    for k in np.ndindex(*(5,) * d):
+        turn = 2 * np.pi * place @ (np.array(k) - 2)
+        a, b = rng.normal(size=(2, d))
+        wave[:, :d] += np.cos(turn)[:, None] * a + np.sin(turn)[:, None] * b
+    nearly = splu((stiff - NEARLY * strain * push).tocsc(), **options)
+    bent = every(nearly.solve(push @ wave.ravel()[free])).reshape(-1, p)[:, :d]
+    bent -= bent.mean(0)
+    bent /= max(float(np.linalg.norm(bent, axis=1).max()), 1e-300)
+    chain = np.concatenate([f.start.reshape(count, parts), f.end.reshape(count, parts)[:, -1:]], 1)
+    return Pattern(strain, strain * stress, float(2 * np.pi * swing), bent[chain])

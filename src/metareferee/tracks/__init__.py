@@ -12,9 +12,11 @@ from metareferee.errors import UnsupportedError
 TRACKS = {
     "L (stiffness)": "L",
     "B (buckling)": "B",
-    "C (crushing of plane cells)": "C",
+    "C (crushing)": "C",
     "D (stiffness of imperfect copies)": "D",
     "E (energy of plane cells)": "E",
+    "R (reuse after crushing)": "R",
+    "W (blocked vibrations)": "W",
 }
 
 
@@ -49,4 +51,12 @@ def run_track(
         from metareferee.tracks.energy import run_energy
 
         return run_energy(design, recipe, printer, library, material=material, quick=quick)
+    if track == "R":
+        from metareferee.tracks.reuse import run_reuse
+
+        return run_reuse(design, recipe, printer, library, material=material, quick=quick)
+    if track == "W":
+        from metareferee.tracks.waves import run_waves
+
+        return run_waves(design, recipe, printer, library, material=material, quick=quick)
     raise UnsupportedError(f"Track {track} does not exist yet.", advice=f"Available: {', '.join(TRACKS)}.")

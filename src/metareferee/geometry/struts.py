@@ -255,3 +255,37 @@ def clearance(s: Struts, cell_mm: np.ndarray, tolerance: float = TOLERANCE) -> f
         if reach > 2 * size + thickest:
             return float(gap.min()) if len(gap) else float("inf")
         reach *= 2
+
+
+def share_inside_others(shape: dict[str, np.ndarray], *, depth: float = 0.2, points: int = 3) -> float:
+    """Share of the length of all struts that lies inside of other struts, although it did not at the start.
+
+    shape: the final shape of an engine for struts, with the names used in engines/native/struts.py.
+    depth: struts may be pressed into each other by this share of the sum of their radii, because every calculation of
+           contact allows a little of it.
+    points: every element is looked at in so many places.
+    """
+    a, b = shape["elements"].T
+    share = (np.arange(points) + 0.5) / points
+    radius, strut = np.repeat(shape["radius_mm"], points), np.repeat(shape["element_strut"], points)
+
+    def places(nodes: np.ndarray, size: np.ndarray) -> np.ndarray:
+        step = nodes[b] - nodes[a] + shape["element_shift"] * size
+        return np.asarray((nodes[a][:, None] + share[:, None] * step[:, None]).reshape(-1, len(size)))
+
+    size, old_size = shape["size_mm"], shape["size_at_start_mm"]
+    now, before = places(shape["nodes_mm"], size), places(shape["nodes_at_start_mm"], old_size)
+    length = np.linalg.norm(now[points - 1 :: points] - now[::points], axis=1) if points > 1 else np.ones(len(a))
+    copies = np.stack(np.meshgrid(*[(-1, 0, 1)] * len(size), indexing="ij"), -1).reshape(-1, len(size))
+    tree, inside = cKDTree(now), np.zeros(len(now), bool)
+    for m in copies:
+        close = tree.sparse_distance_matrix(
+            cKDTree(now + m * size), 2 * float(radius.max()) * (1 - depth), output_type="coo_matrix"
+        )
+        i, j, away = close.row, close.col, close.data
+        reach = radius[i] + radius[j]
+        apart = np.linalg.norm(before[i] - before[j] - m * old_size, axis=1) > reach
+        other = (strut[i] != strut[j]) | m.any()
+        inside[i[(away < (1 - depth) * reach) & apart & other]] = True
+    weight = np.repeat(length, points)
+    return float(weight[inside].sum() / weight.sum())

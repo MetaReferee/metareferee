@@ -16,8 +16,10 @@ from metareferee.core.result import RawResult
 from metareferee.engines.interface import Engine, get_engine
 from metareferee.engines.modes import first_pattern
 from metareferee.engines.native.engine import cell_mesh, upright
+from metareferee.engines.native.lattice import standing
 from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.quads import QuadMesh, overlap_share
+from metareferee.geometry.struts import share_inside_others
 from metareferee.metrics.curves import curve_error, grid, resample
 from metareferee.metrics.energy import energy_figures
 
@@ -40,7 +42,7 @@ def run_crushing(
     material: one of the materials of the recipe. The first one is the default.
     quick:    only the coarser mesh and one engine. Such a card is never valid for a ranking.
     """
-    recipe = recipe or Recipe.load("crush-cell-2d")
+    recipe = recipe or Recipe.load("crush-cell-2d" if design.dim == 2 else "crush-struts-3d")
     chosen = material or recipe.materials[0]
     if chosen not in recipe.materials:
         raise UnsupportedError(
@@ -51,13 +53,17 @@ def run_crushing(
     card = Card.begin(design, recipe, solid, report, printer)
     if not report.ok:
         return card, []
-    engine, second = get_engine(FIRST), None if quick else _second_engine()
+    engine = get_engine(recipe.settings.get("engine", FIRST))
+    struts = "elements_along_strut" in recipe.settings  # beams, and no small elements across each wall
+    second = None if quick or struts else _second_engine()
     raw: list[RawResult] = []
-    for across in recipe.settings["elements_across_wall"][: 1 if quick else None]:  # from coarse to fine
-        if raw and raw[0].health.get("elements_across_wall", across) < 0.99 * raw[0].settings["across"]:
+    for fine in recipe.settings["elements_along_strut" if struts else "elements_across_wall"][: 1 if quick else None]:
+        # from coarse to fine
+        if raw and raw[0].health.get("elements_across_wall", np.inf) < 0.99 * raw[0].settings.get("across", 0):
             break  # the smallest element that the recipe allows is reached, so a finer mesh is not possible
-        tell(f"Test {len(raw) + 1} of {design.name}: own engine, at least {across} elements across the thinnest wall.")
-        raw.insert(0, engine.run(design, recipe, solid, across=across))
+        where = "along the shortest strut" if struts else "across the thinnest wall"
+        tell(f"Test {len(raw) + 1} of {design.name}: own engine, at least {fine} elements {where}.")
+        raw.insert(0, engine.run(design, recipe, solid, **{"along" if struts else "across": fine}))
         if raw[0].outcome == "unsupported" or (len(raw) > 1 and not mesh_matters(raw, recipe)):
             break  # a mesh that is too coarse to hold together is followed by a finer one
     if second is not None and _has_curve(raw[0]):
@@ -67,10 +73,14 @@ def run_crushing(
         look_for_overlap(r)
         card.add_engine(r)
     judge(card, raw, recipe)
-    if card.results:
+    if card.results and not struts:
         look_for_longer_patterns(card, design, recipe, solid)
+    elif card.results:
+        look_for_longer_waves(card, design, recipe, solid)
     if quick:
         card.notes.append("Quick run on a coarse mesh. It is not valid for a ranking.")
+    elif struts:
+        card.notes.append("No second engine for lattices in space exists so far, so nobody has confirmed this result.")
     elif second is None:
         card.notes.append("Only one engine was installed, so no second opinion exists for this result.")
     return card, raw
@@ -81,6 +91,8 @@ def look_for_overlap(r: RawResult) -> None:
     s = r.final_shape
     if all(name in s for name in ("nodes_mm", "quads", "shift", "size_mm")):
         r.health["overlap_share"] = overlap_share(QuadMesh(s["nodes_mm"], s["quads"], s["shift"], s["size_mm"]))
+    elif "element_strut" in s:
+        r.health["overlap_share"] = share_inside_others(s)
 
 
 def look_for_longer_patterns(card: Card, design: Design, recipe: Recipe, solid: Material) -> None:
@@ -103,16 +115,30 @@ def look_for_longer_patterns(card: Card, design: Design, recipe: Recipe, solid: 
     tell("Looking for the pattern in which a large part would buckle first.")
     (columns, rows), free = rules["cells"], rules.get("side", "free") == "free"
     first = first_pattern(mesh, solid.lame_MPa, solid.shear_MPa, block=(columns, rows), free_sides=free)
-    if not np.isfinite(first.stress):
-        return
-    card.results |= {"buckling_MPa": first.stress, "buckling_in_block_MPa": first.block_stress}
-    card.results["pattern_cells"] = list(first.cells)
-    if first.stress < WEAKER * first.block_stress:
+    if np.isfinite(first.stress):
+        _add_pattern(card, first.stress, first.block_stress, first.cells, (columns, rows))
+
+
+def look_for_longer_waves(card: Card, design: Design, recipe: Recipe, solid: Material) -> None:
+    """The same question for a lattice of struts, which the calculation of Track B answers with beams."""
+    lattice, rules = standing(design), Recipe.load("stability")
+    tell("Looking for the pattern in which a large part would buckle first.")
+    h = get_engine("beam-stability").run(lattice, rules, solid).health
+    block = tuple(recipe.settings["cells"])
+    fits = dict(zip(h.get("block_cells", ()), h.get("block_buckling_MPa", ()))).get(max(block))
+    if fits is not None and np.isfinite(h["buckling_MPa"]):
+        _add_pattern(card, h["buckling_MPa"], fits, tuple(h["pattern_cells"]), block)
+
+
+def _add_pattern(card: Card, stress: float, in_block: float, cells: tuple[int, ...], block: tuple[int, ...]) -> None:
+    """Write down in which pattern an endless part buckles first, and warn if the tested block cannot show it."""
+    card.results |= {"buckling_MPa": stress, "buckling_in_block_MPa": in_block, "pattern_cells": list(cells)}
+    if stress < WEAKER * in_block:
         card.notes.append(
-            f"A large part may be weaker than this card says. Its walls would begin to buckle at {first.stress:.3g} "
-            f"MPa, in a pattern that repeats only after {first.cells[0]} × {first.cells[1]} cells or more (sideways × "
-            f"along the load). The tested block of {columns} × {rows} cells cannot show this pattern and begins to "
-            f"buckle at {first.block_stress:.3g} MPa."
+            f"A large part may be weaker than this card says. Its walls would begin to buckle at {stress:.3g} "
+            f"MPa, in a pattern that repeats only after {' × '.join(map(str, cells))} cells or more (sideways × "
+            f"along the load). The tested block of {' × '.join(map(str, block))} cells cannot show this pattern and "
+            f"begins to buckle at {in_block:.3g} MPa."
         )
 
 
@@ -274,8 +300,14 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
     if recipe.settings["copies"]:  # without copies, a cell may grow into its neighbours
         for name in dict.fromkeys(r.engine for r in raw if r.health.get("overlap_share", 0) > limits["overlap_share"]):
             card.reasons.append(f"In a run of the engine {name}, walls passed through each other.")
-    least = recipe.settings["elements_across_wall"][0]
-    if main.health["elements_across_wall"] < 0.99 * least:
+    slender, needed = main.health.get("length_over_diameter", np.inf), limits.get("least_length_over_diameter", 0)
+    if slender < needed:
+        card.reasons.append(
+            f"The shortest strut is only {slender:.1f} times as long as it is thick. This test treats struts as beams, "
+            f"which needs a length of at least {needed:g} diameters."
+        )
+    least = recipe.settings.get("elements_across_wall", [0])[0]
+    if main.health.get("elements_across_wall", np.inf) < 0.99 * least:
         card.reasons.append(
             f"The thinnest wall is only {main.health['elements_across_wall']:.1f} elements thick instead of {least}, "
             "because the recipe limits how small an element may be."

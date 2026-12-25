@@ -104,6 +104,35 @@ FIGURES = {
         "",
         "Above 1, the design takes in more than every simple lattice of the same weight.",
     ),
+    "cycles": ("Complete cycles", "", "Each one goes to 40% strain and back."),
+    "recovered_height": ("Height that comes back in the last cycle", "", "Share of the height that was squeezed away."),
+    "recovered_height_first": ("Height that comes back in the first cycle", "", "The same for the first cycle."),
+    "energy_lost_share": ("Energy lost in the last cycle", "", "Share of the work that the cell does not give back."),
+    "energy_lost_share_first": ("Energy lost in the first cycle", "", "The same for the first cycle."),
+    "work_kept": ("Work of the last cycle, divided by that of the first", "", "1 means that nothing is lost by use."),
+    "peak_kept": ("Highest stress of the last cycle, divided by that of the first", "", ""),
+    "work_first_MPa": ("Work of the first loading", "MJ/m³", "Energy per volume that squeezes the cell by 40%."),
+    "blocked_width": (
+        "Width of the widest blocked range",
+        "",
+        "Difference between its ends, divided by its middle. 0 means that every frequency can pass.",
+    ),
+    "blocked_from": (
+        "It begins at",
+        "c/a",
+        "c: speed of sound in a thin bar of the solid, a: edge length of the cell.",
+    ),
+    "blocked_to": (
+        "It ends at",
+        "c/a",
+        "For a cell of 10 mm in a hard plastic, 1 c/a is about 140,000 vibrations per second.",
+    ),
+    "searched_up_to": ("The search ended at", "c/a", "Ranges above this frequency are unknown."),
+    "weakening_dB": (
+        "Weakening of a wave by each cell",
+        "dB",
+        "In the middle of the blocked range, along the load. 20 dB means that a tenth of the movement is left.",
+    ),
     "curve_error": ("Curve error", "", "0 is a perfect match with the wanted curve, 1 is as bad as no stress at all."),
     "shape_error": ("Shape error", "", "The same after the best scaling of the stress."),
     "best_scale": ("Best scaling of the stress", "", "The factor that brings the curve closest to the target."),
@@ -122,6 +151,9 @@ DOUBTS = {
     "first_peak_difference": "Difference between their first peaks",
     "sampling": "Uncertainty from the limited number of copies",
     "method_difference": "Difference between the two methods",
+    "recovered_height_difference": "Difference in the recovered height, coarser mesh",
+    "energy_lost_share_difference": "Difference in the lost energy, coarser mesh",
+    "work_kept_difference": "Difference in the work that is kept, coarser mesh",
 }
 STYLE = """
 :root{color-scheme:light dark;--paper:#fbfaf7;--card:#fff;--ink:#1d2430;--soft:#5b6575;--line:#dcdfe5;--blue:#265f96;
@@ -144,6 +176,7 @@ code{font-size:.86em;overflow-wrap:anywhere}
 svg{max-width:100%;height:auto;background:var(--card);border:1px solid var(--line)}
 svg text{fill:var(--soft);font:12px system-ui,sans-serif}svg .axis{stroke:var(--line)}
 svg polyline{fill:none;stroke-width:2.2;stroke:var(--blue)}svg .second{stroke:var(--warn);stroke-dasharray:7 4}
+svg .blocked{fill:var(--blue);opacity:.16}
 """
 
 
@@ -219,6 +252,39 @@ def curve_svg(raw: list[RawResult]) -> str:
     return "".join(out)
 
 
+def band_svg(results: dict[str, Any]) -> str:
+    """Frequencies of all waves that travel along the load, and the ranges that are blocked in every direction."""
+    if "line_frequency" not in results:
+        return ""
+    x, f = np.asarray(results["line"], float), np.asarray(results["line_frequency"], float)
+    wide, high, left, low, above = 640, 420, 64, 48, 16
+    top = float(results["searched_up_to"]) * 1.02
+    sx, sy = (wide - left - 16) / float(x.max()), (high - low - above) / top
+    out = [f'<svg viewBox="0 0 {wide} {high}" role="img" aria-label="Frequencies of the waves along the load">']
+    for a, b in results["blocked_ranges"]:
+        y, tall = high - low - min(b, top) * sy, (min(b, top) - a) * sy
+        out.append(f'<rect x="{left}" y="{y:.1f}" width="{wide - 16 - left}" height="{tall:.1f}" class="blocked"/>')
+        if tall > 16:
+            middle = y + tall / 2 + 5
+            out.append(f'<text x="{(wide + left - 16) / 2:.0f}" y="{middle:.1f}" text-anchor="middle">blocked</text>')
+    for v in _ticks(float(x.max())):
+        out.append(f'<text x="{left + v * sx:.1f}" y="{high - 28}" text-anchor="middle">{v:g}</text>')
+    for v in _ticks(top):
+        y = high - low - v * sy
+        out.append(f'<line class="axis" x1="{left}" x2="{wide - 16}" y1="{y:.1f}" y2="{y:.1f}"/>')
+        out.append(f'<text x="{left - 8}" y="{y + 4:.1f}" text-anchor="end">{v:g}</text>')
+    for band in f.T:
+        inside = band <= top
+        if inside.sum() > 1:
+            points = " ".join(f"{left + a * sx:.1f},{high - low - b * sy:.1f}" for a, b in zip(x[inside], band[inside]))
+            out.append(f'<polyline class="first" points="{points}"/>')
+    out.append(f'<text x="{(wide + left) / 2}" y="{high - 8}" text-anchor="middle">')
+    out.append("share of a full swing from one cell to the next, along the load</text>")
+    out.append(f'<text x="16" y="{high / 2}" text-anchor="middle" transform="rotate(-90 16 {high / 2})">')
+    out.append("frequency in c/a</text></svg>")
+    return "".join(out)
+
+
 def card_page(card: Card, raw: list[RawResult] | None = None, design: Design | None = None) -> str:
     data = card.to_dict()
     about, rules, code = data["design"], data["recipe"], data["card_id"]
@@ -243,7 +309,12 @@ def card_page(card: Card, raw: list[RawResult] | None = None, design: Design | N
                 (escape(label), escape(shown + (f" {unit}" if unit and value is not None else "")), escape(meaning))
             )
     if rows:
-        parts += ["<h2>Results</h2>", curve_svg(raw or []), _table(("Figure", "Value", "Meaning"), rows, (1,))]
+        parts += [
+            "<h2>Results</h2>",
+            curve_svg(raw or []),
+            band_svg(data["results"]),
+            _table(("Figure", "Value", "Meaning"), rows, (1,)),
+        ]
     doubts = [
         (escape(DOUBTS.get(k, k.replace("_", " "))), f"{100 * v:.1f}%")
         for k, v in data["uncertainty"].items()

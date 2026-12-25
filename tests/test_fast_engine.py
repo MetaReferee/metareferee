@@ -214,6 +214,17 @@ def test_the_loading_curve_is_the_same():
     wp.launch(ask, dim=len(t), inputs=[c.clock, wp.array(t, dtype=wp.float64), out])
     mine = [lib.cell_loading(ctypes.byref(cell.cell), v) for v in t]
     assert mine == pytest.approx(out.numpy(), rel=1e-12, abs=1e-15) and max(mine) > 0.5
+    # a way back from 40% to 10% strain
+    cell.leg(0.4, 0.1, 5.0, 2.0)
+    for array, value in zip(
+        (c.clock.leg_from, c.clock.leg_to, c.clock.leg_start, c.clock.leg_time), (0.4, 0.1, 5.0, 2.0)
+    ):
+        array.fill_(value)
+    t = np.linspace(4.5, 7.5, 61)
+    wp.launch(ask, dim=len(t), inputs=[c.clock, wp.array(t, dtype=wp.float64), out])
+    mine = [lib.cell_loading(ctypes.byref(cell.cell), v) for v in t]
+    assert mine == pytest.approx(out.numpy()[:61], rel=1e-12)
+    assert (mine[0], mine[30], mine[-1]) == pytest.approx((0.4, 0.25, 0.1))
 
 
 def test_without_a_compiler_the_other_version_does_the_work(monkeypatch):
@@ -298,3 +309,37 @@ def test_only_elements_with_one_point_can_resist_fast_stretching(monkeypatch):
     monkeypatch.setattr(fast, "library", lambda: None)
     with pytest.raises(UnsupportedError, match="C compiler"):
         crush(block, PLASTIC, reduced=True)
+
+
+# ---- tests with several cycles ----
+
+
+def test_a_rubber_ring_comes_back_on_the_same_way():
+    solid = np.ones((12, 12), bool)
+    solid[3:9, 3:9] = False
+    r = crush(pixel_mesh(solid, np.ones(2)), RUBBER, strain=0.1, speed=1e-3, cycles=5, steady=0.02)
+    assert r.outcome == "completed" and "same as the one before" in r.reason
+    h = r.history
+    assert h["leg"].max() == 3 and set(np.unique(h["leg"])) == {0, 1, 2, 3}
+    up, down = (h["leg"] == 2), (h["leg"] == 3)
+    at = np.linspace(0.02, 0.09, 8)
+    a = np.interp(at, h["strain"][up], h["stress_MPa"][up])
+    b = np.interp(at, h["strain"][down][::-1], h["stress_MPa"][down][::-1])
+    assert a == pytest.approx(b, rel=0.03)
+    assert h["strain"][-1] < 0.002 and r.health["energy_account_error"] < 1e-2
+
+
+@pytest.mark.parametrize("version", [True, False])
+def test_a_plastic_block_stays_shorter(version):
+    """The part of the strain that comes back is the stress divided by the stiffness."""
+    if not version:
+        pytest.importorskip("warp")
+    block = pixel_mesh(np.ones((3, 3), bool), np.ones(2))
+    r = crush(block, PLASTIC, strain=0.08, speed=1e-3, contact=False, cycles=2, fast=version)
+    h, young = r.history, PLASTIC.youngs_MPa / (1 - PLASTIC.poisson**2)
+    assert r.reason == "All cycles are finished." and h["leg"].max() == 3
+    top = h["stress_MPa"].max()
+    first_back = h["strain"][np.flatnonzero(h["leg"] == 1)[-1]]
+    assert 0.08 - first_back == pytest.approx(top / young, rel=0.1)
+    again = h["leg"] == 2
+    assert h["stress_MPa"][again].max() == pytest.approx(top, rel=0.02)  # it yields again where it stopped before
