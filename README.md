@@ -90,7 +90,9 @@ In an early version, both engines said that the walls of a re-entrant honeycomb 
 
 Both engines are repaired, and each card now compares the first peak with the theory as well.
 
-The two engines still differed a little after this repair. We asked why, and this uncovered two more errors of our own. Today, their curves differ by 1.4% in a typical cell. In one of 20 cells, they still differ by 20%, because this cell can fold in several ways. [The study](studies/plane_calibration) shows all curves, and [ERRORS.md](project/ERRORS.md) lists every error that we found in our own work. [All studies](studies) are listed on one page.
+The two engines still differed a little after this repair. We asked why, and this uncovered two more errors of our own. Today, their curves differ by 1.4% in a typical cell. In one of 20 cells, they still differ by 20%, because this cell can fold in several ways. [The study](studies/plane_calibration) shows all curves.
+
+In each run, our own engine also keeps an energy account: all the work that is put into a cell must be found again as stored, moving or lost energy. One card said "unresolved", because this account did not close, although the curve looked normal. The reason was one more [fault in our own engine](examples/cards), which is now repaired. [ERRORS.md](project/ERRORS.md) lists every error that we found in our own work. [All studies](studies) are listed on one page.
 
 ## Try it
 
