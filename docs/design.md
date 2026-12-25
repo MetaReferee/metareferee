@@ -184,6 +184,28 @@ A beam element knows how its ends move and turn. From this, it calculates how mu
 
 The engine passes four kinds of exact tests: a column that bends far to the side, a strut that only yields, the plastic collapse of an octet lattice, and that of a honeycomb (`tests/test_strut_engine.py`).
 
+### Lattices of smooth walls in space
+
+A gyroid is a single thin wall that winds through the whole cell and splits it into two separate mazes. The recipe `crush-shells-3d` squeezes 2 × 2 × 2 cells of such a lattice by up to 50%.
+
+![Four pictures of a block of gyroid cells, from left to right: before the test, and squeezed by 17%, 33% and 50%. The smooth wall folds in many places. The folds are yellow, because the plastic is bent there for good.](pictures/gyroid.png)
+
+*A gyroid with 10% solid, before the test and squeezed by 17%, 33% and 50%. Yellow places are bent for good. The program is [smooth_walls_film.py](../examples/smooth_walls_film.py).*
+
+The engine covers the middle of the wall with **triangles**. Each triangle compares its own direction with those of its three neighbours. So it knows how strongly the wall bends there, and no other unknowns are needed. Five layers lie on top of each other in the wall. One face of the wall can therefore yield while the other one is still springy.
+
+| Rule | Reason |
+| --- | --- |
+| A mesh must have the right surface and the right holes. If the wall is too fine for the grid, the grid moves or becomes finer. | A hole that the mesh closes would change the lattice. |
+| The bending is a mixture of two rules: 40% from a smooth curve through the neighbours, and 60% from the angles at the three edges. | The first rule alone makes free walls 7% to 10% too soft. The second one alone makes them up to 11% too stiff. The mixture stays within about 4% of the theory on even and uneven meshes. |
+| The wall is a little wavy from the start, by 5% of its thickness. | A perfect lattice would buckle too late. |
+| The triangles are 2.6 and 2.0 times as large as the wall is thick, with 12 to 24 triangles along a cell. | Two sizes show how far the result depends on the mesh. |
+| Walls touch each other at their true surface, with a friction of 0.4. | A crushed gyroid ends as a pile of folds. |
+
+**What this engine does not know:** the wall must be thin. If it is thicker than 60% of the smallest radius in which it is bent, the engine refuses the lattice. For a gyroid, this happens at about 25% solid. The faces of a wall cannot slide against each other, and the solid does not break. A block between two plates is not possible yet. No second engine for crushing such lattices exists so far, and every card says so. Only the first stiffness is compared with a calculation with small cubes: 0.0308 against 0.0311 for a gyroid with 10% solid.
+
+The engine passes exact tests for stretching, bending, buckling and yielding of single walls (`tests/test_shell_engine.py`).
+
 ### Two tracks that use the same test
 
 **Track E: energy.** How much energy does a cell take in, compared with the best textbook lattice of the same weight? The energy is counted up to the second plateau end, because behind this point the stress rises steeply and hurts what the cell should protect. The yardstick is a table of honeycombs, square and triangular grids and re-entrant cells at several densities, crushed with the same recipe in both load directions. A value of 1.3 means 30% more energy than the best of them. A ranking takes designs with a relative density of 10%, 20% or 30%. The command `metareferee density` makes the walls of a design thinner or thicker until it fits.

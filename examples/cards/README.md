@@ -8,16 +8,18 @@ These are complete cards of [Track C](../../docs/guides/crush-a-cell.md) for eig
 | [Honeycomb, 30% solid](honeycomb-30.card.json) | scored | 4.47 | 3.06 | 1.61 | 1.5% | 0.4% |
 | [Square, 15% solid](square-15.card.json) | scored | 0.956 | 0.438 | 0.258 | 1.0% | 0.9% |
 | [Square, 30% solid](square-30.card.json) | scored | 6.59 | 2.14 | 1.35 | 2.1% | 1.1% |
+| [Triangle, 15% solid](triangle-15.card.json) | scored | 0.764 | 0.397 | 0.247 | 5.6% | 2.7% |
 | [Triangle, 30% solid](triangle-30.card.json) | scored | 5.75 | 2.88 | 1.41 | 3.8% | 1.1% |
 | [Re-entrant honeycomb, 15% solid](re-entrant-15.card.json) | scored | 0.226 | 0.195 | 0.0983 | 3.2% | 5.7% |
 | [Re-entrant honeycomb, 30% solid](re-entrant-30.card.json) | scored | 1.93 | 1.29 | 0.654 | 1.8% | 3.5% |
 
-**Still missing** on 25 December 2026: triangle with 15% solid. This test needed more than the six hours that a computer of GitHub works on one task. It is being repeated with the faster version of the own engine.
+![Eight diagrams of stress against strain up to 60%. In each one, the solid curve of the own engine and the dashed curve of the second engine lie close together.](all_cards.png)
 
 - **The first peak** is the stress at which the walls give way for the first time. **The plateau** is the average stress between 20% and 40% strain.
 - **The last two columns** say how certain the curve is. They give the typical gap between two curves, as a share of their typical height. Above 10%, the card says "unresolved".
 - The solid is the hard plastic `house-plastic-1`. All cells are 10 mm wide.
 - **Two cards carry a warning.** A large part made of the square grid may be weaker than its card says, because its rows can lean in a pattern that is longer than the tested block of 2 × 2 cells. The card names the stress at which this begins. The study [rules_matter](../../studies/rules_matter) explains why this happens.
+- **In the triangular grid with 15% solid, the second program stopped at a strain of 47%,** because it found no balance of forces any more. Up to there, both curves agree. The own engine reached 60%.
 - All energy accounts close to within 0.03% of the work.
 
 ## A card that found a fault in our own program

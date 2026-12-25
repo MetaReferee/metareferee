@@ -77,7 +77,12 @@ TESTS = {
     "engines/native/compiler.py": ["fast_engine", "strut_engine"],
     "engines/native/struts.c": ["strut_engine"],
     "engines/native/struts.py": ["strut_engine"],
+    "engines/native/shells.c": ["shell_engine"],
+    "engines/native/shells.py": ["shell_engine"],
+    "engines/native/walls.py": ["shell_engine"],
+    "geometry/shells.py": ["shell_engine"],
     "engines/native/lattice.py": ["strut_engine"],
+    "engines/native/plain.py": ["own_cell", "fast_engine"],
     "engines/stability.py": ["stability_track"],
     "engines/waves.py": ["waves"],
     "geometry/curves.py": ["curves"],
@@ -93,14 +98,18 @@ TESTS = {
     "tracks/stability.py": ["stability_track"],
     "tracks/target.py": ["targets_and_energy"],
     "tracks/waves.py": ["waves"],
-    "submission.py": ["targets_and_energy"],
+    "submission.py": ["targets_and_energy", "submission_check"],
+    "exchange.py": ["exchange"],
+    "guess/network.py": ["guess"],
+    "guess/numbers.py": ["guess"],
 }
 QUICK = "design struts readers equations raster metrics stats frames cards tracks testdata checks quads planted".split()
 SLOW = (
     "curves families modes defects stability_track waves size reuse graded cracks prediction targets_and_energy "
-    "crushing_track stiffness_engines fast_engine crushing_engine strut_engine validation assistant cli examples docs"
+    "crushing_track stiffness_engines fast_engine crushing_engine strut_engine shell_engine exchange guess own_cell "
+    "submission_check yaml_files website validation assistant cli examples docs"
 ).split()
-PHYSICS = ("engines/", "geometry/", "metrics/", "stats/", "tracks/", "defects/")
+PHYSICS = ("engines/", "geometry/", "metrics/", "stats/", "tracks/", "defects/", "guess/", "prediction.py")
 """Folders with calculations. The others hold formats, readers, checks and cards."""
 
 SWAPS: dict[type, type] = {

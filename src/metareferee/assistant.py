@@ -27,7 +27,7 @@ from metareferee import __version__
 from metareferee.cards.card import Card
 from metareferee.checks import check_design
 from metareferee.core.cards_in import DATA, Material, Printer, Recipe, TargetSet, built_in
-from metareferee.core.design import Design
+from metareferee.core.design import Design, Surface
 from metareferee.core.fingerprint import exact_fingerprint
 from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.library import NAMES, textbook
@@ -38,7 +38,7 @@ TRACKS: dict[str, dict[str, Any]] = {
     "B": {"question": "At which stress does it buckle, and does it yield first?", "recipe": "stability",
           "designs": "plane cells, and struts in space", "main_result": "strength_MPa"},
     "C": {"question": "How does a lattice collapse when it is crushed?", "recipe": "crush-cell-2d",
-          "designs": "plane cells, and struts in space with the recipe crush-struts-3d", "main_result": "second_average_MPa"},
+          "designs": "plane cells, and struts or thin walls in space", "main_result": "second_average_MPa"},
     "D": {"question": "How much stiffness survives imperfect printing?", "recipe": "tolerance-stiffness",
           "designs": "struts", "main_result": "retention"},
     "E": {"question": "How much energy does a plane cell take in, compared with the best textbook lattice?",
@@ -151,6 +151,8 @@ class Desk:
             return 15.0 if quick or d.dim == 2 else 90.0
         if track in ("B", "W"):
             return 20.0 if d.dim == 3 or quick else 90.0
+        if isinstance(d.shape, Surface):  # walls as triangles
+            return 240.0 if quick else 900.0
         if d.dim == 3:  # struts as beams
             return 60.0 if quick else 300.0
         from metareferee.engines.native.engine import expected_seconds

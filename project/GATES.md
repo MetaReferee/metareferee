@@ -49,7 +49,7 @@ The work of Stage 2 itself:
 
 | Requirement | State | Evidence |
 | --- | --- | --- |
-| Own engine for plane solids and for struts in space | Done for ordinary processors. The plane engine could also use a graphics card, but nobody has tried it. | [design.md](../docs/design.md), `tests/test_fast_engine.py`, `tests/test_strut_engine.py` |
+| Own engine for plane solids, for struts and for thin walls in space | Done for ordinary processors. The plane engine could also use a graphics card, but nobody has tried it. | [design.md](../docs/design.md), `tests/test_fast_engine.py`, `tests/test_strut_engine.py` |
 | Tracks B, C, T and E, the library of textbook lattices and the defect in wall thickness | Done, as experimental tracks. The yardstick for crushing is being calculated. | `src/metareferee/tracks` |
 | Do two engines agree on 60 designs in three materials? (S2) | Part of it: 20 designs in one material | [plane_calibration](../studies/plane_calibration) |
 | Which settings are safe? (S3) | Part of it: 20 designs, three meshes, two speeds, and different contact settings | [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) |
@@ -75,7 +75,8 @@ The work of Stage 2 itself:
 | Requirement | State | Evidence |
 | --- | --- | --- |
 | Crushing of lattices of slender struts in space | Done with one engine of our own, experimental | `tests/test_strut_engine.py`, [strut_joints](../studies/strut_joints) |
-| Crushing of shells and of smooth surfaces in space, replicas R2 and R3 | **Not started.** The stiffness of such shapes can be tested. | |
+| Crushing of smooth surfaces in space | Done for thin walls with one engine of our own, experimental | `tests/test_shell_engine.py`, [design.md](../docs/design.md) |
+| Replicas R2 and R3 (published curves of shells) | **Open.** The engine needs two plates and walls with open edges first. For R2, the published files lack the law of the plastic. | |
 | Tracks W, R, S and G, and an experimental Track F | Done, as experimental tracks | `src/metareferee/tracks` |
 | Does a cell represent a block? (S9) | Part of it: 32 designs with blocks of 1, 2 and sometimes 4 cells | [rules_matter](../studies/rules_matter), [one_cell_or_block](../studies/one_cell_or_block) |
 | Contact with laboratories | A letter is ready. Only the owner can send it. | |

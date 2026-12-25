@@ -40,6 +40,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track T: how close a method comes to wanted stress-strain curves | The path from targets to a score works. The first sets of targets are being calculated. |
 | Access for AI assistants on your own computer | Works |
 | Track C for lattices of struts in space, calculated with beams | Works, experimental. A test takes a few minutes. No second engine confirms it yet. |
+| Track C for thin smooth walls in space, such as gyroids, calculated with triangles | Works, experimental. A test takes some minutes. No second engine confirms it yet. |
 | Track R: how much height and strength a plane cell keeps when it is squeezed again and again | Works, experimental |
 | Track S: how many cells a real block needs before the result of an endless pattern holds | Works, experimental |
 | Track F: at which compression the solid could begin to crack | Works as a warning, experimental. It does not simulate the cracks themselves. |

@@ -4,6 +4,15 @@ name: target curves
 
 on:
   workflow_dispatch:
+    inputs:
+      cells:
+        description: Which cells
+        type: choice
+        options: [datasets/mr_2d/target_cells.json, datasets/mr_2d/target_cells_again.json]
+        default: datasets/mr_2d/target_cells.json
+      jobs:
+        description: Which of the 20 parts, as a list
+        default: "[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]"
 
 permissions:
   contents: read
@@ -15,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        part: ${{ fromJSON(inputs.jobs) }}
     steps:
       # the long codes fix the exact version of each building block
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,10 +35,11 @@ jobs:
       - name: Crush the cells, four at a time
         env:
           OMP_NUM_THREADS: 1
+          CELLS: ${{ inputs.cells }}
         run: |
           python -c "from metareferee.engines.native import fast; print('fast version:', fast.library() is not None)"
           for k in 0 1 2 3; do
-            python tools/make_targets.py run datasets/mr_2d/target_cells.json \
+            python tools/make_targets.py run "$CELLS" \
               --part $((4 * (${{ matrix.part }} - 1) + k + 1))/80 > "part$k.txt" 2> "errors$k.txt" &
           done
           wait
