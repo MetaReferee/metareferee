@@ -258,3 +258,13 @@ def test_a_long_picture_is_refined_along_its_short_side(rng):
     x, y = rng.random(500), 5 * rng.random(500)
     level = outline(Design("long", Grid(solid), size))(x, y)
     assert np.allclose(level, outline(fine, smooth=4 * 0.7)(x, y), atol=1e-12)
+
+
+def test_parts_that_nothing_holds():
+    """Between plates, a part may stand alone if it touches a plate. A floating part would fly away."""
+    solid = np.zeros((6, 6), bool)
+    solid[0:2], solid[3:4, 2:4] = True, True  # a column from plate to plate, and an island
+    between, endless = pixel_mesh(solid, np.ones(2), plates=True), pixel_mesh(solid, np.ones(2))
+    assert between.pieces() == endless.pieces() == 2 and between.loose() == endless.loose() == 1
+    solid[3:4, 0:2] = True  # now the island stands on the lower plate
+    assert pixel_mesh(solid, np.ones(2), plates=True).loose() == 0 and pixel_mesh(solid, np.ones(2)).loose() == 1
