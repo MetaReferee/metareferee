@@ -35,7 +35,8 @@ Versions and licences were read from the installed packages and from the source 
 | --- | --- | --- | --- |
 | Plastic material table | [VideoMetamaterials](https://github.com/jhbastek/VideoMetamaterials), file `abaqus/abaqus_script.py`, by J.-H. Bastek and D. M. Kochmann | MIT, copyright 2023 Jan-Hendrik Bastek | `house-plastic-1` |
 | Recipe for random pixel cells | The same project | MIT | Test cells for crushing. This is our own program after their description, and it draws other random numbers. |
-| Constants of the rubber law | [Wallpaper-group dataset](https://zenodo.org/records/15849549) and its [paper](https://arxiv.org/abs/2507.11195) | CC BY 4.0 | `house-rubber-1` |
+| Constants of the rubber law | [Wallpaper-group dataset](https://zenodo.org/records/15849549) and its [paper](https://arxiv.org/abs/2507.11195). The law and the constants come from K. Bertoldi and others, [2008](https://doi.org/10.1016/j.jmps.2008.03.006). | CC BY 4.0 for the dataset | `house-rubber-1` |
+| Sizes and measured results of five rubber samples | K. Bertoldi, M. C. Boyce, S. Deschanel, S. M. Prange and T. Mullin, [2008](https://doi.org/10.1016/j.jmps.2008.03.006) | Single numbers from the text of an article, with its source | `studies/holes_in_rubber` |
 
 ## Notices
 
