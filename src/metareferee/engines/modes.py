@@ -198,9 +198,9 @@ def first_pattern(
     repeats: the numbers of cells after which a pattern may repeat. The answer is only as complete as this list.
     """
     cell, found = _Squeezed(mesh, lame, shear, free_sides, average), {}
-    for q in _waves([*repeats, *block]):
+    for q in _waves(sorted({*repeats, *block})):
         found[q] = cell.wave(q)
-    first = min(found, key=lambda q: (round(found[q], 9), q[0].denominator * q[1].denominator))
+    first = min(found, key=lambda q: round(found[q], 9))  # among equal ones, the wave over the fewest cells comes first
     fits = min(v for q, v in found.items() if not any(n % p.denominator for n, p in zip(block, q)))
     if not np.isfinite(found[first]):
         return FirstPattern(float("inf"), float("inf"), (1, 1), float("inf"))

@@ -156,6 +156,24 @@
   "reason": "NumPy treats every negative number in a shape as 'find it out yourself'."
  },
  {
+  "file": "engines/modes.py",
+  "error": "1 becomes 2",
+  "code": "repeats: Iterable[int] = (1, 2, 3, 4, 8),",
+  "reason": "The wave that repeats after one cell is also in the list for two cells."
+ },
+ {
+  "file": "engines/modes.py",
+  "error": "Div becomes Mult",
+  "code": "swing = np.sqrt((mass[:, None] * v**2).sum() / float(first @ (stiff @ first)))",
+  "reason": "The solver scales each pattern so that this product is 1."
+ },
+ {
+  "file": "engines/modes.py",
+  "error": "0.0 becomes 0.1",
+  "code": "\"diag_pivot_thresh\": 0.0,",
+  "reason": "Another order of the elimination steps gives the same solution."
+ },
+ {
   "file": "engines/native/crush.py",
   "error": "1 becomes 2",
   "code": "\"segment_shift\": put(self.segment_shift.reshape(-1, 4), wp.vec4d),",

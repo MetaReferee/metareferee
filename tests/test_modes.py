@@ -1,12 +1,16 @@
 """First buckling of plane cells: against beam theory, and in both ways of using it in the crushing test."""
 
+import inspect
+import pathlib
+from fractions import Fraction
+
 import numpy as np
 import pytest
 from scipy.spatial import cKDTree
 
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.engines.frames import Frame
-from metareferee.engines.modes import buckling, first_pattern
+from metareferee.engines.modes import _waves, buckling, first_pattern
 from metareferee.engines.native.engine import cell_mesh, slow_start, upright
 from metareferee.geometry.library import random_cell, textbook, unit_struts
 from metareferee.geometry.quads import pixel_mesh
@@ -44,15 +48,36 @@ def test_a_block_of_cells_buckles_earlier_than_one_cell():
     assert four.strain == pytest.approx(four.stress / (E / (1 - NU**2) * wall), rel=0.05)
 
 
-@pytest.mark.parametrize("name", ["square", "honeycomb", "random"])
+def test_every_wave_is_tried_exactly_once():
+    """A wave and its opposite are the same pattern. Four numbers of cells in each direction give 10 patterns, not 16."""
+    assert [len(_waves([n])) for n in (1, 2, 3, 4, 8)] == [1, 4, 5, 10, 34]
+    assert len(_waves([1, 2, 4, 8])) == 34 and len(_waves([4, 3])) == 14
+    tried = inspect.signature(first_pattern).parameters["repeats"].default
+    words = ", ".join(map(str, tried[:-1])) + f" or {tried[-1]} cells"
+    text = (pathlib.Path(__file__).parents[1] / "docs/design.md").read_text(encoding="utf-8")
+    assert f"that repeat after {words}" in text  # the design document tells the truth about the program
+    found = set(_waves([4]))
+    for i in range(4):
+        for j in range(4):
+            q = (Fraction(i, 4), Fraction(j, 4))
+            opposite = (Fraction(-i % 4, 4), Fraction(-j % 4, 4))
+            assert len({q, opposite} & found) == 1
+
+
+@pytest.mark.parametrize("name", ["square", "honeycomb", "random", "holes"])
 def test_waves_in_one_cell_find_the_same_as_a_block_of_cells(name):
-    """A block of 4 x 4 cells holds all patterns that repeat after one, two or four cells, and no others."""
-    design = upright(random_cell(2, 16) if name == "random" else textbook(name, density=0.2, cell_mm=1.0))
+    """A block of 4 x 4 cells holds all patterns that repeat after one, two or four cells, and no others.
+
+    The sheet with holes is made of rubber, which hardly changes its volume. This needs special care in both methods.
+    """
+    material = Material.load("house-rubber-1") if name == "holes" else PLASTIC
+    density = 0.45 if name == "holes" else 0.2
+    design = upright(random_cell(2, 16) if name == "random" else textbook(name, density=density, cell_mm=1.0))
     rules = {**RULES, "elements_along_cell": 10}
     one, four, sixteen = (cell_mesh(design, {**rules, "cells": [n, n]}, 3)[0] for n in (1, 2, 4))
     for n, block in ((2, four), (4, sixteen)):
-        found = first_pattern(one, PLASTIC.lame_MPa, PLASTIC.shear_MPa, block=(n, n), repeats=(8,))
-        direct = buckling(block, PLASTIC.lame_MPa, PLASTIC.shear_MPa)
+        found = first_pattern(one, material.lame_MPa, material.shear_MPa, block=(n, n), repeats=(8,))
+        direct = buckling(block, material.lame_MPa, material.shear_MPa)
         assert found.block_stress == pytest.approx(direct.stress, rel=1e-3)
         assert found.stress <= found.block_stress
 
