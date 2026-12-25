@@ -26,7 +26,7 @@ from functools import cached_property
 from typing import Any
 
 import numpy as np
-from scipy.sparse import coo_matrix, csc_matrix
+from scipy.sparse import coo_matrix, csc_matrix, identity
 from scipy.sparse.linalg import ArpackNoConvergence, LinearOperator, eigsh, splu
 
 from metareferee.geometry.quads import QuadMesh
@@ -153,11 +153,13 @@ class _Squeezed:
         """Strain at which the sheet buckles in a wave. Each cell is the share q of a swing ahead of the one before."""
         if not any(q):
             free, k, push = self.free, self.stiff, self.push
-        else:  # no node must be held, because a wave cannot move the whole sheet
+        else:  # no node must be held, because a wave cannot move the whole sheet to one side
             lag = np.exp(2j * np.pi * (self.mesh.shift @ np.array(q, float)))
             turn = np.repeat(lag, 2, axis=1)
             both, free = turn.conj()[:, :, None] * turn[:, None, :], np.arange(2 * len(self.mesh.nodes))
             k, push = self.assemble(self.k * both, free), self.assemble(self.softer * both, free)
+            k = k + 1e-12 * float(k.diagonal().real.mean()) * identity(len(free), format="csc")
+            # without this tiny resistance, columns that hang together with nothing could slide past each other freely
         inverse = LinearOperator(k.shape, splu(k, **_SYMMETRIC).solve, dtype=k.dtype)
         start = np.random.default_rng(1).normal(size=len(free)).astype(k.dtype)
         try:
