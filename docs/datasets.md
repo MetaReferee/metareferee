@@ -4,7 +4,7 @@ This page is the licence audit of the project. "Read" means that the licence was
 
 | Dataset | Contents | Size | Licence | Audit |
 | --- | --- | --- | --- | --- |
-| [VideoMetamaterials data](https://www.research-collection.ethz.ch/handle/20.500.11850/629716) | 2D plastic cells with curves and full deformation fields | 9.9 GB, plus a trained model of 547 MB | CC BY 4.0, code MIT | Licence read. Data not downloaded yet. |
+| [VideoMetamaterials data](https://www.research-collection.ethz.ch/handle/20.500.11850/629716) | 2D plastic cells with curves and full deformation fields | 9.9 GB, plus a trained model of 547 MB | CC BY 4.0, code MIT | Licence read. The pictures and curves were downloaded on 25 December 2026 by a computer of GitHub, for the comparison in [validation](../validation). Nothing of them is stored here. |
 | [DiffuMeta data](https://www.research-collection.ethz.ch/handle/20.500.11850/746797) | 23,534 surface equations with crushing curves and stiffness | 25.9 MB, plus a trained model of 115 MB | CC BY 4.0, code MIT | Licence read. Data not downloaded yet. |
 | [Wallpaper-group dataset](https://zenodo.org/records/15849549), version 5 | 1,020 perforated rubber sheets with 12,240 stretch paths. Every path stops at first contact. | 46.0 GB | CC BY 4.0 | Licence read. Data not downloaded yet. |
 | [GraphMetaMat data](https://doi.org/10.6084/m9.figshare.28773806) | About 3,000 trusses with crushing or vibration curves | Not checked | Code MIT, data not confirmed | **Do not use** until the licence on the data page has been read. |
