@@ -2,12 +2,13 @@
 
 J.-H. Bastek and D. M. Kochmann published about 53,000 plastic pixel cells with their stress-strain curves (Inverse
 design of nonlinear mechanical metamaterials via video denoising diffusion models, Nature Machine Intelligence 2023,
-https://doi.org/10.1038/s42256-023-00762-x). Download the data from https://doi.org/10.3929/ethz-b-000629716 (9.9 GB,
-CC BY 4.0). Then run three commands:
+https://doi.org/10.1038/s42256-023-00762-x). The data are in the archive of ETH Zurich (9.9 GB, CC BY 4.0,
+https://doi.org/10.3929/ethz-b-000629716). The program published_archive.py takes out the parts that are needed: the
+folder "topo" with one small picture per cell, and the table with the stresses. Then run three commands:
 
-    python validation/video_metamaterials.py pick geometries.csv stress_strain_data.csv work      choose 50 designs
-    python validation/video_metamaterials.py run work                                             crush them
-    python validation/video_metamaterials.py report work                                          compare the curves
+    python validation/video_metamaterials.py pick topo stress_strain_data.csv work      choose 50 designs
+    python validation/video_metamaterials.py run work                                   crush them
+    python validation/video_metamaterials.py report work                                compare the curves
 
 The choice follows a fixed rule and never looks at a result of ours. The second command can be stopped at any time. It
 continues where it ended, and several computers can share the work with --part 1/4, --part 2/4 and so on.
@@ -53,28 +54,47 @@ def choose(density: np.ndarray, curves: np.ndarray, count: int, seed: int) -> np
     return np.array(sorted(picked))
 
 
+def shapes(path: pathlib.Path) -> np.ndarray:
+    """All cells as yes-or-no tables. The first index is the cell, the second one runs sideways, the third one upwards.
+
+    path: a folder with one picture per cell, named by its number (0.gif, 1.gif and so on), or a table with one quarter
+    of a cell per line, as the published scripts write it.
+    """
+    if path.is_file():
+        with path.open(encoding="utf-8") as f:
+            quarters = [np.array(line.split(","), float) > 0.5 for line in f]
+        side = round(quarters[0].size ** 0.5)
+        return np.array([mirror_quarter(q.reshape(side, side)) for q in quarters])
+    from PIL import Image
+
+    files = sorted(path.glob("*.gif"), key=lambda f: int(f.stem))
+    if not files or [int(f.stem) for f in files] != list(range(len(files))):
+        raise SystemExit(f"The pictures in {path} are not numbered from 0 without a gap.")
+    out = []
+    for f in files:  # each file holds one picture per time step, and the first one shows the cell before the test
+        with Image.open(f) as picture:
+            out.append(np.asarray(picture.convert("L")) > 127)
+    return np.array(out)[:, ::-1].swapaxes(1, 2)  # the first row of a picture is its top
+
+
 def pick(a: argparse.Namespace) -> None:
-    pictures: list[np.ndarray] = []
-    with open(a.geometries, encoding="utf-8") as f:
-        for line in f:
-            pictures.append(np.array(line.split(","), float) > 0.5)
+    solid = shapes(pathlib.Path(a.shapes))
     curves = np.atleast_2d(np.genfromtxt(a.curves, delimiter=","))
-    if len(pictures) != len(curves):
-        raise SystemExit(f"The files do not belong together: {len(pictures)} designs and {len(curves)} curves.")
-    solid = np.array(pictures)
-    side = round(solid.shape[1] ** 0.5)
-    density = solid.mean(1)
-    rows = choose(density, curves, a.count, a.seed)
+    curves = curves[~np.isnan(curves).all(1)]  # without a line of names, if there is one
+    if len(solid) != len(curves):
+        raise SystemExit(f"The files do not belong together: {len(solid)} designs and {len(curves)} curves.")
+    even = np.mean([(s == s[::-1]).all() and (s == s[:, ::-1]).all() for s in solid[:2000]])
+    print(f"{len(solid)} cells of {solid.shape[1]} x {solid.shape[2]} pixels and {curves.shape[1]} stresses each")
+    print(f"{even:.1%} of the first cells look the same in a mirror, as the published method demands")
+    print(f"first stresses: {curves[:, 0].min():.4g} to {curves[:, 0].max():.4g} MPa, all: {np.nanmax(curves):.4g} MPa")
+    density, complete = solid.mean((1, 2)), np.nonzero(np.isfinite(curves).all(1))[0]
+    print(f"{len(curves) - len(complete)} curves have gaps and cannot be chosen")
+    rows = complete[choose(density[complete], curves[complete], a.count, a.seed)]
     folder = pathlib.Path(a.work)
     folder.mkdir(parents=True, exist_ok=True)
     strain = np.linspace(0, a.strain, curves.shape[1])
     np.savez_compressed(
-        folder / "picked.npz",
-        rows=rows,
-        quarter=solid[rows].reshape(-1, side, side),
-        strain=strain,
-        stress=curves[rows],
-        density=density[rows],
+        folder / "picked.npz", rows=rows, solid=solid[rows], strain=strain, stress=curves[rows], density=density[rows]
     )
     print(f"{len(rows)} of {len(solid)} designs, solid share {density[rows].min():.2f} to {density[rows].max():.2f}")
 
@@ -84,13 +104,13 @@ def run(a: argparse.Namespace) -> None:
     recipe, plastic, engine = Recipe.load("replica-r1"), Material.load("house-plastic-1"), get_engine(a.engine)
     options = {k: json.loads(v) for k, v in (t.split("=") for t in a.set)}
     with np.load(folder / "picked.npz", allow_pickle=False) as f:
-        rows, quarter = f["rows"], f["quarter"]
+        rows, cells = f["rows"], f["solid"]
     part, parts = map(int, a.part.split("/"))
-    for row, q in list(zip(rows, quarter))[part - 1 :: parts]:
+    for row, solid in list(zip(rows, cells))[part - 1 :: parts]:
         path = folder / f"row{row}.{a.engine}.json"
         if path.exists():
             continue
-        r = engine.run(Design(f"row {row}", Grid(mirror_quarter(q)), np.eye(2)), recipe, plastic, **options)
+        r = engine.run(Design(f"row {row}", Grid(solid), np.eye(2)), recipe, plastic, **options)
         r.save(path)
         end = curve(r)[0][-1]
         print(f"row {row}: {r.outcome} {r.reason} strain {end:.3f}, {r.seconds:.0f} s", flush=True)
@@ -100,14 +120,13 @@ def report(a: argparse.Namespace) -> None:
     folder = pathlib.Path(a.work)
     with np.load(folder / "picked.npz", allow_pickle=False) as f:
         data = dict(f.items())
-    rows = []
+    rows, at = [], data["strain"]
     for k, row in enumerate(data["rows"]):
         path = folder / f"row{row}.{a.engine}.json"
         if not path.exists():
             continue
         r = RawResult.load(path)
         x, y = curve(r)
-        at = data["strain"]
         reached = x[-1] >= at[-1] * (1 - 1e-3)
         # a run that ends too early counts as an error of 1, like every other failure
         error = float(curve_error(resample(x, y, np.minimum(at, x[-1])), data["stress"][k])) if reached else 1.0
@@ -121,6 +140,11 @@ def report(a: argparse.Namespace) -> None:
                 "error": round(min(error, 1.0), 4),
             }
         )
+        if a.curves:
+            own = [round(float(v), 4) for v in resample(x, y, at[at <= x[-1] * (1 + 1e-3)].clip(max=x[-1]))]
+            both = {"published_MPa": [round(float(v), 4) for v in data["stress"][k]], "own_MPa": own}
+            health = {n: float(f"{v:.3g}") for n, v in r.health.items() if isinstance(v, (int, float))}
+            print("RESULT " + json.dumps({**rows[-1], "engine": a.engine, **both, "health": health}))
     if not rows:
         raise SystemExit("There is no finished run yet.")
     with (folder / "report.csv").open("w", newline="") as f:
@@ -144,7 +168,7 @@ def main(arguments: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Repeat published crushing curves (replica R1).")
     commands = p.add_subparsers(required=True)
     c = commands.add_parser("pick", help="choose the designs")
-    c.add_argument("geometries", help="table with one quarter of a cell per line")
+    c.add_argument("shapes", help="folder with one picture per cell, or table with one quarter of a cell per line")
     c.add_argument("curves", help="table with the stresses of one cell per line")
     c.add_argument("work")
     c.add_argument("--count", type=int, default=50)
@@ -160,6 +184,7 @@ def main(arguments: list[str] | None = None) -> None:
     c = commands.add_parser("report", help="compare the curves")
     c.add_argument("work")
     c.add_argument("--engine", default="native-crush")
+    c.add_argument("--curves", action="store_true", help="print both curves of each design in one line")
     c.set_defaults(act=report)
     a = p.parse_args(arguments)
     a.act(a)
