@@ -4,7 +4,7 @@
 
 **Answer.** Only if the rules are the same. One rule matters far more than all others: **how many cells are calculated together.** In eight of 16 plane cells, a block of 2 × 2 cells took in 34% to 86% less energy than a single cell that repeats. In eight other cells, the change was below 5%. The order of two cells changed in 20 of 120 pairs.
 
-A quick calculation tells beforehand which cells are concerned. The referee now does it for every design, and the card warns if the tested block is too small.
+A quick calculation of the buckling stress gives a hint beforehand. The referee now makes it for every design, and the card warns if a large part may be weaker than the tested block.
 
 ![A square grid and a random cell after 20% strain, each calculated once as a single repeating cell and once as a block of 2 × 2 cells. In the single cell of the square grid, all walls bulge in the same way. In the block, the upper row leans to one side and the lower row to the other. The diagrams show that the block bears far less stress.](one_cell_or_block.png)
 
@@ -65,7 +65,7 @@ The quick calculation can go further than any block. It looks for the first buck
 - The runs use only the own engine and its coarser mesh. In the study [plane_calibration](../plane_calibration), a finer mesh changed the curve by less than 5% in 15 of 20 cells.
 - All cells are plane, and the material is one hard plastic.
 - The quick calculation treats the material as elastic and all strains before buckling as small. For thick walls, it is only a hint.
-- The connection between the quick calculation and the energy was found after the first results were known. A [test with twelve new cells](../one_cell_or_block) has its predictions in writing, and it shows whether the connection is more than a coincidence.
+- The connection between the quick calculation and the energy was found after the first results were known. A [test with twelve new cells](../one_cell_or_block) then showed that it is real, but gradual. A sharp border between "one cell is enough" and "one cell is not enough" does not exist.
 
 ## Repeat it
 
