@@ -2,7 +2,7 @@
 
 **Question.** The crushing test gives a result only if two separately written programs and two meshes agree. How often is that the case for ordinary plane cells?
 
-**Answer.** The two programs agree well. In a typical cell, their curves differ by 1.4%, and in 17 of 20 cells by at most 3.5%. In one cell, they fold the walls in different ways from 27% strain on, and end up 20% apart. The fineness of the mesh matters more. It changes the curve by less than 5% in 15 cells, and by 8% to 12% in three others.
+**Answer.** The two programs agree well. In a typical cell, their curves differ by 1.4%, and in 18 of 20 cells by at most 3.5%. In one cell, they fold the walls in different ways from 27% strain on, and end up 20% apart. The fineness of the mesh matters more. It changes the curve by less than 5% in 15 cells, and by 8% to 12% in three others.
 
 **It took four repairs to get there.** All four errors were our own. The comparison of the two programs uncovered three of them, and classical theory uncovered the fourth one, which both programs had made alike.
 
@@ -17,7 +17,7 @@ The numbers give the typical gap between two curves, as a share of their typical
 | Random cell 101 | 43% | 0.4% | 0.4% (up to 30% strain) | 0.8% | 22.6 | 22.5 | 59 |
 | Random cell 102 | 56% | 1.8% | 3.6% | 1.2% | 19.9 | 19.6 | 45.9 |
 | Random cell 103 | 49% | 0.6% | 0.7% | 1.8% | 7.48 | 7.46 | 16.1 |
-| Random cell 104 | 40% | – | – | – | 11.2 | – | 3.8 |
+| Random cell 104 | 40% | 2.9% (up to 12% strain) | 2.9% (up to 12% strain) | – | 11.2 | – | 3.8 |
 | Random cell 105 | 52% | 1.5% | 0.9% | 1.6% | – | – | 73 |
 | Random cell 106 | 43% | 1.5% | 6.5% | 11.5% | 11.1 | 11 | 37.4 |
 | Random cell 107 | 49% | – | 6.9% | – | – | – | – |
@@ -25,7 +25,7 @@ The numbers give the typical gap between two curves, as a share of their typical
 | Random cell 109 | 52% | 2.9% | 3.6% | 8.3% | – | 15.8 | 22.3 |
 | Random cell 110 | 42% | 0.7% | 0.9% | 1.1% | 10.4 | 10.3 | 30.4 |
 | Random cell 111 | 57% | 0.3% (up to 20% strain) | 0.7% (up to 25% strain) | 0.5% | – | – | 44 |
-| Random cell 112 | 55% | 1.2% | – | 4.1% | 7.99 | 7.97 | 41.6 |
+| Random cell 112 | 55% | 1.2% | 2.3% | 4.1% | 7.99 | 7.97 | 41.6 |
 | Honeycomb, 15% solid | 14% | 1.4% | 1.4% | 1.1% | 0.862 | 0.835 | 1.27 |
 | Honeycomb, 30% solid | 28% | 0.4% | 0.4% | 0.8% | 4.39 | 4.36 | 9.82 |
 | Square, 15% solid | 14% | 2.3% | 1.9% | 3.1% | 3.37 | 3.2 | 3.72 |
@@ -38,9 +38,9 @@ The numbers give the typical gap between two curves, as a share of their typical
 *The two programs are compared on the same mesh, with at least four elements across the thinnest wall. The finer mesh has at least six. A dash means that there is no result, or that the curve has no clear first peak.*
 
 - **Cell 107** gives no result with the coarse mesh, because the mesh falls into separate parts there.
-- **Cell 104** has walls that are thinner than the smallest element that the recipe allows. Both of its meshes are therefore the same, and nothing can be said about the influence of the mesh. A card of this cell says "unresolved". Its walls begin to buckle at 1% strain, as the theory says, but the stress goes on rising there, and the first real peak comes much later. The second engine is still calculating it.
+- **Cell 104** has walls that are thinner than the smallest element that the recipe allows. Both of its meshes are therefore the same, and nothing can be said about the influence of the mesh. A card of this cell says "unresolved". Its walls begin to buckle at 1% strain, as the theory says, but the stress goes on rising there, and the first real peak comes much later.
 - **Cell 108** is very soft and folds in several steps. The study [imperfect_crushing](../imperfect_crushing) shows that small flaws change it more than any other cell.
-- **Cell 111** is very dense. The second engine found no balance of forces after 20% strain, so the curves are compared up to there.
+- **In cells 104 and 111,** the second engine found no balance of forces after 13% and 20% strain. The curves are compared up to there.
 - **The theory** gives the stress at which a perfect elastic cell begins to buckle. Cells with thick walls yield long before.
 
 ## Are the limits of the plan met?
@@ -48,7 +48,7 @@ The numbers give the typical gap between two curves, as a share of their typical
 | Limit of the plan | Result | Met? |
 | --- | --- | --- |
 | The engines differ by at most 3% in the typical cell (median) | 1.4% | Yes |
-| The engines differ by less than 8% in 19 of 20 cells | 17 of 20 | **No** |
+| The engines differ by less than 8% in 19 of 20 cells | 18 of 20 | **No** |
 | The two meshes differ by less than 5% in 16 of 20 cells | 15 of 20 | **No** |
 | The two meshes differ by less than 10% in 19 of 20 cells | 17 of 20 | **No** |
 
@@ -85,7 +85,7 @@ The second engine finds the balance of forces, as in an endlessly slow test. The
 ## Limits
 
 - Both engines use the same mesh and the same material table. An error in one of these stays hidden.
-- To save time, the study uses one cell instead of a block of 2 × 2 cells, and 40% strain instead of 60%. The [example cards](../../examples/cards) use the complete recipe.
+- To save time, the study uses one cell instead of a block of 2 × 2 cells, and 40% strain instead of 60%. The [example cards](../../examples/cards) use the complete recipe. Many cells take in far less energy in a block, as the study [rules_matter](../rules_matter) shows. For the comparison on this page, it only matters that both programs calculate the same thing.
 - The material is one hard plastic. For rubber, see the [comparison with a measured test](../holes_in_rubber).
 - The second engine does not always repeat its own result exactly on another computer. In cell 102, the curves of two computers are the same up to 27% strain, and then differ by up to 3%. Tiny rounding differences decide there which walls touch first. The own engine gave the same curve on both computers.
 
