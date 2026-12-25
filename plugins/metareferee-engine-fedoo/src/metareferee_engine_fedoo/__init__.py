@@ -56,8 +56,13 @@ def python() -> str:
 
 def make_job(mesh: QuadMesh, material: Material, rules: dict[str, Any]) -> dict[str, Any]:
     edges, shift = mesh.edges()
-    table = np.array(material.hardening, float)
-    return {
+    if material.law == "rubber":
+        youngs, poisson = material.small_strain
+        law = {"c1": material.c1_MPa, "c2": material.c2_MPa, "bulk": material.bulk_MPa}
+    else:
+        youngs, poisson, table = material.youngs_MPa, material.poisson, np.array(material.hardening, float)
+        law = {"table_stress": table[:, 0], "table_plastic": table[:, 1]}
+    return law | {
         "nodes": mesh.nodes,
         "quads": mesh.quads,
         "shift": mesh.shift,
@@ -65,6 +70,7 @@ def make_job(mesh: QuadMesh, material: Material, rules: dict[str, Any]) -> dict[
         "edges": edges.reshape(-1, 2),
         "edge_shift": shift.reshape(-1, 2, 2),
         "copies": rules["copies"],
+        "plates": mesh.plates,
         "strain": rules["strain"],
         "friction": rules["friction"],
         "side": rules["side"],
@@ -73,10 +79,8 @@ def make_job(mesh: QuadMesh, material: Material, rules: dict[str, Any]) -> dict[
         "solid_share": mesh.solid_share,
         "contact_distance": CONTACT_DISTANCE * float(np.sqrt(np.mean(mesh.areas))),
         "slip": SLIP * float(mesh.size[1]),
-        "youngs": material.youngs_MPa,
-        "poisson": material.poisson,
-        "table_stress": table[:, 0],
-        "table_plastic": table[:, 1],
+        "youngs": youngs,
+        "poisson": poisson,
         "first_step": STEPS[0],
         "largest_step": STEPS[1],
         "tolerance": TOLERANCE,
@@ -124,7 +128,7 @@ def joined(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any] | No
 
 
 class FedooCrush:
-    """Track C for plane plastic cells, solved by finding the balance of forces step by step."""
+    """Track C for plane cells, solved by finding the balance of forces step by step."""
 
     name = "fedoo-crush"
     version = __version__
@@ -138,8 +142,6 @@ class FedooCrush:
             return Support(False, "This engine needs a cell that repeats in every direction.")
         if not np.allclose(design.cell_mm, np.diag(np.diag(design.cell_mm))):
             return Support(False, "This engine needs a cell with right angles.")
-        if recipe.settings.get("support", "periodic") != "periodic":
-            return Support(False, "This engine cannot put a cell between plates yet.")
         return Support(True)
 
     def run(
@@ -150,8 +152,8 @@ class FedooCrush:
         began, code = time.perf_counter(), exact_fingerprint(design)
         result = RawResult(code, recipe.fingerprint, self.name, self.version, "unsupported", material=material.name)
         support = self.supports(design, recipe)
-        if not support.ok or material.law != "plastic":
-            result.reason = support.reason or "This engine handles only the plastic material law so far."
+        if not support.ok or material.law not in ("plastic", "rubber"):
+            result.reason = support.reason or f"This engine does not know the material law '{material.law}'."
             return result
         rules = {**recipe.settings, **options}
         across = rules.pop("across", rules["elements_across_wall"][0])
@@ -185,14 +187,15 @@ class FedooCrush:
         return result
 
     def self_test(self) -> list[CaseResult]:
-        """A solid plastic block with free sides, for which the exact answer is known."""
+        """A solid block with free sides, for which the exact answer is known: once of plastic and once of rubber."""
         rules = {"copies": False, "strain": 0.2, "friction": 0.0, "side": "free", "stop_ratio": 1e9}
-        block = pixel_mesh(np.ones((2, 2), bool), np.ones(2))
-        r = run_job(
-            make_job(block, Material.load("house-plastic-1"), rules) | {"largest_step": STEPS[0], "tolerance": 1e-6}
-        )
-        out = []
-        for strain, stress in ((0.02, 51.40347), (0.05, 80.43505), (0.10, 97.89359), (0.20, 117.58159)):
-            found = float(np.interp(strain, r["strain"], r["stress_MPa"]))
-            out.append(CaseResult(f"plastic block, {strain:.0%} squeezed: stress", found, stress, 2e-3))
+        block, out = pixel_mesh(np.ones((2, 2), bool), np.ones(2)), []
+        plastic = ((0.02, 51.40347), (0.05, 80.43505), (0.10, 97.89359), (0.20, 117.58159))
+        rubber = ((0.02, 0.0888788), (0.05, 0.2337697), (0.10, 0.5202634), (0.20, 1.4038845))
+        for name, step, cases in (("plastic", STEPS[0], plastic), ("rubber", 5 * STEPS[0], rubber)):
+            job = make_job(block, Material.load(f"house-{name}-1"), rules)
+            r = run_job(job | {"first_step": step, "largest_step": step, "tolerance": 1e-6})
+            for strain, stress in cases:
+                found = float(np.interp(strain, r["strain"], r["stress_MPa"]))
+                out.append(CaseResult(f"{name} block, {strain:.0%} squeezed: stress", found, stress, 2e-3))
         return out

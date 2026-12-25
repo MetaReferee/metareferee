@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 from metareferee_engine_fedoo import FedooCrush, joined, make_job, run_job
 from metareferee_engine_fedoo.copies import outline_points
+from scipy.optimize import brentq
 
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid, cube
@@ -18,6 +19,7 @@ from metareferee.geometry.quads import QuadMesh, overlap_share, pixel_mesh
 from metareferee.tracks.crushing import distance
 
 PLASTIC, RECIPE = Material.load("house-plastic-1"), Recipe.load("crush-cell-2d")
+RUBBER = Material.load("house-rubber-1")
 SMALL = {"cells": [1, 1], "outline": "pixels", "flaw": {"share_of_wall": 0, "seed": 0}, "strain": 0.12}
 
 
@@ -25,6 +27,85 @@ def test_the_plug_in_is_found_and_passes_its_reference_cases():
     engine = get_engine("fedoo-crush")
     assert isinstance(engine, FedooCrush)
     assert [c.name for c in engine.self_test() if not c.ok] == []
+
+
+def rubber_block(strain: float, free: bool) -> tuple[float, float]:
+    """Stress and width of a rubber block without strain in depth, from the stored energy of the law."""
+    c1, c2, bulk, high = RUBBER.c1_MPa, RUBBER.c2_MPa, RUBBER.bulk_MPa, 1 - strain
+
+    def pull(a: float, b: float) -> float:
+        """Force along the side with the stretch a, if the other side has the stretch b."""
+        return 2 * a * (c1 + 2 * c2 * (a * a + b * b - 2)) + b * (bulk * (a * b - 1) - 2 * c1 / (a * b))
+
+    width = brentq(lambda a: pull(a, high), 0.9, 3) if free else 1.0
+    return -pull(high, width), width
+
+
+@pytest.mark.parametrize("side, end", [("free", 0.3), ("fixed", 0.05)])
+def test_a_rubber_block_gives_the_exact_answer(side, end):
+    rules = {"copies": False, "strain": end, "friction": 0.0, "side": side, "stop_ratio": 1e9}
+    job = make_job(pixel_mesh(np.ones((2, 2), bool), np.ones(2)), RUBBER, rules)
+    r = run_job(job | {"tolerance": 1e-6, "first_step": 0.005, "largest_step": 0.005})
+    for strain in (0.2 * end, end):
+        stress, width = rubber_block(strain, side == "free")
+        assert np.interp(strain, r["strain"], r["stress_MPa"]) == pytest.approx(stress, rel=2e-4)
+        assert 1 + np.interp(strain, r["strain"], r["side_strain"]) == pytest.approx(width, rel=1e-4)
+
+
+def test_the_slope_of_the_rubber_law_fits_its_stress():
+    """A wrong slope would not change any result, but the search for balance would become slow or fail."""
+    pytest.importorskip("fedoo")
+    from metareferee_engine_fedoo.solver import rubber
+
+    law, noise = rubber(0.55, 0.3, 55.0), np.random.default_rng(1).normal(size=(3, 3, 5))
+    f = np.eye(3)[..., None] + 0.15 * noise
+    volume = lambda g: np.linalg.det(g.transpose(2, 0, 1))  # noqa: E731
+    respond = lambda g: law.umat(None, None, None, g, None, None, None, None, 0, 0, None, None)  # noqa: E731
+    slope = respond(f)[3]
+    for n, (k, l) in enumerate(((0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2))):
+        small = np.zeros((3, 3))
+        small[k, l] += 0.5e-6
+        small[l, k] += 0.5e-6
+        ahead, behind = (np.einsum("ij,jkp->ikp", np.eye(3) + sign * small, f) for sign in (1, -1))
+        found = (respond(ahead)[0] * volume(ahead) - respond(behind)[0] * volume(behind)) / 2e-6
+        assert np.abs(found - slope[:, n]).max() < 1e-6 * np.abs(slope).max()
+
+
+def leaning_column(pixels: int = 48) -> Design:
+    """A slightly bent column with free space on both sides."""
+    y = (np.arange(pixels) + 0.5) / pixels
+    solid = np.array([[abs(a - 0.5 - 0.06 * np.sin(np.pi * b)) < 0.16 for b in y] for a in y])
+    return Design("column", Grid(solid), np.eye(2))
+
+
+BETWEEN_PLATES = SMALL | {"outline": "smooth", "support": "plates", "side": "fixed", "elements_along_cell": 24}
+
+
+@pytest.mark.parametrize("material, limit", [(PLASTIC, 0.005), (RUBBER, 0.02)], ids=["plastic", "rubber"])
+def test_both_engines_agree_between_two_plates(material, limit):
+    """Rubber hardly changes its volume. The engines treat this differently, which a coarse mesh shows."""
+    rules = BETWEEN_PLATES | {"strain": 0.06, "elements_along_cell": 36, "across": 4 if material is RUBBER else 2}
+    own, second = (
+        get_engine(name).run(leaning_column(), RECIPE, material, **rules) for name in ("native-crush", "fedoo-crush")
+    )
+    assert own.outcome == second.outcome == "completed", second.reason
+    for strain in (0.02, 0.04, 0.06):
+        a, b = (np.interp(strain, r.history["strain"], r.history["stress_MPa"]) for r in (own, second))
+        assert b == pytest.approx(a, rel=limit)
+
+
+def test_a_wall_that_reaches_a_plate_ends_the_run():
+    """The second engine does not know the contact with a plate, so it must stop there and say so."""
+    rules = {**RECIPE.settings, **BETWEEN_PLATES, "strain": 0.05}
+    job = make_job(cell_mesh(leaning_column(), rules, 2, PLASTIC)[0], PLASTIC, rules)
+    r = run_job(job | {"contact_distance": 0.5, "edges": job["edges"], "copies": False})
+    assert r["outcome"] == "stopped_early" and "touches one of the plates" in r["reason"] and len(r["strain"]) == 2
+
+
+def test_a_cell_between_plates_has_neighbours_on_two_sides_only():
+    edges, shift = np.array([[0, 1], [1, 0]]), np.zeros((2, 2, 2), int)
+    cells = {plates: outline_points(edges, shift, True, plates)[1] for plates in (True, False)}
+    assert set(map(tuple, cells[True])) == {(-1, 0), (0, 0), (1, 0)} and len(set(map(tuple, cells[False]))) == 9
 
 
 @pytest.mark.parametrize("damping", [1e-4, 1e-3])

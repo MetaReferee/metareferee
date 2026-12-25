@@ -366,6 +366,10 @@ def test_the_rubber_is_as_stiff_as_its_law_says():
     found = r.history["stress_MPa"][-1] / r.history["strain"][-1]
     assert found == pytest.approx(youngs / (1 - poisson**2), rel=0.01)  # free sides, no strain in depth
     assert RUBBER.shear_MPa == pytest.approx(1.1)
+    r = crush(block(3), RUBBER, strain=0.004, contact=False, side="fixed")
+    found = r.history["stress_MPa"][-1] / r.history["strain"][-1]  # no side can move, so the volume must shrink
+    assert found == pytest.approx(RUBBER.side_restrained_MPa, rel=0.01)
+    assert RUBBER.lame_MPa == pytest.approx(55 + 8 * 0.3)
 
 
 def test_friction_forgets_a_wall_that_is_no_longer_touched():
