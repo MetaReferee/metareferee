@@ -230,6 +230,22 @@ def do_prediction(a: argparse.Namespace) -> int:
     return 0
 
 
+def do_export(a: argparse.Namespace) -> int:
+    from metareferee.core.cards_in import Material
+    from metareferee.exchange import model_of, write
+
+    options: dict[str, Any] = {"cells": [a.cells, a.cells], "support": a.support}
+    if a.support == "plates":
+        options |= {"cells": [1, 1], "copies": False, "side": "fixed"}
+    if a.across:
+        options["across"] = a.across
+    model = model_of(_read(a.file, a), Material.load(a.material), strain=a.strain, **options)
+    out = pathlib.Path(a.out or pathlib.Path(a.file).with_suffix(".k" if a.to == "lsdyna" else ".inp").name)
+    out.write_text(write(model, a.to), encoding="ascii")
+    print(f"Saved {len(model.quads)} elements for {a.to} as {out}")
+    return 0
+
+
 def do_convert(a: argparse.Namespace) -> int:
     design = _read(a.file, a)
     if a.name:
@@ -392,6 +408,18 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("file")
     c.add_argument("out")
     c.add_argument("--name", help="name of the design")
+    _add_reading(c)
+
+    c = command("export", do_export, "Write the crushing test of a plane cell as a file for another solver.")
+    c.add_argument("file")
+    c.add_argument("--to", required=True, choices=("calculix", "abaqus", "lsdyna"), help="format of the solver")
+    c.add_argument("--material", default="house-plastic-1")
+    c.add_argument("--cells", type=int, default=2, help="cells in each direction of a repeating block (default: 2)")
+    c.add_argument("--support", choices=("periodic", "plates"), default="periodic",
+                   help="periodic: a cell that repeats (default). plates: a whole part between two plates")  # fmt: skip
+    c.add_argument("--across", type=int, help="elements across the thinnest wall (default: as in the recipe)")
+    c.add_argument("--strain", type=float, help="share of the height that is squeezed away (default: as in the recipe)")
+    c.add_argument("--out", help="name of the new file")
     _add_reading(c)
 
     c = command("prediction", do_prediction, "Give out the pictures of a prediction set, or score predicted curves.")
