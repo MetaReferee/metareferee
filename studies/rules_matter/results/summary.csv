@@ -1,0 +1,11 @@
+rule,against,cells,energy_change_median,energy_change_largest,largest_in,plateau_change_median,pairs,pairs_in_other_order
+sixteen cells,normal,10,0.322,-0.8564,random-106,0.3012,45,8
+four cells,normal,16,0.1923,-0.8603,random-106,0.1777,120,20
+no friction,normal,16,0.0124,-0.1059,random-102,0.0151,120,4
+more friction,normal,16,0.0008,0.0244,random-102,0.0013,120,0
+fixed sides,normal,16,0.0821,0.2212,random-109,0.0453,120,4
+no neighbours,normal,16,0.0,-0.2033,random-106,0.0,120,6
+two plates,normal,16,0.1469,0.4641,re-entrant-15,0.0811,120,4
+hardly any flaw,normal,16,0.0181,0.135,random-106,0.0091,120,2
+larger flaw,normal,16,0.0313,-0.2524,random-106,0.0306,120,4
+sixteen cells,four cells,10,0.0531,-0.2055,square-15,0.122,45,1

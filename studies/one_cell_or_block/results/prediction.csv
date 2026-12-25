@@ -1,0 +1,13 @@
+cell,solid_share,elements,one_MPa,block_MPa,ratio,prediction
+random-113,0.561,1808,98.85,56.31,0.570,the block is weaker
+random-114,0.458,1484,37.51,9.104,0.243,the block is weaker
+random-115,0.451,1464,23.73,15.04,0.634,the block is weaker
+random-116,0.555,9528,85.94,38,0.442,the block is weaker
+random-117,0.469,2706,41.36,19.61,0.474,the block is weaker
+random-118,0.439,7700,18.36,18.02,0.982,one cell is enough
+random-119,0.435,28104,36.09,12.57,0.348,the block is weaker
+random-120,0.463,1488,34.21,26.4,0.772,one cell is enough
+random-121,0.466,1528,32.92,20.04,0.609,the block is weaker
+random-122,0.445,5712,15.25,6.336,0.416,the block is weaker
+random-123,0.458,2900,57.1,37.48,0.656,one cell is enough
+random-124,0.467,1512,31.59,27.33,0.865,one cell is enough
