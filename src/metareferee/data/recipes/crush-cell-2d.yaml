@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: crush-cell-2d
 track: C
-version: "0.4"
+version: "0.5"
 status: experimental
 test: crushing
 summary: A plane cell is squeezed slowly by up to 60%, with permanent bending or rubber, self-contact and friction.
@@ -30,3 +30,4 @@ quality_limits:
   energy_account_error: 0.02
   engine_difference: 0.10
   mesh_difference: 0.10
+  overlap_share: 0.0001         # share of the solid that lies on top of other solid at the end; walls cannot pass through each other

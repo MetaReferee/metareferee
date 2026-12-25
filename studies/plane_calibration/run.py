@@ -26,7 +26,7 @@ from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget, get_engine
 from metareferee.geometry.library import random_cell, textbook
 from metareferee.metrics.energy import energy_figures
-from metareferee.tracks.crushing import curve, distance
+from metareferee.tracks.crushing import curve, distance, look_for_overlap
 
 CELLS = [f"random-{k}" for k in range(101, 113)]
 CELLS += [f"{name}-{d}" for name in ("honeycomb", "square", "triangle", "re-entrant") for d in (15, 30)]
@@ -68,6 +68,7 @@ def one(folder: pathlib.Path, cell: str, job: str, changes: dict) -> None:
     )
     r.save(folder / f"{cell}.{engine}.{across}.json")
     x, y = curve(r)
+    look_for_overlap(r)
     keep = {k: float(f"{v:.5g}") for k, v in r.health.items() if isinstance(v, (int, float))}
     points = [float(f"{np.interp(e, x, y):.5g}") for e in AT[AT <= x[-1] + 1e-9]]
     line = {"cell": cell, "engine": engine, "across": int(across), "outcome": r.outcome, "reason": r.reason}

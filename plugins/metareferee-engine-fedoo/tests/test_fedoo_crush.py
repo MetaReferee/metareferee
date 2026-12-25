@@ -6,13 +6,15 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from metareferee_engine_fedoo import FedooCrush, joined, make_job, run_job
+from metareferee_engine_fedoo.copies import outline_points
 
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid, cube
 from metareferee.engines.interface import get_engine
+from metareferee.engines.native.engine import cell_mesh
 from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import random_cell, textbook
-from metareferee.geometry.quads import pixel_mesh
+from metareferee.geometry.quads import QuadMesh, overlap_share, pixel_mesh
 from metareferee.tracks.crushing import distance
 
 PLASTIC, RECIPE = Material.load("house-plastic-1"), Recipe.load("crush-cell-2d")
@@ -32,6 +34,20 @@ def test_damping_does_not_touch_a_block_that_deforms_evenly(damping):
     r = run_job(make_job(pixel_mesh(np.ones((3, 3), bool), np.ones(2)), PLASTIC, rules) | {"damping": damping})
     assert np.interp(0.05, r["strain"], r["stress_MPa"]) == pytest.approx(80.43505, rel=5e-4)
     assert abs(r["damped"][-1]) < 1e-6  # megajoule per cubic metre; the work on the block is 3.2
+
+
+@pytest.mark.parametrize("copies", [False, True])
+def test_every_node_meets_every_edge_from_all_sides_exactly_once(copies):
+    """An earlier version left out some neighbours of the edges near the border of the cell, so walls passed through."""
+    mesh = cell_mesh(random_cell(102), {**RECIPE.settings, "cells": [1, 1]}, 4)[0]
+    edges, shift = mesh.edges()
+    node, cell, used = outline_points(edges, shift, copies)
+    points = {(int(n), int(i), int(j)) for n, (i, j) in zip(node, cell)}
+    assert len(points) == len(node) and len(used) == len(edges)  # no point and no edge appears twice
+    assert (node[used] == edges).all() and (cell[used[:, 0]] == 0).all()
+    assert (cell[used[:, 1]] == shift[:, 1] - shift[:, 0]).all()  # the edge keeps its length and direction
+    around = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)] if copies else [(0, 0)]
+    assert points >= {(int(n), i, j) for n in np.unique(edges) for i, j in around}
 
 
 def cell_with_a_slit() -> Design:
@@ -54,6 +70,29 @@ def test_both_engines_agree_on_a_small_cell_with_contact():
     end = second.history["strain"][-1]
     wide = [float(np.interp(end, r.history["strain"], r.history["side_strain"])) for r in (first, second)]
     assert wide[0] == pytest.approx(wide[1], abs=0.01)
+
+
+def test_the_result_does_not_depend_on_where_the_cell_is_cut_out():
+    """The same endless pattern, but the slit now lies on the border of the cell, and its sides belong to two cells."""
+    rules = {"copies": True, "strain": 0.12, "friction": 0.4, "side": "free", "stop_ratio": 1e9}
+    at, found = np.array([0.02, 0.06, 0.10, 0.12]), []
+    for move in ((0, 0), (9, 8)):
+        solid = np.roll(cell_with_a_slit().shape.solid, move, (0, 1))
+        mesh = pixel_mesh(solid, np.ones(2), refine=1)
+        r = run_job(make_job(mesh, PLASTIC, rules))
+        assert r["strain"][-1] == pytest.approx(0.12) and r["gap"].min() < 1
+        assert overlap_share(QuadMesh(r["nodes"], mesh.quads, mesh.shift, r["size"])) == 0
+        found.append(np.interp(at, r["strain"], r["stress_MPa"]))
+    assert found[1] == pytest.approx(found[0], rel=6e-3)
+
+
+def test_two_tips_do_not_pass_through_each_other_at_the_border():
+    """In this cell, two walls meet tip on tip at the border. An earlier version did not see this contact at all."""
+    r = FedooCrush().run(random_cell(102), RECIPE, PLASTIC, across=4, cells=[1, 1], strain=0.1)
+    s = r.final_shape
+    assert r.outcome == "completed" and r.health["smallest_gap"] < 1
+    assert overlap_share(QuadMesh(s["nodes_mm"], s["quads"], s["shift"], s["size_mm"])) == 0  # it was 0.0003
+    assert r.history["stress_MPa"][-1] == pytest.approx(19.23, rel=0.015)  # the own engine; it was 18.35
 
 
 def test_a_run_ends_early_only_when_the_holes_are_closed():

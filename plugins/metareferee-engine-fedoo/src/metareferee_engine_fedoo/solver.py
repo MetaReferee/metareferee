@@ -22,6 +22,11 @@ from fedoo.core.base import AssemblyBase, InvalidKinematicStateError
 from fedoo.util.voigt_tensors import StrainTensorList, StressTensorList
 from scipy import sparse
 
+try:
+    from .copies import outline_points
+except ImportError:  # the worker runs this file outside of the package
+    from copies import outline_points  # type: ignore[no-redef]
+
 warnings.filterwarnings("ignore")
 GUARD_BEGINS = 0.2
 """The barrier against elements that turn inside out acts on corners that are smaller than this share of the start."""
@@ -115,8 +120,7 @@ class LocalDamping(fd.weakform.ArtificialDamping):
 class CellContact(IPCSelfContact):
     """Contact of a cell with itself and with its neighbouring copies.
 
-    Every point of the outline is a node plus a whole number of cells. Copies in one half of all directions are enough,
-    because contact with the left neighbour is the same event as contact with the right one. Two control nodes hold the
+    Every point of the outline is a node plus a whole number of cells, see copies.py. Two control nodes hold the
     movement from one cell to the next, so a copy moves like its original plus the movement of the control nodes.
     """
 
@@ -124,25 +128,10 @@ class CellContact(IPCSelfContact):
         super().__init__(mesh, **options)
         self._job, self._edge_nodes, self._edge_shift = job, edges, edge_shift
 
-    def _points(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Original node, cell and rest position of every point, and the edges between the points."""
-        shift = self._edge_shift.astype(int)
-        # write each edge so that both ends lie in the cell itself or in the chosen half of the neighbours
-        behind = lambda s: (s[:, 0] < 0) | ((s[:, 0] == 0) & (s[:, 1] < 0))  # noqa: E731
-        for end in (0, 1):
-            back = behind(shift[:, end])
-            shift[back] -= shift[back, end][:, None]
-        copies = [(0, 0), (1, 0), (0, 1), (1, 1), (1, -1)] if self._job["copies"] else [(0, 0)]
-        nodes = np.concatenate([self._edge_nodes] * len(copies))
-        cells = np.concatenate([shift + np.array(c) for c in copies])
-        keys = np.column_stack([nodes.reshape(-1), cells.reshape(-1, 2)])
-        points, number = np.unique(keys, axis=0, return_inverse=True)
-        return points[:, 0], points[:, 1:], number.reshape(-1, 2)
-
     def initialize(self, pb: Any) -> None:
         ipctk = _import_ipctk()
         job, self._pb, self._n_global_dof = self._job, pb, pb.n_global_dof
-        node, cell, edges = self._points()
+        node, cell, edges = outline_points(self._edge_nodes, self._edge_shift, bool(job["copies"]))
         self._surface_node_indices = node
         self._rest_positions = np.asfortranarray(self.mesh.nodes[node] + cell * job["size"])
         n, points = self.mesh.n_nodes, len(node)
@@ -160,9 +149,6 @@ class CellContact(IPCSelfContact):
         )
         self._broad_phase = self._create_broad_phase()
         self._collision_mesh = ipctk.CollisionMesh(self._rest_positions, edges, np.empty((0, 3), int))
-        home = (cell == 0).all(1)  # two copies never have to be compared with each other
-        label = np.where(home, np.arange(1, points + 1), 0).astype(np.int32)
-        self._collision_mesh.can_collide = ipctk.make_vertex_patches_filter(label)
         self._bbox_diag = float(np.linalg.norm(job["size"]))
         self._actual_dhat = self._dhat
         self._barrier_potential = ipctk.BarrierPotential(self._actual_dhat, 1.0)
@@ -302,7 +288,7 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
 
     The job holds the mesh (nodes, quads, shift, size, edges, edge_shift, solid_share), the material (youngs, poisson,
     table_stress, table_plastic), the test (strain, side, friction, copies, stop_ratio, stop_filled) and the numerical
-    settings (contact_distance, first_step, largest_step, tolerance, damping, guard).
+    settings (contact_distance, slip, first_step, largest_step, tolerance, damping, guard).
     """
     began, size, strain = time.time(), np.asarray(job["size"], float), float(job["strain"])
     nodes, quads = np.asarray(job["nodes"], float), np.asarray(job["quads"], int)
@@ -343,6 +329,7 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
             dhat=float(job["contact_distance"]),
             dhat_is_relative=False,
             friction_coefficient=float(job["friction"]),
+            eps_v=float(job["slip"]),
             use_ccd=True,
         )
     stiffness = job["youngs"] * (1 - job["poisson"]) / ((1 + job["poisson"]) * (1 - 2 * job["poisson"]))
