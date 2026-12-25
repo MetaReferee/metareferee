@@ -1,9 +1,8 @@
 # Replica R1 in validation/: do our crushing curves repeat the 50 chosen curves of the VideoMetamaterials study?
 #
-# This workflow never starts by itself. A person starts it with the button "Run workflow" on the page "Actions".
-# It downloads the published data (9.9 GB, licence CC BY 4.0) from the archive of ETH Zurich to a computer of GitHub,
-# takes two tables out of it, and deletes the rest. IT HAS NOT BEEN TRIED YET, because the owner of the project has to
-# decide about the download first (question 4 in project/QUESTIONS.md).
+# This workflow never starts by itself. The owner of the project decided on 25 December 2026 that it may run (question 4
+# in project/QUESTIONS.md). It reads the published data (9.9 GB, licence CC BY 4.0) in the archive of ETH Zurich and takes
+# out only what is needed: one small picture per cell, and the table with the stresses.
 name: comparison with published curves
 
 on: workflow_dispatch
@@ -21,21 +20,22 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: python -m pip install -e . -c constraints.txt
+      - run: python -m pip install -e . pillow -c constraints.txt
       - name: Which files are there, and is there enough space?
         run: |
-          python validation/published_archive.py 20.500.11850/629716
           df -h .
-      - name: Download the archive
-        run: python validation/published_archive.py 20.500.11850/629716 --get lagrangian.zip --to data
-      - name: Take out the two tables and delete the rest
+          python validation/published_archive.py 20.500.11850/629716 --look lagrangian.zip --to data
+      - name: Take out the shapes and the stresses of the training cells
         run: |
-          unzip -l data/lagrangian.zip | grep -v -E "\.(gif|png|jpg)$" | head -50
-          unzip -j data/lagrangian.zip "*geometries.csv" "*stress_strain_data.csv" -d tables
-          rm data/lagrangian.zip
-          ls -la tables
+          python validation/published_archive.py 20.500.11850/629716 --to data \
+            --take lagrangian.zip "*training/gifs/topo/*.gif" "*training/stress_strain_data.csv"
+          rm -f data/lagrangian.zip
       - name: Choose 50 designs by the fixed rule
-        run: python validation/video_metamaterials.py pick tables/geometries.csv tables/stress_strain_data.csv work
+        run: |
+          shapes=$(dirname "$(find data -path '*topo/0.gif' | head -1)")
+          curves=$(find data -name stress_strain_data.csv | head -1)
+          head -c 300 "$curves"; echo; wc -l "$curves"
+          python validation/video_metamaterials.py pick "$shapes" "$curves" work
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: picked
@@ -83,5 +83,7 @@ jobs:
         with:
           path: work
           merge-multiple: true
-      - run: python validation/video_metamaterials.py report work | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          python validation/video_metamaterials.py report work --curves | tee all.txt | grep -v RESULT | tee -a "$GITHUB_STEP_SUMMARY"
+          grep RESULT all.txt
       - run: cat work/report.csv
