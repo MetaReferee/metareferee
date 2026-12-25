@@ -92,7 +92,7 @@ def with_flaw(
     if flaw["share_of_wall"] > 0:
         mesh = mesh.flawed(flaw["share_of_wall"] * wall, flaw["seed"])
     facts: dict[str, float] = {"elements": len(mesh.quads), "solid_share": mesh.solid_share}
-    if material is not None and not mesh.plates:
+    if material is not None:
         free = rules.get("side", "free") == "free"
         b = buckling(mesh, material.lame_MPa, material.shear_MPa, free_sides=free, seed=flaw["seed"])
         if np.isfinite(b.strain):

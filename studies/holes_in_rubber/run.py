@@ -45,8 +45,9 @@ SAMPLES = {
     "5": Sample((8.67, 8.67), (11.97, 10.42), (9, 10), (114.0, 109.0), 0.25, shifted=True),
 }
 FLAWS = {
-    "official": Recipe.load(RECIPE).settings["flaw"],
-    "sharp": {"share_of_wall": 0, "seed": 20260101, "buckling_share_of_wall": 0.005},
+    "official": Recipe.load(RECIPE).settings["flaw"],  # a random wave of 1% of the wall, and 5% in the first pattern
+    "sharp": {"share_of_wall": 0, "seed": 20260101, "buckling_share_of_wall": 0.005},  # 0.5% in the first pattern
+    "random": {"share_of_wall": 0.01, "seed": 20260101, "buckling_share_of_wall": 0},  # only the random wave
 }
 
 
@@ -113,14 +114,8 @@ def run(a: argparse.Namespace) -> None:
         design, changes, share = sheet(a.sample), {"flaw": FLAWS[a.flaw]}, 1.0
     else:
         design = whole(a.sample)
-        held = {
-            "support": "plates",
-            "side": "fixed",
-            "cells": [1, 1],
-            "plate_friction": 0.4,
-            "smallest_element": 0.0005,
-        }
-        changes = held | {"flaw": FLAWS["official"]}
+        changes = {"support": "plates", "side": "fixed", "cells": [1, 1], "plate_friction": 0.4}
+        changes |= {"smallest_element": 0.0005, "flaw": FLAWS[a.flaw]}
         width = SAMPLES[key].size[1 if a.sample.endswith("along") else 0]
         share = width / design.cell_mm[0, 0]  # the stress belongs to the width of the sample, not of the cell
     r = get_engine(a.engine).run(
@@ -166,7 +161,7 @@ if __name__ == "__main__":
         q.add_argument("--sample", required=True, choices=[*SAMPLES, "3-along"])
         q.add_argument("--engine", default="native-crush")
         q.add_argument("--across", type=int, default=4)
-        q.add_argument("--flaw", choices=[*FLAWS], default="sharp" if part == "sheet" else "official")
+        q.add_argument("--flaw", choices=[*FLAWS], default="sharp" if part == "sheet" else "random")
         q.add_argument("--strain", type=float, default=0)
         q.add_argument("--out", default="")
         q.set_defaults(func=run)

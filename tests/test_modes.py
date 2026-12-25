@@ -44,6 +44,39 @@ def test_a_block_of_cells_buckles_earlier_than_one_cell():
     assert four.strain == pytest.approx(four.stress / (E / (1 - NU**2) * wall), rel=0.05)
 
 
+def test_a_column_between_two_plates():
+    """The plates clamp both ends, so Euler's theory gives four times the load of a column with hinges.
+
+    A short column also gives way by shearing, which lowers its load a little (Engesser's formula). The column bends in
+    the shape 1 - cos(2 pi y / L), and the plates do not move sideways.
+    """
+    pixels, thick = 80, 4
+    solid = np.zeros((40, pixels), bool)
+    solid[18 : 18 + thick] = True
+    wall, size = thick / pixels, np.array([0.5, 1.0])
+    mesh = pixel_mesh(solid, size, plates=True)
+    b = buckling(mesh, PLASTIC.lame_MPa, PLASTIC.shear_MPa)
+    euler = 4 * np.pi**2 * E / (1 - NU**2) * wall**2 / 12
+    exact = euler / (1 + 1.2 * euler / PLASTIC.shear_MPa)
+    assert b.stress * size[0] / wall == pytest.approx(exact, rel=0.03)  # stress in the column, not in the whole cell
+    middle = np.isclose(mesh.nodes[:, 0], (18 + thick / 2) / pixels)
+    y, sideways = mesh.nodes[middle, 1], b.shape[middle, 0]
+    assert np.abs(np.abs(sideways) - (1 - np.cos(2 * np.pi * y)) / 2).max() < 0.02
+    assert not b.shape[mesh.bottom | mesh.top].any()
+
+
+def test_the_flaw_between_plates_follows_the_first_pattern():
+    """Many short walls between plates. The smooth random wave alone would hardly contain their pattern."""
+    solid = np.ones((60, 60), bool)
+    for i in range(4):
+        for j in range(4):
+            solid[15 * i + 2 : 15 * i + 13, 15 * j + 2 : 15 * j + 13] = False
+    mesh = pixel_mesh(solid, np.array([4.0, 4.0]), plates=True)
+    shapes = [buckling(mesh, PLASTIC.lame_MPa, PLASTIC.shear_MPa, seed=s).shape for s in (1, 2)]
+    a, b = (s / np.linalg.norm(s) for s in shapes)
+    assert abs((a * b).sum()) > 0.99  # the same pattern for every random wave
+
+
 def test_thinner_walls_buckle_earlier_and_swing_more_slowly():
     """Buckling strain and stress of the walls fall with the square of the thickness, the period grows with 1 / thickness."""
     found = []

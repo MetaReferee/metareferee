@@ -191,7 +191,8 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
         card.notes.append(
             f"The first peak of {peak:.3g} MPa is {peak / theory:.1f} times as high as the stress at which the walls "
             f"of a perfect elastic cell begin to buckle ({theory:.3g} MPa). Either the walls carry more after they "
-            "buckle, or the test was too fast for them."
+            "buckle, or the test was too fast for them, or this estimate is too low. It treats the beginning of the "
+            "test as a straight line, which fits thin walls best."
         )
     for name, value, text in (
         ("mesh_difference", doubt, "A coarser mesh changes the curve by more than the recipe allows."),
