@@ -2735,6 +2735,567 @@ triangle-15,sixteen cells,0.08,0.48067
 triangle-15,sixteen cells,0.085,0.49865
 triangle-15,sixteen cells,0.09,0.52031
 triangle-15,sixteen cells,0.095,0.5354
+random-108,no friction,0.0,0.0
+random-108,no friction,0.005,1.0497
+random-108,no friction,0.01,1.9474
+random-108,no friction,0.015,2.4254
+random-108,no friction,0.02,2.5288
+random-108,no friction,0.025,2.4765
+random-108,no friction,0.03,2.3443
+random-108,no friction,0.035,2.2671
+random-108,no friction,0.04,2.2479
+random-108,no friction,0.045,2.2388
+random-108,no friction,0.05,2.2045
+random-108,no friction,0.055,2.1317
+random-108,no friction,0.06,2.0669
+random-108,no friction,0.065,1.9863
+random-108,no friction,0.07,1.907
+random-108,no friction,0.075,1.8515
+random-108,no friction,0.08,1.8175
+random-108,no friction,0.085,1.7918
+random-108,no friction,0.09,1.7691
+random-108,no friction,0.095,1.7492
+random-108,no friction,0.1,1.7512
+random-108,no friction,0.105,1.7851
+random-108,no friction,0.11,1.7918
+random-108,no friction,0.115,1.7987
+random-108,no friction,0.12,1.7926
+random-108,no friction,0.125,1.7916
+random-108,no friction,0.13,1.8011
+random-108,no friction,0.135,1.8718
+random-108,no friction,0.14,1.96
+random-108,no friction,0.145,2.024
+random-108,no friction,0.15,2.0643
+random-108,no friction,0.155,2.1352
+random-108,no friction,0.16,2.16
+random-108,no friction,0.165,2.2395
+random-108,no friction,0.17,2.3093
+random-108,no friction,0.175,2.3891
+random-108,no friction,0.18,2.7517
+random-108,no friction,0.185,3.0804
+random-108,no friction,0.19,3.0612
+random-108,no friction,0.195,3.1794
+random-108,no friction,0.2,3.6605
+random-108,no friction,0.205,3.7133
+random-108,no friction,0.21,3.5443
+random-108,no friction,0.215,4.0725
+random-108,no friction,0.22,4.2449
+random-108,no friction,0.225,4.454
+random-108,no friction,0.23,4.9219
+random-108,no friction,0.235,5.3125
+random-108,no friction,0.24,5.8688
+random-108,no friction,0.245,6.1715
+random-108,no friction,0.25,6.4942
+random-108,no friction,0.255,6.7991
+random-108,no friction,0.26,6.825
+random-108,no friction,0.265,7.1127
+random-108,no friction,0.27,6.824
+random-108,no friction,0.275,6.6417
+random-108,no friction,0.28,6.9899
+random-108,no friction,0.285,6.4874
+random-108,no friction,0.29,6.7648
+random-108,no friction,0.295,6.4554
+random-108,no friction,0.3,6.2075
+random-108,no friction,0.305,5.6168
+random-108,no friction,0.31,5.6098
+random-108,no friction,0.315,5.5298
+random-108,no friction,0.32,4.9441
+random-108,no friction,0.325,5.9439
+random-108,no friction,0.33,7.1198
+random-108,no friction,0.335,8.0406
+random-108,no friction,0.34,9.0045
+random-108,no friction,0.345,9.8349
+random-108,no friction,0.35,10.719
+random-108,no friction,0.355,11.015
+random-108,no friction,0.36,11.53
+random-108,no friction,0.365,12.508
+random-108,no friction,0.37,13.007
+random-108,no friction,0.375,13.693
+random-108,no friction,0.38,14.48
+random-108,no friction,0.385,15.29
+random-108,no friction,0.39,15.775
+random-108,no friction,0.395,16.089
+random-108,normal,0.0,0.0
+random-108,normal,0.005,1.0497
+random-108,normal,0.01,1.9474
+random-108,normal,0.015,2.4254
+random-108,normal,0.02,2.5288
+random-108,normal,0.025,2.4765
+random-108,normal,0.03,2.3443
+random-108,normal,0.035,2.2671
+random-108,normal,0.04,2.2508
+random-108,normal,0.045,2.2282
+random-108,normal,0.05,2.2037
+random-108,normal,0.055,2.1287
+random-108,normal,0.06,2.0611
+random-108,normal,0.065,1.9817
+random-108,normal,0.07,1.8992
+random-108,normal,0.075,1.8492
+random-108,normal,0.08,1.8168
+random-108,normal,0.085,1.7896
+random-108,normal,0.09,1.7669
+random-108,normal,0.095,1.7463
+random-108,normal,0.1,1.7603
+random-108,normal,0.105,1.7894
+random-108,normal,0.11,1.7981
+random-108,normal,0.115,1.7964
+random-108,normal,0.12,1.792
+random-108,normal,0.125,1.8127
+random-108,normal,0.13,1.8639
+random-108,normal,0.135,1.971
+random-108,normal,0.14,2.0319
+random-108,normal,0.145,2.08
+random-108,normal,0.15,2.1011
+random-108,normal,0.155,2.2007
+random-108,normal,0.16,2.2562
+random-108,normal,0.165,2.3101
+random-108,normal,0.17,2.3222
+random-108,normal,0.175,2.4437
+random-108,normal,0.18,3.556
+random-108,normal,0.185,4.5887
+random-108,normal,0.19,5.5589
+random-108,normal,0.195,6.2808
+random-108,normal,0.2,6.9305
+random-108,normal,0.205,7.8819
+random-108,normal,0.21,8.662
+random-108,normal,0.215,9.3117
+random-108,normal,0.22,10.309
+random-108,normal,0.225,11.126
+random-108,normal,0.23,11.724
+random-108,normal,0.235,12.267
+random-108,normal,0.24,12.763
+random-108,normal,0.245,13.029
+random-108,normal,0.25,13.163
+random-108,normal,0.255,13.388
+random-108,normal,0.26,13.628
+random-108,normal,0.265,13.787
+random-108,normal,0.27,13.938
+random-108,normal,0.275,14.002
+random-108,normal,0.28,13.953
+random-108,normal,0.285,14.0
+random-108,normal,0.29,13.961
+random-108,normal,0.295,14.141
+random-108,normal,0.3,14.25
+random-108,normal,0.305,14.567
+random-108,normal,0.31,14.777
+random-108,normal,0.315,15.024
+random-108,normal,0.32,15.252
+random-108,normal,0.325,15.513
+random-108,normal,0.33,15.667
+random-108,normal,0.335,15.83
+random-108,normal,0.34,16.015
+random-108,normal,0.345,16.126
+random-108,normal,0.35,16.078
+random-108,normal,0.355,16.544
+random-108,normal,0.36,17.181
+random-108,normal,0.365,18.21
+random-108,normal,0.37,18.98
+random-108,normal,0.375,20.611
+random-108,normal,0.38,21.751
+random-108,normal,0.385,22.712
+random-108,normal,0.39,22.978
+random-108,normal,0.395,23.794
+random-108,more friction,0.0,0.0
+random-108,more friction,0.005,1.0497
+random-108,more friction,0.01,1.9474
+random-108,more friction,0.015,2.4254
+random-108,more friction,0.02,2.5288
+random-108,more friction,0.025,2.4765
+random-108,more friction,0.03,2.3443
+random-108,more friction,0.035,2.2671
+random-108,more friction,0.04,2.251
+random-108,more friction,0.045,2.2281
+random-108,more friction,0.05,2.2037
+random-108,more friction,0.055,2.1287
+random-108,more friction,0.06,2.061
+random-108,more friction,0.065,1.9817
+random-108,more friction,0.07,1.899
+random-108,more friction,0.075,1.8492
+random-108,more friction,0.08,1.8168
+random-108,more friction,0.085,1.7896
+random-108,more friction,0.09,1.7668
+random-108,more friction,0.095,1.7462
+random-108,more friction,0.1,1.7604
+random-108,more friction,0.105,1.7895
+random-108,more friction,0.11,1.7982
+random-108,more friction,0.115,1.7963
+random-108,more friction,0.12,1.7919
+random-108,more friction,0.125,1.8128
+random-108,more friction,0.13,1.8648
+random-108,more friction,0.135,1.9745
+random-108,more friction,0.14,2.033
+random-108,more friction,0.145,2.0852
+random-108,more friction,0.15,2.1035
+random-108,more friction,0.155,2.1974
+random-108,more friction,0.16,2.2592
+random-108,more friction,0.165,2.3078
+random-108,more friction,0.17,2.3312
+random-108,more friction,0.175,2.446
+random-108,more friction,0.18,3.5803
+random-108,more friction,0.185,4.6148
+random-108,more friction,0.19,5.5797
+random-108,more friction,0.195,6.3329
+random-108,more friction,0.2,6.988
+random-108,more friction,0.205,7.9461
+random-108,more friction,0.21,8.7499
+random-108,more friction,0.215,9.4358
+random-108,more friction,0.22,10.474
+random-108,more friction,0.225,11.278
+random-108,more friction,0.23,11.914
+random-108,more friction,0.235,12.521
+random-108,more friction,0.24,13.029
+random-108,more friction,0.245,13.316
+random-108,more friction,0.25,13.481
+random-108,more friction,0.255,13.816
+random-108,more friction,0.26,14.014
+random-108,more friction,0.265,14.176
+random-108,more friction,0.27,14.257
+random-108,more friction,0.275,14.354
+random-108,more friction,0.28,14.394
+random-108,more friction,0.285,14.401
+random-108,more friction,0.29,14.65
+random-108,more friction,0.295,14.733
+random-108,more friction,0.3,14.952
+random-108,more friction,0.305,15.204
+random-108,more friction,0.31,15.27
+random-108,more friction,0.315,15.512
+random-108,more friction,0.32,15.576
+random-108,more friction,0.325,15.655
+random-108,more friction,0.33,15.999
+random-108,more friction,0.335,16.236
+random-108,more friction,0.34,16.403
+random-108,more friction,0.345,16.639
+random-108,more friction,0.35,17.116
+random-108,more friction,0.355,18.434
+random-108,more friction,0.36,19.691
+random-108,more friction,0.365,20.506
+random-108,more friction,0.37,21.539
+random-108,more friction,0.375,22.668
+random-108,more friction,0.38,23.77
+random-108,more friction,0.385,24.634
+random-108,more friction,0.39,25.763
+random-108,more friction,0.395,27.062
+random-108,fixed sides,0.0,0.0
+random-108,fixed sides,0.005,1.0504
+random-108,fixed sides,0.01,1.9481
+random-108,fixed sides,0.015,2.425
+random-108,fixed sides,0.02,2.5313
+random-108,fixed sides,0.025,2.4903
+random-108,fixed sides,0.03,2.3572
+random-108,fixed sides,0.035,2.2872
+random-108,fixed sides,0.04,2.3071
+random-108,fixed sides,0.045,2.302
+random-108,fixed sides,0.05,2.3276
+random-108,fixed sides,0.055,2.2759
+random-108,fixed sides,0.06,2.2295
+random-108,fixed sides,0.065,2.2001
+random-108,fixed sides,0.07,2.2037
+random-108,fixed sides,0.075,2.2741
+random-108,fixed sides,0.08,2.3159
+random-108,fixed sides,0.085,2.3141
+random-108,fixed sides,0.09,2.3089
+random-108,fixed sides,0.095,2.3147
+random-108,fixed sides,0.1,2.3382
+random-108,fixed sides,0.105,2.3449
+random-108,fixed sides,0.11,2.3719
+random-108,fixed sides,0.115,2.4982
+random-108,fixed sides,0.12,2.6984
+random-108,fixed sides,0.125,2.7524
+random-108,fixed sides,0.13,2.7693
+random-108,fixed sides,0.135,2.7885
+random-108,fixed sides,0.14,3.0913
+random-108,fixed sides,0.145,3.2936
+random-108,fixed sides,0.15,3.3215
+random-108,fixed sides,0.155,3.3848
+random-108,fixed sides,0.16,3.4277
+random-108,fixed sides,0.165,3.4048
+random-108,fixed sides,0.17,3.4085
+random-108,fixed sides,0.175,3.5493
+random-108,fixed sides,0.18,3.6338
+random-108,fixed sides,0.185,3.6399
+random-108,fixed sides,0.19,3.6355
+random-108,fixed sides,0.195,3.6221
+random-108,fixed sides,0.2,3.9658
+random-108,fixed sides,0.205,5.0244
+random-108,fixed sides,0.21,5.9199
+random-108,fixed sides,0.215,6.8095
+random-108,fixed sides,0.22,7.9308
+random-108,fixed sides,0.225,9.1071
+random-108,fixed sides,0.23,10.073
+random-108,fixed sides,0.235,10.805
+random-108,fixed sides,0.24,11.491
+random-108,fixed sides,0.245,12.014
+random-108,fixed sides,0.25,12.597
+random-108,fixed sides,0.255,12.915
+random-108,fixed sides,0.26,13.073
+random-108,fixed sides,0.265,13.157
+random-108,fixed sides,0.27,13.273
+random-108,fixed sides,0.275,13.22
+random-108,fixed sides,0.28,13.176
+random-108,fixed sides,0.285,13.131
+random-108,fixed sides,0.29,13.128
+random-108,fixed sides,0.295,13.051
+random-108,fixed sides,0.3,12.924
+random-108,fixed sides,0.305,12.922
+random-108,fixed sides,0.31,12.91
+random-108,fixed sides,0.315,12.861
+random-108,fixed sides,0.32,12.736
+random-108,fixed sides,0.325,12.558
+random-108,fixed sides,0.33,12.372
+random-108,fixed sides,0.335,12.064
+random-108,fixed sides,0.34,11.75
+random-108,fixed sides,0.345,11.563
+random-108,fixed sides,0.35,11.38
+random-108,fixed sides,0.355,11.235
+random-108,fixed sides,0.36,11.103
+random-108,fixed sides,0.365,11.006
+random-108,fixed sides,0.37,10.9
+random-108,fixed sides,0.375,10.804
+random-108,fixed sides,0.38,11.643
+random-108,fixed sides,0.385,13.339
+random-108,fixed sides,0.39,15.904
+random-108,fixed sides,0.395,18.405
+random-108,no neighbours,0.0,0.0
+random-108,no neighbours,0.005,1.0497
+random-108,no neighbours,0.01,1.9474
+random-108,no neighbours,0.015,2.4254
+random-108,no neighbours,0.02,2.5288
+random-108,no neighbours,0.025,2.4765
+random-108,no neighbours,0.03,2.3443
+random-108,no neighbours,0.035,2.2671
+random-108,no neighbours,0.04,2.2508
+random-108,no neighbours,0.045,2.2282
+random-108,no neighbours,0.05,2.2037
+random-108,no neighbours,0.055,2.1287
+random-108,no neighbours,0.06,2.0611
+random-108,no neighbours,0.065,1.9817
+random-108,no neighbours,0.07,1.8992
+random-108,no neighbours,0.075,1.8492
+random-108,no neighbours,0.08,1.8168
+random-108,no neighbours,0.085,1.7896
+random-108,no neighbours,0.09,1.7669
+random-108,no neighbours,0.095,1.7463
+random-108,no neighbours,0.1,1.7603
+random-108,no neighbours,0.105,1.7894
+random-108,no neighbours,0.11,1.7981
+random-108,no neighbours,0.115,1.7964
+random-108,no neighbours,0.12,1.792
+random-108,no neighbours,0.125,1.8127
+random-108,no neighbours,0.13,1.8639
+random-108,no neighbours,0.135,1.971
+random-108,no neighbours,0.14,2.0319
+random-108,no neighbours,0.145,2.08
+random-108,no neighbours,0.15,2.1011
+random-108,no neighbours,0.155,2.2007
+random-108,no neighbours,0.16,2.2562
+random-108,no neighbours,0.165,2.3101
+random-108,no neighbours,0.17,2.3222
+random-108,no neighbours,0.175,2.4437
+random-108,no neighbours,0.18,3.556
+random-108,no neighbours,0.185,4.5887
+random-108,no neighbours,0.19,5.5589
+random-108,no neighbours,0.195,6.2808
+random-108,no neighbours,0.2,6.9305
+random-108,no neighbours,0.205,7.8819
+random-108,no neighbours,0.21,8.662
+random-108,no neighbours,0.215,9.3117
+random-108,no neighbours,0.22,10.309
+random-108,no neighbours,0.225,11.126
+random-108,no neighbours,0.23,11.724
+random-108,no neighbours,0.235,12.267
+random-108,no neighbours,0.24,12.763
+random-108,no neighbours,0.245,13.029
+random-108,no neighbours,0.25,13.163
+random-108,no neighbours,0.255,13.388
+random-108,no neighbours,0.26,13.628
+random-108,no neighbours,0.265,13.787
+random-108,no neighbours,0.27,13.938
+random-108,no neighbours,0.275,14.002
+random-108,no neighbours,0.28,13.953
+random-108,no neighbours,0.285,14.0
+random-108,no neighbours,0.29,13.961
+random-108,no neighbours,0.295,14.141
+random-108,no neighbours,0.3,14.25
+random-108,no neighbours,0.305,14.555
+random-108,no neighbours,0.31,14.772
+random-108,no neighbours,0.315,14.907
+random-108,no neighbours,0.32,15.085
+random-108,no neighbours,0.325,15.319
+random-108,no neighbours,0.33,15.424
+random-108,no neighbours,0.335,15.477
+random-108,no neighbours,0.34,15.663
+random-108,no neighbours,0.345,15.623
+random-108,no neighbours,0.35,15.419
+random-108,no neighbours,0.355,15.369
+random-108,no neighbours,0.36,15.229
+random-108,no neighbours,0.365,15.55
+random-108,no neighbours,0.37,15.982
+random-108,no neighbours,0.375,16.895
+random-108,no neighbours,0.38,18.158
+random-108,no neighbours,0.385,19.221
+random-108,no neighbours,0.39,20.14
+random-108,no neighbours,0.395,20.962
+random-108,four cells,0.0,0.0
+random-108,hardly any flaw,0.0,0.0
+random-108,hardly any flaw,0.005,1.0514
+random-108,hardly any flaw,0.01,1.9565
+random-108,hardly any flaw,0.015,2.5059
+random-108,hardly any flaw,0.02,2.7541
+random-108,hardly any flaw,0.025,2.7163
+random-108,hardly any flaw,0.03,2.5633
+random-108,hardly any flaw,0.035,2.4478
+random-108,hardly any flaw,0.04,2.4094
+random-108,hardly any flaw,0.045,2.3876
+random-108,hardly any flaw,0.05,2.3944
+random-108,hardly any flaw,0.055,2.3134
+random-108,hardly any flaw,0.06,2.2295
+random-108,hardly any flaw,0.065,2.1347
+random-108,hardly any flaw,0.07,2.0387
+random-108,hardly any flaw,0.075,1.9578
+random-108,hardly any flaw,0.08,1.9111
+random-108,hardly any flaw,0.085,1.8821
+random-108,hardly any flaw,0.09,1.852
+random-108,hardly any flaw,0.095,1.8261
+random-108,hardly any flaw,0.1,1.8199
+random-108,hardly any flaw,0.105,1.848
+random-108,hardly any flaw,0.11,1.8593
+random-108,hardly any flaw,0.115,1.8633
+random-108,hardly any flaw,0.12,1.8604
+random-108,hardly any flaw,0.125,1.9081
+random-108,hardly any flaw,0.13,1.9446
+random-108,hardly any flaw,0.135,2.0585
+random-108,hardly any flaw,0.14,2.1128
+random-108,hardly any flaw,0.145,2.1557
+random-108,hardly any flaw,0.15,2.1597
+random-108,hardly any flaw,0.155,2.2684
+random-108,hardly any flaw,0.16,2.3444
+random-108,hardly any flaw,0.165,2.359
+random-108,hardly any flaw,0.17,2.4484
+random-108,hardly any flaw,0.175,2.5055
+random-108,hardly any flaw,0.18,3.6342
+random-108,hardly any flaw,0.185,4.6792
+random-108,hardly any flaw,0.19,5.6458
+random-108,hardly any flaw,0.195,6.4477
+random-108,hardly any flaw,0.2,7.1015
+random-108,hardly any flaw,0.205,8.0214
+random-108,hardly any flaw,0.21,8.816
+random-108,hardly any flaw,0.215,9.468
+random-108,hardly any flaw,0.22,10.492
+random-108,hardly any flaw,0.225,11.284
+random-108,hardly any flaw,0.23,11.92
+random-108,hardly any flaw,0.235,12.457
+random-108,hardly any flaw,0.24,12.918
+random-108,hardly any flaw,0.245,13.165
+random-108,hardly any flaw,0.25,13.296
+random-108,hardly any flaw,0.255,13.518
+random-108,hardly any flaw,0.26,13.749
+random-108,hardly any flaw,0.265,13.929
+random-108,hardly any flaw,0.27,14.06
+random-108,hardly any flaw,0.275,14.082
+random-108,hardly any flaw,0.28,14.084
+random-108,hardly any flaw,0.285,13.909
+random-108,hardly any flaw,0.29,14.095
+random-108,hardly any flaw,0.295,14.234
+random-108,hardly any flaw,0.3,14.403
+random-108,hardly any flaw,0.305,14.676
+random-108,hardly any flaw,0.31,14.87
+random-108,hardly any flaw,0.315,15.111
+random-108,hardly any flaw,0.32,15.323
+random-108,hardly any flaw,0.325,15.591
+random-108,hardly any flaw,0.33,15.75
+random-108,hardly any flaw,0.335,15.939
+random-108,hardly any flaw,0.34,16.172
+random-108,hardly any flaw,0.345,16.267
+random-108,hardly any flaw,0.35,16.241
+random-108,hardly any flaw,0.355,16.678
+random-108,hardly any flaw,0.36,17.394
+random-108,hardly any flaw,0.365,18.271
+random-108,hardly any flaw,0.37,18.994
+random-108,hardly any flaw,0.375,20.595
+random-108,hardly any flaw,0.38,21.794
+random-108,hardly any flaw,0.385,22.705
+random-108,hardly any flaw,0.39,23.431
+random-108,hardly any flaw,0.395,23.894
+random-108,larger flaw,0.0,0.0
+random-108,larger flaw,0.005,1.0284
+random-108,larger flaw,0.01,1.8544
+random-108,larger flaw,0.015,2.2086
+random-108,larger flaw,0.02,2.28
+random-108,larger flaw,0.025,2.2454
+random-108,larger flaw,0.03,2.1601
+random-108,larger flaw,0.035,2.0964
+random-108,larger flaw,0.04,2.0375
+random-108,larger flaw,0.045,1.9834
+random-108,larger flaw,0.05,1.9264
+random-108,larger flaw,0.055,1.8661
+random-108,larger flaw,0.06,1.7988
+random-108,larger flaw,0.065,1.7364
+random-108,larger flaw,0.07,1.6877
+random-108,larger flaw,0.075,1.658
+random-108,larger flaw,0.08,1.6533
+random-108,larger flaw,0.085,1.6646
+random-108,larger flaw,0.09,1.6561
+random-108,larger flaw,0.095,1.6403
+random-108,larger flaw,0.1,1.667
+random-108,larger flaw,0.105,1.7033
+random-108,larger flaw,0.11,1.7109
+random-108,larger flaw,0.115,1.7129
+random-108,larger flaw,0.12,1.7113
+random-108,larger flaw,0.125,1.7348
+random-108,larger flaw,0.13,1.7456
+random-108,larger flaw,0.135,1.7824
+random-108,larger flaw,0.14,1.905
+random-108,larger flaw,0.145,1.9575
+random-108,larger flaw,0.15,2.0269
+random-108,larger flaw,0.155,2.0494
+random-108,larger flaw,0.16,2.1467
+random-108,larger flaw,0.165,2.209
+random-108,larger flaw,0.17,2.228
+random-108,larger flaw,0.175,2.5187
+random-108,larger flaw,0.18,3.5928
+random-108,larger flaw,0.185,4.5627
+random-108,larger flaw,0.19,5.5304
+random-108,larger flaw,0.195,6.1967
+random-108,larger flaw,0.2,6.8334
+random-108,larger flaw,0.205,7.8052
+random-108,larger flaw,0.21,8.5685
+random-108,larger flaw,0.215,9.2044
+random-108,larger flaw,0.22,10.219
+random-108,larger flaw,0.225,11.028
+random-108,larger flaw,0.23,11.619
+random-108,larger flaw,0.235,12.163
+random-108,larger flaw,0.24,12.691
+random-108,larger flaw,0.245,12.941
+random-108,larger flaw,0.25,13.09
+random-108,larger flaw,0.255,13.323
+random-108,larger flaw,0.26,13.517
+random-108,larger flaw,0.265,13.699
+random-108,larger flaw,0.27,13.772
+random-108,larger flaw,0.275,13.91
+random-108,larger flaw,0.28,13.905
+random-108,larger flaw,0.285,13.941
+random-108,larger flaw,0.29,14.03
+random-108,larger flaw,0.295,13.957
+random-108,larger flaw,0.3,14.225
+random-108,larger flaw,0.305,14.482
+random-108,larger flaw,0.31,14.724
+random-108,larger flaw,0.315,14.963
+random-108,larger flaw,0.32,15.225
+random-108,larger flaw,0.325,15.43
+random-108,larger flaw,0.33,15.607
+random-108,larger flaw,0.335,15.762
+random-108,larger flaw,0.34,15.916
+random-108,larger flaw,0.345,16.046
+random-108,larger flaw,0.35,15.987
+random-108,larger flaw,0.355,16.386
+random-108,larger flaw,0.36,17.066
+random-108,larger flaw,0.365,18.1
+random-108,larger flaw,0.37,19.04
+random-108,larger flaw,0.375,20.602
+random-108,larger flaw,0.38,21.753
+random-108,larger flaw,0.385,22.727
+random-108,larger flaw,0.39,22.99
+random-108,larger flaw,0.395,22.306
 random-105,no friction,0.0,0.0
 random-105,no friction,0.005,4.4209
 random-105,no friction,0.01,8.8687

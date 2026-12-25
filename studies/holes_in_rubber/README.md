@@ -38,12 +38,12 @@ The authors also calculated a sheet without end. This compares program with prog
 | Sample | Calculated by the authors | fedoo | Own engine | fedoo, with the larger official flaw |
 | --- | --- | --- | --- | --- |
 | 1 | 3%, 30 kPa | 3.0%, 29 kPa | 3.1%, 31 kPa | 2.8%, 25 kPa |
-| 2 | 8%, 114 to 116 kPa | 7.5%, 111 kPa | – | – |
+| 2 | 8%, 114 to 116 kPa | 7.5%, 111 kPa | 7.8%, 116 kPa | 7.3%, 96 kPa |
 | 3, across the long axis of the holes | 3.3% | 3.1%, 21 kPa | – | – |
 | 4 | 13%, 91 kPa | 13.1%, 88 kPa | – | – |
 | 5 | 18%, 204 kPa | 17.7%, 198 kPa | – | – |
 
-In sample 1, our own engine and fedoo differ by 2.2% on the same mesh. The other runs of our own engine are still being calculated. The plan had set these limits for fedoo:
+Our own engine and fedoo give nearly the same curves. On the same mesh, they differ by 1.7% to 2.2%. Some runs of our own engine are still being calculated. The plan had set these limits for fedoo:
 
 | Sample | Difference of the strain | Difference of the stress | Limit met? |
 | --- | --- | --- | --- |
