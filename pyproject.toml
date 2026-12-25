@@ -53,6 +53,7 @@ beam-stiffness = "metareferee.engines.beams:BeamStiffness"
 block-stiffness = "metareferee.engines.blocks:BlockStiffness"
 native-crush = "metareferee.engines.native.engine:NativeCrush"
 strut-crush = "metareferee.engines.native.lattice:StrutCrushing"
+shell-crush = "metareferee.engines.native.walls:ShellCrushing"
 sheet-stability = "metareferee.engines.stability:SheetStability"
 beam-stability = "metareferee.engines.stability:BeamStability"
 

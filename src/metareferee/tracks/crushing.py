@@ -10,13 +10,14 @@ import numpy as np
 from metareferee.cards.card import Card
 from metareferee.checks import Library, check_design
 from metareferee.core.cards_in import Material, Printer, Recipe
-from metareferee.core.design import Design
+from metareferee.core.design import Design, Struts, Surface
 from metareferee.core.progress import tell
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Engine, get_engine
 from metareferee.engines.modes import first_pattern
 from metareferee.engines.native.engine import cell_mesh, upright
 from metareferee.engines.native.lattice import standing
+from metareferee.engines.native.shells import share_too_close
 from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.quads import QuadMesh, overlap_share
 from metareferee.geometry.struts import share_inside_others
@@ -26,6 +27,14 @@ from metareferee.metrics.energy import energy_figures
 FIRST, SECOND = "native-crush", "fedoo-crush"
 WEAKER = 0.95
 """The card says so if a large part buckles below this share of the stress at which the tested block buckles."""
+
+
+MESHES = (
+    ("elements_across_wall", "across", "at least {} elements across the thinnest wall"),
+    ("elements_along_strut", "along", "at least {} elements along the shortest strut"),
+    ("triangle_over_thickness", "coarseness", "triangles that are about {} times as long as the wall is thick"),
+)
+"""The rule of a recipe that sets the size of the elements, the option of the engine for it, and words for the user."""
 
 
 def run_crushing(
@@ -42,7 +51,9 @@ def run_crushing(
     material: one of the materials of the recipe. The first one is the default.
     quick:    only the coarser mesh and one engine. Such a card is never valid for a ranking.
     """
-    recipe = recipe or Recipe.load("crush-cell-2d" if design.dim == 2 else "crush-struts-3d")
+    if recipe is None:
+        in_space = "crush-shells-3d" if isinstance(design.shape, Surface) else "crush-struts-3d"
+        recipe = Recipe.load("crush-cell-2d" if design.dim == 2 else in_space)
     chosen = material or recipe.materials[0]
     if chosen not in recipe.materials:
         raise UnsupportedError(
@@ -54,16 +65,16 @@ def run_crushing(
     if not report.ok:
         return card, []
     engine = get_engine(recipe.settings.get("engine", FIRST))
-    struts = "elements_along_strut" in recipe.settings  # beams, and no small elements across each wall
-    second = None if quick or struts else _second_engine()
+    rule, option, words = next(m for m in MESHES if m[0] in recipe.settings)
+    small = option == "across"  # small elements across each wall, and neither beams nor shells
+    second = _second_engine() if small and not quick else None
     raw: list[RawResult] = []
-    for fine in recipe.settings["elements_along_strut" if struts else "elements_across_wall"][: 1 if quick else None]:
+    for fine in recipe.settings[rule][: 1 if quick else None]:
         # from coarse to fine
         if raw and raw[0].health.get("elements_across_wall", np.inf) < 0.99 * raw[0].settings.get("across", 0):
             break  # the smallest element that the recipe allows is reached, so a finer mesh is not possible
-        where = "along the shortest strut" if struts else "across the thinnest wall"
-        tell(f"Test {len(raw) + 1} of {design.name}: own engine, at least {fine} elements {where}.")
-        raw.insert(0, engine.run(design, recipe, solid, **{"along" if struts else "across": fine}))
+        tell(f"Test {len(raw) + 1} of {design.name}: own engine, {words.format(fine)}.")
+        raw.insert(0, engine.run(design, recipe, solid, **{option: fine}))
         if raw[0].outcome == "unsupported" or (len(raw) > 1 and not mesh_matters(raw, recipe)):
             break  # a mesh that is too coarse to hold together is followed by a finer one
     if second is not None and _has_curve(raw[0]):
@@ -73,13 +84,13 @@ def run_crushing(
         look_for_overlap(r)
         card.add_engine(r)
     judge(card, raw, recipe)
-    if card.results and not struts:
+    if card.results and small:
         look_for_longer_patterns(card, design, recipe, solid)
-    elif card.results:
+    elif card.results and isinstance(design.shape, Struts):
         look_for_longer_waves(card, design, recipe, solid)
     if quick:
         card.notes.append("Quick run on a coarse mesh. It is not valid for a ranking.")
-    elif struts:
+    elif not small:
         card.notes.append("No second engine for lattices in space exists so far, so nobody has confirmed this result.")
     elif second is None:
         card.notes.append("Only one engine was installed, so no second opinion exists for this result.")
@@ -93,6 +104,8 @@ def look_for_overlap(r: RawResult) -> None:
         r.health["overlap_share"] = overlap_share(QuadMesh(s["nodes_mm"], s["quads"], s["shift"], s["size_mm"]))
     elif "element_strut" in s:
         r.health["overlap_share"] = share_inside_others(s)
+    elif "triangles" in s:
+        r.health["overlap_share"] = share_too_close(s)
 
 
 def look_for_longer_patterns(card: Card, design: Design, recipe: Recipe, solid: Material) -> None:

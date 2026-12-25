@@ -99,7 +99,7 @@ def collect(a: argparse.Namespace) -> None:
         levels = np.nanmean(f["stress_MPa"][:, inside], axis=1)
         pictures = {(str(n), int(k)): p for n, k, p in zip(f["family"], f["number"], f["picture"])}
     recipe, rows = Recipe.load(RECIPE), {}
-    for line in a.lines.read_text().splitlines():
+    for line in a.lines.read_text().splitlines():  # a later line about the same cell replaces an earlier one
         if line.startswith("RESULT "):
             r = json.loads(line[7:])
             rows[r["set"], r["family"], r["number"]] = r

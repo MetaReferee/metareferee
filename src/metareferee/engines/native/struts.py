@@ -184,6 +184,7 @@ class StrutCrush:
         self._build(nodes * size, shape, moved, pattern)
         self._state()
         self.search_after = 0.25 * settings.margin * float(self.radius.min())
+        self.near = 2 * float(self.radius.max()) * (1 + settings.margin)  # all pairs that are closer are in the list
 
     # ---- set-up ---------------------------------------------------------
 
@@ -429,6 +430,7 @@ class StrutCrush:
                 outcome, reason = "failed", "The calculation became unstable."
                 break
             rows.append(row)
+            self._look(row[0])
             if c.time >= c.duration:
                 break
             now = time.perf_counter()
@@ -443,18 +445,25 @@ class StrutCrush:
                 )
         return self._finish(outcome, reason, rows, time.perf_counter() - began)
 
+    def _look(self, strain: float) -> None:
+        """A place for programs that want to see the lattice during the test, for example to make a film."""
+
     def _time_step(self) -> float:
         """A fibre that became shorter is also thicker, so it swings faster and needs a shorter time step."""
         shortest, self.c.shortest = self.c.shortest, 1.0
         return self.dt * min(1.0, max(shortest, 0.05) / 0.85)
 
     def _moved(self) -> float:
-        """How far a node has moved against the even deformation of the cell since the last search."""
+        """How far a node may have come closer to another part since the last search.
+
+        It can move by itself, and it is also carried along when the whole cell changes its size.
+        """
         if not hasattr(self, "listed"):
             return np.inf
         x, size = self.listed
         now = np.array([self.c.new_x, self.c.new_y, self.c.new_z])
-        return float(np.linalg.norm(self.kept["x"].reshape(-1, 3) - x * (now / size), axis=1).max())
+        alone = np.linalg.norm(self.kept["x"].reshape(-1, 3) - x * (now / size), axis=1).max()
+        return float(alone + self.near * np.abs(now / size - 1).max())
 
     def _finish(self, outcome: str, reason: str, rows: list, seconds: float) -> StrutResult:
         names = ["strain", "stress_MPa", "side_stress_MPa", "side_stress_2_MPa", "side_strain", "side_strain_2", "work", "stored",
