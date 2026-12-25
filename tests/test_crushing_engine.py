@@ -195,6 +195,54 @@ def test_viscosity_takes_the_right_amount_of_energy(material):
     assert r.history["viscous"][-1] == pytest.approx(np.trapezoid(loss, t * duration), rel=5e-3)
 
 
+def swinging_wall(
+    material: Material, passages: float, stressed: float = 0.0, **settings: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """A wall that repeats along its length. Its nodes start with random speeds, and nothing drives them afterwards.
+
+    passages: how long the wall swings, counted in passages of sound along it
+    stressed: even stress along the wall at the start, divided by the yield stress
+    Returns the sum of all energies and losses, and the energy of motion, both divided by the energy at the start.
+    """
+    solid = np.zeros((10, 20), bool)
+    solid[3:7] = True
+    mesh = pixel_mesh(solid, np.array([0.5, 1.0]))
+    s = CrushSettings(strain=1e-7, speed=1.875e-7 / passages, side="fixed", contact=False, **settings)
+    sim = Crush([mesh], material, s)
+    if stressed:
+        along = stressed * material.hardening[0][0]
+        across = along * material.lame_MPa / (2 * (material.lame_MPa + material.shear_MPa))  # no strain in depth
+        sim.w["stress"].assign(np.tile([0.0, along, across, 0.0], (len(mesh.quads), 4, 1)))
+    mass = np.bincount(mesh.quads.ravel(), np.repeat(mesh.areas / 4, 4), len(mesh.nodes))
+    speeds = 1e-3 * sim.sound * np.random.default_rng(1).normal(size=mesh.nodes.shape)
+    sim.w["v"].assign(speeds)
+    sim.w["inertia"].assign(mass)
+    h = sim.run()[0].history
+    start = 0.5 * (mass[:, None] * speeds**2).sum() / mesh.size.prod()
+    total = h["stored"] + h["guard"] + h["motion"] + h["viscous"] + h["damped"] - h["work"]
+    return total / start, h["motion"] / start
+
+
+@pytest.mark.parametrize("stressed", [0.5, -0.5], ids=["pulled", "pressed"])
+def test_a_stressed_wall_gains_no_energy_while_it_swings(stressed):
+    """Nothing resists the wall, so its energy must stay the same.
+
+    When the forces still belonged to the shape half a step earlier, this energy became almost three times as large.
+    """
+    total, motion = swinging_wall(PLASTIC, 200, stressed, damping=0.0, viscosity=0.0)
+    parts = np.array([part.mean() for part in np.array_split(total, 4)])
+    assert np.abs(parts / parts[0] - 1).max() < 0.005 and motion[-1] > 0.1
+
+
+@pytest.mark.parametrize("viscosity", [0.0, 0.2])
+@pytest.mark.parametrize("material", [PLASTIC, RUBBER], ids=["plastic", "rubber"])
+def test_every_loss_of_a_swinging_wall_is_counted(material, viscosity):
+    """When the wall has come to rest, the counted losses must equal the energy that it had at the start."""
+    stressed = 0.5 if material is PLASTIC else 0.0
+    total, motion = swinging_wall(material, 50, stressed, damping=1.0, viscosity=viscosity)
+    assert motion[-1] < 1e-12 and total[-1] == pytest.approx(1, abs=2e-5)
+
+
 def test_forces_and_stiffness_of_the_elements_arrive_at_the_nodes():
     mesh = block(4)
     sim = Crush([mesh], RUBBER, CrushSettings(contact=False))
@@ -744,17 +792,17 @@ def test_plates_feel_the_same_stress_as_a_wide_block():
 # ---- one small run that must never change by accident -------------------
 
 FROZEN = {
-    "stress_MPa": [6.216789698, 15.92447168, 18.79705137, 21.49180468, 22.22037442, 28.37700317],
-    "side_strain": 0.02990081374,
-    "work": 5.062779141,
-    "stored": 4.783235167,
-    "guard": 0.0003933381904,
-    "contact": 0.01470078812,
-    "damped": 0.008400787827,
-    "friction": 0.2557038444,
-    "side_lost": 0.0001267041664,
-    "gap": 0.604844603,
-    "plastic_strain": 74.65579121,
+    "stress_MPa": [6.21647118, 15.92361616, 18.795603, 21.49366775, 22.21709757, 28.37704861],
+    "side_strain": 0.02989942243,
+    "work": 5.062464159,
+    "stored": 4.783028687,
+    "guard": 0.0003929596248,
+    "contact": 0.01470389795,
+    "damped": 0.008402120588,
+    "friction": 0.2556905072,
+    "side_lost": 0.000126764849,
+    "gap": 0.6048941686,
+    "plastic_strain": 74.65301097,
 }
 
 

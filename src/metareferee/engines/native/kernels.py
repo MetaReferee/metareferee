@@ -194,12 +194,14 @@ def plastic_elements(
     corner0: wp.array(dtype=V4), x_old: wp.array(dtype=V2), x_new: wp.array(dtype=V2), size_old: wp.array(dtype=V2),
     size_new: wp.array(dtype=V2), dt: wp.array(dtype=wp.float64), law: Law, table_strain: wp.array(dtype=wp.float64),
     table_stress: wp.array(dtype=wp.float64), stress: wp.array2d(dtype=V4), plastic: wp.array2d(dtype=wp.float64),
-    force: wp.array2d(dtype=V3), sums: Sums,
+    resistance: wp.array(dtype=wp.float64), force: wp.array2d(dtype=V3), sums: Sums,
 ):  # fmt: skip
     """Stress update and corner forces of one element for elastic and plastic materials.
 
     The strain of the step is measured in the shape halfway through the step, which makes the result independent
-    of rigid turning (T. J. R. Hughes and J. Winget, 1980).
+    of rigid turning (T. J. R. Hughes and J. Winget, 1980). The forces belong to the shape at the end of the step.
+    With the shape halfway through, they would lag behind, and a stressed wall that swings quickly would gain or lose
+    energy from nothing.
     """
     e = wp.tid()
     c = owner[e]
@@ -227,7 +229,8 @@ def plastic_elements(
     viscous = law.viscosity * wp.sqrt(area) * swelling / dt[c]
     g2, share = TWO * law.shear, law.average
     fx, fy = V4(ZERO), V4(ZERO)
-    work, out = ZERO, V2(ZERO, ZERO)
+    end_x, end_y = V4(ZERO), V4(ZERO)
+    work, end_area, end_push, out = ZERO, ZERO, ZERO, V2(ZERO, ZERO)
     for q in range(4):
         gx, gy, j = bx[q], by[q], jac[q]
         lxx, lxy, lyx, lyy = wp.dot(gx, ux), wp.dot(gy, ux), wp.dot(gx, uy), wp.dot(gy, uy)
@@ -258,17 +261,28 @@ def plastic_elements(
         work += (
             HALF
             * j
-            * ((a + mean + oxx) * exx + (b + mean + oyy) * eyy + (d + mean + ozz) * ezz + TWO * (sxy + oxy) * exy)
+            * ((a + mean + s[0]) * exx + (b + mean + s[1]) * eyy + (d + mean + s[2]) * ezz + TWO * (sxy + s[3]) * exy)
         )
+        # slopes and area at the end of the step: the shape changes by half of this step after its middle
+        hx = gx * (ONE + HALF * lyy) - gy * (HALF * lyx)
+        hy = gy * (ONE + HALF * lxx) - gx * (HALF * lxy)
+        now = j * ((ONE + HALF * lxx) * (ONE + HALF * lyy) - HALF * lxy * HALF * lyx)
         push = mean + viscous
-        vx, vy = mean_x * share + gx * (ONE - share), mean_y * share + gy * (ONE - share)
-        fx += (gx * a + gy * sxy + vx * push) * j
-        fy += (gx * sxy + gy * b + vy * push) * j
-        out -= V2((a + push) * j, (b + push) * j)
-    out = wp.cw_div(out, (size_old[c] + size_new[c]) * HALF)
+        own = push * (ONE - share)
+        fx += (hx * (a + own) + hy * sxy) * j
+        fy += (hx * sxy + hy * (b + own)) * j
+        end_x += hx * j
+        end_y += hy * j
+        end_area += now
+        end_push += push * now
+        out -= V2((a + push) * now, (b + push) * now)
+    fx += end_x * (share * end_push / end_area)
+    fy += end_y * (share * end_push / end_area)
+    out = wp.cw_div(out, size_new[c])
     finish_element(e, c, new, fx, fy, out, area0[e], corner0[e], law, size_new[c], force, sums)
     wp.atomic_add(sums.stored, c, work)
-    wp.atomic_add(sums.viscous, c, viscous * swelling * area)
+    wp.atomic_add(sums.viscous, c, HALF * (resistance[e] + viscous) * swelling * area)
+    resistance[e] = viscous
 
 
 @wp.kernel
@@ -276,7 +290,7 @@ def rubber_elements(
     quads: wp.array(dtype=wp.vec4i), offset: wp.array(dtype=M42), owner: wp.array(dtype=wp.int32), area0: wp.array(dtype=wp.float64),
     corner0: wp.array(dtype=V4), x_start: wp.array(dtype=V2), size_start: wp.array(dtype=V2), x_old: wp.array(dtype=V2),
     x_new: wp.array(dtype=V2), size_old: wp.array(dtype=V2), size_new: wp.array(dtype=V2), dt: wp.array(dtype=wp.float64), law: Law,
-    force: wp.array2d(dtype=V3), sums: Sums,
+    resistance: wp.array(dtype=wp.float64), force: wp.array2d(dtype=V3), sums: Sums,
 ):  # fmt: skip
     """Corner forces of one element for rubber-like materials. They follow exactly from a stored energy.
 
@@ -319,7 +333,8 @@ def rubber_elements(
     out = wp.cw_div(out, size_new[c])
     finish_element(e, c, new, fx, fy, out, area0[e], corner0[e], law, size_new[c], force, sums)
     wp.atomic_add(sums.stored, c, energy)
-    wp.atomic_add(sums.viscous, c, viscous * swelling * area)
+    wp.atomic_add(sums.viscous, c, HALF * (resistance[e] + viscous) * (area - before))
+    resistance[e] = viscous
 
 
 @wp.func
@@ -720,7 +735,8 @@ def move_nodes(
     Contact and guard springs can become stiffer than the time step allows. A node on such a spring gets more
     inertia, which keeps the motion stable and changes nothing when the forces are in balance. When the inertia
     grows, the node keeps its momentum; when it shrinks, the node keeps its speed. Both can only remove energy
-    of motion, and the loss is counted as damping.
+    of motion, and the loss is counted as damping. In this account, the force does its work over half of the way
+    before the change of speed and half of the way after it.
     """
     i = wp.tid()
     c = owner[i]
@@ -738,12 +754,13 @@ def move_nodes(
     a = HALF * damping[c] * dt
     begin = v[i] * wp.min(ONE, before / now)
     speed = wp.cw_mul((begin * (ONE - a) + f[i] * (dt / now)) / (ONE + a), free[i])
-    lost = HALF * (before * wp.dot(v[i], v[i]) - now * wp.dot(begin, begin))
+    middle = (begin + speed) * HALF
+    lost = HALF * (before * wp.dot(v[i], v[i]) - now * wp.dot(begin, begin) + dt * wp.dot(f[i], v[i] - begin))
+    lost += damping[c] * now * wp.dot(middle, middle) * dt
     v[i] = speed
     ratio = wp.cw_div(clock.size_new[c], clock.size_old[c])
     x = x_new[i]
     x_old[i] = x
     x_new[i] = wp.cw_mul(x, ratio) + wp.cw_mul(speed, V2(ONE, ONE) + ratio) * (HALF * dt)
-    energy = HALF * now * wp.dot(speed, speed)
-    wp.atomic_add(sums.motion, c, energy)
-    wp.atomic_add(sums.damped, c, TWO * damping[c] * energy * dt + lost)
+    wp.atomic_add(sums.motion, c, HALF * now * wp.dot(speed, speed))
+    wp.atomic_add(sums.damped, c, lost)

@@ -71,6 +71,8 @@ The crushing track also needs to know when a cell with solid walls begins to buc
 | Push of a surface, of a joint and of a flat valley | 1 in 1 billion | Three tests with exact forces |
 | Energy lost to viscosity | 0.5% | `test_viscosity_takes_the_right_amount_of_energy` |
 | A gap closes and carries load | 2% | `test_a_gap_closes_and_then_carries_load` |
+| A pulled and a pressed wall that swing without any resistance keep their energy | 0.5% | `test_a_stressed_wall_gains_no_energy_while_it_swings` |
+| The counted losses of a swinging wall equal the energy that it had at the start | 1 in 50,000 | `test_every_loss_of_a_swinging_wall_is_counted` |
 
 **Not covered yet:** a bent column, a snapping truss of two bars and a ball on a plate. They need beams with large rotation, or bodies in space, and the crushing engine works only in the plane so far.
 
