@@ -9,14 +9,16 @@ These are complete cards of [Track C](../../docs/guides/crush-a-cell.md) for eig
 | [Square, 15% solid](square-15.card.json) | scored | 0.956 | 0.438 | 0.258 | 1.0% | 0.9% |
 | [Square, 30% solid](square-30.card.json) | scored | 6.59 | 2.14 | 1.35 | 2.1% | 1.1% |
 | [Triangle, 30% solid](triangle-30.card.json) | scored | 5.75 | 2.88 | 1.41 | 3.8% | 1.1% |
+| [Re-entrant honeycomb, 15% solid](re-entrant-15.card.json) | scored | 0.226 | 0.195 | 0.0983 | 3.2% | 5.7% |
 | [Re-entrant honeycomb, 30% solid](re-entrant-30.card.json) | scored | 1.93 | 1.29 | 0.654 | 1.8% | 3.5% |
 
-**Still being calculated** on 25 December 2026: triangle with 15% solid; re-entrant honeycomb with 15% solid. The other cards will be made once more, because we [corrected the own engine](../../project/ERRORS.md). Their energy accounts already closed to within 0.03%, so we expect no visible change.
+**Still missing** on 25 December 2026: triangle with 15% solid. This test needed more than the six hours that a computer of GitHub works on one task. It is being repeated with the faster version of the own engine.
 
 - **The first peak** is the stress at which the walls give way for the first time. **The plateau** is the average stress between 20% and 40% strain.
 - **The last two columns** say how certain the curve is. They give the typical gap between two curves, as a share of their typical height. Above 10%, the card says "unresolved".
 - The solid is the hard plastic `house-plastic-1`. All cells are 10 mm wide.
-- **These cards are older than one check.** Today, a card also says in which pattern a large part would buckle first. New cards of the two square grids would carry a warning, because an endless square grid begins to buckle at 64% (15% solid) and 68% (30% solid) of the stress of the tested block. The other six cells would get no warning. The numbers come from the study [rules_matter](../../studies/rules_matter).
+- **Two cards carry a warning.** A large part made of the square grid may be weaker than its card says, because its rows can lean in a pattern that is longer than the tested block of 2 × 2 cells. The card names the stress at which this begins. The study [rules_matter](../../studies/rules_matter) explains why this happens.
+- All energy accounts close to within 0.03% of the work.
 
 ## A card that found a fault in our own program
 
@@ -24,7 +26,7 @@ The first card of the re-entrant honeycomb with 15% solid was "unresolved". The 
 
 The own engine adds up all the work that is put into a cell, and all the energy that is stored, moving or lost. Both sums must agree. In this run, they differed by 14% of the work. The curve itself had looked normal: coarse and fine mesh differed by 3.9%, and the two engines by 8.8%. Without the account, nobody would have noticed anything.
 
-We asked why, and [found a fault in the engine](../../project/ERRORS.md). The old card stays [here](history/re-entrant-15.card.json) as a reminder.
+We asked why, and [found a fault in the engine](../../project/ERRORS.md). The old card stays [here](history/re-entrant-15.card.json) as a reminder. With the corrected engine, the account of this cell closes to within 4e-06%, and the difference between the two engines fell to 5.7%. The cell now has a score.
 
 ## The files
 

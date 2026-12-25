@@ -2,7 +2,14 @@
 # examples/cards. This runs on request, because the thinnest cells take several hours.
 name: example cards
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      cells:
+        description: "Cells to test"
+        default: >-
+          ["honeycomb-15", "honeycomb-30", "square-15", "square-30",
+           "triangle-15", "triangle-30", "re-entrant-15", "re-entrant-30"]
 
 permissions:
   contents: read
@@ -14,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cell: [honeycomb-15, honeycomb-30, square-15, square-30, triangle-15, triangle-30, re-entrant-15, re-entrant-30]
+        cell: ${{ fromJSON(inputs.cells) }}
     steps:
       # the long codes fix the exact version of each building block
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
