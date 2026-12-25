@@ -30,7 +30,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Check that a design is connected, carries load and repeats | Works |
 | Check that a printer can make it | Works for right-angled cells. The two printer profiles are assumed values, not measurements. |
 | Track L: stiffness, calculated with two separate methods | Works, still open for changes ("experimental") |
-| Track C: crushing of plane cells with permanent bending, friction and contact | Works, experimental. A full test takes hours without a graphics card. |
+| Track C: crushing of plane cells of plastic or rubber, with permanent bending, friction and contact | Works, experimental. A full test takes hours without a graphics card. |
 | Track D: how much stiffness is left when a strut lattice is printed imperfectly | Works, experimental. The size of the flaws is partly assumed. |
 | Second crushing engine, based on the free program fedoo | Works as a [separate plug-in](plugins/metareferee-engine-fedoo). It does not always reach the end of a test. |
 | Energy figures from measured curves, curve errors and fair rankings | Works |
@@ -83,12 +83,13 @@ After about a minute, the folder `cards` holds a report that you can open in you
 
 <img src="docs/pictures/card_octet.png" width="640" alt="The card of an octet lattice. It shows the verdict, scored, a picture of the lattice, and a table with the relative density, the stiffness in several directions and what each number means.">
 
-Below this part, the card lists how certain the result is, all checks, all calculations and the settings that are needed to repeat them.
+Below this part, the card lists how certain the result is, all checks, all calculations and the settings that are needed to repeat them. [Complete cards of the crushing test](examples/cards) with the curves of both engines are in the folder of examples.
 
 | Guide | For whom |
 | --- | --- |
 | [Your first score in ten minutes](docs/guides/first-score.md) | Everybody |
 | [Test your own design](docs/guides/own-design.md) | People who design lattices |
+| [Crush a plane cell](docs/guides/crush-a-cell.md) | People who care about energy absorption |
 | [Turn a measured test into energy figures](docs/guides/measured-curve.md) | People with a testing machine |
 | [Compare methods that create designs](docs/guides/compare-methods.md) | People who train computer models |
 | [Connect another solver](docs/guides/add-a-solver.md) | People who write simulation programs |

@@ -17,6 +17,7 @@ from metareferee.checks import Library, check_design
 from metareferee.core.cards_in import Printer, Recipe, built_in
 from metareferee.core.design import Design
 from metareferee.core.fingerprint import exact_fingerprint
+from metareferee.core.progress import listening, tell
 from metareferee.engines.interface import get_engine
 from metareferee.errors import RefereeError
 from metareferee.geometry.library import NAMES, textbook
@@ -76,6 +77,9 @@ def do_score(a: argparse.Namespace) -> int:
     recipe = Recipe.load(a.recipe) if a.recipe else None
     folder = pathlib.Path(a.out)
     folder.mkdir(parents=True, exist_ok=True)
+    if a.track == "C":
+        much = "a few minutes to an hour" if a.quick else "half an hour to many hours"
+        tell(f"A crushing test takes from {much} for each design. You can stop it with Ctrl+C.")
     unscored = 0
     for path in a.files:
         design = _read(path, a)
@@ -320,10 +324,14 @@ def parser() -> argparse.ArgumentParser:
 def main(arguments: list[str] | None = None) -> int:
     a = parser().parse_args(arguments)
     try:
-        return int(a.run(a))
+        with listening(lambda text: print(text, file=sys.stderr, flush=True)):
+            return int(a.run(a))
     except RefereeError as problem:
         print(f"Problem: {problem}", file=sys.stderr)
         return 2
+    except KeyboardInterrupt:
+        print("Stopped. Nothing was saved for the design that was being tested.", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":

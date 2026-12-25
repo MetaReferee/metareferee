@@ -4,6 +4,11 @@ name: study of the rules of a test
 
 on:
   workflow_dispatch:
+    inputs:
+      rule:
+        description: Only this rule, for example two plates
+        required: false
+        default: ""
   push:
     branches: [main]
     paths:
@@ -14,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rules-matter-${{ github.ref }}
+  group: rules-matter-${{ github.ref }}-${{ inputs.rule }}
   cancel-in-progress: true
 
 jobs:
@@ -53,7 +58,9 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install -e . -c constraints.txt
       - name: Crush the cell under all sets of rules
-        run: python studies/rules_matter/run.py run out --cell ${{ matrix.cell }}
+        env:
+          RULE: ${{ inputs.rule }}
+        run: python studies/rules_matter/run.py run out --cell ${{ matrix.cell }} ${RULE:+--rule "$RULE"}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

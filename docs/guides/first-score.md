@@ -94,6 +94,7 @@ Replace `ID` with the name of your file. The first command shows that nobody has
 ## Where to go next
 
 - [Test your own design](own-design.md)
+- [Crush a plane cell](crush-a-cell.md)
 - [Compare methods that create designs](compare-methods.md)
 - [Turn a measured test into energy figures](measured-curve.md)
 - [Connect another solver](add-a-solver.md)

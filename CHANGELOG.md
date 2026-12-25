@@ -4,6 +4,14 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- Recipe `crush-cell-2d` 0.6: rubber is squeezed more slowly, because its walls bend more slowly than its high speed of sound suggests. All results for the plastic stay the same.
+- A crushing test tells every 20 seconds how far it is, and roughly how much time is left.
+- The new guide [Crush a plane cell](docs/guides/crush-a-cell.md) explains the crushing test step by step. The first [complete cards](examples/cards) of this test are published.
+- The check of opposite faces no longer warns about a flat wall that ends at the border of a picture.
+- First comparison with a measured test: rubber sheets with holes that were pressed in a testing machine, see `studies/holes_in_rubber`.
+- The plug-in for fedoo also calculates rubber, and it can hold a cell or a whole sample between two rigid plates.
+- Cells between two plates now start slowly as well, until their walls have buckled, and they can get a flaw in the shape of their first buckling pattern. Before, the buckling analysis worked only for cells that repeat in all directions. The replica recipe `replica-r1` 0.2 uses the slow start.
+- `examples/crushing_film.py` makes an animation of a crushing test.
 - Recipe `crush-cell-2d` 0.5: a card is "unresolved" if walls lie on top of each other at the end of a run. The referee measures this itself, for every engine. No result changes.
 - The plug-in for fedoo turns the stress by the rule of Jaumann and uses load steps of half the size. Before, narrow shear bands in dense cells became too soft.
 - The plug-in for fedoo now sees every contact between a cell and its neighbours. Before, some walls near the border of a cell passed through each other, and dense random cells became up to 13% too soft in the second engine.

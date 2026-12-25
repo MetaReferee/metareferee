@@ -321,6 +321,15 @@ def test_faces_that_do_not_fit_together_are_explained():
     broken = check_validity(Design("broken", Grid(a), np.eye(2)))["faces match"]
     assert fits.verdict == "pass" and "do not fit" not in fits.message
     assert broken.verdict == "warning" and "do not fit together" in broken.message
+    # a grid whose walls lie at one edge of the picture fits, although its wall ends exactly at the border
+    grid = np.zeros((24, 24), bool)
+    grid[:4] = grid[:, :4] = True
+    edge = check_validity(Design("walls at one edge", Grid(grid), np.eye(2)))["faces match"]
+    assert edge.verdict == "pass" and edge.value == pytest.approx(20 / 24)
+    grid[12:, :4], grid[12:, 12:16] = False, True  # the upright wall steps aside at the crossing below
+    grid[8:12] = True
+    aside = check_validity(Design("steps aside", Grid(grid[4:]), np.eye(2)))["faces match"]
+    assert aside.verdict == "warning"
 
 
 def test_the_report_names_the_longest_bridge():

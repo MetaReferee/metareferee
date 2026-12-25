@@ -11,6 +11,7 @@ from metareferee.cards.card import Card
 from metareferee.checks import Library, check_design
 from metareferee.core.cards_in import Material, Printer, Recipe
 from metareferee.core.design import Design
+from metareferee.core.progress import tell
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Engine, get_engine
 from metareferee.errors import UnsupportedError
@@ -51,10 +52,12 @@ def run_crushing(
     for across in recipe.settings["elements_across_wall"][: 1 if quick else None]:  # from coarse to fine
         if raw and raw[0].health.get("elements_across_wall", across) < 0.99 * raw[0].settings["across"]:
             break  # the smallest element that the recipe allows is reached, so a finer mesh is not possible
+        tell(f"Test {len(raw) + 1} of {design.name}: own engine, at least {across} elements across the thinnest wall.")
         raw.insert(0, engine.run(design, recipe, solid, across=across))
         if raw[0].outcome == "unsupported" or (len(raw) > 1 and not mesh_matters(raw, recipe)):
             break  # a mesh that is too coarse to hold together is followed by a finer one
     if second is not None and _has_curve(raw[0]):
+        tell(f"Test {len(raw) + 1} of {design.name}: second engine, same mesh. It reports nothing until it ends.")
         raw.append(second.run(design, recipe, solid, across=raw[0].settings["across"]))
     for r in raw:
         look_for_overlap(r)

@@ -108,7 +108,7 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 4. **End.** The test ends at 60% strain. It ends earlier when all holes are closed: the solid fills at least 90% of the space that is left, and the stress exceeds ten times the average up to the second plateau end.
 5. **Materials.** One hard plastic and one rubber. Each card is for one material.
 6. **Mesh.** The thinnest wall is four and then six elements thick. The cell is also at least 53 and then 80 elements wide, because thick walls can enclose narrow holes. A third, finer mesh follows if the first two curves differ by more than 10%.
-7. **Speed.** The highest loading speed is a thousandth of the speed of sound in the solid. Cells with thin walls start much more slowly, see below.
+7. **Speed.** The highest loading speed is a thousandth of the speed of sound in the solid. For rubber, the speed of sound in an equally stiff plastic counts. Sound is much faster in rubber, because rubber hardly changes its volume, but its walls do not bend faster. Cells with thin walls start much more slowly, see below.
 8. **Damping.** A weak resistance against fast movement calms the cell after a sudden change of shape.
 
 ### Two engines
@@ -118,7 +118,7 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 | Idea | Follow the motion in tiny time steps, slowly enough that inertia does not matter | Find the balance of forces, one load step after the other |
 | Contact | A spring pushes when an edge comes closer than a tenth of an element | A barrier whose force grows without limit as the gap closes |
 | Elements that would turn inside out | A barrier holds each corner that has lost 80% of its area | The same idea, written separately |
-| Weak point | Every fast movement needs care, because the engine has a sense of time | It can stop when many walls snap or touch at once |
+| Weak point | Every fast movement needs care, because the engine has a sense of time | It can stop when many walls snap or touch at once, and it does not know the contact between a wall and a plate |
 | Installation | Included | [Separate plug-in](../plugins/metareferee-engine-fedoo), because its licence differs |
 
 The two share no physics code. They do share three choices, because these belong to the rules of the test:

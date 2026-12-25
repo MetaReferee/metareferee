@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: crush-cell-2d
 track: C
-version: "0.5"
+version: "0.6"
 status: experimental
 test: crushing
 summary: A plane cell is squeezed slowly by up to 60%, with permanent bending or rubber, self-contact and friction.
@@ -22,6 +22,7 @@ settings:
   elements_along_cell: 80       # at least so many on the shorter side of the cell; for the standard mesh, others in proportion
   smallest_element: 0.004       # times the shorter side of the cell
   speed: 1.0e-3                 # highest loading speed divided by the speed of sound in the solid
+  sound_poisson: 0.35           # for speed and damping, sound counts as in a solid with the same stiffness and this Poisson's ratio; rubber hardly changes its volume, so real sound is much faster there, but its walls bend as slowly as others
   swings_before_buckling: 10    # thin walls are squeezed so slowly that they could swing this many times before they buckle
   damping: 0.1                  # weak resistance against fast movement, times the speed of sound divided by the cell height
   compare_until: 2              # behind the second plateau end, curves are compared until the stress exceeds this many times that same average

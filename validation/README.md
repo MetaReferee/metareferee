@@ -4,10 +4,12 @@ A referee must first prove that it can reproduce the work of others. This folder
 
 | Replica | Published study | State |
 | --- | --- | --- |
-| R1 | [VideoMetamaterials](https://doi.org/10.1038/s42256-023-00762-x): about 53,000 plastic pixel cells, squeezed by 20% between two plates | The recipe and the program are ready and tested with made-up data. **The comparison itself has not been run**, because the published data (9.9 GB) could not be downloaded to the computer on which this project was written. |
+| R1 | [VideoMetamaterials](https://doi.org/10.1038/s42256-023-00762-x): about 53,000 plastic pixel cells, squeezed by 20% between two plates | The recipe and the program are ready and tested with made-up data, and both crushing engines can run it. **The comparison itself has not been run**, because the published data (9.9 GB) could not be downloaded to the computer on which this project was written. |
 | R2 | [DiffuMeta](https://arxiv.org/abs/2507.15753): curved shells | Not started. Needs an engine for shells. |
 | R3 | [GraphMetaMat](https://arxiv.org/abs/2408.06300): trusses of 2 × 2 × 2 cells | Not started. Needs an engine for crushing in space, and a confirmed licence for the data. |
-| R4 | [Wallpaper dataset](https://zenodo.org/records/15849549): perforated rubber sheets, stretched in twelve ways | Not started. The engine cannot stretch and shear a cell at the same time yet. The rubber law itself exists. |
+| R4 | [Wallpaper dataset](https://zenodo.org/records/15849549): perforated rubber sheets, stretched in twelve ways | Not started. The engines cannot stretch and shear a cell at the same time yet. The rubber law itself exists in both of them. |
+
+Published test results of real parts are used as well. The first ones are [rubber sheets with holes](../studies/holes_in_rubber), pressed by a testing machine in 2008.
 
 ## Replica R1, step by step
 
@@ -41,7 +43,7 @@ The gate of Stage 2 was fixed before any result existed: the median curve error 
 
 | Topic | Original | Replica |
 | --- | --- | --- |
-| Program | Abaqus 2020, which finds the balance at each step, with some damping | The engine of this project, which follows the motion |
+| Program | Abaqus 2020, which finds the balance at each step, with some damping | The own engine follows the motion. With `--engine fedoo-crush`, the second engine finds the balance at each step, but it stops as soon as a wall inside the cell reaches a plate. |
 | Edges of the pixels | Smooth curves through the middles of the pixel edges | A soft filter that is 0.7 pixels wide |
 | Elements | Four-sided, with one calculation point each | Four-sided, with four calculation points each |
 | Friction, plates, material, element size | | The same as in the original |
