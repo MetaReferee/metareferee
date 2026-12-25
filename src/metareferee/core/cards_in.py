@@ -118,8 +118,8 @@ class Material:
     @property
     def lame_MPa(self) -> float:
         """The constant that links volume change to pressure in small deformations."""
-        if self.law == "rubber":  # expand the energy for small strain: K takes this role
-            return self.bulk_MPa
+        if self.law == "rubber":  # expand the energy for small strain: c2 (I1 - 3)^2 also resists a change of volume
+            return self.bulk_MPa + 8 * self.c2_MPa
         return self.youngs_MPa * self.poisson / ((1 + self.poisson) * (1 - 2 * self.poisson))
 
     @property

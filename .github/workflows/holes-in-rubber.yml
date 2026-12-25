@@ -1,0 +1,84 @@
+# The study in studies/holes_in_rubber: rubber sheets with holes, compared with a measured test. It runs on request.
+name: study of holes in rubber
+
+on:
+  workflow_dispatch:
+    inputs:
+      sheets:
+        description: Endless sheets to calculate, as a list
+        required: false
+        default: '["1", "2", "3", "4", "5"]'
+      samples:
+        description: Whole samples to calculate, as a list
+        required: false
+        default: '["1", "2", "3", "3-along", "4", "5"]'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: holes-in-rubber-${{ github.ref }}-${{ inputs.sheets }}-${{ inputs.samples }}
+  cancel-in-progress: true
+
+jobs:
+  sheet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJSON(inputs.sheets) }}
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install MetaReferee, the plug-in and fedoo
+        run: |
+          python -m pip install -e .
+          python -m pip install -e "./plugins/metareferee-engine-fedoo[solver]"
+      - name: Both engines repeat their reference cases
+        run: metareferee selftest native-crush fedoo-crush
+      - name: Press the endless sheet together
+        env:
+          SAMPLE: ${{ matrix.sample }}
+          OMP_NUM_THREADS: 1
+        run: |
+          mkdir -p out && cd studies/holes_in_rubber
+          one() { python run.py sheet --sample "$SAMPLE" --engine "$1" --across "$2" --flaw "$3" --out "../../out/sheet_$SAMPLE.$1.$2.$3.json"; }
+          one native-crush 4 sharp & one native-crush 6 sharp & one fedoo-crush 4 sharp & one fedoo-crush 4 official &
+          wait -n; one native-crush 4 official & wait
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sheet-${{ matrix.sample }}
+          path: out
+
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJSON(inputs.samples) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install MetaReferee, the plug-in and fedoo
+        run: |
+          python -m pip install -e .
+          python -m pip install -e "./plugins/metareferee-engine-fedoo[solver]"
+      - name: Press the whole sample together
+        env:
+          SAMPLE: ${{ matrix.sample }}
+          OMP_NUM_THREADS: 2
+        run: |
+          mkdir -p out && cd studies/holes_in_rubber
+          one() { python run.py sample --sample "$SAMPLE" --engine "$1" --out "../../out/sample_$SAMPLE.$1.json"; }
+          one native-crush & one fedoo-crush & wait
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sample-${{ matrix.sample }}
+          path: out

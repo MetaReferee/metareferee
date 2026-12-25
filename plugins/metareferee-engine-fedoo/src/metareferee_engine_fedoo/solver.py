@@ -4,6 +4,7 @@
 fedoo is a separate program by other authors (https://github.com/3MAH/fedoo, GPL-3.0). This file adds four things that
 its version 1.3.0 does not offer: plastic flow that is governed by the true stress, contact between a cell and its own
 copies, a mesh whose elements may reach into the neighbouring cell, and a barrier against elements that turn inside out.
+It also defines the rubber law of the project.
 It needs only NumPy, SciPy and fedoo.
 """
 
@@ -19,6 +20,7 @@ import fedoo as fd
 import numpy as np
 from fedoo.constraint.ipc_contact import IPCSelfContact, _import_ipctk
 from fedoo.core.base import AssemblyBase, InvalidKinematicStateError
+from fedoo.core.mechanical3d import MechanicalUMAT
 from fedoo.util.voigt_tensors import StrainTensorList, StressTensorList
 from scipy import sparse
 
@@ -87,6 +89,38 @@ class TrueStressPlasticity(fd.constitutivelaw.ElastoPlasticity):
         return StressTensorList(volume * stress), StrainTensorList(after), p0 + dp, volume * tangent
 
 
+def rubber(c1: float, c2: float, bulk: float) -> Any:
+    """A rubber whose stress follows from the stored energy c1 (I - 3) + c2 (I - 3)^2 - 2 c1 ln J + bulk/2 (J - 1)^2.
+
+    I is the sum of the squared stretches in all three directions, and J is the change of volume. fedoo gives the
+    deformation gradient of each point, already with the averaged change of volume.
+    """
+    pairs = ((0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2))  # the order in which fedoo lists the six stresses
+    unit = np.eye(3)
+
+    def respond(strain: Any, dstrain: Any, f0: Any, f1: Any, stress: Any, turn: Any, props: Any, state: Any,
+                time: float, dtime: float, work: Any, temperature: Any, **_: Any) -> tuple:  # fmt: skip
+        f = np.asarray(f1, float)
+        b, volume = np.einsum("ikp,jkp->ijp", f, f), np.linalg.det(f.transpose(2, 0, 1))
+        if volume.min() <= 0:
+            raise InvalidKinematicStateError("The rubber has turned inside out.")
+        slope = c1 + 2 * c2 * (np.trace(b) - 3)
+        push = -2 * c1 + bulk * volume * (volume - 1)
+        times_volume = np.stack([2 * slope * b[i, j] + push * unit[i, j] for i, j in pairs])
+        # how this stress, as seen by an observer who turns with the material, answers a small further strain
+        tangent = np.empty((6, 6, len(volume)), order="F")
+        for m, (i, j) in enumerate(pairs):
+            for n, (k, l) in enumerate(pairs):
+                turning = unit[i, k] * b[j, l] + unit[i, l] * b[j, k] + unit[j, k] * b[i, l] + unit[j, l] * b[i, k]
+                swelling = bulk * volume * (2 * volume - 1) * unit[i, j] * unit[k, l]
+                tangent[m, n] = 8 * c2 * b[i, j] * b[k, l] + swelling + slope * turning
+        return np.asfortranarray(times_volume / volume), state, work, tangent
+
+    law = MechanicalUMAT(respond, is_isotropic=True, use_elastic_tangent=False, name="Rubber")
+    law.required_corate = "jaumann"
+    return law
+
+
 def solid_form(law: Any) -> Any:
     """Balance of forces in a solid that deforms strongly.
 
@@ -143,7 +177,8 @@ class CellContact(IPCSelfContact):
     def initialize(self, pb: Any) -> None:
         ipctk = _import_ipctk()
         job, self._pb, self._n_global_dof = self._job, pb, pb.n_global_dof
-        node, cell, edges = outline_points(self._edge_nodes, self._edge_shift, bool(job["copies"]))
+        plates = bool(job.get("plates", False))
+        node, cell, edges = outline_points(self._edge_nodes, self._edge_shift, bool(job["copies"]), plates)
         self._surface_node_indices = node
         self._rest_positions = np.asfortranarray(self.mesh.nodes[node] + cell * job["size"])
         n, points = self.mesh.n_nodes, len(node)
@@ -295,12 +330,18 @@ class _Dense(Exception):
     """The stress has risen far above its plateau."""
 
 
+class _AtPlate(Exception):
+    """A wall has reached one of the two plates."""
+
+
 def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, Any]:
     """Squeeze one cell. All lengths are in millimetres and all stresses in megapascals.
 
     The job holds the mesh (nodes, quads, shift, size, edges, edge_shift, solid_share), the material (youngs, poisson,
-    table_stress, table_plastic), the test (strain, side, friction, copies, stop_ratio, stop_filled) and the numerical
-    settings (contact_distance, slip, first_step, largest_step, tolerance, damping, guard).
+    and either table_stress and table_plastic, or c1, c2 and bulk), the test (strain, side, friction, copies, plates,
+    stop_ratio, stop_filled) and the numerical settings (contact_distance, slip, first_step, largest_step, tolerance,
+    damping, guard). With plates, the lowest and the highest nodes are held by two rigid plates, and the cell repeats
+    sideways only.
     """
     began, size, strain = time.time(), np.asarray(job["size"], float), float(job["strain"])
     nodes, quads = np.asarray(job["nodes"], float), np.asarray(job["quads"], int)
@@ -317,9 +358,11 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
 
     fd.ModelingSpace("2D")
     mesh = fd.Mesh(points, corner.reshape(-1, 4), "quad4")
-    law = TrueStressPlasticity(
-        job["youngs"], job["poisson"], np.asarray(job["table_stress"], float), np.asarray(job["table_plastic"], float)
-    )
+    if "c1" in job:
+        law = rubber(float(job["c1"]), float(job["c2"]), float(job["bulk"]))
+    else:
+        table = np.asarray(job["table_stress"], float), np.asarray(job["table_plastic"], float)
+        law = TrueStressPlasticity(job["youngs"], job["poisson"], *table)
     form = solid_form(law)
     # `damping` is a share of the stiffness, and the energy that it takes away is reported
     thickness = float(job["damping"]) * float(job["youngs"]) / (strain * size[1] ** 2)
@@ -346,21 +389,32 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
         )
     stiffness = job["youngs"] * (1 - job["poisson"]) / ((1 + job["poisson"]) * (1 - 2 * job["poisson"]))
     guard = CornerGuard(mesh, corner.reshape(-1, 4), points, float(job["guard"]) * stiffness, GUARD_BEGINS)
+    plates = bool(job.get("plates", False))
+    loose = np.unique(np.asarray(job["edges"], int))  # nodes of the outline that no plate holds
+    loose = loose[(nodes[loose, 1] > 1e-9 * size[1]) & (nodes[loose, 1] < (1 - 1e-9) * size[1])]
     pb = fd.problem.NonLinear(fd.Assembly.sum(*[part for part in (solid, contact, guard) if part is not None]))
     tied, original, ones = np.arange(len(nodes), n), extra[:, 0], np.ones(len(extra))
     for name in ("DispX", "DispY"):
-        pb.bc.add(
-            fd.MPC(
-                [tied, original, np.full(len(extra), right), np.full(len(extra), up)],
-                [name] * 4,
-                [-ones, ones, extra[:, 1].astype(float), extra[:, 2].astype(float)],
+        if len(extra):
+            pb.bc.add(
+                fd.MPC(
+                    [tied, original, np.full(len(extra), right), np.full(len(extra), up)],
+                    [name] * 4,
+                    [-ones, ones, extra[:, 1].astype(float), extra[:, 2].astype(float)],
+                )
             )
-        )
-        pb.bc.add("Dirichlet", [0], name, 0)  # the cell as a whole does not drift away
+        if not plates:
+            pb.bc.add("Dirichlet", [0], name, 0)  # the cell as a whole does not drift away
     pb.bc.add("Dirichlet", [up], "DispX", 0)
     pb.bc.add("Dirichlet", [right], "DispY", 0)
     pb.bc.add("Dirichlet", [up], "DispY", -strain * size[1])
-    if job["side"] == "fixed":
+    pulled = np.array([up])  # the nodes that carry the load
+    if plates:
+        low, pulled = (np.flatnonzero(at) for at in (nodes[:, 1] < 1e-9 * size[1], nodes[:, 1] > (1 - 1e-9) * size[1]))
+        for held, down in ((low, 0.0), (pulled, -strain * size[1])):
+            pb.bc.add("Dirichlet", held, "DispX", 0)
+            pb.bc.add("Dirichlet", held, "DispY", down)
+    if job["side"] == "fixed" or not len(extra):
         pb.bc.add("Dirichlet", [right], "DispX", 0)
 
     rows: list[tuple[float, ...]] = [(0.0,) * 4 + (1.0, 0.0, 0.0)]
@@ -375,7 +429,7 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
         rows.append(
             (
                 -move[1, up] / size[1],
-                -force[1, up] / size[0],
+                -force[1, pulled].sum() / size[0],
                 move[0, right] / size[0],
                 -force[0, right] / size[1],
                 min(float(gap), 1.0),
@@ -389,6 +443,10 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
         last["move"], last["time"] = move[:2].copy(), p.time
         if limit_seconds and time.time() - began > limit_seconds:
             raise TimeoutError
+        if plates and len(loose):
+            height = nodes[loose, 1] + move[1, loose]
+            if min(height.min(), size[1] + move[1, up] - height.max()) < float(job["contact_distance"]):
+                raise _AtPlate
         a = np.array(rows)
         if len(a) > 20:
             work = np.concatenate([[0], np.cumsum(0.5 * (a[1:, 1] + a[:-1, 1]) * np.diff(a[:, 0]))])
@@ -416,6 +474,8 @@ def crush(job: dict[str, Any], limit_seconds: float | None = None) -> dict[str, 
             )
     except _Dense:
         reason = "The holes are closed: the stress has risen far above the plateau."
+    except _AtPlate:
+        outcome, reason = "stopped_early", "A wall touches one of the plates. This engine cannot follow it from there."
     except TimeoutError:
         outcome, reason = "stopped_early", f"The time limit of {limit_seconds:.0f} seconds was reached."
     except (RuntimeError, np.linalg.LinAlgError) as problem:
