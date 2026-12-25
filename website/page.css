@@ -1,0 +1,75 @@
+/* One family, Archivo, whose letters can become narrow or wide. The headline uses this: it is squeezed with the lattice. */
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--enamel:#e3eaec;--sheet:#fff;--ink:#0d2b36;--soft:#48626c;--line:#b9c7cc;--solid:#15506a;--yield:#f4b400;
+--plate:#7d929b;--good:#1c6b4a;--stop:#b3301f;--wide:72rem}
+*{box-sizing:border-box}
+html{background:var(--enamel);color:var(--ink);font:400 1.0625rem/1.6 Archivo,"Segoe UI",system-ui,sans-serif;
+-webkit-text-size-adjust:100%}
+body{margin:0}
+a{color:inherit;text-decoration-thickness:.08em;text-underline-offset:.18em}
+a:hover{text-decoration-thickness:.16em}
+:focus-visible{outline:3px solid var(--yield);outline-offset:3px;border-radius:2px}
+.top,main,.foot{max-width:var(--wide);margin:0 auto;padding-inline:clamp(1.1rem,4vw,2.5rem)}
+.top{display:flex;flex-wrap:wrap;gap:.4rem 1.8rem;align-items:baseline;padding-block:1.3rem .4rem}
+.top strong{font-weight:700;font-stretch:112%;font-size:1.12rem;margin-right:auto}
+.top strong a{text-decoration:none}
+.top nav{display:flex;flex-wrap:wrap;gap:.3rem 1.4rem}
+h1{font-weight:760;font-stretch:125%;font-size:clamp(2.1rem,6.4vw,4.9rem);line-height:1.02;letter-spacing:-.022em;
+margin:clamp(1.4rem,4vw,3rem) 0 clamp(1rem,2.4vw,1.7rem);max-width:17ch;text-wrap:balance}
+.plain h1{font-size:clamp(1.9rem,4.6vw,3.3rem);max-width:24ch}
+h2{font-weight:700;font-stretch:112%;font-size:clamp(1.35rem,2.4vw,1.8rem);line-height:1.2;margin:clamp(3rem,7vw,5rem) 0 .7rem;
+max-width:28ch;text-wrap:balance}
+h3{font-weight:680;font-size:1.1rem;margin:2rem 0 .4rem}
+p,li{max-width:66ch}
+p{margin:.7rem 0}
+.lead{font-size:clamp(1.1rem,1.7vw,1.28rem);line-height:1.5;max-width:58ch}
+.soft{color:var(--soft)}
+
+/* the squeezing machine */
+.machine{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(1rem,3vw,2.4rem);align-items:end;
+margin:0}
+.machine svg{display:block;width:100%;height:auto;overflow:hidden}
+.cell{touch-action:none;cursor:ns-resize}
+.solid{fill:var(--solid)}.hole{fill:var(--enamel)}.bent{fill:none;stroke:var(--yield);stroke-linecap:round}
+.cell .start{stroke:var(--plate);stroke-width:2;stroke-dasharray:3 7}
+.cell .plate{fill:var(--plate)}.cell .grip{fill:var(--enamel)}
+.graph .grid{stroke:var(--line);stroke-width:1}.graph .later{stroke:var(--line)}.graph .now{stroke:var(--solid)}
+.graph polyline{fill:none;stroke-width:3.5;stroke-linejoin:round}.graph .area{fill:var(--solid);opacity:.14}
+.graph .dot{fill:var(--yield);stroke:var(--ink);stroke-width:2.5}
+.graph text{fill:var(--soft);font:400 15px Archivo,system-ui,sans-serif}
+.reading{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:.2rem 1rem;margin:.6rem 0 0}
+.reading dt{grid-row:1;color:var(--soft);font-size:.92rem;font-stretch:92%}
+.reading dd{grid-row:2;margin:0;font-weight:660;font-size:clamp(1.05rem,2vw,1.4rem);font-variant-numeric:tabular-nums;
+white-space:nowrap}
+.pull{display:block;margin:1.1rem 0 0}
+.pull span{display:block;margin-bottom:.35rem}
+input[type=range]{width:100%;accent-color:var(--solid);height:1.6rem;cursor:ew-resize}
+.machine figcaption{grid-column:1/-1;color:var(--soft);max-width:74ch}
+
+/* tables */
+.scroll{overflow-x:auto;margin:1.1rem 0}
+table{border-collapse:collapse;width:100%;background:var(--sheet);font-size:1rem}
+th,td{text-align:left;vertical-align:top;padding:.7rem .9rem;border-bottom:1px solid var(--line)}
+th{font-weight:640;font-stretch:92%;color:var(--soft);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:640}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.range{display:block;color:var(--soft);font-size:.9rem;font-stretch:92%;font-weight:400}
+pre{background:var(--ink);color:#e9f1f3;padding:1.1rem 1.2rem;overflow-x:auto;font:.95rem/1.65 ui-monospace,Consolas,monospace;
+border-radius:4px;max-width:60rem}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,27rem),1fr));gap:1.6rem 2rem;margin:1.2rem 0}
+.charts figure{margin:0;background:var(--sheet);padding:1rem 1rem .6rem}
+.charts figcaption{font-weight:640;margin-bottom:.5rem}
+.charts svg{display:block;width:100%;height:auto}
+.charts text{fill:var(--soft);font:400 13px Archivo,system-ui,sans-serif}.charts .grid{stroke:var(--line);stroke-width:1}
+.charts polyline{fill:none;stroke-width:2.6;stroke-linejoin:round}
+.charts .name{font-weight:640;fill:var(--ink)}
+.charts .lead-line{fill:none;stroke:var(--line);stroke-width:1.2}
+.foot{border-top:1px solid var(--line);margin-top:clamp(3.5rem,8vw,6rem);padding-block:1.6rem 3rem;color:var(--soft)}
+.foot p{max-width:80ch}
+@media (max-width:46rem){.machine{grid-template-columns:1fr}.reading{justify-content:start;column-gap:1.6rem}
+.stack thead{display:none}.stack tr{display:block;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.stack tr:last-child{border-bottom:0}.stack td{display:block;border:0;padding:.08rem .9rem;text-align:left}
+.stack td:nth-child(n+3){color:var(--soft);font-size:.95rem}.graph text{font-size:19px}}
+@media (prefers-color-scheme:dark){:root{--enamel:#0f2730;--sheet:#143440;--ink:#e6eff2;--soft:#9db4bd;--line:#335561;
+--solid:#6fb4d1;--plate:#90a7b0;--good:#7fd0a8;--stop:#f0968a}pre{background:#081a21}}

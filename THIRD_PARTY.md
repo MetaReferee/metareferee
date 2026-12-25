@@ -50,4 +50,6 @@ The MIT licence asks that its text travels with the material that it covers. For
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+The website in the folder `website` contains the typeface **Archivo** (Copyright 2020 The Archivo Project Authors, https://github.com/Omnibus-Type/Archivo) under the SIL Open Font Licence 1.1. The full text stands in [website/archivo-licence.txt](website/archivo-licence.txt).
+
 Product names such as Abaqus, Ansys, COMSOL and LS-DYNA belong to their owners. Naming them here does not mean that their owners support this project.
