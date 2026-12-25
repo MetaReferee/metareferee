@@ -1,0 +1,40 @@
+# Repeats single runs of the studies rules_matter and one_cell_or_block, for example after a correction of the engine.
+# It runs on request only. Each curve is also printed in the log.
+name: repeat single runs
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: 'List, for example [{"study": "rules_matter", "cell": "square-15", "rule": "four cells"}]'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.runs) }}
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Crush the cell under one set of rules
+        env:
+          STUDY: ${{ matrix.study }}
+          CELL: ${{ matrix.cell }}
+          RULE: ${{ matrix.rule }}
+        run: python "studies/$STUDY/run.py" run out --cell "$CELL" ${RULE:+--rule "$RULE"}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.study }}-${{ matrix.cell }}-${{ matrix.rule }}
+          path: out

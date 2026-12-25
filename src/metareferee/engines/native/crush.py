@@ -204,7 +204,7 @@ class Crush:
             "x_start": put(self.x0, K.V2), "x_old": put(self.x0, K.V2), "x_new": put(self.x0, K.V2), "v": zeros(n, K.V2),
             "f": zeros(n, K.V2), "stiffness": zeros(n),
             "inertia": zeros(n), "mass": zeros(n), "force": zeros((m, 4), K.V3), "stress": zeros((m, 4), K.V4),
-            "plastic": zeros((m, 4)), "length": zeros(m), "element_mass": zeros(m), "shortest": zeros(c), "limit": zeros(c), "added": zeros(c),
+            "plastic": zeros((m, 4)), "resistance": zeros(m), "length": zeros(m), "element_mass": zeros(m), "shortest": zeros(c), "limit": zeros(c), "added": zeros(c),
             "free": put(np.repeat((self.held == 0).astype(float)[:, None], 2, 1), K.V2), "side": put(self.held.astype(np.int32), wp.int32),
             "damping": put(s.damping * self.sound / self.size0[:, 1], f8), "plates": put(self.plates.astype(np.int32), wp.int32),
         }  # fmt: skip
@@ -269,11 +269,13 @@ class Crush:
         common = [w["quads"], w["offset"], w["quad_owner"], w["area0"], w["corner0"]]
         if self.rubber:
             elements = launch(
-                K.rubber_elements, m, [*common, w["x_start"], k.size_start, *sizes, w["force"], self.sums]
+                K.rubber_elements,
+                m,
+                [*common, w["x_start"], k.size_start, *sizes, w["resistance"], w["force"], self.sums],
             )
         else:
             table = [w["table_strain"], w["table_stress"], w["stress"], w["plastic"]]
-            elements = launch(K.plastic_elements, m, [*common, *sizes, *table, w["force"], self.sums])
+            elements = launch(K.plastic_elements, m, [*common, *sizes, *table, w["resistance"], w["force"], self.sums])
         self.step = [
             launch(K.advance_cells, self.cells, [k, self.sums, int(self.rubber)]),
             launch(K.move_nodes, n, [w["node_owner"], w["free"], w["side"], w["mass"], w["stiffness"], w["f"], k, w["damping"], w["inertia"],
