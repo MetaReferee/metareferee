@@ -10,6 +10,8 @@ The newest changes come first. Recipe versions are independent of the version of
 - The plug-in for fedoo uses no artificial damping any more, except for the end of a curve that it cannot reach otherwise.
 - The card compares the first peak with the buckling stress of classical theory.
 - The thickness of walls in long, narrow cells is measured correctly. Before, the program did not look far enough beyond the cell border. In a test, 3 of 300 random cells got a value that was up to a quarter too small.
+- The web page of a crushing card shows the curve as a picture only. Before, its points filled a row of the table and pushed all other numbers out of sight.
+- The web page of a stiffness card also shows how much a design widens sideways when it is squeezed (Poisson's ratio).
 - First version of the core objects, file formats and fingerprints.
 - Safe readers for strut graphs, pixel tables, voxel arrays, surface equations, STL and OBJ files.
 - Checks for connection, load paths, thickness, gaps, closed pockets, overhangs and copies.

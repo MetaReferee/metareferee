@@ -23,8 +23,14 @@ MEANING = {
 FIGURES = {
     "method": ("Method", "", "How the main result was calculated."),
     "relative_density": ("Relative density", "", "Share of the space that is solid."),
+    "strain_reached": ("Strain reached", "", "Share of the height that was squeezed away at the end of the test."),
     "youngs_MPa": ("Stiffness along the edges", "MPa", "Stress per unit of strain when pressed along each cell edge."),
     "shear_MPa": ("Shear stiffness", "MPa", "Resistance to sliding one face over the opposite face."),
+    "poisson": (
+        "Sideways widening (Poisson's ratio)",
+        "",
+        "Widening per unit of shortening. Below 0, the design becomes narrower when it is squeezed.",
+    ),
     "lowest_MPa": ("Lowest stiffness", "MPa", "Stiffness in the softest direction."),
     "highest_MPa": ("Highest stiffness", "MPa", "Stiffness in the stiffest direction."),
     "average_youngs_MPa": ("Average stiffness", "MPa", "Mean over all directions."),
@@ -47,14 +53,15 @@ FIGURES = {
     "energy_to_50_MPa": ("Energy taken up to 50% strain", "MJ/m³", "Work taken up per volume."),
     "efficiency": ("Efficiency", "", "1 would be a perfectly level stress."),
     "first_peak_MPa": ("First peak", "MPa", "Highest stress before the first drop."),
-    "first_peak_strain": ("Strain at the first peak", "", ""),
+    "first_peak_strain": ("Strain at the first peak", "", "Share of the height that was squeezed away by then."),
     "peak_ratio": ("First peak / plateau", "", "Values far above 1 mean a hard first blow."),
     "flatness": ("Unevenness of the plateau", "", "0 would be perfectly level."),
     "second_end": ("End of the plateau, from efficiency", "", "Strain at which the part works most efficiently."),
-    "second_average_MPa": ("Mean stress up to that strain", "MPa", ""),
+    "second_average_MPa": ("Mean stress up to that strain", "MPa", "Energy taken up so far, divided by the strain."),
     "curve_error": ("Curve error", "", "0 is a perfect match with the wanted curve, 1 is as bad as no stress at all."),
     "shape_error": ("Shape error", "", "The same after the best scaling of the stress."),
 }
+ENGINES = {"native-crush": "own engine (native-crush)", "fedoo-crush": "second engine (fedoo-crush)"}
 DOUBTS = {
     "mesh_difference": "Change between the last two grids",
     "expected_error": "Expected error of the finest grid",
@@ -98,6 +105,17 @@ def number(x: Any) -> str:
     return f"{x:.4g}" if isinstance(x, (int, float)) else str(x)
 
 
+def _shown(value: Any) -> str | None:
+    """A figure as text. Ratios for several directions become a range, and curves and matrices are left out."""
+    if isinstance(value, dict):
+        known = [v for v in value.values() if v is not None]
+        low, high = min(known, default=None), max(known, default=None)
+        return number(low) if low is None or high - low < 1e-3 else f"{number(low)} to {number(high)}"
+    if isinstance(value, list) and (len(value) > 3 or isinstance(value[0], list)):
+        return None
+    return number(value)
+
+
 def _table(head: Sequence[str], rows: Sequence[Sequence[str]], numeric: tuple[int, ...] = ()) -> str:
     def line(cells: Sequence[str]) -> str:
         return "".join(f'<td class="n">{c}</td>' if k in numeric else f"<td>{c}</td>" for k, c in enumerate(cells))
@@ -115,15 +133,19 @@ def _ticks(end: float) -> np.ndarray:
 
 def curve_svg(raw: list[RawResult]) -> str:
     """Stress against strain of the main run and of one more: the other engine if there is one, else a coarser mesh."""
-    curves = [(r.engine, r.history["strain"], r.history["stress_MPa"]) for r in raw if "stress_MPa" in r.history]
+    curves = [
+        (ENGINES.get(r.engine, r.engine), r.history["strain"], r.history["stress_MPa"])
+        for r in raw
+        if "stress_MPa" in r.history
+    ]
     if not curves:
         return ""
     others = [c for c in curves[1:] if c[0] != curves[0][0]] or [(f"{n}, coarser mesh", x, y) for n, x, y in curves[1:]]
     curves = [curves[0], *others[:1]]
-    wide, high, left, low = 640, 360, 64, 48
+    wide, high, left, low, above = 640, 384, 64, 48, 40  # the names of the curves stand above the diagram
     right = max(float(x.max()) for _, x, _ in curves) or 1.0
     top = max(float(np.nanmax(y)) for _, _, y in curves) * 1.05 or 1.0
-    sx, sy = (wide - left - 16) / right, (high - low - 16) / top
+    sx, sy = (wide - left - 16) / right, (high - low - above) / top
     out = [f'<svg viewBox="0 0 {wide} {high}" role="img" aria-label="Stress against strain">']
     for v in _ticks(right):
         out.append(f'<text x="{left + v * sx:.1f}" y="{high - 28}" text-anchor="middle">{v * 100:g}%</text>')
@@ -136,10 +158,12 @@ def curve_svg(raw: list[RawResult]) -> str:
         points = " ".join(f"{left + a * sx:.1f},{high - low - b * sy:.1f}" for a, b in zip(x[pick], s[pick]))
         style = "second" if k else "first"
         out.append(f'<polyline class="{style}" points="{points}"/>')
-        out.append(f'<line x1="{left + 12}" x2="{left + 40}" y1="{26 + 18 * k}" y2="{26 + 18 * k}" class="{style}"')
+        begin = left + k * (wide - left) // 2
+        out.append(f'<line x1="{begin}" x2="{begin + 28}" y1="18" y2="18" class="{style}"')
         out.append(f' stroke="var(--{"warn" if k else "blue"})" stroke-width="2.2"/>')
-        out.append(f'<text x="{left + 48}" y="{30 + 18 * k}">{escape(name)}</text>')
-    out.append(f'<text x="{(wide + left) / 2}" y="{high - 8}" text-anchor="middle">strain</text>')
+        out.append(f'<text x="{begin + 36}" y="22">{escape(name)}</text>')
+    across = "strain (share of the height that is squeezed away)"
+    out.append(f'<text x="{(wide + left) / 2}" y="{high - 8}" text-anchor="middle">{across}</text>')
     out.append(f'<text x="16" y="{high / 2}" text-anchor="middle" transform="rotate(-90 16 {high / 2})">')
     out.append("stress in MPa</text></svg>")
     return "".join(out)
@@ -163,12 +187,13 @@ def card_page(card: Card, raw: list[RawResult] | None = None, design: Design | N
     rows = []
     for key, value in data["results"].items():
         label, unit, meaning = FIGURES.get(key, (key.replace("_", " "), "", ""))
-        if key != "stiffness_MPa" and not isinstance(value, dict):
-            shown = number(value) + (f" {unit}" if unit and value is not None else "")
-            rows.append((escape(label), escape(shown), escape(meaning)))
+        shown = _shown(value)
+        if shown is not None:
+            rows.append(
+                (escape(label), escape(shown + (f" {unit}" if unit and value is not None else "")), escape(meaning))
+            )
     if rows:
-        parts += ["<h2>Results</h2>", _table(("Figure", "Value", "Meaning"), rows, (1,))]
-    parts.append(curve_svg(raw or []))
+        parts += ["<h2>Results</h2>", curve_svg(raw or []), _table(("Figure", "Value", "Meaning"), rows, (1,))]
     doubts = [
         (escape(DOUBTS.get(k, k.replace("_", " "))), f"{100 * v:.1f}%")
         for k, v in data["uncertainty"].items()

@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from metareferee.cards.page import DOUBTS, FIGURES
 from metareferee.core.cards_in import Recipe
 from metareferee.core.design import Design, Grid, Mesh, Struts
 from metareferee.errors import UnsupportedError
@@ -82,6 +83,13 @@ def test_the_thinnest_strut_sets_the_uncertainty():
     cubes = raw[-1].settings["grid"][0]
     thin = 2 * 0.5 * s.radius_mm[0]
     assert card.uncertainty["expected_error"] == pytest.approx(0.5 * 10 / cubes / thin)
+
+
+@pytest.mark.parametrize("track", ["L", "D"])
+def test_every_figure_of_a_card_has_a_name_and_an_explanation(track):
+    card, _ = run_track(track, textbook("octet", density=0.05, cell_mm=10.0), quick=track == "L")
+    assert set(card.results) - set(FIGURES) <= {"stiffness_MPa"}
+    assert set(card.uncertainty) <= set(DOUBTS)
 
 
 def test_a_quick_run_is_marked():
