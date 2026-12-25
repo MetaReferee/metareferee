@@ -53,13 +53,15 @@ Papers often call one lattice stiffer than another one because it is a few perce
 
 [docs/design.md](docs/design.md) explains every step in plain English, with all formulas.
 
-## Do the two crushing engines agree?
+## A second finding: two programs can agree and still be wrong
 
-They share no physics code, and they were compared on four random plastic cells. The curves differ by 1.4% to 3.4%.
+MetaReferee never trusts a single program. Two separate engines crush each cell, and they share no physics code. That is not enough, as we learned from our own work.
 
-![Four cells and their stress curves. The curves of the two programs lie almost on top of each other. In three cells, the second program stops early.](studies/engine_comparison/engines.png)
+In an early version, both engines said that the walls of a re-entrant honeycomb buckle at 0.65 MPa. Classical theory says 0.22 MPa. The first engine squeezed the cell too fast, so its walls had no time to bend. The second one used too much artificial damping, a common trick that makes the calculation easier. By chance, both errors had the same size.
 
-Four cells are only a first test. [The study](studies/engine_comparison) says what it proves and what it does not.
+![Two diagrams of stress against compression. Before the repair, both engines rise to about 0.65 MPa and fall steeply. After the repair, both stay close to the 0.22 MPa of the theory.](studies/plane_calibration/first_peak.png)
+
+Both engines are repaired, and each card now compares the first peak with the theory as well. [The study](studies/plane_calibration) shows how well the engines agree on 20 cells. [ERRORS.md](project/ERRORS.md) lists every error that we found in our own work.
 
 ## Try it
 

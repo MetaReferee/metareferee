@@ -117,6 +117,8 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 | --- | --- | --- |
 | Idea | Follow the motion in tiny time steps, slowly enough that inertia does not matter | Find the balance of forces, one load step after the other |
 | Contact | A spring pushes when an edge comes closer than a tenth of an element | A barrier whose force grows without limit as the gap closes |
+| Elements that would turn inside out | A barrier holds each corner that has lost 80% of its area | The same idea, written separately |
+| Weak point | Every fast movement needs care, because the engine has a sense of time | It can stop when many walls snap or touch at once |
 | Installation | Included | [Separate plug-in](../plugins/metareferee-engine-fedoo), because its licence differs |
 
 The two share no physics code. Both apply the material table to the **true stress**, which is the force divided by the present area. In a [first comparison](../studies/engine_comparison), their curves for four cells differed by 1.4% to 3.4%.
