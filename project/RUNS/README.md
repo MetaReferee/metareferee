@@ -18,7 +18,11 @@ Large calculations run on computers of GitHub. Each run has a public page with i
 | Rules of the test, only "two plates", repeated | [51736882890](https://github.com/MetaReferee/metareferee/actions/runs/51736882890) | `5e7ed0b` | [studies/rules_matter](../../studies/rules_matter) |
 | Example cards | [51717949132](https://github.com/MetaReferee/metareferee/actions/runs/51717949132) | `575ee44` | [examples/cards](../../examples/cards) |
 | One cell or a block, twelve new cells | [51755767149](https://github.com/MetaReferee/metareferee/actions/runs/51755767149) | `7a99039` | [studies/one_cell_or_block](../../studies/one_cell_or_block) |
-| Rubber sheets with holes | [51737883246](https://github.com/MetaReferee/metareferee/actions/runs/51737883246) | `ab0144c` | [studies/holes_in_rubber](../../studies/holes_in_rubber) |
+| Rubber sheets with holes | [51737883246](https://github.com/MetaReferee/metareferee/actions/runs/51737883246) | `ab0144c` | [studies/holes_in_rubber](../../studies/holes_in_rubber). The computer of one planned run was switched off, so this run was repeated on the development computer. |
+| Single runs, repeated with the corrected engine | [51776158537](https://github.com/MetaReferee/metareferee/actions/runs/51776158537) | `6834b01` | [studies/rules_matter](../../studies/rules_matter) and [studies/one_cell_or_block](../../studies/one_cell_or_block): nine runs whose energy account was off, and eleven others as a control |
+| Example cards, made with the corrected engine | [51776177722](https://github.com/MetaReferee/metareferee/actions/runs/51776177722) | `6834b01` | [examples/cards](../../examples/cards) |
+| Flawed plane cells, third round, with the corrected engine | [51776190286](https://github.com/MetaReferee/metareferee/actions/runs/51776190286) | `6834b01` | A comparison with the second round |
+| Planted errors, a new sample (seed 5) | [51776244902](https://github.com/MetaReferee/metareferee/actions/runs/51776244902) | `10d7ea7` | [GATES.md](../GATES.md) |
 
 All runs took place on 24 and 25 December 2026. They used the ordinary computers that GitHub offers to public projects free of charge, with four processor cores and without a graphics card.
 
