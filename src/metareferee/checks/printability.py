@@ -27,7 +27,7 @@ def _wrap(a: np.ndarray, pad: int, periodic: tuple[bool, ...], outside: float | 
 
 
 def thinnest(filled: np.ndarray, size_mm: np.ndarray, periodic: tuple[bool, ...], limit: float = float("inf")) -> float:
-    """Thickness of the thinnest part of a shape made of cubes. Infinite when nothing is empty.
+    """Thickness of the thinnest part of a shape made of cubes. Infinite when nothing is empty, or when everything is.
 
     Think of a ball that just fits at some place. In a sharp corner it can grow quickly when it rolls a short
     way inwards. In a thin wall, a thin strut or a narrow neck it cannot grow, wherever it rolls nearby. The
@@ -38,7 +38,7 @@ def thinnest(filled: np.ndarray, size_mm: np.ndarray, periodic: tuple[bool, ...]
     stand-in made of cubes. A neck that is shorter than about four cubes can be missed.
     Nothing thicker than `limit` is searched for, which saves time: a result equal to `limit` means "at least".
     """
-    if filled.all():
+    if filled.all() or not filled.any():
         return float("inf")
     n, step = np.array(filled.shape), float(size_mm.max())
     pad = int(min(n.max() // 2 + 1, limit / float(size_mm.min()) + 6))
@@ -135,7 +135,11 @@ def check_printability(design: Design, printer: Printer, *, grid: int = 64) -> R
         compare("thinnest wall", "wall", shape.wall_mm, printer.smallest_wall_mm)
     elif straight:
         least = printer.smallest_wall_mm
-        compare("thinnest wall", "wall", thinnest(solid, size, design.periodic, 2 * least), least, doubt)
+        wall = thinnest(solid, size, design.periodic, 2 * least)
+        if np.isfinite(wall):
+            compare("thinnest wall", "wall", wall, least, doubt)
+        else:
+            report.add("thinnest wall", PASS, "The design has no holes, so it has no thin walls.")
     least = printer.smallest_gap_mm
     if isinstance(shape, Struts):
         gap = clearance(normalise(shape), design.cell_mm)

@@ -41,8 +41,8 @@ def wall_thickness(design: Design) -> float:
     if isinstance(design.shape, Struts):
         return float(2 * np.min(design.shape.radius_mm))
     assert isinstance(design.shape, Grid)
-    solid = design.shape.solid
-    return thinnest(solid, np.diag(design.cell_mm) / solid.shape, design.periodic)
+    solid, size = design.shape.solid, np.diag(design.cell_mm)
+    return min(thinnest(solid, size / solid.shape, design.periodic), float(size.min()))  # a solid block has no wall
 
 
 def cell_mesh(
