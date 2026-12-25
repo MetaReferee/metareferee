@@ -3,6 +3,7 @@
 import pathlib
 import runpy
 
+import numpy as np
 import pytest
 
 from metareferee.engines.beams import lattice_stiffness
@@ -28,3 +29,21 @@ def test_the_referee_in_one_file_gives_the_same_numbers(capsys):
     assert m["referee"]("two halves", *between([(0, 0, 0), (0.5, 0.5, 0.5)], 1.0), 0.05) is None
     assert "separate parts" in capsys.readouterr().out
     assert len((EXAMPLES / "referee_in_200_lines.py").read_text().splitlines()) <= 200
+
+
+def test_the_animation_of_a_crushing_test(tmp_path, monkeypatch, capsys):
+    pytest.importorskip("matplotlib")
+    from PIL import Image
+
+    film = runpy.run_path(str(EXAMPLES / "crushing_film.py"))
+    monkeypatch.setitem(film["main"].__globals__, "PICTURES", 4)
+    out = tmp_path / "square.gif"
+    monkeypatch.setattr("sys.argv", ["film", "square", "0.3", str(out), "--block", "1", "--strain", "0.01"])
+    film["main"]()
+    assert "Saved 4 pictures" in capsys.readouterr().out
+    with Image.open(out) as g:
+        assert g.n_frames == 4 and g.size == (960, 440)
+        first, last = [np.asarray((g.seek(k), g.convert("RGB"))[1], int) for k in (0, 3)]
+    # the pictures differ in the shape on the left and in the diagram on the right, but not in the title
+    assert (abs(first - last)[45:390, :480] > 60).any() and (abs(first - last)[80:360, 600:] > 60).any()
+    assert not (abs(first - last)[:30] > 60).any()
