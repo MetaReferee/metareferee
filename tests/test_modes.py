@@ -69,6 +69,18 @@ def test_a_long_wave_agrees_with_beam_theory():
         assert found.strain == pytest.approx(found.stress / (E / (1 - NU**2) * wall), rel=0.05)
 
 
+def test_columns_that_do_not_touch_each_other():
+    """Nothing holds the columns together, so they can slide past each other. Each one then buckles alone."""
+    solid = np.zeros((30, 30), bool)
+    solid[12:18] = True
+    size = np.ones(2)
+    found = first_pattern(pixel_mesh(solid, size), PLASTIC.lame_MPa, PLASTIC.shear_MPa, repeats=(1, 2, 4))
+    column = pixel_mesh(np.tile(solid, (1, 4)), size * [1, 4])
+    alone = buckling(column, PLASTIC.lame_MPa, PLASTIC.shear_MPa)
+    assert found.cells == (1, 4)
+    assert found.stress == pytest.approx(alone.stress, rel=1e-3)
+
+
 def test_a_honeycomb_needs_no_longer_pattern():
     mesh, _ = cell_mesh(upright(textbook("honeycomb", density=0.15, cell_mm=1.0)), {**RULES, "cells": [1, 1]}, 4)
     found = first_pattern(mesh, PLASTIC.lame_MPa, PLASTIC.shear_MPa)
