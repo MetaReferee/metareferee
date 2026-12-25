@@ -1,0 +1,82 @@
+# The two baselines that search with the fast guesser, see baselines/search.py. It runs on request.
+# The designs are printed in lines, and `python baselines/search.py join` makes a submission of them.
+name: search baselines
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Set of targets"
+        default: "mr-2d-dev"
+      cells:
+        description: "Random cells in the pool"
+        default: "8000"
+      steps:
+        description: "Steps of the evolution for each target"
+        default: "1500"
+
+permissions:
+  contents: read
+
+env:
+  OMP_NUM_THREADS: 1
+  TARGETS: ${{ inputs.targets }}
+  CELLS: ${{ inputs.cells }}
+  STEPS: ${{ inputs.steps }}
+
+jobs:
+  pool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Guess the curves of random cells, four at a time
+        run: |
+          mkdir pool
+          for k in 1 2 3 4; do
+            number=$((4 * (${{ matrix.part }} - 1) + k))
+            python baselines/search.py pool "pool/$number.npz" --cells "$CELLS" --part "$number/20" &
+          done
+          wait
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pool-${{ matrix.part }}
+          path: pool
+  search:
+    needs: pool
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: pool
+          merge-multiple: true
+      - name: Search, four targets at a time
+        run: |
+          if [ "${{ matrix.part }}" = 1 ]; then
+            python baselines/search.py random pool/*.npz --targets "$TARGETS" --tries 10 | sed 's/^/RANDOM /'
+          fi
+          for k in 1 2 3 4; do
+            number=$((4 * (${{ matrix.part }} - 1) + k))
+            python baselines/search.py evolve pool/*.npz --targets "$TARGETS" --tries 10 --steps "$STEPS" \
+              --part "$number/80" > "out$k.txt" &
+          done
+          wait
+          cat out?.txt | sed 's/^/EVOLVE /'
