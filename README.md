@@ -4,6 +4,10 @@
 
 *New to the topic?* A mechanical metamaterial, also called an architected material, is a material with a designed inner structure, such as a lattice of thin struts. Its stiffness, strength and energy absorption come mostly from that structure and not from the base material alone. Computers can now propose thousands of such structures. Somebody has to check them, and that is the job of this project.
 
+![An animation of the virtual crushing test. Left: a honeycomb is pressed together until 60% of its height is gone. Its rows fold one after the other, and the bent corners turn orange. Right: the stress rises to a first peak, falls, and stays at a lower level.](docs/pictures/crushing.gif)
+
+*A honeycomb in the virtual crushing test. The curve on the right shows how much force the material bears while it folds. The area below this curve is the energy that it takes in.*
+
 ## Why a referee is needed
 
 These two lattices have the same corner points and the same weight. Only the way in which the points are joined differs. The second one is 29 times stiffer along its edges.
@@ -89,6 +93,7 @@ Below this part, the card lists how certain the result is, all checks, all calcu
 | [Compare methods that create designs](docs/guides/compare-methods.md) | People who train computer models |
 | [Connect another solver](docs/guides/add-a-solver.md) | People who write simulation programs |
 | [A referee in 200 lines](examples/referee_in_200_lines.py) | People who want to see the idea without the package |
+| [Make an animation of a crushing test](examples/crushing_film.py) | People who want to show how a cell folds |
 
 ## A result is not a safety certificate
 
