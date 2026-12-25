@@ -8,7 +8,7 @@ Until now, MetaReferee was compared only with theory, with other programs and wi
 
 ## The measured test
 
-Katia Bertoldi, Mary Boyce, Sophie Deschanel, Stephen Prange and Tom Mullin cut round and oval holes into rubber sheets and pressed the sheets together in a testing machine. At a certain load, the holes suddenly change their pattern: every second one becomes flat in one direction, and its neighbours become flat in the other direction. The paper is "Mechanics of deformation-triggered pattern transformations and superelastic behavior in periodic elastomeric structures", Journal of the Mechanics and Physics of Solids 56 (2008), pages 2642 to 2668, <https://doi.org/10.1016/j.jmps.2008.03.006>.
+K. Bertoldi, M. C. Boyce, S. Deschanel, S. M. Prange and T. Mullin cut round and oval holes into rubber sheets and pressed the sheets together in a testing machine. At a certain load, the holes suddenly change their pattern: every second one becomes flat in one direction, and its neighbours become flat in the other direction. The paper is "Mechanics of deformation-triggered pattern transformations and superelastic behavior in periodic elastomeric structures", Journal of the Mechanics and Physics of Solids 56 (2008), pages 2642 to 2668, <https://doi.org/10.1016/j.jmps.2008.03.006>.
 
 This test suits us well for two reasons. The rubber follows exactly the law of our material `house-rubber-1`. And the start of the change depends mostly on the shape, so a small error in the wall thickness or in the calculation shows at once.
 
