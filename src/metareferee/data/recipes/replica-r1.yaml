@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: replica-r1
 track: C
-version: "0.3"
+version: "0.4"
 status: replica   # copies the test of one published study, and is never used for a ranking
 test: crushing
 summary: >-
@@ -20,7 +20,8 @@ settings:
   friction: 0.4               # where parts of the cell touch each other
   plate_friction: 0           # where the cell touches a plate
   copies: false               # the original has no contact between a cell and its own copies
-  flaw: {share_of_wall: 0, seed: 0}
+  flaw: {share_of_wall: 0.002, seed: 20260101}  # the irregular mesh of the original is never quite symmetric, so symmetric cells
+                              # can buckle to one side; our mesh is symmetric, and this tiny flaw takes its place (our own choice)
   outline: curves             # smooth curves through the middles of the pixel edges, as in the original
   corner_radius: 0
   element_share: 0.0075       # element size as a share of the cell width; the original has 0.015 and smaller elements at
@@ -29,7 +30,7 @@ settings:
   elements_across_wall: [4]   # not used, because the element size is fixed
   smallest_element: 0.004
   material_damping: 0.005     # the original solid resists fast stretching; this value counts in lengths of the test
-  speed: 1.0e-3               # the original uses a slow implicit calculation instead
+  speed: 2.5e-4               # the original uses a slow implicit calculation; walls that buckle need time to bend sideways
   swings_before_buckling: 0   # the original does not begin more slowly than its smooth loading curve
   damping: 0.1
   reported_force:             # the original solver mixes the forces at both ends of each of its long time steps
