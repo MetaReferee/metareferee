@@ -151,7 +151,7 @@ A repeating block can only fold in patterns that fit into it. In a single cell t
 
 The official block of 2 × 2 cells is a compromise between truth and computing time. Most cells need no more, but some do. In a square grid, for example, whole columns lean to and fro in long waves. For this reason, the referee also asks in which pattern a large part would buckle first. For most cells, the answer takes a few seconds, and it needs only one cell, because of a rule by Felix Bloch: in a wave, each cell moves like its neighbour, only a certain part of a swing later. The program tries all waves that repeat after 1, 2, 3, 4 or 8 cells.
 
-The card shows the pattern. It warns if a large part would begin to buckle below 95% of the stress at which the tested block begins to buckle. Two checks support the calculation: it gives the same stress as a direct calculation with 4 and with 16 cells, and it agrees with beam theory for long waves in a square grid (`tests/test_modes.py`).
+The card shows the pattern. It warns if a large part would begin to buckle below 95% of the stress at which the tested block begins to buckle. This is a hint and no verdict: the lower the buckling stress, the more energy is lost, but the connection is only a rough one, as a [test with new cells](../studies/one_cell_or_block) showed. Two checks support the calculation: it gives the same stress as a direct calculation with 4 and with 16 cells, and it agrees with beam theory for long waves in a square grid (`tests/test_modes.py`).
 
 ### When is a result refused?
 
