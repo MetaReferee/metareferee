@@ -29,7 +29,7 @@ Two checks speak against an error of the program:
 | --- | --- | --- | --- | --- |
 | A block of 2 × 2 cells instead of one cell | 16 | 19.2% | −86% (random cell 106) | 20 of 120 |
 | A block of 4 × 4 cells instead of one cell | 10 | 32.2% | −86% (random cell 106) | 8 of 45 |
-| One cell between two smooth plates | 16 | 14.7% | +46% (re-entrant honeycomb, 15% solid) | 4 of 120 |
+| One cell between two smooth plates | 17 | 14.3% | +46% (re-entrant honeycomb, 15% solid) | 4 of 136 |
 | The cell cannot become wider or narrower | 17 | 8.2% | +22% (random cell 109) | 4 of 136 |
 | The flaw in the shape of the first pattern has 20% of the wall thickness instead of 5% | 17 | 3.1% | −25% (random cell 106) | 4 of 136 |
 | Only a random flaw of 1%, and none in the shape of the first pattern | 17 | 1.6% | +14% (random cell 106) | 2 of 136 |
@@ -39,13 +39,13 @@ Two checks speak against an error of the program:
 
 *The energy is counted up to 40% strain and divided by the share of solid material. The typical size is the median, without the sign. For the first two rules, it says little, because the cells form two groups.*
 
-**Still being calculated:** random cells 104 and 111.
+**Still being calculated:** random cells 111.
 
-**Without a result for the block:** random cells 107 and 108. The coarse mesh of cell 107 falls into separate parts. A block of cell 108 begins to buckle at 0.1% strain already, so its slow start alone takes more than five hours.
+**Without a result for the block:** random cells 104, 107 and 108. The walls of cell 104 are so thin that its mesh is very fine, and the time limit ended its runs too early. The coarse mesh of cell 107 falls into separate parts. A block of cell 108 begins to buckle at 0.1% strain already, so its slow start alone takes more than five hours.
 
 - **Friction** hardly matters for most of these cells. In four of them, the energy changes by more than 5% without it. The random cell 108 even loses 42%.
 - **Contact with the neighbours** matters in cells that fold far enough to touch their copies. In four cells, the energy changes by more than 5% if walls can pass through the neighbours.
-- **Two plates** make a single cell stronger, by 15% in the typical case. They hold the walls at the top and at the bottom, so these cannot turn.
+- **Two plates** make a single cell stronger, by 14% in the typical case. They hold the walls at the top and at the bottom, so these cannot turn.
 - **The size of the flaw** changes the energy by 3% in the typical case, but by up to 25% in one cell.
 
 ## Is the official block of 2 × 2 cells large enough?
