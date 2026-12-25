@@ -1,0 +1,36 @@
+# Looks at the files of a submission that arrives as a pull request. See submissions/README.md.
+#
+# The files of a stranger are only read as data. The program that reads them comes from the main branch, not from the
+# pull request, and the check has no passwords and no right to change anything.
+name: check a submission
+
+on:
+  pull_request:
+    paths: ["submissions/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # the long codes fix the exact version of each building block
+      - name: Get the referee from the main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: referee
+          persist-credentials: false
+      - name: Get the submitted files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: incoming
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install ./referee -c referee/constraints.txt
+      - name: Look at the submission
+        run: python referee/tools/check_submissions.py incoming referee

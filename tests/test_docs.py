@@ -12,7 +12,7 @@ from metareferee.core.design import Design
 from metareferee.tracks import run_track
 
 ROOT = pathlib.Path(__file__).parents[1]
-FOLDERS = ("docs", "project", "studies", "verification", "validation", "plugins")
+FOLDERS = ("docs", "project", "studies", "submissions", "verification", "validation", "plugins")
 PAGES = [*sorted(ROOT.glob("*.md")), *(p for folder in FOLDERS for p in sorted((ROOT / folder).rglob("*.md")))]
 KINDS = {
     "design": Design,

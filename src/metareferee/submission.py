@@ -77,6 +77,11 @@ def read_submission(folder: str | pathlib.Path, targets: TargetSet | None = None
     return Submission(folder, data, targets, designs)
 
 
+def read_cell(path: pathlib.Path) -> Design:
+    """Read one submitted design. A table of pixels (.npy) needs no size, because the curve does not depend on it."""
+    return read_design(path, voxel_mm=0.1) if path.suffix.lower() == ".npy" else read_design(path)
+
+
 def check(s: Submission) -> list[str]:
     """Problems that would cost the submitter points. An empty list means that everything looks right."""
     problems = []
@@ -88,7 +93,7 @@ def check(s: Submission) -> list[str]:
         for path in files:
             short = str(path.relative_to(s.folder.resolve()))
             try:
-                design = read_design(path)
+                design = read_cell(path)
                 report = check_design(design)
             except RefereeError as problem:
                 problems.append(f"{short}: {problem}")
@@ -125,7 +130,7 @@ def test(s: Submission, out: str | pathlib.Path, *, part: int = 1, parts: int = 
 def _one(s: Submission, name: str, path: pathlib.Path, quick: bool) -> dict[str, Any]:
     row: dict[str, Any] = {"target": name, "file": str(path.relative_to(s.folder.resolve())), "quick": quick}
     try:
-        design: Design = read_design(path)
+        design = read_cell(path)
         card, _ = run_target(design, s.targets, name, quick=quick)
     except RefereeError as problem:
         return row | {"verdict": "failed", "reasons": [str(problem)], "error": None}

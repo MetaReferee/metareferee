@@ -39,7 +39,7 @@ Put your design files into a folder, together with a file named `submission.json
 }
 ```
 
-The design files can have any format that the referee reads, for example its own `.json` format or a table of pixels.
+The design files can have any format that the referee reads. The simplest one is a table of pixels, saved with `numpy.save` as a file that ends with `.npy`. True means solid, the load runs along the second direction of the table, and the size of a pixel does not matter. The other formats are listed in [Files and formats](../formats.md).
 
 ## 4. Check, test and score
 
@@ -58,4 +58,4 @@ The first command takes seconds. It finds broken files, cells that fall apart, a
 
 ## 5. Share your score
 
-Scores on the public table must be repeatable. Please open an issue in the [project on GitHub](https://github.com/MetaReferee/metareferee/issues) with a link to your folder. We test all designs again with the same recipe. You see our result first and have 14 days to report a mistake, before anything is published. The full rules are in [GOVERNANCE.md](../../GOVERNANCE.md).
+Scores on the public table must be repeatable, so we test all designs again with the same recipe. You can send your folder in two ways: as a pull request that adds it to [submissions](../../submissions), or with a link in an [issue](https://github.com/MetaReferee/metareferee/issues). A pull request is checked automatically within minutes. You see our result first and have 14 days to report a mistake, before anything is published. The full rules are in [GOVERNANCE.md](../../GOVERNANCE.md).
