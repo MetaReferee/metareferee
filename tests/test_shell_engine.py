@@ -280,11 +280,11 @@ def test_a_wall_that_is_cut_ends_in_the_plane_of_the_cut(name):
         m.tiled((2, 1, 1))
 
 
-@pytest.mark.parametrize(("glued", "waves"), [(True, 4), (False, 1)])
-def test_a_wall_between_two_plates_buckles_at_the_known_load(glued, waves):
-    """A glued wall cannot turn at its ends, and buckles in a full wave. A loose one turns, and buckles in half a wave."""
+@pytest.mark.parametrize(("plates", "waves"), [("glued", 4), ("hinged", 1), ("touching", 1)])
+def test_a_wall_between_two_plates_buckles_at_the_known_load(plates, waves):
+    """A glued wall cannot turn at its ends, and buckles in a full wave. The others turn, and buckle in half a wave."""
     thick, mesh = 0.03, surface_mesh("cos(x)", np.ones(3), 1 / 12, cut=(False, False, True))  # two upright walls
-    h = crush_shells(mesh, thick, ELASTIC, strain=0.02, speed=1e-4, wave=0.02, side="fixed", glued=glued).history
+    h = crush_shells(mesh, thick, ELASTIC, strain=0.02, speed=1e-4, wave=0.02, side="fixed", plates=plates).history
     plane = E * thick / (1 - NU**2)
     one, late = 2 * np.pi**2 * plane * thick**2 / 12, h["strain"] > 0.012
     assert h["stress_MPa"][late].mean() / one == pytest.approx(1.01 * waves, rel=0.03)
@@ -297,7 +297,7 @@ def test_a_wall_between_two_plates_buckles_at_the_known_load(glued, waves):
 def test_a_leaning_wall_slips_if_friction_is_too_small(friction, holds):
     """The walls lean by 45 degrees, so they need a friction of 1 to stand."""
     mesh = surface_mesh("cos(x)*cos(z) - sin(x)*sin(z)", np.ones(3), 1 / 12, cut=(False, False, True))
-    rules = {"wave": 0.0, "side": "fixed", "glued": False, "plate_friction": friction}
+    rules = {"wave": 0.0, "side": "fixed", "plates": "touching", "plate_friction": friction}
     r = crush_shells(mesh, 0.05, ELASTIC, strain=0.02, speed=2e-4, **rules)
     exact = (
         2 * E * 0.05 / (1 - NU**2) * 0.5**1.5

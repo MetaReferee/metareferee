@@ -23,7 +23,7 @@ from metareferee.engines.native.struts import (
 )
 from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.library import textbook
-from metareferee.geometry.struts import normalise, share_inside_others
+from metareferee.geometry.struts import cut_block, normalise, share_inside_others
 from metareferee.tracks import run_track
 
 pytestmark = pytest.mark.skipif(struts.library() is None, reason="there is no C compiler here")
@@ -89,6 +89,42 @@ def test_hinges_in_a_honeycomb_give_the_textbook_strength():
     assert np.interp(0.04, h["strain"], h["stress_MPa"]) == pytest.approx(expected, rel=0.03)
 
 
+def test_forces_and_torques_are_the_slope_of_the_energy():
+    """Every node is moved and turned far, so the struts are folded. Each small step costs what the forces say."""
+    d, rng = textbook("octet", density=0.05, cell_mm=1.0), np.random.default_rng(0)
+    crush = StrutCrush(d.shape, np.ones(3), ELASTIC, StrutSettings(contact=False, rigid=0.5))
+    c, n = crush.c, len(crush.x0)
+    x, q, f, t = (crush.kept[k].reshape(n, -1) for k in ("x", "q", "f", "t"))
+
+    def turned(by, start):
+        """Every node turns by a small or large vector, after the turn that it has already."""
+        angle = np.linalg.norm(by, axis=1, keepdims=True)
+        a, u = np.cos(angle / 2)[:, 0], by * np.sinc(angle / 2 / np.pi) / 2
+        real = a * start[:, 0] - (u * start[:, 1:]).sum(1)
+        return np.column_stack([real, a[:, None] * start[:, 1:] + start[:, :1] * u + np.cross(u, start[:, 1:])])
+
+    x += rng.normal(size=x.shape) * 0.004
+    q[:] = turned(rng.normal(size=x.shape) * 0.15, q)
+    place, posture = x.copy(), q.copy()
+
+    def state(move, turn):
+        x[:], q[:], f[:], t[:], c.stored = place + move, turned(turn, posture), 0, 0, 0
+        crush.forces(ctypes.byref(c))
+        return c.stored
+
+    state(0 * place, 0 * place)
+    force, torque, still = f.copy(), t.copy(), 0 * place
+    assert not c.broken and np.abs(torque).max() > 0.01
+    for k in range(0, n, 5):  # one node at a time, because the errors of many nodes could cancel out
+        for turn, pull in ((False, force), (True, torque)):
+            step = still.copy()
+            step[k] = rng.normal(size=3) * 1e-6
+            there = state(still if turn else step, step if turn else still)
+            back = state(still, still)
+            assert there == pytest.approx(-(pull * step).sum(), abs=2e-4 * np.abs(pull).max() * 1e-6)
+            assert back == pytest.approx(-there, rel=1e-3, abs=1e-6 * np.abs(pull).max() * 1e-6)
+
+
 def test_stiff_joints_make_a_lattice_stiffer():
     d = textbook("body-centred", density=0.05, cell_mm=1.0)
     values = [slope(crush_struts(d.shape, np.ones(3), ELASTIC, **SLOW | {"rigid": r})) for r in (0.0, 0.5, 1.0)]
@@ -137,6 +173,17 @@ def test_crossed_bars_carry_nothing_until_they_touch():
     h = crush_struts(pile, np.ones(3), PLASTIC, strain=0.3, speed=2e-3, bow=0.0, rigid=0.0).history
     stress = np.interp([0.15, 0.195, 0.25, 0.28], h["strain"], h["stress_MPa"])
     assert np.abs(stress[:2]).max() < 1e-6 and stress[3] > stress[2] > 0.1
+
+
+def test_struts_of_a_joint_may_fold_together():
+    """Their elements overlap close to the joint. If they pushed each other away, more elements would mean more resistance."""
+    d, stress = textbook("body-centred", density=0.1), {}
+    for along in (6, 9):
+        r = crush_struts(d.shape, np.diag(d.cell_mm), PLASTIC, strain=0.35, speed=4e-3, fewest=along, most=4 * along,
+                         longest=7.5 / along)  # fmt: skip
+        stress[along] = np.interp([0.2, 0.3], r.history["strain"], r.history["stress_MPa"])
+        assert share_inside_others(r.shape) == 0
+    assert stress[9] == pytest.approx(stress[6], rel=0.02)
 
 
 def test_friction_between_two_bars_holds_until_its_share_of_the_push():
@@ -262,13 +309,67 @@ def test_from_a_lattice_to_its_card():
     assert thick.verdict == "unresolved" and any("diameters" in t for t in thick.reasons)
 
 
+@pytest.mark.parametrize(("plates", "waves"), [("glued", 4), ("hinged", 1)])
+def test_a_column_between_two_plates_carries_the_load_of_euler(plates, waves):
+    r, column = 0.02, struts_from_list([[0.5, 0.5, 0.0], [0.5, 0.5, 1.0]], [(0, 1, (0, 0, 0))], 0.02)
+    ends = {"ends": (True, True, True), "side": "fixed", "plates": plates}
+    h = crush_struts(column, np.ones(3), ELASTIC, strain=0.03, speed=2e-4, bow=0.02, fewest=16, **ends).history
+    euler, late = np.pi**2 * 1000 * np.pi * r**4 / 4, h["strain"] > 0.015
+    assert h["stress_MPa"][late].mean() / euler == pytest.approx(1.02 * waves, rel=0.02)
+    first = (h["strain"] > 2e-4) & (h["strain"] < 6e-4)
+    slope = np.polyfit(h["strain"][first], h["stress_MPa"][first], 1)[0]
+    assert slope == pytest.approx(1000 * np.pi * r**2, rel=2e-3)
+
+
+def test_a_block_with_open_sides_folds_between_two_plates():
+    """This block showed that the forces in strongly folded struts were wrong: a quarter of the energy came from nowhere."""
+    d = textbook("octet", density=0.1)
+    ends = (True, True, True)
+    block, size = cut_block(normalise(d.shape), (2, 2, 2), ends), 2 * np.diag(d.cell_mm)
+    r = crush_struts(block, size, PLASTIC, ends=ends, side="fixed", strain=0.5, speed=5e-3)
+    assert r.outcome == "completed" and r.health["energy_account_error"] < 1e-3
+    x, height = r.shape["nodes_mm"], r.shape["size_mm"][2]
+    foot = np.isclose(r.shape["nodes_at_start_mm"][: len(block.nodes_fraction), 2], 0)
+    assert np.abs(x[: len(foot)][foot, 2]).max() < 1e-9  # the feet stay on the plate
+    assert x[:, 2].min() > -1e-9 and x[:, 2].max() < height + 1e-9  # and nothing passes through a plate
+    assert x[:, 0].max() > size[0] * 1.01  # but the sides may bulge
+
+
+@pytest.mark.parametrize(("name", "faces"), [("octet", 1 / 6), ("simple-cubic", 2 / 3), ("body-centred", 0.0)])
+def test_a_block_is_cut_out_of_the_endless_lattice(name, faces):
+    """faces: share of the struts of one cell that lie in the planes of the plates and belong to them."""
+    d = textbook(name, density=0.05)
+    cell = normalise(d.shape)
+
+    def length(s, cells):
+        return np.linalg.norm(s.vectors_mm(d.cell_mm * np.array(cells)), axis=1).sum()
+
+    one = length(cell, (1, 1, 1))
+    between = cut_block(cell, (1, 1, 1), (False, False, True))
+    assert length(between, (1, 1, 1)) / one == pytest.approx(1 - faces)
+    assert not between.shift[:, 2].any() and between.nodes_fraction[:, 2].max() == 1
+    piece = cut_block(cell, (2, 2, 3), (True, True, True))
+    assert not piece.shift.any() and piece.nodes_fraction.min() == 0 and piece.nodes_fraction.max() == 1
+    again = cut_block(cell, (2, 2, 3), (False, False, False))
+    assert length(again, (2, 2, 3)) / one == pytest.approx(12)
+    half = struts_from_list([[0.5, 0.5, 0.5]], [(0, 0, (0, 0, 1))], 0.1)  # one strut that crosses the plates halfway
+    cut = cut_block(normalise(half), (1, 1, 1), (False, False, True))
+    assert sorted(cut.nodes_fraction[:, 2]) == [0, 0.5, 1] and len(cut.start) == 2
+
+
 def test_what_the_engine_cannot_do():
     engine, recipe = get_engine("strut-crush"), Recipe.load("crush-struts-3d")
     d = textbook("octet", density=0.05)
     pixels = Design("pixels", Grid(np.ones((4, 4, 4), bool)), np.eye(3))
     assert not engine.supports(pixels, recipe).ok
     assert not engine.supports(d, Recipe.load("stiffness")).ok
-    assert not engine.supports(d, Recipe.load("replica-r1")).ok
+    plates = Recipe(**{**recipe.__dict__, "settings": {**recipe.settings, "support": "plates", "plates": "touching"}})
+    assert "always fixed" in engine.supports(d, plates).reason
+    assert (
+        "only lattices in space" in engine.supports(textbook("square", density=0.1), Recipe.load("replica-r1")).reason
+    )
+    alone = Recipe(**{**recipe.__dict__, "settings": {**recipe.settings, "sides": "open"}})
+    assert "needs two plates" in engine.supports(d, alone).reason
     assert "right angles" in engine.supports(Design("s", d.shape, np.eye(3) + 0.1), recipe).reason
     cross = struts_from_list(
         [[0, 0, 0], [0.5, 0.5, 0.5]], [(0, 0, (1, 1, 0)), (0, 0, (1, -1, 0)), (0, 1, (0, 0, 0))], 0.02
@@ -277,6 +378,8 @@ def test_what_the_engine_cannot_do():
     assert engine.run(pixels, recipe, PLASTIC).outcome == "unsupported"
     with pytest.raises(RefereeError, match="free"):
         crush_struts(d.shape, np.ones(3), PLASTIC, side="loose")
+    with pytest.raises(UnsupportedError, match="two plates"):
+        crush_struts(d.shape, np.ones(3), PLASTIC, ends=(False, False, True))
 
 
 def test_without_a_compiler_there_is_a_clear_message(monkeypatch):

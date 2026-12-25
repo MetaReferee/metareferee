@@ -15,6 +15,10 @@ on:
         description: "Another number chooses other designs. The gate uses 20261224."
         default: "20261224"
 
+      begin:
+        description: "Leave out the designs before this one, because they are finished"
+        default: "1"
+
 permissions:
   contents: read
 
@@ -51,9 +55,10 @@ jobs:
         env:
           OMP_NUM_THREADS: 1
           COUNT: ${{ inputs.count }}
+          BEGIN: ${{ inputs.begin }}
         run: |
           python -c "from metareferee.engines.native import fast; print('fast version:', fast.library() is not None)"
-          seq "$COUNT" | xargs -P 4 -I{} python validation/video_metamaterials.py run work --part "{}/$COUNT"
+          seq "$BEGIN" "$COUNT" | xargs -P 4 -I{} python validation/video_metamaterials.py run work --part "{}/$COUNT"
       - name: Compare
         if: always()
         run: |

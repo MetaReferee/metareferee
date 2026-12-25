@@ -35,4 +35,4 @@ A small difference is normal. Use smaller elements in both programs, for example
 
 ## What we found with CalculiX
 
-The program [verification/third_solver.py](../../verification/third_solver.py) compares both programs for textbook cells and random cells. CalculiX calculates in another way: with bricks instead of plane elements, and without any speed. It needs smaller elements for the same accuracy, so its curves are a little too high at first and come closer with each finer mesh.
+The program [verification/third_solver.py](../../verification/third_solver.py) compares both programs for textbook cells and random cells. CalculiX calculates in another way: with bricks instead of plane elements, and without any speed. The kind of brick matters a lot. The simplest one (`C3D8`) is too stiff when a thin wall bends and yields: in one random cell, its stress was up to 24% too high. The file therefore asks for bricks that can bend (`C3D8I`).

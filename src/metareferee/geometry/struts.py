@@ -257,8 +257,49 @@ def clearance(s: Struts, cell_mm: np.ndarray, tolerance: float = TOLERANCE) -> f
         reach *= 2
 
 
+def cut_block(s: Struts, cells: tuple[int, int, int], cut: tuple[bool, bool, bool]) -> Struts:
+    """A block of several cells whose lattice ends in the given directions. In the others, the block still repeats.
+
+    s: one cell of a lattice in space, as `normalise` returns it. Struts that leave the block are cut off at its border.
+    A strut that lies in a border plane across the last direction is left out, because it belongs to the plate there.
+    Positions count as shares of the block.
+    """
+    n, ends = np.asarray(cells), np.asarray(cut, bool)
+    steps = [np.arange(-2, k + 3) if e else np.arange(k) for k, e in zip(n, ends)]
+    copies = np.stack(np.meshgrid(*steps, indexing="ij"), -1).reshape(-1, 3)
+    begin = (s.nodes_fraction[s.start] + copies[:, None]).reshape(-1, 3)
+    way = np.tile(s.nodes_fraction[s.end] + s.shift - s.nodes_fraction[s.start], (len(copies), 1))
+    radius, first, last = np.tile(s.radius_mm, len(copies)), np.zeros(len(way)), np.ones(len(way))
+    inside = np.ones(len(way), bool)
+    for d in np.flatnonzero(ends):
+        a, w = begin[:, d], way[:, d]
+        flat = np.abs(w) < TOLERANCE
+        on_border = (np.abs(a) < TOLERANCE) | (np.abs(a - n[d]) < TOLERANCE)
+        inside &= ~flat | ((a > -TOLERANCE) & (a < n[d] + TOLERANCE) & ~(on_border & (d == 2)))
+        safe = np.where(flat, 1, w)
+        low, high = np.sort(np.stack([-a / safe, (n[d] - a) / safe]), axis=0)
+        first, last = np.where(flat, first, np.maximum(first, low)), np.where(flat, last, np.minimum(last, high))
+    inside &= last - first > TOLERANCE
+    begin, way, radius, first, last = (v[inside] for v in (begin, way, radius, first, last))
+    if not len(begin):
+        raise DesignError("No strut is left inside of this block.")
+    points = np.concatenate([begin + first[:, None] * way, begin + last[:, None] * way]) / n
+    turn = np.where(ends, 0, np.floor(points + TOLERANCE)).astype(int)
+    _, kept, number = np.unique(np.round(points - turn, 5) + 0.0, axis=0, return_index=True, return_inverse=True)
+    number = number.reshape(-1)
+    start, end, half = number[: len(begin)], number[len(begin) :], len(begin)
+    shift = turn[half:] - turn[:half]
+    swap = (start > end) | ((start == end) & (shift @ [4, 2, 1] < 0))
+    start, end = np.where(swap, end, start), np.where(swap, start, end)
+    shift = np.where(swap[:, None], -shift, shift)
+    _, once = np.unique(np.column_stack([start, end, shift]), axis=0, return_index=True)
+    return Struts((points - turn)[kept], start[once], end[once], shift[once], radius[once])
+
+
 def share_inside_others(shape: dict[str, np.ndarray], *, depth: float = 0.2, points: int = 3) -> float:
     """Share of the length of all struts that lies inside of other struts, although it did not at the start.
+
+    Two elements that begin at the same joint never count, because the struts of a joint are one piece there.
 
     shape: the final shape of an engine for struts, with the names used in engines/native/struts.py.
     depth: struts may be pressed into each other by this share of the sum of their radii, because every calculation of
@@ -276,7 +317,8 @@ def share_inside_others(shape: dict[str, np.ndarray], *, depth: float = 0.2, poi
     size, old_size = shape["size_mm"], shape["size_at_start_mm"]
     now, before = places(shape["nodes_mm"], size), places(shape["nodes_at_start_mm"], old_size)
     length = np.linalg.norm(now[points - 1 :: points] - now[::points], axis=1) if points > 1 else np.ones(len(a))
-    copies = np.stack(np.meshgrid(*[(-1, 0, 1)] * len(size), indexing="ij"), -1).reshape(-1, len(size))
+    ends = shape.get("ends", np.zeros(len(size), bool))  # directions in which nothing repeats
+    copies = np.stack(np.meshgrid(*[(0,) if e else (-1, 0, 1) for e in ends], indexing="ij"), -1).reshape(-1, len(size))
     tree, inside = cKDTree(now), np.zeros(len(now), bool)
     for m in copies:
         close = tree.sparse_distance_matrix(
@@ -286,6 +328,10 @@ def share_inside_others(shape: dict[str, np.ndarray], *, depth: float = 0.2, poi
         reach = radius[i] + radius[j]
         apart = np.linalg.norm(before[i] - before[j] - m * old_size, axis=1) > reach
         other = (strut[i] != strut[j]) | m.any()
+        e, h, moved = i // points, j // points, shape["element_shift"]
+        for p, ps in ((a[e], 0 * moved[e]), (b[e], moved[e])):  # do they share a node of the same copy of the block?
+            for q, qs in ((a[h], m), (b[h], moved[h] + m)):
+                other &= (p != q) | (np.abs(ps - qs) > 0.5).any(1)
         inside[i[(away < (1 - depth) * reach) & apart & other]] = True
     weight = np.repeat(length, points)
     return float(weight[inside].sum() / weight.sum())

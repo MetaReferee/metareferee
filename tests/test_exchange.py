@@ -76,7 +76,7 @@ def test_the_files_hold_the_whole_model(cell, between_plates):
     other = abaqus(between_plates)
     assert "*CONTACT PAIR" in other and "*FRICTION\n0.4" in other
     bricks = calculix(cell)
-    assert bricks.count("*EQUATION") == 2 * text.count("*EQUATION") and "TYPE=C3D8" in bricks
+    assert bricks.count("*EQUATION") == 2 * text.count("*EQUATION") and "TYPE=C3D8I," in bricks
     keys = lsdyna(between_plates)
     assert keys.startswith("*KEYWORD") and keys.rstrip().endswith("*END") and "never tried" in keys
     rows = keys.split("*ELEMENT_SHELL\n")[1].split("\n*")[0].splitlines()

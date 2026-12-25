@@ -190,7 +190,8 @@ def calculix(m: Model, *, first: float = 0.002, largest: float = 0.005) -> str:
         out += [f"{k + 1 + layer * count}, {x:.10g}, {y:.10g}, {layer * thick:.10g}"
                 for k, (x, y) in enumerate(m.nodes)]  # fmt: skip
     out += [f"{side}, {1.5 * m.size[0]:.6g}, 0., 0.", f"{load}, 0., {1.2 * m.size[1]:.6g}, 0."]
-    out += ["*ELEMENT, TYPE=C3D8, ELSET=CELL"]
+    # C3D8 would be the simplest brick, but it is far too stiff when a thin wall bends and yields: up to 24% in one cell
+    out += ["*ELEMENT, TYPE=C3D8I, ELSET=CELL"]
     for e, q in enumerate(m.quads):
         out.append(f"{e + 1}, " + ", ".join(str(n + 1) for n in [*q, *(q + count)]))
     out += [*_material(m), "*SOLID SECTION, ELSET=CELL, MATERIAL=SOLID"]
