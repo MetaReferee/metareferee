@@ -6,7 +6,9 @@ the user, under a name that depends on the source, the compiler, its switches an
 
 from __future__ import annotations
 
+import atexit
 import ctypes
+import functools
 import hashlib
 import os
 import pathlib
@@ -50,11 +52,29 @@ def _processor() -> str:
 
 
 def _folder() -> pathlib.Path:
+    """The cache folder. If somebody else could write into it, they could give us a harmful program to start.
+
+    In this case, a new private folder is used until this program ends.
+    """
     base = os.environ.get("METAREFEREE_CACHE") or os.path.join(
         os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "metareferee"
     )
     folder = pathlib.Path(base)
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return folder if _private(folder) else _own_folder()
+
+
+def _private(folder: pathlib.Path) -> bool:
+    if not hasattr(os, "getuid"):
+        return True  # Windows gives every user a protected home folder
+    facts = folder.stat()
+    return facts.st_uid == os.getuid() and not facts.st_mode & 0o022
+
+
+@functools.cache
+def _own_folder() -> pathlib.Path:
+    folder = pathlib.Path(tempfile.mkdtemp(prefix="metareferee-"))  # only this user can open it
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
     return folder
 
 
