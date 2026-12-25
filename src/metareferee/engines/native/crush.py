@@ -18,12 +18,11 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 import numpy as np
-import warp as wp
 from scipy.spatial import cKDTree
 
 from metareferee.core.cards_in import Material
 from metareferee.core.progress import roughly, tell
-from metareferee.engines.native import fast
+from metareferee.engines.native import fast, plain
 from metareferee.engines.native import kernels as K
 from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.quads import QuadMesh
@@ -93,7 +92,8 @@ class CrushResult:
     program: str = ""  # which of the two versions of the engine did the work
 
 
-_started = False
+wp = K.wp
+_started = wp is plain  # plain arrays need no start
 
 
 def _start_warp() -> None:
@@ -377,6 +377,10 @@ class Crush:
         looks, told = 0, began
         library = fast.library() if s.fast and s.device == "cpu" and self.cells == 1 else None
         self.quick = quick = fast.FastCell(self, library) if library is not None else None
+        if quick is None and wp is plain:
+            raise UnsupportedError(
+                "This computer has neither Warp nor a C compiler, and the crushing engine needs one of them."
+            )
         if quick is None and s.reduced:
             raise UnsupportedError("This replica of a published test needs a C compiler and an ordinary processor.")
         if s.material_damping and not s.reduced:

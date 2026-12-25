@@ -9,7 +9,10 @@ an element or a node belongs to.
 
 from __future__ import annotations
 
-import warp as wp
+try:
+    import warp as wp
+except ImportError:  # for example in a web browser
+    from metareferee.engines.native import plain as wp  # type: ignore[no-redef]
 
 wp.set_module_options({"enable_backward": False, "fast_math": False})
 

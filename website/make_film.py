@@ -25,6 +25,9 @@ POINTS = 44
 """So many points are kept along the edge of each hole."""
 BENT = 0.05
 """Walls with more plastic strain than this are marked."""
+Chain = list[tuple[int, int, int, int]]
+Shape = tuple[float, np.ndarray, np.ndarray, np.ndarray]
+"""Strain, positions of the nodes, size of the block, and largest plastic strain in each element."""
 
 
 class Film(Crush):
@@ -43,7 +46,7 @@ class Film(Crush):
             self.shapes.append((strain, self.w["x_new"].numpy().copy(), size, self.w["plastic"].numpy().max(1)))
 
 
-def chains(mesh: QuadMesh) -> list[list[tuple[int, int, int, int]]]:
+def chains(mesh: QuadMesh) -> list[Chain]:
     """The edge of every hole as a closed chain of (node, copy sideways, copy upwards, element)."""
     nodes, shift = mesh.edges()
     owner, after = mesh._free_sides() // 4, mesh.edge_neighbours()[:, 1]
@@ -62,26 +65,26 @@ def chains(mesh: QuadMesh) -> list[list[tuple[int, int, int, int]]]:
     return out
 
 
+def frame(shape: Shape, first: Shape, holes: list[Chain], height: float) -> dict[str, Any]:
+    """The outline of all holes at one strain. All lengths are whole numbers, and the height at the start is 3000."""
+    (strain, nodes, size, plastic), scale = shape, 3000 / height
+    moved = (nodes - nodes.mean(0) + first[1].mean(0) * size / first[2]) if len(nodes) else nodes
+    shapes, marks = [], []
+    for chain in holes:
+        at = np.linspace(0, len(chain), min(POINTS, len(chain)), endpoint=False).astype(int)  # evenly around the hole
+        points = np.array([moved[n] + np.array([i, j]) * size for n, i, j, _ in (chain[k] for k in at)])
+        points[:, 1] = size[1] - points[:, 1]  # on a screen, down is up
+        shapes.append(np.rint(points * scale).astype(int).ravel().tolist())
+        every = np.array([plastic[e] > BENT for *_, e in chain])
+        marks.append("".join("1" if part.any() else "0" for part in np.split(every, at[1:])))
+    return {"strain": round(float(strain), 4), "size": [round(float(v) * scale) for v in size],
+            "holes": shapes, "bent": marks}  # fmt: skip
+
+
 def film_file(film: Film, mesh: QuadMesh, name: str, density: float, x: np.ndarray, y: np.ndarray) -> dict[str, Any]:
-    """Everything that the page needs. All lengths are whole numbers, and the height at the start is 3000."""
-    unit, height = 30, float(mesh.size[1])
-    scale = 100 * unit / height
+    """Everything that the page needs."""
     holes = chains(mesh)
-    first = film.shapes[0]
-    frames = []
-    for strain, nodes, size, plastic in film.shapes:
-        moved = (nodes - nodes.mean(0) + first[1].mean(0) * size / first[2]) if len(nodes) else nodes
-        shapes, marks = [], []
-        for chain in holes:
-            keep = chain[:: max(1, round(len(chain) / POINTS))]
-            points = np.array([moved[n] + np.array([i, j]) * size for n, i, j, _ in keep])
-            points[:, 1] = size[1] - points[:, 1]  # on a screen, down is up
-            shapes.append(np.rint(points * scale).astype(int).ravel().tolist())
-            every = np.array([plastic[e] > BENT for *_, e in chain])
-            step = max(1, round(len(chain) / POINTS))
-            marks.append("".join("1" if every[k : k + step].any() else "0" for k in range(0, len(chain), step)))
-        frames.append({"strain": round(float(strain), 4), "size": [round(float(v) * scale) for v in size],
-                       "holes": shapes, "bent": marks})  # fmt: skip
+    frames = [frame(shape, film.shapes[0], holes, float(mesh.size[1])) for shape in film.shapes]
     end = min(frames[-1]["strain"], float(x[-1]))
     curve = np.interp(np.linspace(0, end, 241), x, y)
     return {

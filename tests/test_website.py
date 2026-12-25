@@ -25,7 +25,7 @@ class Page(HTMLParser):
         a = dict(attrs)
         if tag not in ("meta", "link", "input", "br", "img"):
             self.open.append(tag)
-        self.links += [a["href"]] if tag == "a" else []
+        self.links += [a["href"]] if tag == "a" and "href" in a else []
         self.loads += [a[k] for k in ("src", "href") if k in a and tag in ("script", "link", "img")]
         self.ids += [a["id"]] if "id" in a else []
 
@@ -68,7 +68,7 @@ def site(tmp_path_factory):
     return folder
 
 
-@pytest.mark.parametrize("name", ["index.html", "scoreboards.html", "lattices.html"])
+@pytest.mark.parametrize("name", ["index.html", "scoreboards.html", "lattices.html", "guess.html", "own.html"])
 @pytest.mark.parametrize("state", ["full", "empty"])
 def test_every_page_is_complete(site, state, name):
     text = (site / state / name).read_text(encoding="utf-8")

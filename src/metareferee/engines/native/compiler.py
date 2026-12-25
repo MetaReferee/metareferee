@@ -2,6 +2,9 @@
 
 Nothing is downloaded, and only files of this package are translated. The finished programs lie in the cache folder of
 the user, under a name that depends on the source, the compiler, its switches and the processor.
+
+A web browser has no compiler. There, the environment variable METAREFEREE_FAST_FILES names a folder with the finished
+programs.
 """
 
 from __future__ import annotations
@@ -100,6 +103,8 @@ def translated(source: pathlib.Path, load: Callable[[pathlib.Path], ctypes.CDLL]
     """
     if os.environ.get("METAREFEREE_FAST", "1") == "0":
         return None
+    if ready := os.environ.get("METAREFEREE_FAST_FILES"):  # a folder with programs that were translated elsewhere
+        return load(pathlib.Path(ready) / f"{source.stem}.so")
     found = [os.environ.get("CC"), "cc", "gcc", "clang"]
     compilers = [path for name in found if name and (path := shutil.which(name))]
     text = source.read_bytes()

@@ -6,6 +6,11 @@ name: website
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the pages, or only build and try them
+        type: boolean
+        default: true
   # push:
   #   branches: [main]
 
@@ -27,13 +32,23 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install -e . -c constraints.txt
+      - run: python -m pip install ziglang==0.17.1
+      - run: python website/browser_files.py _site/python
       - run: python website/build.py _site
+      - name: Try the crushing page in a real browser
+        run: |
+          npm install --no-save puppeteer-core@26.3.0
+          python website/in_browser.py honeycomb 899
+          python website/in_browser.py voronoi 387
+          node website/try_page.mjs _site page.jpg Honeycomb Foam
+          echo "PICTURE $(base64 -w0 page.jpg)"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
 
   publish:
     needs: build
+    if: inputs.publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
