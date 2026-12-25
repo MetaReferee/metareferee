@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from metareferee.cards.card import Card, plain, sign, signature_ok
-from metareferee.cards.page import badge, card_page, curve_svg
+from metareferee.cards.page import _shown, badge, card_page, curve_svg
 from metareferee.cards.picture import design_png
 from metareferee.core.design import Design
 from metareferee.core.result import RawResult
@@ -88,6 +88,13 @@ def test_a_rejected_design_gets_a_page_with_the_reason():
     card, raw = run_track("L", design)
     assert card.verdict == "rejected" and card.reasons and not raw and not card.results
     assert card.reasons[0].split(".")[0] in card_page(card, raw, design)
+
+
+def test_the_page_leaves_out_curves_and_matrices_and_shows_ratios_as_a_range():
+    assert _shown([[1, 2, 3]] * 3) is None and _shown([0.1] * 101) is None
+    assert _shown([1.0, 2.0, 3.0]) == "1, 2, 3" and _shown(None) == "not reached"
+    assert _shown({"12": -0.5, "21": -0.25}) == "-0.5 to -0.25" and _shown({"12": 0.3, "21": 0.3}) == "0.3"
+    assert _shown({"12": None}) == "not reached"
 
 
 def test_the_curve_picture():

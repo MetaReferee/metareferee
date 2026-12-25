@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from metareferee.cards.page import DOUBTS, FIGURES, card_page
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid
 from metareferee.core.result import RawResult
@@ -105,6 +106,21 @@ def test_a_third_mesh_is_only_used_when_the_first_two_differ(monkeypatch, error,
     assert card.results["strain_reached"] == 0.6
     quick, _ = run_track("C", textbook("square", density=0.2, cell_mm=1.0), quick=True)
     assert quick.verdict == "scored"  # the wall is exactly as many elements thick as the recipe asks for
+
+
+def test_the_page_draws_the_curve_and_names_every_figure(monkeypatch):
+    """The points of the curve once filled a row of the table, which pushed all other numbers out of sight."""
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", MadeUp)
+    monkeypatch.setattr("metareferee.tracks.crushing.get_engine", lambda name: MadeUp())
+    design = textbook("square", density=0.2, cell_mm=1.0)
+    card, raw = run_track("C", design)
+    page = card_page(card, raw, design)
+    cells = [c.split("</td>")[0] for c in page.split("<td")[1:]]
+    assert max(len(c) for c in cells) < 1500 and page.count("<polyline") == 2
+    assert "own engine (native-crush)" in page and "squeezed away)</text>" in page
+    drawn = {"strain", "stress_MPa"}
+    assert set(card.results) - set(FIGURES) == drawn and set(card.uncertainty) <= set(DOUBTS)
+    assert all(FIGURES[name][0] in page for name in card.results if name not in drawn)
 
 
 def test_a_first_peak_above_the_buckling_stress_is_pointed_out(monkeypatch):
