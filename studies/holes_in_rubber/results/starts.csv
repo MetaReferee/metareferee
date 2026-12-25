@@ -1,0 +1,17 @@
+part,sample,engine,across,flaw,start_strain,start_kPa,reached,outcome,seconds
+sample,1,fedoo-crush,4,random,0.0424,45.13,0.1,completed,408
+sample,1,fedoo-crush,4,sharp,0.0324,33.6,0.1,completed,411
+sample,2,fedoo-crush,4,random,0.0986,165.91,0.1344,stopped_early,1215
+sample,2,fedoo-crush,4,sharp,0.0782,125.85,0.15,completed,587
+sample,3-along,fedoo-crush,4,sharp,0.0166,15.22,0.05,completed,2905
+sample,5,fedoo-crush,4,random,0.161,203.6,0.1721,stopped_early,2284
+sample,5,fedoo-crush,4,sharp,0.1608,203.46,0.1717,stopped_early,2465
+sheet,1,fedoo-crush,4,official,0.028,25.08,0.1,completed,55
+sheet,1,fedoo-crush,4,sharp,0.0298,29.17,0.1,completed,56
+sheet,1,native-crush,4,official,0.0286,25.72,0.1,completed,661
+sheet,1,native-crush,4,sharp,0.0314,31.22,0.1,completed,511
+sheet,1,native-crush,6,sharp,0.031,30.72,0.1,completed,1673
+sheet,2,fedoo-crush,4,sharp,0.0754,111.43,0.15,completed,204
+sheet,3,fedoo-crush,4,sharp,0.0306,21.13,0.1,completed,167
+sheet,4,fedoo-crush,4,sharp,0.1308,88.25,0.25,completed,454
+sheet,5,fedoo-crush,4,sharp,0.1766,197.98,0.25,completed,468

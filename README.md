@@ -32,12 +32,23 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track L: stiffness, calculated with two separate methods | Works, still open for changes ("experimental") |
 | Track C: crushing of plane cells of plastic or rubber, with permanent bending, friction and contact | Works, experimental. A full test takes hours without a graphics card. |
 | Track D: how much stiffness is left when a strut lattice is printed imperfectly | Works, experimental. The size of the flaws is partly assumed. |
-| Second crushing engine, based on the free program fedoo | Works as a [separate plug-in](plugins/metareferee-engine-fedoo). It does not always reach the end of a test. |
+| Second crushing engine, based on the free program fedoo | Works as a [separate plug-in](plugins/metareferee-engine-fedoo). In a typical cell, its curve differs by 1.4% from that of the own engine. In very dense cells, it can stop before the end of a test. |
+| Comparison with measured tests | One published test of rubber sheets so far, see below. No printed plastic part has been compared yet. |
 | Energy figures from measured curves, curve errors and fair rankings | Works |
 | Tracks for target curves and for energy absorption, crushing of lattices in space | Not started |
 | Public leaderboard and web service | Not started |
 
 [project/STATE.md](project/STATE.md) lists what comes next, and [project/GATES.md](project/GATES.md) shows which requirements are met, with the evidence for each.
+
+## Compared with a real test
+
+In 2008, K. Bertoldi and four colleagues published a [test of rubber sheets with holes](https://doi.org/10.1016/j.jmps.2008.03.006). When such a sheet is pressed together, all its holes suddenly change their pattern at a certain point. We rebuilt whole samples on the computer, with up to 204 holes, and used the rubber law from the paper. The virtual test finds this point at 3.2%, 7.8%, 1.7% and 16.1% strain. The testing machine found it at 4%, 7%, 1.5% and 15%.
+
+![Top: three rubber sheets with holes before the test. Middle: the same sheets after the change. In sample 1, the round holes become ovals that point up and sideways in turn. Sample 3 bends in one long wave. In sample 5, the holes of neighbouring rows lean in opposite directions. Bottom: stress against strain. The measured points lie close to the calculated curves.](studies/holes_in_rubber/samples.png)
+
+*Top: before the test. Middle: the calculated shapes. Bottom: the calculated curves. Circles and triangles mark the measured start of the change.*
+
+This is one kind of test with one kind of rubber. [The study](studies/holes_in_rubber) explains the details, and it also tells what went wrong at first.
 
 ## A first finding: small leads do not survive printing
 
