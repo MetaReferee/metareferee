@@ -73,6 +73,27 @@ rule-of-thumb = "my_package:RuleOfThumb"
 metareferee selftest rule-of-thumb
 ```
 
+## Compare your program with ours
+
+You can compare results without writing any plug-in. The study [plane_calibration](../../studies/plane_calibration) crushed 20 plane cells with two separate programs. Its file [round_3_curves.csv](../../studies/plane_calibration/results/round_3_curves.csv) holds all curves. This short script gives you one of the cells, with the same mesh and the same small flaw that both programs used:
+
+```python
+import numpy as np
+
+from metareferee.core.cards_in import Material, Recipe
+from metareferee.engines.native.engine import cell_mesh
+from metareferee.geometry.library import random_cell
+
+design = random_cell(103)  # design.shape.solid holds the cell as a table of 96 x 96 pixels
+rules = Recipe.load("crush-cell-2d").settings | {"cells": [1, 1]}
+material = Material.load("house-plastic-1")  # material.hardening is its table of true stress and plastic strain
+mesh, facts = cell_mesh(design, rules, 4, material)
+np.savez("cell_103.npz", corners=mesh.corners)  # the four corners of each element
+print(facts["elements"])
+```
+
+The rules of the test are in [section 7 of the design document](../design.md). Please tell us if your curves differ from ours. An error that somebody finds helps us more than praise.
+
 ## Rules for engines
 
 1. **Never change the design.** An engine may cut it into elements, but it may not move joints or thicken struts.
