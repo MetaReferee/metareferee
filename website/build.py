@@ -272,6 +272,9 @@ table or surface equation.</p>
 <p>If you have a program that designs cells for wanted stress curves, let it answer a public set of targets and send in the
 designs. <a href="{FILES}/docs/guides/submit-a-method.md">This guide</a> leads from the targets to the score. The referee
 calculates every design again. Curves that come with a submission are never used.</p>
+<h2>Do you review a paper on lattices?</h2>
+<p>One cell or a block of cells? Perfect or with flaws? The answer can change the absorbed energy several times over.
+<a href="{FILES}/docs/guides/for-reviewers.md">Nine questions</a> show what a paper should state, and why.</p>
 <h2>How the answer is checked</h2>
 <p>Two separate programs crush the plane cells. If they disagree by more than 10%, the card says "unresolved" and gives no
 rank. Every run keeps an account of all energy that goes in and comes out. The physics is tested against exact answers

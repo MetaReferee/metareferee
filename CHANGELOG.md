@@ -12,6 +12,8 @@ The newest changes come first. Recipe versions are independent of the version of
 - New command `metareferee guess` (in preparation): a trained network guesses the crushing curve of a square plane cell in a moment. The program is ready, and the network will follow when its training data is complete.
 - Submissions can arrive as a pull request. An automatic check reads the files, but never runs anything from them. See [submissions](submissions).
 - New command `metareferee export`: writes the crushing test of a plane cell as an input file for CalculiX, Abaqus or LS-DYNA. See the guide [Repeat a test in your own solver](docs/guides/other-solvers.md).
+- Version 0.1.0.dev3: a mesh must show every wall and every gap of the design. If it does not, it becomes finer. Before, a thin wall could get lost without a message. No published result is affected, see [ERRORS.md](project/ERRORS.md).
+- New material `house-steel-1`: stainless steel 316L from a laser printer, with a published law. Recipes `crush-cell-2d` 0.8 and `energy-cell-2d` 0.2 accept it. For the other materials, nothing changes.
 - New on the website: visitors draw a cell, and the crushing engine runs inside their browser. A second page is a guessing game about stiffness and energy.
 - The crushing engine works without Warp if a C compiler or a ready-made program is there. Before, Warp was always needed.
 - New Track F (experimental): warns at which compression the solid could begin to crack, for several values of the elongation at break.

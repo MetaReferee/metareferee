@@ -31,7 +31,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Check that a printer can make it | Works for right-angled cells. The two printer profiles are assumed values, not measurements. |
 | Track L: stiffness, calculated with two separate methods | Works, still open for changes ("experimental") |
 | Track B: the stress at which a lattice buckles, in patterns that repeat after up to eight cells | Works, experimental. Plane cells of every kind, and slender struts in space. |
-| Track C: crushing of plane cells of plastic or rubber, with permanent bending, friction and contact | Works, experimental. A full test takes from ten minutes to a few hours on an ordinary computer. |
+| Track C: crushing of plane cells of plastic, rubber or printed steel, with permanent bending, friction and contact | Works, experimental. A full test takes from ten minutes to a few hours on an ordinary computer. |
 | Track D: how much stiffness is left when a strut lattice is printed imperfectly | Works, experimental. The size of the flaws is partly assumed. |
 | Second crushing engine, based on the free program fedoo | Works as a [separate plug-in](plugins/metareferee-engine-fedoo). In a typical cell, its curve differs by 1.4% from that of the own engine. In very dense cells, it can stop before the end of a test. |
 | Comparison with measured tests | One published test of rubber sheets so far, see below. No printed plastic part has been compared yet. |
@@ -133,6 +133,7 @@ Below this part, the card lists how certain the result is, all checks, all calcu
 | [Let an AI assistant ask the referee](docs/guides/ask-with-an-assistant.md) | People who design with an AI assistant |
 | [Repeat a test in your own solver](docs/guides/other-solvers.md) | People who use Abaqus, LS-DYNA or CalculiX |
 | [Connect another solver](docs/guides/add-a-solver.md) | People who write simulation programs |
+| [Check a paper on lattices: nine questions](docs/guides/for-reviewers.md) | People who review papers or choose a lattice for a product |
 | [A referee in 200 lines](examples/referee_in_200_lines.py) | People who want to see the idea without the package |
 | [Make an animation of a crushing test](examples/crushing_film.py) | People who want to show how a cell folds |
 

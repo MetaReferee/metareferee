@@ -3,6 +3,7 @@
     python datasets/mr_2d/generate.py run --part 3/800 --each 1000        a part of the coarse runs
     python datasets/mr_2d/generate.py run --part 3/800 --each 200 --fine  a fifth of the cells again with a finer mesh
     python datasets/mr_2d/generate.py run --part 3/800 --each 1000 --rough    all cells with the test of the guesser
+    python datasets/mr_2d/generate.py run --only datasets/mr_2d/again.json    only the cells of a list
     python datasets/mr_2d/generate.py pictures pictures.npz               only the pictures, which takes half an hour
     python datasets/mr_2d/generate.py collect lines.txt out               put the printed lines together
 
@@ -67,8 +68,6 @@ def crush(family: str, number: int, material: str, kind: str) -> dict:
     options = {"across": recipe.settings["elements_across_wall"][1]} if fine else {}
     engine, solid = get_engine("native-crush"), Material.load(material)
     r = engine.run(design, recipe, solid, **options)
-    if r.outcome == "failed" and "separate parts" in r.reason:  # a neck is narrower than an element
-        r = engine.run(design, recipe, solid, across=9)
     row = {"family": family, "number": number, "material": material, "kind": kind, "picture": check_sum(design),
            "recipe": f"{recipe.name} {recipe.version}", "engine": r.engine_version, "outcome": r.outcome,
            "reason": r.reason, "seconds": round(time.perf_counter() - began, 1)}  # fmt: skip
@@ -85,7 +84,11 @@ def crush(family: str, number: int, material: str, kind: str) -> dict:
 
 def run(a: argparse.Namespace) -> None:
     part, parts = map(int, a.part.split("/"))
-    for family, number in jobs(a.each)[part - 1 :: parts]:
+    chosen = jobs(a.each)
+    if a.only:
+        listed = {(family, number) for family, number in json.loads(pathlib.Path(a.only).read_text())["cells"]}
+        chosen = [c for c in chosen if c in listed]
+    for family, number in chosen[part - 1 :: parts]:
         print("RESULT " + json.dumps(crush(family, number, a.material, a.kind)), flush=True)
 
 
@@ -113,7 +116,9 @@ def collect(a: argparse.Namespace) -> None:
         if line.startswith("RESULT "):
             r = json.loads(line[7:])
             r.setdefault("kind", "fine" if r.get("fine") else "coarse")  # the first runs had no third kind
-            rows[r["material"], r["kind"], r["family"], r["number"]] = r
+            key = r["material"], r["kind"], r["family"], r["number"]
+            if key not in rows or r["engine"] >= rows[key]["engine"]:  # a cell that was calculated again
+                rows[key] = r
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     pictures = known_pictures(a.pictures)
@@ -163,6 +168,7 @@ def main() -> None:
     c.add_argument("--part", default="1/1")
     c.add_argument("--each", type=int, default=1000, help="cells of each family")
     c.add_argument("--material", default="house-plastic-1")
+    c.add_argument("--only", help="a file with the names of single cells, such as again.json")
     how = c.add_mutually_exclusive_group()
     how.add_argument("--fine", action="store_const", const="fine", dest="kind", help="mesh and speed of the recipe")
     how.add_argument("--rough", action="store_const", const="rough", dest="kind", help="the test of the fast guesser")

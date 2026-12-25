@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: crush-cell-2d-rough
 track: C
-version: "0.1"
+version: "0.2"
 status: experimental
 test: crushing
 summary: A very rough and fast version of crush-cell-2d. It feeds the fast guesser and never gives a score.
@@ -19,10 +19,10 @@ settings:                       # the same as in crush-cell-2d-data 0.1 where no
   outline: smooth
   corner_radius: 0.25
   elements_across_wall: [2, 2]  # half as many
-  elements_along_cell: 24       # less than half as many
+  elements_along_cell: 32       # instead of 53
   smallest_element: 0.004
   reduced: true                 # elements with a single point, which are faster and not too stiff in thin walls
-  speed: 1.6e-2                 # eight times as fast
+  speed: 8.0e-3                 # four times as fast
   sound_poisson: 0.35
   swings_before_buckling: 10
   longest_slow_start: 10

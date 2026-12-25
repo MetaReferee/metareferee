@@ -300,15 +300,15 @@ def test_thick_walls_still_get_enough_elements():
     assert sizes == pytest.approx([10 / 80 * 6 / 4, 10 / 80, 10 / 80 * 6 / 9])
 
 
-def test_a_mesh_that_falls_apart_is_followed_by_a_finer_one(recipe, monkeypatch):
-    """This cell has a very narrow connection. A coarse mesh misses it, and the stress would be zero without a warning."""
+def test_a_mesh_that_would_cut_a_wall_becomes_finer(recipe, monkeypatch):
+    """This cell has a very narrow connection. With the usual size, the coarse mesh would fall into two parts."""
     monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
     changes = {"elements_across_wall": [4, 6], "strain": 0.02, "smallest_element": 0.004, "outline": "smooth"}
     rough = Recipe(**{**recipe.__dict__, "settings": {**recipe.settings, **changes}})
     card, raw = run_track("C", random_cell(107), recipe=rough)
-    assert raw[-1].outcome == "failed" and "separate parts" in raw[-1].reason
-    assert raw[0].outcome == "completed" and card.results["stress_MPa"][-1] > 1
-    assert any("gave no curve" in t for t in card.notes)
+    across = [r.health["elements_across_wall"] for r in raw]
+    assert len(raw) == 2 and across == pytest.approx([6, 6], abs=0.5)  # instead of 6 and 4
+    assert all(r.outcome == "completed" for r in raw) and card.results["stress_MPa"][-1] > 1
 
 
 def test_a_snap_is_named_as_such(recipe, monkeypatch):

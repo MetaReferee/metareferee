@@ -16,6 +16,7 @@ from scipy.sparse.csgraph import connected_components
 
 from metareferee.core.design import Design, Grid, Struts
 from metareferee.errors import DesignError, UnsupportedError
+from metareferee.geometry.grids import grid_pieces, holes
 
 Level = Callable[[np.ndarray, np.ndarray], np.ndarray]
 """A function of x and y in millimetres that is above zero inside the solid."""
@@ -171,17 +172,9 @@ class QuadMesh:
         return count - len(np.unique(part[self.bottom | self.top])) if self.plates else count - 1
 
 
-def overlap_share(mesh: QuadMesh) -> float:
-    """Share of the solid that lies on top of other solid, in the cell or in one of its neighbours.
-
-    Walls can touch, but they can never pass through each other. The cell is covered with points, about four along
-    each side of an element, and the elements around every point are counted. The answer is exactly zero when
-    nothing overlaps.
-    """
-    x = mesh.corners
-    step = np.sqrt(np.median(mesh.areas)) / 4
-    count = np.maximum(np.round(mesh.size / step), 1).astype(int)
-    step = mesh.size / count
+def elements_around(mesh: QuadMesh, count: np.ndarray) -> np.ndarray:
+    """The number of elements that lie around each of count[0] x count[1] evenly spread points of the cell."""
+    x, step = mesh.corners, mesh.size / count
     hits = np.zeros(tuple(count), np.int32)
     # the points lie a little off the regular places, so that none of them sits exactly on an edge
     first = np.ceil(x.min(1) / step - 0.4142).astype(int)
@@ -196,7 +189,44 @@ def overlap_share(mesh: QuadMesh) -> float:
             inside &= side[..., 0] * away[..., 1] > side[..., 1] * away[..., 0]
         found = at[inside]
         np.add.at(hits, (found[:, 0] % count[0], found[:, 1] % count[1]), 1)
+    return hits
+
+
+def overlap_share(mesh: QuadMesh) -> float:
+    """Share of the solid that lies on top of other solid, in the cell or in one of its neighbours.
+
+    Walls can touch, but they can never pass through each other. The cell is covered with points, about four along
+    each side of an element, and the elements around every point are counted. The answer is exactly zero when
+    nothing overlaps.
+    """
+    hits = elements_around(mesh, np.maximum(np.round(4 * mesh.size / np.sqrt(np.median(mesh.areas))), 1).astype(int))
     return float(np.maximum(hits - 1, 0).sum() / max(hits.sum(), 1))
+
+
+def differences(mesh: QuadMesh, solid: np.ndarray) -> tuple[int, int]:
+    """How the mesh of a cell differs from its picture: the number of walls with a gap, and of gaps that were closed.
+
+    A wall has holes on both of its sides. If one hole of the mesh lies over two holes of the picture, the wall between
+    them has a gap. If one hole of the picture lies under two holes of the mesh, a narrow gap was filled with solid.
+    """
+    around = (True, not mesh.plates)
+    empty = elements_around(mesh, np.array(solid.shape)) == 0
+    copies = (2, 1) if mesh.plates else (2, 2)  # two copies side by side show whether a hole opens towards its own copy
+    empty, solid = np.tile(empty, copies), np.tile(solid, copies)
+    # the picture is read strictly in both ways: where squares touch at a corner only, nobody can say what is right
+    loose, tight = holes(solid, around), grid_pieces(~solid, around)[0]
+    return _merged(grid_pieces(empty, around)[0], loose), _merged(tight, holes(~empty, around))
+
+
+def _merged(ours: np.ndarray, theirs: np.ndarray) -> int:
+    """How many holes of the second numbering lie in a hole of the first one together with another hole."""
+    both = (ours >= 0) & (theirs >= 0)
+    if not both.any():
+        return 0
+    pairs, points = np.unique(np.column_stack([ours[both], theirs[both]]), axis=0, return_counts=True)
+    whole = np.bincount(theirs[theirs >= 0])
+    pairs = pairs[points > 0.2 * whole[pairs[:, 1]]]  # the edge of a hole may touch a tiny part of the next one
+    return int(np.maximum(np.bincount(pairs[:, 0]) - 1, 0).sum()) if len(pairs) else 0
 
 
 def pixel_mesh(solid: np.ndarray, size: np.ndarray, *, refine: int = 1, plates: bool = False) -> QuadMesh:

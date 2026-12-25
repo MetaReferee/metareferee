@@ -106,8 +106,8 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 2. **Contact.** Friction is 0.4 everywhere. The block can also touch its own copies.
 3. **Shape.** The mesh follows the smooth outline of the walls. Joints between struts are rounded by a quarter of the wall thickness, because a perfectly sharp corner has no definite stress. The outline carries a fixed shape error, so that buckling is not missed: a random wave of 1% of the wall thickness, and 5% in the shape in which the walls bend shortly before they buckle.
 4. **End.** The test ends at 60% strain. It ends earlier when all holes are closed: the solid fills at least 90% of the space that is left, and the stress exceeds ten times the average up to the second plateau end.
-5. **Materials.** One hard plastic and one rubber. Each card is for one material.
-6. **Mesh.** The thinnest wall is four and then six elements thick. The cell is also at least 53 and then 80 elements wide, because thick walls can enclose narrow holes. A third, finer mesh follows if the first two curves differ by more than 10%.
+5. **Materials.** A hard plastic, a rubber and a printed stainless steel. Each card is for one material. The plastic is the first choice.
+6. **Mesh.** The thinnest wall is four and then six elements thick. The cell is also at least 53 and then 80 elements wide, because thick walls can enclose narrow holes. A third, finer mesh follows if the first two curves differ by more than 10%. The mesh must also show every wall and every gap of the design. The program compares the holes of the mesh with the holes of the design, and it makes the elements smaller, if this is needed, until both are the same.
 7. **Speed.** The highest loading speed is a thousandth of the speed of sound in the solid. For rubber, the speed of sound in an equally stiff plastic counts. Sound is much faster in rubber, because rubber hardly changes its volume, but its walls do not bend faster. Cells with thin walls start much more slowly, see below.
 8. **Damping.** A weak resistance against fast movement calms the cell after a sudden change of shape.
 
