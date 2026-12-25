@@ -44,7 +44,11 @@ def design(name: str) -> Design:
 def exact_figures(r: RawResult) -> dict[str, float | None]:
     """First peak and plateau of the complete curve. The printed points are too far apart for a sharp peak."""
     if "figures" in r.health:
-        return r.health["figures"]
+        found, (x, y) = dict(r.health["figures"]), curve(r)
+        if found["plateau_MPa"] is None and x[-1] > 0.39:  # some runs ended a hair before 40%
+            late = x > 0.2 - 1e-9
+            found["plateau_MPa"] = float(np.trapezoid(y[late], x[late]) / (x[-1] - 0.2))
+        return found
     e = energy_figures(*curve(r)) if curve(r)[0][-1] > 0.01 else None
     names = ("first_peak_MPa", "first_peak_strain", "plateau_MPa")
     return {n: getattr(e, n) and float(f"{getattr(e, n):.5g}") for n in names} if e else dict.fromkeys(names)
