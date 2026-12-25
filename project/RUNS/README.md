@@ -17,6 +17,7 @@ Large calculations run on computers of GitHub. Each run has a public page with i
 | Rules of the test | [51709623695](https://github.com/MetaReferee/metareferee/actions/runs/51709623695) | `8339643` | [studies/rules_matter](../../studies/rules_matter) |
 | Rules of the test, only "two plates", repeated | [51736882890](https://github.com/MetaReferee/metareferee/actions/runs/51736882890) | `5e7ed0b` | [studies/rules_matter](../../studies/rules_matter) |
 | Example cards | [51717949132](https://github.com/MetaReferee/metareferee/actions/runs/51717949132) | `575ee44` | [examples/cards](../../examples/cards) |
+| One cell or a block, twelve new cells | [51755767149](https://github.com/MetaReferee/metareferee/actions/runs/51755767149) | `7a99039` | [studies/one_cell_or_block](../../studies/one_cell_or_block/PLAN.md) |
 | Rubber sheets with holes | [51737883246](https://github.com/MetaReferee/metareferee/actions/runs/51737883246) | `ab0144c` | [studies/holes_in_rubber](../../studies/holes_in_rubber) |
 
 All runs took place on 24 and 25 December 2026. They used the ordinary computers that GitHub offers to public projects free of charge, with four processor cores and without a graphics card.

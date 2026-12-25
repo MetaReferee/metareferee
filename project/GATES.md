@@ -29,7 +29,7 @@ Each stage of the plan ends at a gate. A gate is passed only when a person has a
 | Requirement | State | Evidence |
 | --- | --- | --- |
 | Median curve error at most 0.08 for 50 published curves, and below 0.15 for four in five | **Not run** | Everything is prepared in [validation/](../validation). The owner has to decide about the download of 9.9 GB, see question 4 in `QUESTIONS.md`. |
-| At least one finding beyond the original papers | Evidence exists | [studies/imperfect_lattices](../studies/imperfect_lattices): small leads in a ranking do not survive printing flaws |
+| At least one finding beyond the original papers | Evidence exists | [studies/imperfect_lattices](../studies/imperfect_lattices): small leads in a ranking do not survive printing flaws. [studies/rules_matter](../studies/rules_matter): a single repeating cell can take in several times as much energy as a block of cells. |
 | At least three outside groups would use the tool | **Open** | Only people can do this. The letters are ready. |
 
 The work of Stage 2 itself:
@@ -40,6 +40,7 @@ The work of Stage 2 itself:
 | Own crushing engine on an ordinary processor | Done, also for graphics cards in principle, but never tried on one |
 | Replica R1 (VideoMetamaterials) | Recipe and programs ready, not run with the published data |
 | Replica R4 (stretched rubber sheets) | Not started. The engine cannot stretch and shear a cell at the same time yet. |
-| Ten designs with small flaws, a finer mesh and other rules | [imperfect_crushing](../studies/imperfect_crushing), [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) and [rules_matter](../studies/rules_matter), with 12 to 20 designs each |
+| Ten designs with small flaws, a finer mesh and other rules | Done, with 12 to 20 designs each: [imperfect_crushing](../studies/imperfect_crushing), [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) and [rules_matter](../studies/rules_matter) |
+| A first comparison with a measured test (not asked for by the plan) | [holes_in_rubber](../studies/holes_in_rubber): rubber sheets with holes |
 
 **The decision to go on, to change course or to stop belongs to the owner.** Stages 3 to 7 (more materials and lattices in space, the leaderboard, datasets and training, the web service) have not been started.
