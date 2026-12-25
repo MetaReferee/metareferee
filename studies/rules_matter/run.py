@@ -52,7 +52,7 @@ def run(a: argparse.Namespace) -> None:
     if a.rule:
         base.LONGEST_SECONDS = 5 * 3600
         (folder / a.rule).mkdir(parents=True, exist_ok=True)
-        return base.one(folder / a.rule, a.cell, "native-crush:4", RULES[a.rule])
+        return base.one(folder / a.rule, a.cell, f"{a.engine}:4", RULES[a.rule])
     settings = Recipe.load("crush-cell-2d").settings | {"cells": [1, 1]}
     try:
         elements = cell_mesh(base.design(a.cell), settings, 4)[1]["elements"]
@@ -80,12 +80,13 @@ def figures(d: dict[str, Any]) -> tuple[float, float]:
 
 
 def report(a: argparse.Namespace) -> None:
-    folder, found = pathlib.Path(a.out), {}
+    folder, found, second = pathlib.Path(a.out), {}, {}
     text = pathlib.Path(a.lines).read_text().splitlines()
     for line in text:
         if "RESULT {" in line:
             d = json.loads(line[line.index("{") :])
-            found[d["cell"], next(k for k, v in RULES.items() if v == d["changes"])] = d
+            kept = found if d["engine"] == "native-crush" else second
+            kept[d["cell"], next(k for k, v in RULES.items() if v == d["changes"])] = d
     energy, plateau = (
         np.array([[figures(found[c, r])[k] if (c, r) in found else np.nan for r in RULES] for c in base.CELLS])
         for k in (0, 1)
@@ -127,6 +128,7 @@ def report(a: argparse.Namespace) -> None:
         table = csv.DictWriter(f, list(rows[0]))
         table.writeheader()
         table.writerows(rows)
+    second_opinion(folder, found, second)
     with (folder / "curves.csv").open("w", newline="") as f:
         points = [
             [c, r, round(float(e), 4), s] for (c, r), d in found.items() for e, s in zip(base.AT, d["stress_MPa"])
@@ -154,12 +156,28 @@ def patterns(a: argparse.Namespace) -> None:
             print(cell, *(f"{v:.4g}" for v in stress), found[1].cells, flush=True)
 
 
+def second_opinion(folder: pathlib.Path, found: dict, second: dict) -> None:
+    """Runs of the second engine beside those of the own one: energy, and the typical gap between both curves."""
+    with (folder / "second_engine.csv").open("w", newline="") as f:
+        table = csv.writer(f)
+        table.writerow(["cell", "rule", "energy_own_engine_MPa", "energy_second_engine_MPa", "gap_between_curves"])
+        for key, d in second.items():
+            x, y = (np.array(e["stress_MPa"], float) for e in (found[key], d))
+            n = min(len(x), len(y))
+            gap = float(np.sqrt(((x[:n] - y[:n]) ** 2).sum() / (x[:n] ** 2).sum()))
+            table.writerow([*key, *(f"{figures(e)[0]:.5g}" for e in (found[key], d)), f"{gap:.4f}"])
+            print(*key, f"gap between the curves of both engines: {gap:.1%}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Crush 20 plane cells under ten sets of rules.")
     p.add_argument("action", choices=["run", "report", "patterns"])
     p.add_argument("out")
     p.add_argument("--cell", choices=base.CELLS)
     p.add_argument("--rule", choices=list(RULES), help="only this run")
+    p.add_argument(
+        "--engine", default="native-crush", help="fedoo-crush for a second opinion, only together with --rule"
+    )
     p.add_argument("--lines", help="text file with RESULT lines (needed for the report)")
     a = p.parse_args()
     pathlib.Path(a.out).mkdir(parents=True, exist_ok=True)
