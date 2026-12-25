@@ -61,6 +61,18 @@ The page in the folder `cards` also shows the curve and the shape of the cell.
 
 The strain is the share of the height that is squeezed away. The stress is the force divided by the area of the whole cell, not only of its walls.
 
+### Is the tested block large enough?
+
+The test presses a block of 2 × 2 cells together. Some cells need more company to show their weakest pattern. The card of the square grid therefore ends with this note:
+
+```text
+note: A large part may be weaker than this card says. Its walls would begin to buckle at 5.64 MPa, in a pattern
+that repeats only after 1 × 8 cells or more (sideways × along the load). The tested block of 2 × 2 cells cannot
+show this pattern and begins to buckle at 8.31 MPa.
+```
+
+In this pattern, whole columns of cells lean to and fro in a long wave. A part with many rows can do this, and the small block cannot. So the numbers on the card are too high for a large part. A honeycomb gets no such note, because its first pattern repeats after a single cell. The study [rules_matter](../../studies/rules_matter) shows how much the number of cells can matter.
+
 ## 4. Ask for a second opinion
 
 The quick version uses a coarse mesh and only one program, so it is never valid for a comparison. The complete test repeats the calculation with a finer mesh and then with a second, separately written program:
