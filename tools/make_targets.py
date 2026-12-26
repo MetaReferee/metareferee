@@ -36,6 +36,8 @@ SETS = {"mr-2d-dev": ("tune", 80, 20), "mr-2d-test": ("test", 160, 40)}
 SPARE = 1.3
 """Some cells are not certain enough, or their holes close too early, so more of them are crushed than needed."""
 SEED = 20261225
+UNSURE = {("symmetric", 731), ("symmetric", 936), ("symmetric", 980)}
+"""Their drawing depended a little on the processor, so nobody knows which one was crushed. See project/ERRORS.md."""
 
 
 def choose(a: argparse.Namespace) -> None:
@@ -111,7 +113,7 @@ def collect(a: argparse.Namespace) -> None:
         (a.out / folder).mkdir(parents=True, exist_ok=True)
     for name, cells in json.loads(a.cells.read_text()).items():
         _, wanted, drawn = SETS[name]
-        found = [rows[name, n, k] for n, k in cells if (name, n, k) in rows]
+        found = [rows[name, n, k] for n, k in cells if (name, n, k) in rows and (n, k) not in UNSURE]
         good = [r for r in found if r["verdict"] == "scored" and r.get("reached", 0) >= STRAIN[-1] - 1e-6][:wanted]
         targets = [
             {"name": f"cell-{k + 1:03d}", "kind": "cell", "stress_MPa": r["stress_MPa"]} for k, r in enumerate(good)
@@ -128,7 +130,10 @@ def collect(a: argparse.Namespace) -> None:
         other = name.replace("mr-2d", "predict-2d")
         shown = []
         for k, r in enumerate(good):
-            picture = np.unpackbits(pictures[r["family"], r["number"]]).astype(bool).reshape(PIXELS, PIXELS)
+            packed = pictures.get((r["family"], r["number"]))
+            if packed is None:  # the coarse test of the data set gave no curve for this cell, but the official one did
+                packed = np.packbits(data_cell(r["family"], r["number"]).shape.solid)
+            picture = np.unpackbits(packed).astype(bool).reshape(PIXELS, PIXELS)
             entry = {"name": f"cell-{k + 1:03d}", "family": r["family"], "number": r["number"]}
             shown.append(entry | {"picture": pack_array(picture), "stress_MPa": r["stress_MPa"]})
         about = {k: data[k] for k in ("recipe", "recipe_version", "material", "licence", "strain")}

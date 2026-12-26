@@ -5,7 +5,7 @@ import pytest
 
 from metareferee.cards.page import DOUBTS, FIGURES, card_page
 from metareferee.core.cards_in import Material, Recipe
-from metareferee.core.design import Design, Grid, cube
+from metareferee.core.design import Design, Grid
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget
 from metareferee.engines.native.engine import NativeCrush, as_reported, cell_mesh, upright, wall_thickness
@@ -210,12 +210,13 @@ def test_rubber_is_a_second_material_with_its_own_card(recipe):
         run_track("C", textbook("honeycomb", density=0.3), recipe=recipe, material="unit-elastic")
 
 
-def test_solids_in_space_are_refused_with_a_reason():
-    """Lattices of struts in space have their own engine. Walls and cubes in space have none so far."""
+def test_a_cell_that_no_engine_can_crush_gets_a_reason():
+    """The engine for solids in space needs a cell with right angles."""
     solid = np.ones((8, 8, 8), bool)
     solid[2:6, 2:6] = solid[:, 2:6, 2:6] = solid[2:6, :, 2:6] = False
-    card, raw = run_track("C", Design("cubes", Grid(solid), cube(10)), quick=True)
-    assert card.verdict == "failed" and "lattices of struts" in card.reasons[0] and raw[0].outcome == "unsupported"
+    slanted = np.array([[10.0, 0, 0], [3.0, 10.0, 0], [0, 0, 10.0]])
+    card, raw = run_track("C", Design("slanted", Grid(solid), slanted), quick=True)
+    assert card.verdict == "failed" and "right angles" in card.reasons[0] and raw[0].outcome == "unsupported"
 
 
 def test_the_load_direction_turns_the_cell():
