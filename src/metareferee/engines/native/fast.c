@@ -529,8 +529,8 @@ double cell_weigh(Cell *c, double limit) {
 
 /* What one node on a free edge hands over to itself and to the segments that it touches */
 typedef struct {
-    int32_t count, a[4], b[4];
-    double fx[4], fy[4], stiff[4], at[4], plate_x, plate_y, plate_stiff;
+    int32_t count, pulls, a[4], b[4], to[4];
+    double fx[4], fy[4], stiff[4], at[4], pull_x[4], pull_y[4], plate_x, plate_y, plate_stiff;
 } Push;
 
 typedef struct {
@@ -571,13 +571,32 @@ static inline void add_outward(const double *side, double *out) {
     if (length > 0) out[0] += side[1] / length, out[1] -= side[0] / length;
 }
 
+/* A node and the next segment but one on the same edge. They only touch in a tight fold. The edge between them can be
+squeezed until it is shorter than the distance at which surfaces begin to push. Then the push must begin at the length
+of this edge, or it would jump on and off while the fold opens and closes, and would create energy. Returns this length,
+and 1 or 2 for the end of the segment at which the edge lies. */
+static int neighbour(const Cell *c, int32_t i, int32_t t, double px, double py, const double *side, double *length) {
+    const int32_t before = c->beside[2 * t], after = c->beside[2 * t + 1];
+    double edge[2];
+    if (before >= 0 && c->segment[2 * before] == i) {
+        segment_vector(c, before, edge);
+        if (fabs(edge[0] + px) + fabs(edge[1] + py) < 1e-6 * c->distance) return *length = sqrt(px * px + py * py), 1;
+    }
+    if (after >= 0 && c->segment[2 * after + 1] == i) {
+        const double qx = px - side[0], qy = py - side[1];
+        segment_vector(c, after, edge);
+        if (fabs(edge[0] - qx) + fabs(edge[1] - qy) < 1e-6 * c->distance) return *length = sqrt(qx * qx + qy * qy), 2;
+    }
+    return 0;
+}
+
 static void touch(Cell *c, int64_t k, Push *push, Touched *s) {
     const int32_t i = c->edge_node[k], *near = c->near + NEAR * k;
     const double d0 = c->distance, kt = 0.5 * c->k, x = c->x[i], y = c->y[i], *shift = c->near_shift + 2 * NEAR * k;
-    int found = 0, ids[4];
-    double gaps[4], ats[4], nx[4], ny[4];
+    int found = 0, ids[4], ends[4];
+    double gaps[4], ats[4], nx[4], ny[4], far[4];
     int32_t *partner = c->partner + 4 * k;
-    push->count = 0;
+    push->count = push->pulls = 0;
     push->plate_x = push->plate_y = push->plate_stiff = 0;
     if (c->count[k] == 0) FOUR(m) partner[m] = -1; /* nothing is near, so friction forgets its partners */
     if (c->count[k] == 0 && !c->plates) return;
@@ -594,6 +613,13 @@ static void touch(Cell *c, int64_t k, Push *push, Touched *s) {
         u = MIN(MAX(u, 0), 1);
         double rx = px - side[0] * u, ry = py - side[1] * u, g = sqrt(rx * rx + ry * ry);
         if (g >= d0 || found >= 4) continue;
+        double reach = d0, edge;
+        int end = neighbour(c, i, t, px, py, side, &edge);
+        if (end && edge < d0)
+            reach = edge;
+        else
+            end = 0;
+        if (g >= reach) continue;
         add_outward(side, direction);
         if (u >= 1 && after >= 0) {
             double next[2];
@@ -603,6 +629,7 @@ static void touch(Cell *c, int64_t k, Push *push, Touched *s) {
         }
         if (rx * direction[0] + ry * direction[1] <= 0) continue;
         ids[found] = j, gaps[found] = g, ats[found] = u, nx[found] = rx / g, ny[found] = ry / g;
+        far[found] = reach, ends[found] = end;
         found++;
     }
     int32_t new_partner[4] = {-1, -1, -1, -1};
@@ -621,9 +648,18 @@ static void touch(Cell *c, int64_t k, Push *push, Touched *s) {
                 }
             }
         if (weight <= 0) continue;
-        push_away(gap, d0, c->k, press);
+        push_away(gap, far[m], c->k, press);
         press[0] *= weight, press[1] *= weight, press[2] *= weight;
         const int32_t ia = c->segment[2 * t], ib = c->segment[2 * t + 1];
+        if (ends[m]) { /* the energy also depends on the length of the edge between both, which gives a small pull */
+            const int32_t n = ends[m] == 1 ? ia : ib;
+            const double *h = w + 2 * (ends[m] - 1);
+            const double ex = c->x[n] + (h[0] + move[0]) * c->new_x - x, ey = c->y[n] + (h[1] + move[1]) * c->new_y - y;
+            const double pull = (2 * press[2] + press[0] * gap) / (far[m] * far[m]);
+            push->pull_x[push->pulls] = pull * ex, push->pull_y[push->pulls] = pull * ey;
+            push->to[push->pulls++] = n;
+            s->out_x -= pull * ex * ex / c->new_x, s->out_y -= pull * ey * ey / c->new_y;
+        }
         double ax = c->x[ia] - c->xo[ia] + (w[0] + move[0]) * grow_x, ay = c->y[ia] - c->yo[ia] + (w[1] + move[1]) * grow_y;
         double bx = c->x[ib] - c->xo[ib] + (w[2] + move[0]) * grow_x, by = c->y[ib] - c->yo[ib] + (w[3] + move[1]) * grow_y;
         double tx = -ny[m], ty = nx[m];
@@ -688,6 +724,10 @@ static void contact(Cell *c) {
                 c->fx[n] += fx, c->fy[n] += fy, c->stiffness[n] += stiff;
                 c->fx[p->a[m]] -= fx * (1 - at), c->fy[p->a[m]] -= fy * (1 - at), c->stiffness[p->a[m]] += stiff * (1 - at);
                 c->fx[p->b[m]] -= fx * at, c->fy[p->b[m]] -= fy * at, c->stiffness[p->b[m]] += stiff * at;
+            }
+            for (int m = 0; m < p->pulls; m++) {
+                c->fx[n] += p->pull_x[m], c->fy[n] += p->pull_y[m];
+                c->fx[p->to[m]] -= p->pull_x[m], c->fy[p->to[m]] -= p->pull_y[m];
             }
             c->fx[n] += p->plate_x, c->fy[n] += p->plate_y, c->stiffness[n] += p->plate_stiff;
         }

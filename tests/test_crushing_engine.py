@@ -452,6 +452,50 @@ def test_the_rubber_is_as_stiff_as_its_law_says():
     assert RUBBER.lame_MPa == pytest.approx(55 + 8 * 0.3)
 
 
+def test_the_push_in_a_tight_fold_never_jumps():
+    """The floor of a slit is squeezed until it is shorter than the distance at which surfaces begin to push.
+
+    The corner at one end of this short floor then touches the wall that stands at its other end. The push must be the
+    slope of an energy, and it must begin at zero when the wall starts to lean over the corner.
+    """
+    d = 0.1
+
+    def slit(lean: float) -> tuple[Crush, np.ndarray]:
+        x = np.array([[3, 3], [4, 3], [4.06, 3], [5, 3], [3, 4], [4, 4], [4.06, 4], [5, 4],
+                      [3 - lean, 5], [4 - lean, 5], [4.14 - lean, 5], [5 - lean, 5]])  # fmt: skip
+        quads = np.array([[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [4, 5, 9, 8], [6, 7, 11, 10]])
+        mesh = QuadMesh(x, quads, np.zeros((5, 4, 2), int), np.array([10.0, 10.0]))
+        sim = Crush([mesh], PLASTIC, CrushSettings(friction=0.0))
+        sim.touch.distance.fill_(d)
+        sim.clock.dt.fill_(1.0)
+        sim._search(sim.x0, sim.size0)
+        return sim, x
+
+    def touch(sim: Crush, x: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
+        for a in (sim.w["f"], sim.w["stiffness"], sim.sums.contact, sim.sums.out):
+            a.zero_()
+        sim.w["x_new"].assign(x)
+        sim.w["x_old"].assign(x)
+        sim.step[4].launch()
+        return sim.w["f"].numpy().copy(), float(sim.sums.contact.numpy()[0]), sim.sums.out.numpy()[0].copy()
+
+    sim, x = slit(0.5)
+    force, energy, out = touch(sim, x)
+    assert energy > 0 and np.abs(force).max() > 1 and np.allclose(force.sum(0), 0, atol=1e-9)
+    assert np.allclose(out * 10, (force * x).sum(0), rtol=1e-9)  # the share of the push in the stress of the cell
+    tiny = 1e-6
+    for node, axis in ((n, a) for n in (5, 6, 9, 10) for a in (0, 1)):
+        there = []
+        for sign in (1, -1):
+            moved = x.copy()
+            moved[node, axis] += sign * tiny
+            there.append(touch(sim, moved)[1])
+        assert (there[1] - there[0]) / (2 * tiny) == pytest.approx(force[node, axis], rel=1e-5, abs=1e-4)
+    # the wall begins to lean at 0.08, where it stands upright
+    push = [np.abs(touch(*slit(lean))[0]).max() for lean in (0.0799, 0.0801, 0.09, 0.2)]
+    assert push[0] == 0 and push[1] < push[2] < push[3] and push[1] < 1e-3 * push[3]
+
+
 def test_friction_forgets_a_wall_that_is_no_longer_touched():
     """The upper corners touch edge 2 of the lower square and remember an old stretch, which still sticks.
 

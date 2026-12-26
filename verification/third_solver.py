@@ -3,9 +3,10 @@
     python verification/third_solver.py run out.txt --cells honeycomb-30 random-101       needs the program ccx
     python verification/third_solver.py report out.txt                                    a table for the README
 
-CalculiX is a free solver that many engineers use. It knows nothing of this project. It gets the same mesh, material
-and starting flaw through a file, and calculates in another way: with bricks instead of plane elements, and without any
-speed. Self-contact is left out there, so the comparison ends when the first walls touch each other in our own engine.
+CalculiX is a free solver that many engineers use. It knows nothing of this project. It gets the same cell, material and
+starting flaw through a file, and calculates in another way: with bricks instead of plane elements, and without any
+speed. Its bricks have a node in the middle of each side, so they can be larger than the elements of our own engine.
+Self-contact is left out there, so the comparison ends when the first walls touch each other in our own engine.
 """
 
 from __future__ import annotations
@@ -31,18 +32,18 @@ def design(name: str) -> Design:
     return random_cell(int(number)) if family == "random" else textbook(family, density=int(number) / 100, cell_mm=1.0)
 
 
-def one(name: str, cells: int, across: int, strain: float, hours: float) -> dict:
+def one(name: str, cells: int, across: int, bricks: int, strain: float, hours: float) -> dict:
     recipe, solid = Recipe.load("crush-cell-2d"), Material.load("house-plastic-1")
-    options = {"cells": [cells, cells], "across": across, "strain": strain}
+    options = {"cells": [cells, cells], "strain": strain}
     began, d = time.perf_counter(), design(name)
-    own = NativeCrush().run(d, recipe, solid, **options)
-    row = {"cell": name, "cells": cells, "across": across, "elements": own.health["elements"],
+    own = NativeCrush().run(d, recipe, solid, across=across, **options)
+    row = {"cell": name, "cells": cells, "across": across, "bricks_across": bricks, "elements": own.health["elements"],
            "seconds_own": round(time.perf_counter() - began)}  # fmt: skip
     began, (x, y) = time.perf_counter(), (own.history["strain"], own.history["stress_MPa"])
     touch = own.history["contact"] > 1e-6 * own.history["work"].max()
     free = float(x[np.argmax(touch)]) if touch.any() else float(x[-1])
     try:
-        other = run_calculix(model_of(d, solid, recipe, **options), seconds=3600 * hours)
+        other = run_calculix(model_of(d, solid, recipe, across=bricks, **options), seconds=3600 * hours)
     except RefereeError as problem:
         return row | {"problem": str(problem)[:300]}
     end = min(free, float(other["strain"][-1]), float(x[-1]))
@@ -62,7 +63,7 @@ def one(name: str, cells: int, across: int, strain: float, hours: float) -> dict
 def run(a: argparse.Namespace) -> None:
     with a.out.open("a", encoding="utf-8") as f:
         for name in a.cells:
-            row = one(name, a.block, a.across, a.strain, a.hours)
+            row = one(name, a.block, a.across, a.bricks, a.strain, a.hours)
             print("RESULT " + json.dumps(row), flush=True)
             f.write("RESULT " + json.dumps(row) + "\n")
 
@@ -87,7 +88,8 @@ def main() -> None:
     c.add_argument("out", type=pathlib.Path)
     c.add_argument("--cells", nargs="+", required=True, help="such as honeycomb-30 (30%% solid) or random-101")
     c.add_argument("--block", type=int, default=1, help="cells in each direction")
-    c.add_argument("--across", type=int, default=4, help="elements across the thinnest wall")
+    c.add_argument("--across", type=int, default=6, help="elements across the thinnest wall in our own engine")
+    c.add_argument("--bricks", type=int, default=4, help="bricks across the thinnest wall in CalculiX")
     c.add_argument("--strain", type=float, default=0.25)
     c.add_argument("--hours", type=float, default=1.0)
     c.set_defaults(act=run)

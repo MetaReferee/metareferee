@@ -19,7 +19,6 @@ Updated on 25 December 2026, late in the evening (UTC).
 - Some cells can fold in several ways. For one of 20 cells, the two engines end up 20% apart.
 - The second engine stops early in some very dense cells and in some soft sheets, so it confirms only a part of these curves.
 - The check for the thinnest wall can miss a neck that is shorter than about four pixels.
-- Without friction, the tip of a tight fold can rattle in the plane engine, because the contact there switches on and off. This created up to 0.5% of the energy in one of our studies. The official test has friction, and the same cells then closed their energy account to within 0.004%.
 - The plane engine is slow without a graphics card, and it has never been tried on one. A complete crushing test takes from some minutes to many hours.
 - The solids are laws from data sheets and papers. They leave out the speed of the test, the layers of a print, and damage.
 - One author wrote the code and the tests, with an AI model.

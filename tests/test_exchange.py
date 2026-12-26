@@ -75,12 +75,36 @@ def test_the_files_hold_the_whole_model(cell, between_plates):
     assert "TYPE=CPE4R" in text and "*CONTACT PAIR" not in text  # contact only works between plates
     other = abaqus(between_plates)
     assert "*CONTACT PAIR" in other and "*FRICTION\n0.4" in other
-    bricks = calculix(cell)
-    assert bricks.count("*EQUATION") == 2 * text.count("*EQUATION") and "TYPE=C3D8I," in bricks
+    simple = calculix(cell, bricks="C3D8")
+    assert simple.count("*EQUATION") == 2 * text.count("*EQUATION") and "TYPE=C3D8," in simple
     keys = lsdyna(between_plates)
     assert keys.startswith("*KEYWORD") and keys.rstrip().endswith("*END") and "never tried" in keys
     rows = keys.split("*ELEMENT_SHELL\n")[1].split("\n*")[0].splitlines()
     assert len(rows) == len(between_plates.quads) and len(rows[0]) == 48
+
+
+@pytest.mark.parametrize("which", ["cell", "between_plates"])
+def test_bricks_with_a_node_in_the_middle_of_each_side(which, request):
+    """Every middle node lies halfway between its corners, and an even stretch fulfils all equations."""
+    m = request.getfixturevalue(which)
+    text = calculix(m)
+    rows = lambda word: [x for x in text.split(word)[1].split("\n*")[0].split("\n")[1:] if x]  # noqa: E731
+    x = np.array([[float(v) for v in r.split(",")[1:]] for r in rows("*NODE, NSET=NALL")])
+    bricks = np.array(" ".join(rows("*ELEMENT, TYPE=C3D20R")).replace(",", " ").split(), int).reshape(-1, 21)[:, 1:] - 1
+    assert len(bricks) == len(m.quads) and len(np.unique(x.round(9), axis=0)) == len(x)
+    ends = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4), (0, 4), (1, 5), (2, 6), (3, 7)]
+    for k, (a, b) in enumerate(ends):
+        assert np.allclose(x[bricks[:, 8 + k]], (x[bricks[:, a]] + x[bricks[:, b]]) / 2, atol=1e-8)
+    # a node without a brick is the original of nodes that lie in a neighbouring cell
+    originals = {terms[1][0] - 1 for terms in read_equations(text)}
+    assert set(range(len(x) - 2)) - set(bricks.ravel().tolist()) <= originals
+    stretch = np.array([0.0 if m.plates else 0.03, -0.07, 0])
+    move = x * stretch
+    move[-2:] = [[m.size[0] * stretch[0], 0, 0], [0, m.size[1] * stretch[1], 0]]
+    equations = read_equations(text)
+    assert len(equations) > 2.5 * len(read_equations(calculix(m, bricks="C3D8"))) / 2
+    for terms in equations:
+        assert sum(c * move[n - 1, d - 1] for n, d, c in terms) == pytest.approx(0, abs=1e-8)
 
 
 def test_the_ends_are_glued_to_the_plates(between_plates):

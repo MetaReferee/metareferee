@@ -498,6 +498,30 @@ def outward(side: V2) -> V2:
     return wp.normalize(V2(side[1], -side[0]))
 
 
+@wp.func
+def squeezed_edge(
+    i: int, s: int, p: V2, side: V2, segment: wp.array(dtype=wp.vec2i), beside: wp.array(dtype=wp.vec2i),
+    segment_shift: wp.array(dtype=wp.vec4d), x: wp.array(dtype=V2), size: V2, distance: wp.float64,
+) -> V2:  # fmt: skip
+    """The length of the edge between a node and the next segment but one, and the end (1 or 2) at which it lies.
+
+    A node and this segment only touch in a tight fold. The edge between them can be squeezed until it is shorter than
+    the distance at which surfaces begin to push. Then the push must begin at the length of this edge, or it would jump
+    on and off while the fold opens and closes, and would create energy.
+    """
+    before, after = beside[s][0], beside[s][1]
+    if before >= 0 and segment[before][0] == i:
+        edge = segment_vector(before, segment, segment_shift, x, size)
+        if wp.length(edge + p) < f64(1e-6) * distance:
+            return V2(wp.length(p), ONE)
+    if after >= 0 and segment[after][1] == i:
+        q = p - side
+        edge = segment_vector(after, segment, segment_shift, x, size)
+        if wp.length(edge - q) < f64(1e-6) * distance:
+            return V2(wp.length(q), TWO)
+    return V2(distance, ZERO)
+
+
 @wp.kernel
 def contact(
     nodes: wp.array(dtype=wp.int32), owner: wp.array(dtype=wp.int32), count: wp.array(dtype=wp.int32), near: wp.array2d(dtype=wp.int32),
@@ -521,6 +545,7 @@ def contact(
     kt = HALF * touch.k
     found = int(0)
     ids, gaps, ats = wp.vec4i(-1, -1, -1, -1), V4(d0, d0, d0, d0), V4(ZERO)
+    far, ends = V4(d0, d0, d0, d0), V4(ZERO)
     nx, ny = V4(ZERO), V4(ZERO)
     for j in range(count[k]):
         s, shift = near[k, j], near_shift[k, j]
@@ -537,6 +562,11 @@ def contact(
         g = wp.length(r)
         if g >= d0 or found >= 4:
             continue
+        edge = squeezed_edge(i, s, p, side, segment, segment_beside, segment_shift, x_new, size, d0)
+        if edge[0] >= d0:
+            edge = V2(d0, ZERO)
+        if g >= edge[0]:
+            continue
         # a node behind the surface belongs to the same wall, for example near a sharp edge
         direction = outward(side)
         if u >= ONE and after >= 0:
@@ -547,6 +577,8 @@ def contact(
         if wp.dot(r, direction) <= ZERO:
             continue
         ids[found] = j
+        far[found] = edge[0]
+        ends[found] = edge[1]
         gaps[found] = g
         ats[found] = u
         nx[found] = r[0] / g
@@ -566,9 +598,18 @@ def contact(
                     weight = wp.min(weight, wp.clamp(TWO * (ONE - n[0] * nx[q] - n[1] * ny[q]), ZERO, ONE))
         if weight <= ZERO:
             continue
-        push = push_away(gap, d0, touch.k) * weight
+        push = push_away(gap, far[m], touch.k) * weight
         ia, ib = segment[t][0], segment[t][1]
         w = segment_shift[t]
+        if ends[m] > ZERO:  # the energy also depends on the length of the edge between both, which gives a small pull
+            to, there = ia, V2((w[0] + move[0]) * size[0], (w[1] + move[1]) * size[1])
+            if ends[m] > ONE:
+                to, there = ib, V2((w[2] + move[0]) * size[0], (w[3] + move[1]) * size[1])
+            way = x_new[to] + there - x_new[i]
+            pull = way * ((TWO * push[2] + push[0] * gap) / (far[m] * far[m]))
+            wp.atomic_add(f, i, pull)
+            wp.atomic_sub(f, to, pull)
+            wp.atomic_sub(sums.out, c, wp.cw_div(V2(pull[0] * way[0], pull[1] * way[1]), size))
         grow = size - size_old[c]
         da = x_new[ia] - x_old[ia] + V2((w[0] + move[0]) * grow[0], (w[1] + move[1]) * grow[1])
         db = x_new[ib] - x_old[ib] + V2((w[2] + move[0]) * grow[0], (w[3] + move[1]) * grow[1])

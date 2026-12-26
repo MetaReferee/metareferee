@@ -21,7 +21,7 @@ import pathlib
 import re
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -178,30 +178,77 @@ def _boundary(m: Model, side: int, load: int) -> list[str]:
     return out
 
 
-def calculix(m: Model, *, first: float = 0.002, largest: float = 0.005) -> str:
+def _with_middles(m: Model) -> tuple[Model, np.ndarray]:
+    """Put a node in the middle of every side of every element. Returns the numbers of the four middle nodes too."""
+    count = len(m.nodes)
+    own, shift = np.arange(count), np.zeros((count, 2), int)
+    own[m.ties[:, 0]], shift[m.ties[:, 0]] = m.ties[:, 1], m.ties[:, 2:]
+    known: dict[tuple[int, ...], dict[tuple[int, int], int]] = {}
+    nodes, ties = [*m.nodes], [*m.ties.tolist()]
+    middle = np.zeros((len(m.quads), 4), int)
+    for e, quad in enumerate(m.quads):
+        for k in range(4):
+            a, b = int(quad[k]), int(quad[(k + 1) % 4])
+            if (own[a], *shift[a]) > (own[b], *shift[b]):
+                a, b = b, a
+            # the same side can also belong to an element in a neighbouring cell
+            places = known.setdefault((int(own[a]), int(own[b]), *(shift[b] - shift[a]).tolist()), {})
+            here = (int(shift[a][0]), int(shift[a][1]))
+            if here not in places:
+                if places:
+                    there, first = next(iter(places.items()))
+                    ties.append([len(nodes), first, here[0] - there[0], here[1] - there[1]])
+                places[here] = len(nodes)
+                nodes.append((m.nodes[a] + m.nodes[b]) / 2)
+            middle[e, k] = places[here]
+    x = np.array(nodes)
+    low, high = np.zeros(len(x), bool), np.zeros(len(x), bool)
+    if m.plates:
+        low, high = x[:, 1] < 1e-9 * m.size[1], x[:, 1] > (1 - 1e-9) * m.size[1]
+    return replace(m, nodes=x, ties=np.array(ties, int).reshape(-1, 4), bottom=low, top=high), middle
+
+
+def calculix(m: Model, *, first: float = 0.002, largest: float = 0.005, bricks: str = "C3D20R") -> str:
     """Input file for CalculiX: one layer of bricks that keeps its thickness. Contact is left out.
 
     first, largest: size of the first and of the largest load step, as a share of the whole test.
+    bricks: C3D20R has a node in the middle of each side and bends well. The simpler C3D8 is far too stiff when a thin
+    wall bends and yields, and C3D8I loses its strength when it is squeezed a lot, see docs/guides/other-solvers.md.
     """
-    count, thick = len(m.nodes), float(np.sqrt(np.median(_areas(m))))
-    side, load = 2 * count + 1, 2 * count + 2
-    out = ["*HEADING", _title(m), "*NODE, NSET=NALL"]
-    for layer in (0, 1):
-        out += [f"{k + 1 + layer * count}, {x:.10g}, {y:.10g}, {layer * thick:.10g}"
-                for k, (x, y) in enumerate(m.nodes)]  # fmt: skip
+    corners, thick, middle = len(m.nodes), float(np.sqrt(np.median(_areas(m)))), None
+    if bricks == "C3D20R":
+        m, middle = _with_middles(m)
+    flat = len(m.nodes)
+    layers = [np.arange(flat), np.arange(flat)] + ([np.arange(corners)] if middle is not None else [])
+    count = flat  # the second layer begins behind the first one, and the nodes between both follow at the end
+    total = sum(len(some) for some in layers)
+    side, load = total + 1, total + 2
+    out, number = ["*HEADING", _title(m), "*NODE, NSET=NALL"], 0
+    for some, height in zip(layers, (0.0, thick, 0.5 * thick)):
+        for x, y in m.nodes[some]:
+            number += 1
+            out.append(f"{number}, {x:.10g}, {y:.10g}, {height:.10g}")
     out += [f"{side}, {1.5 * m.size[0]:.6g}, 0., 0.", f"{load}, 0., {1.2 * m.size[1]:.6g}, 0."]
-    # C3D8 would be the simplest brick, but it is far too stiff when a thin wall bends and yields: up to 24% in one cell
-    out += ["*ELEMENT, TYPE=C3D8I, ELSET=CELL"]
+    out += [f"*ELEMENT, TYPE={bricks}, ELSET=CELL"]
     for e, q in enumerate(m.quads):
-        out.append(f"{e + 1}, " + ", ".join(str(n + 1) for n in [*q, *(q + count)]))
+        all_nodes = [*q, *(q + count)]
+        if middle is not None:
+            all_nodes += [*middle[e], *(middle[e] + count), *(q + 2 * count)]
+        words = [str(e + 1), *(str(n + 1) for n in all_nodes)]
+        out += [
+            ", ".join(words[:16]) + ("," if len(words) > 16 else ""),
+            *([", ".join(words[16:])] if words[16:] else []),
+        ]
     out += [*_material(m), "*SOLID SECTION, ELSET=CELL, MATERIAL=SOLID"]
-    twice = np.concatenate([m.ties, m.ties + np.array([count, count, 0, 0])])
-    both = Model(
-        m.name, np.concatenate([m.nodes, m.nodes]), m.quads, twice, m.size, m.plates, np.tile(m.bottom, 2),
-        np.tile(m.top, 2), m.edges, m.material, m.strain, m.friction,
-    )  # fmt: skip
+    between = m.ties[(m.ties[:, :2] < corners).all(1)] + np.array([2 * count, 2 * count, 0, 0])
+    ties = [m.ties, m.ties + np.array([count, count, 0, 0])] + ([between] if middle is not None else [])
+
+    def whole(values: np.ndarray) -> np.ndarray:
+        return np.concatenate([values[some] for some in layers])
+
+    both = replace(m, nodes=whole(m.nodes), ties=np.concatenate(ties), bottom=whole(m.bottom), top=whole(m.top))
     out += _equations(both, side, load)
-    out += [f"*NSET, NSET=LOAD\n{load}", f"*NSET, NSET=SIDE\n{side}", f"*NSET, NSET=FLAT, GENERATE\n1, {2 * count}, 1"]
+    out += [f"*NSET, NSET=LOAD\n{load}", f"*NSET, NSET=SIDE\n{side}", f"*NSET, NSET=FLAT, GENERATE\n1, {total}, 1"]
     fixed = _boundary(both, side, load)
     if not m.plates:
         fixed += [f"{1 + count}, 1, 2"]
@@ -264,7 +311,7 @@ def write(m: Model, solver: str) -> str:
     return {"calculix": calculix, "abaqus": abaqus, "lsdyna": lsdyna}[solver](m)
 
 
-def run_calculix(m: Model, *, program: str = "ccx", seconds: float = 3600, **steps: float) -> dict[str, np.ndarray]:
+def run_calculix(m: Model, *, program: str = "ccx", seconds: float = 3600, **steps: Any) -> dict[str, np.ndarray]:
     """Calculate the model with CalculiX, if it is installed. Returns strain, stress and the change of the width."""
     text = calculix(m, **steps)
     thick = float(text.split("thick")[0].split("is ")[-1].split(" mm")[0]) if "thick" in text else 1.0
