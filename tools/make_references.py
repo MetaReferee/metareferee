@@ -46,10 +46,13 @@ FIGURES = {
 def jobs(name: str) -> list[tuple[str, float, int, str]]:
     """Lattice, density, load direction and material of every calculation, the slowest ones first."""
     ways = [(n, d) for n in ("triangle", "re-entrant", "honeycomb", "square") for d in (1, 0) if n != "square" or d]
-    if name == "crushing":  # rubber takes three times as long, because sound is faster in it
+    if (
+        name == "crushing"
+    ):  # rubber takes three times as long, because sound is faster in it, and light steel is slow too
         light, more = (0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5), (0.15, 0.2, 0.3, 0.4)
         out = [(n, rho, d, "house-plastic-1") for rho in light for n, d in ways]
-        return [(n, rho, d, "house-rubber-1") for rho in more for n, d in ways] + out
+        others = [(n, rho, d, m) for rho in more for m in ("house-steel-1", "house-rubber-1") for n, d in ways]
+        return others + out
     kinds = Recipe.load("stability").materials
     out = [(n, rho, d, m) for m in kinds for rho in (0.05, 0.08, 0.12, 0.2, 0.3, 0.4) for n, d in ways]
     return out + [(n, rho, 2, m) for m in kinds for rho in (0.01, 0.02, 0.04, 0.08) for n in SPACE]
