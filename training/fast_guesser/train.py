@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import sys
 import time
 
 import jax
@@ -28,6 +29,9 @@ import numpy as np
 import optax
 
 from metareferee.guess.numbers import LOAD, SHAPE
+
+sys.path.insert(0, str(pathlib.Path(__file__).parents[2] / "datasets/mr_2d"))
+from split import SIMILAR, distances, waves
 
 GRID = np.linspace(0.01, 0.4, 40)
 """Strains at which the network learns the curve."""
@@ -41,7 +45,7 @@ PIXELS = 96
 
 
 def pictures(packed: np.ndarray) -> np.ndarray:
-    return np.unpackbits(packed, axis=1)[:, : PIXELS**2].reshape(-1, PIXELS, PIXELS).astype(np.float32)
+    return np.unpackbits(packed, axis=1)[:, : PIXELS**2].reshape(-1, PIXELS, PIXELS)
 
 
 def curves(f) -> np.ndarray:
@@ -58,6 +62,18 @@ def quick_numbers(store: pathlib.Path, family: np.ndarray, number: np.ndarray) -
     with np.load(store, allow_pickle=False) as f:
         at = {(n, int(k)): v for n, k, v in zip(f["family"], f["number"], f["numbers"])}
     return np.array([at[n, int(k)] for n, k in zip(family, number)])
+
+
+def more_cells(path: pathlib.Path, others: np.ndarray, without: str | None) -> dict[str, np.ndarray]:
+    """Cells of which only the rough test is known. None of them resembles a cell for the tuning or for the test."""
+    with np.load(path, allow_pickle=False) as f:
+        found = {"cells": pictures(f["picture"]), "numbers": f["numbers"].astype(float), "curves": curves(f)}
+        good = np.isfinite(found["numbers"]).all(1) & (f["family"] != (without or ""))
+    a, b = waves(found["cells"] > 0.5), waves(others > 0.5)
+    for some in np.array_split(np.arange(len(a)), max(1, len(a) // 500)):
+        good[some] &= (distances(a[some], b) >= SIMILAR).all(1)
+    print(f"{good.sum()} of {len(good)} more cells are used", flush=True)
+    return {k: v[good] for k, v in found.items()}
 
 
 def start(key, inputs: int, outputs: int, sees: bool) -> dict:
@@ -99,8 +115,9 @@ def answer(p: dict, a, z, key=None):
     return h @ p["d2"] + p["e2"]
 
 
-def train(seed: int, cells, numbers, wanted, basis, steps: int, rate: float, sees: bool) -> dict:
-    p = start(jax.random.PRNGKey(seed), numbers.shape[1], len(basis), sees)
+def train(seed: int, sources: list[tuple], basis, steps: int, rate: float, sees: bool) -> dict:
+    """sources: pictures, numbers and wanted curves of some cells, and how many of them each step looks at."""
+    p = start(jax.random.PRNGKey(seed), sources[0][1].shape[1], len(basis), sees)
     plan = optax.adamw(optax.cosine_onecycle_schedule(steps, rate, 0.1), weight_decay=0.03)
     state, rng, basis = plan.init(p), np.random.default_rng(seed), jnp.array(basis, jnp.float32)
 
@@ -115,15 +132,17 @@ def train(seed: int, cells, numbers, wanted, basis, steps: int, rate: float, see
         return optax.apply_updates(p, change), state, value
 
     for i in range(steps):
-        k = rng.choice(len(numbers), min(BATCH, len(numbers)), replace=False)
-        z = numbers[k] + 0.03 * rng.normal(size=numbers[k].shape).astype(np.float32)
-        a = np.zeros((len(k), 1, 1), np.float32)
+        some = [rng.choice(len(s[1]), min(s[3], len(s[1])), replace=False) for s in sources]
+        z, t = (np.concatenate([s[j][k] for s, k in zip(sources, some)]) for j in (1, 2))
+        z = z + 0.03 * rng.normal(size=z.shape).astype(np.float32)
+        a = np.zeros((len(z), 1, 1), np.float32)
         if sees:  # a shifted or mirrored cell behaves in the same way
-            a = np.roll(cells[k], tuple(rng.integers(0, PIXELS, 2)), (1, 2))
+            a = np.concatenate([s[0][k] for s, k in zip(sources, some)])
+            a = np.roll(a, tuple(rng.integers(0, PIXELS, 2)), (1, 2))
             a = a[:, ::-1] if rng.random() < 0.5 else a
             a = a[:, :, ::-1] if rng.random() < 0.5 else a
-            a = a.reshape(len(k), 48, 2, 48, 2).mean((2, 4))
-        p, state, _ = step(p, state, a, z, wanted[k], jax.random.PRNGKey(i))
+            a = a.reshape(len(a), 48, 2, 48, 2).sum((2, 4)).astype(np.float32) / 4
+        p, state, _ = step(p, state, a, z, t, jax.random.PRNGKey(i))
     return {n: np.asarray(v) for n, v in p.items()}
 
 
@@ -215,6 +234,7 @@ def main() -> None:
     p.add_argument("--share", type=float, default=1.0)
     p.add_argument("--shuffle", action="store_true")
     p.add_argument("--without")
+    p.add_argument("--more", type=pathlib.Path, help="more cells with rough tests only, for the instant level")
     p.add_argument("--blind", action="append", default=[], choices=("picture", "shape", "load"))
     a = p.parse_args()
     began = time.time()
@@ -236,6 +256,7 @@ def main() -> None:
         index = np.array([at.get((n, int(k)), -1) for n, k in zip(family, number)])
         keep &= index >= 0
         rough = rough_curves[index]
+    more = more_cells(a.more, cells[np.isin(side, ("tune", "test"))], a.without) if a.more else None
     training = np.flatnonzero((side == "train") & keep & (family != (a.without or "")))
     rng = np.random.default_rng(0)
     if a.share < 1:
@@ -267,7 +288,16 @@ def main() -> None:
     copies = []
     for s in range(a.copies):
         k = training[left_out != s]
-        copies.append(train(s, cells[k], x[k], wanted[k], basis, a.steps, a.rate, sees))
+        if more is None:
+            copies.append(train(s, [(cells[k], x[k], wanted[k], BATCH)], basis, a.steps, a.rate, sees))
+            continue
+        # one more input says whether a curve comes from the rough test. It is 0 in the finished guesser.
+        scaled = np.clip((np.where(blind, 0, more["numbers"]) - mean) / spread, -5, 5).astype(np.float32)
+        flag = lambda z, v: np.concatenate([z, np.full((len(z), 1), v, np.float32)], 1)  # noqa: E731
+        curves_too = ((goal_level(more["curves"]) - centre) / size).astype(np.float32)
+        w = train(s, [(cells[k], flag(x[k], 0), wanted[k], BATCH // 2),
+                      (more["cells"], flag(scaled, 1), curves_too, BATCH)], basis, a.steps, a.rate, sees)  # fmt: skip
+        copies.append(w | {"d0": w["d0"][:-1]})
 
     def guess(chosen: np.ndarray, of=None) -> np.ndarray:
         """Logarithm of the stress for each copy, as the average over a few shifted and mirrored pictures."""
@@ -322,7 +352,8 @@ def main() -> None:
                 "typical_factor_by_family": {n: float(np.median(factor[of == n])) for n in sorted(set(of.tolist()))},
             }  # fmt: skip
     about = {"level": a.level, "copies": a.copies, "steps": a.steps, "rate": a.rate, "share": a.share,
-             "shuffled": a.shuffle, "without": a.without, "blind": a.blind, "training_cells": len(training),
+             "more_cells": 0 if more is None else len(more["cells"]), "shuffled": a.shuffle, "without": a.without,
+             "blind": a.blind, "training_cells": len(training),
              "minutes": round((time.time() - began) / 60, 1), **rows}  # fmt: skip
     model = {f"{k}.{n}": v.astype(np.float16 if v.ndim > 1 else np.float32) for k, w in enumerate(copies)
              for n, v in w.items()}  # fmt: skip

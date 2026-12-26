@@ -51,6 +51,12 @@ def unpack(text: str) -> np.ndarray:
     return np.frombuffer(zlib.decompress(base64.b85decode(text)), "<f4")
 
 
+def shorter(a: np.ndarray, bits: int = 13) -> np.ndarray:
+    """The same numbers, rounded to about four digits, so that the file becomes smaller."""
+    share, power = np.frexp(a.astype(float))
+    return np.ldexp(np.round(share * 2**bits) / 2**bits, power).astype(np.float32)
+
+
 def check_sum(packed: np.ndarray) -> str:
     return hashlib.sha256(packed.tobytes()).hexdigest()[:16]
 
@@ -176,11 +182,17 @@ def save(rows: list[dict], path: pathlib.Path, known: dict[str, np.ndarray]) -> 
     pictures = []
     for r in rows:
         packed = known.get(r["picture"])
-        if packed is None:
+        if "pixels" in r:
+            packed = np.frombuffer(zlib.decompress(base64.b85decode(r["pixels"])), np.uint8)
+        elif packed is None:
             packed = np.packbits(family_cell(r["family"], r["number"]).shape.solid)
         if check_sum(packed) != r["picture"]:
             raise SystemExit(f"The picture of {r['family']} {r['number']} is not the one that was tested.")
         pictures.append(packed)
+    more = {}
+    if any("numbers" in r for r in rows):  # the quick numbers for the fast guesser
+        size = max(len(unpack(r["numbers"])) for r in rows if "numbers" in r)
+        more["numbers"] = np.array([unpack(r["numbers"]) if "numbers" in r else np.full(size, np.nan) for r in rows])
     names = ("jump_share", "solid_share", "strain_reached", "energy_account_error", "motion_energy_share",
              "buckling_strain", "buckling_MPa", "elements", "seconds")  # fmt: skip
     np.savez_compressed(
@@ -189,10 +201,11 @@ def save(rows: list[dict], path: pathlib.Path, known: dict[str, np.ndarray]) -> 
         strain=STRAIN,
         family=np.array([r["family"] for r in rows]),
         number=np.array([r["number"] for r in rows]),
-        stress_MPa=np.array([unpack(r["stress_MPa"]) for r in rows]),
-        side_strain=np.array([unpack(r["side_strain"]) for r in rows]),
+        stress_MPa=shorter(np.array([unpack(r["stress_MPa"]) for r in rows])),
+        side_strain=shorter(np.array([unpack(r["side_strain"]) for r in rows])),
         jumps=np.array([len(r["jump_strains"]) for r in rows]),
         **{name: np.array([r.get(name, np.nan) for r in rows], np.float32) for name in names},
+        **more,
     )
 
 
