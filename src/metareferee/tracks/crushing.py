@@ -37,6 +37,8 @@ MESHES = (
     ("bricks_across_wall", "bricks", "at least {} bricks across the thinnest part"),
 )
 """The rule of a recipe that sets the size of the elements, the option of the engine for it, and words for the user."""
+REPEATS = 2
+"""A test is slowed down at most so many times."""
 
 
 def run_crushing(
@@ -71,12 +73,17 @@ def run_crushing(
     small = option == "across"  # small elements across each wall of a plane cell
     second = _second_engine() if small and not quick else None
     raw: list[RawResult] = []
+    slower: dict[str, Any] = {}
     for fine in recipe.settings[rule][: 1 if quick else None]:
         # from coarse to fine
         if raw and raw[0].health.get("elements_across_wall", np.inf) < 0.99 * raw[0].settings.get("across", 0):
             break  # the smallest element that the recipe allows is reached, so a finer mesh is not possible
         tell(f"Test {len(raw) + 1} of {design.name}: own engine, {words.format(fine)}.")
-        raw.insert(0, engine.run(design, recipe, solid, **{option: fine}))
+        if raw:
+            raw.insert(0, engine.run(design, recipe, solid, **{option: fine}, **slower))
+        else:
+            first, slower = run_slow_enough(engine, design, recipe, solid, **{option: fine})
+            raw.append(first)
         if raw[0].outcome == "unsupported" or (len(raw) > 1 and not mesh_matters(raw, recipe)):
             break  # a mesh that is too coarse to hold together is followed by a finer one
     if second is not None and _has_curve(raw[0]):
@@ -84,8 +91,15 @@ def run_crushing(
         raw.append(second.run(design, recipe, solid, across=raw[0].settings["across"]))
     for r in raw:
         look_for_overlap(r)
+        if "lost_by_speed" in recipe.settings and (share := lost_by_speed(r, recipe)) is not None:
+            r.health["lost_by_speed"] = share
         card.add_engine(r)
     judge(card, raw, recipe)
+    if slower and card.results:
+        card.notes.append(
+            "The normal speed of the test was too high for this cell: its stress would have been too high, or it moved "
+            f"too fast. The whole test was repeated {recipe.settings['speed'] / slower['speed']:.2g} times more slowly."
+        )
     if card.results and small:
         look_for_longer_patterns(card, design, recipe, solid)
     elif card.results and isinstance(design.shape, Struts):
@@ -99,6 +113,23 @@ def run_crushing(
     elif second is None:
         card.notes.append("Only one engine was installed, so no second opinion exists for this result.")
     return card, raw
+
+
+def run_slow_enough(
+    engine: Engine, design: Design, recipe: Recipe, solid: Material, **options: Any
+) -> tuple[RawResult, dict[str, Any]]:
+    """Crush a design. If the normal speed is too high for it, do it again more slowly. Also returns the new speed."""
+    slower: dict[str, Any] = {}
+    r = engine.run(design, recipe, solid, **options)
+    for _ in range(REPEATS):
+        speed = slow_enough(r, recipe, slower.get("speed", options.get("speed", recipe.settings.get("speed", 0.0))))
+        if speed is None:
+            break
+        times = recipe.settings["speed"] / speed
+        tell(f"The normal speed is too high for this cell. The test begins again, {times:.2g} times more slowly.")
+        slower = {"speed": speed}
+        r = engine.run(design, recipe, solid, **options | slower)
+    return r, slower
 
 
 def look_for_overlap(r: RawResult) -> None:
@@ -223,6 +254,41 @@ def jumps(r: RawResult, limit: float) -> tuple[list[float], float]:
     return [float(v) for v in x[begins]], float(np.gradient(strain)[fast].sum() / strain[-1])
 
 
+def lost_by_speed(r: RawResult, recipe: Recipe) -> float | None:
+    """Largest share of the work that the weak resistance against movement took away, except during jumps.
+
+    An endlessly slow test loses nothing to this resistance, unless the cell snaps to a new shape and sets energy free.
+    So this share tells by how much the stress is too high because the test has a speed. Halving the speed halves it.
+    """
+    h = r.history
+    if not {"work", "motion", "damped"} <= set(h) or len(h["strain"]) < 3:
+        return None
+    strain, work = h["strain"], np.maximum(np.maximum.accumulate(h["work"]), 1e-300)
+    lost = h["damped"] + h.get("viscous", 0) + h.get("side_lost", 0)
+    fast = (h["motion"] + h.get("side_motion", 0)) / work > recipe.quality_limits["motion_energy_share"]
+    fast &= strain > 0.01
+    in_jumps = np.concatenate([[0.0], np.cumsum(np.diff(lost) * (fast[1:] | fast[:-1]))])
+    late = strain > 0.01
+    return float(((lost - in_jumps) / work)[late].max()) if late.any() else 0.0
+
+
+def slow_enough(r: RawResult, recipe: Recipe, speed: float) -> float | None:
+    """Nothing if a test at this speed was slow enough, or the lower speed at which it must be repeated."""
+    rules, limits = recipe.settings, recipe.quality_limits
+    share = lost_by_speed(r, recipe) if "lost_by_speed" in rules else None
+    if share is None:
+        return None
+    factor = rules["lost_by_speed"] / share if share > rules["lost_by_speed"] else 1.0
+    quiet = limits["motion_energy_share"]
+    fast = jumps(r, quiet)[1]
+    if fast >= limits["jump_share"]:  # the cell moves fast for too long, because of the speed or because of a jump
+        motion = (r.history["motion"] + r.history.get("side_motion", 0)) / np.maximum(r.history["work"], 1e-300)
+        typical = float(np.median(motion[(motion > quiet) & (r.history["strain"] > 0.01)]))
+        factor = min(factor, 0.8 * max(limits["jump_share"] / fast, float(np.sqrt(quiet / typical))))
+    slower = max(speed * factor, rules["speed"] * rules["slowest"])
+    return float(slower) if slower < 0.99 * speed else None
+
+
 def _too_much_motion(r: RawResult, limit: float) -> str:
     """Say whether the whole test was too fast, or whether the cell snapped to a new shape at one point."""
     at, share = jumps(r, limit)
@@ -310,11 +376,12 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
         else:
             card.reasons.append(_too_much_motion(main, limits["motion_energy_share"]))
     for name, value, text in (
+        ("lost_by_speed", main.health, "The cell was squeezed too fast for a slow test, although it was slowed down."),
         ("mesh_difference", doubt, "A coarser mesh changes the curve by more than the recipe allows."),
         ("engine_difference", doubt, "The two engines disagree by more than the recipe allows."),
         ("energy_account_error", main.health, "The energy account of the run does not close."),
     ):
-        if value.get(name, 0) > limits[name]:
+        if value.get(name, 0) > limits.get(name, np.inf):
             card.reasons.append(text)
     if recipe.settings["copies"]:  # without copies, a cell may grow into its neighbours
         for name in dict.fromkeys(r.engine for r in raw if r.health.get("overlap_share", 0) > limits["overlap_share"]):

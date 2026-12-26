@@ -1,7 +1,8 @@
 """Both crushing programs on 40 plane cells of rubber and steel. PLAN.md says what is compared, and why.
 
     python run.py run out --cells rubber:random-201 steel:square-15      both programs for these cells, side by side
-    python run.py closer --cells steel:re-entrant-15                     an extra: the same cell with smaller elements
+    python run.py closer --cells steel:re-entrant-15                     an extra: smaller elements and slower tests
+    python run.py run --engine native-crush --slowed --cells steel:re-entrant-15    an extra: with recipe 0.9
     python run.py report out --lines saved_output.txt                    table and summary of all finished cells
 
 Each run prints its curve in one line that begins with RESULT. The report is made from such lines.
@@ -26,7 +27,14 @@ import run as base  # noqa: E402  (the 20 cells of hard plastic, and the way to 
 from metareferee.core.cards_in import Material, Recipe  # noqa: E402
 from metareferee.core.result import RawResult  # noqa: E402
 from metareferee.engines.interface import Budget, get_engine  # noqa: E402
-from metareferee.tracks.crushing import curve, distance, look_for_overlap  # noqa: E402
+from metareferee.tracks.crushing import (  # noqa: E402
+    REPEATS,
+    curve,
+    distance,
+    look_for_overlap,
+    lost_by_speed,
+    slow_enough,
+)
 
 TEXTBOOK = [f"{name}-{d}" for name in ("honeycomb", "square", "triangle", "re-entrant") for d in (15, 30)]
 CELLS = [f"rubber:random-{k}" for k in range(201, 213)] + [f"rubber:{t}" for t in TEXTBOOK]
@@ -37,18 +45,24 @@ ENGINES = ("native-crush", "fedoo-crush")
 LIMITS = {"median": 0.03, "single": 0.08, "share": 0.95}
 
 
-def one(cell: str, engine: str, changes: dict, across: int = 4) -> None:
+def one(cell: str, engine: str, changes: dict, across: int = 4, slowed: bool = False) -> None:
     """One run in this process."""
     material, name = cell.split(":")
     recipe = Recipe.load("crush-cell-2d")
-    r = get_engine(engine).run(
-        base.design(name),
-        recipe,
-        Material.load(f"house-{material}-1"),
-        Budget(base.LONGEST_SECONDS),
-        across=across,
-        **base.OPTIONS | changes,
+    crush = lambda **options: get_engine(engine).run(  # noqa: E731
+        base.design(name), recipe, Material.load(f"house-{material}-1"), Budget(base.LONGEST_SECONDS), **options
     )
+    options = {"across": across} | base.OPTIONS | changes
+    r = crush(**options)
+    if slowed:
+        first, speed = r, recipe.settings["speed"]
+        changes = changes | {"lost_at_normal_speed": round(lost_by_speed(first, recipe) or 0, 5)}
+        for _ in range(REPEATS):
+            slower = slow_enough(r, recipe, speed)
+            if slower is None:
+                break
+            speed, r = slower, crush(**options | {"speed": slower})
+        changes |= {"speed": float(f"{speed:.4g}"), "lost": round(lost_by_speed(r, recipe) or 0, 5)}
     x, y = curve(r)
     look_for_overlap(r)
     points = [float(f"{np.interp(e, x, y):.5g}") for e in base.AT[base.AT <= x[-1] + 1e-9]]
@@ -62,7 +76,9 @@ def one(cell: str, engine: str, changes: dict, across: int = 4) -> None:
 
 def run(a: argparse.Namespace) -> None:
     if a.engine:
-        return one(a.cells[0], a.engine, {k: json.loads(v) for k, v in (t.split("=") for t in a.set)}, a.across)
+        return one(
+            a.cells[0], a.engine, {k: json.loads(v) for k, v in (t.split("=") for t in a.set)}, a.across, a.slowed
+        )
     begin = [sys.executable, __file__, "run", "--set", *a.set]
     running = [subprocess.Popen([*begin, "--cells", c, "--engine", e]) for c in a.cells for e in ENGINES]
     if any([p.wait() for p in running]):
@@ -140,6 +156,7 @@ def main() -> None:
     p.add_argument("--cells", nargs="+", choices=CELLS + AGAIN)
     p.add_argument("--engine", choices=ENGINES, help="only this program, in this process")
     p.add_argument("--across", type=int, default=4, help="elements across the thinnest wall")
+    p.add_argument("--slowed", action="store_true", help="repeat a test more slowly if the recipe asks for it")
     p.add_argument("--lines", help="text file with RESULT lines")
     p.add_argument("--set", nargs="*", default=[], help="changed settings, for tests only")
     a = p.parse_args()

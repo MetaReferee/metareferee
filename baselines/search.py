@@ -29,7 +29,7 @@ from metareferee.core.cards_in import TargetSet
 from metareferee.core.design import Design, Grid
 from metareferee.errors import RefereeError
 from metareferee.geometry.families import FAMILIES, _noise, _usable, family_cell
-from metareferee.guess import guess
+from metareferee.guess import about, guess
 from metareferee.metrics.curves import curve_error
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -47,6 +47,12 @@ CODE = "https://github.com/MetaReferee/metareferee/blob/main/baselines/search.py
 def cell(solid: np.ndarray, name: str, method: str) -> Design:
     origin = {"method": method, "version": "0.1", "licence": "CC0-1.0"}
     return Design(name, Grid(solid), np.eye(2) * WIDTH, load_direction=(0.0, 1.0), origin=origin)
+
+
+def trained() -> int:
+    """Number of crushing tests behind the fast guesser."""
+    facts = about("instant")
+    return int(facts["training_cells"] + facts.get("more_cells", 0) + facts["tune"]["cells"])
 
 
 def expected(solid: np.ndarray, level: str = "instant") -> tuple[np.ndarray, np.ndarray]:
@@ -172,7 +178,7 @@ def search(a: argparse.Namespace) -> None:
     about = {
         "method": {"name": {"random": "Random search", "evolve": "Evolution"}[a.how], "summary": summary, "code": CODE},
         "submitted_by": "MetaReferee", "targets": targets.name, "tries": a.tries,
-        "training": {"data": "MR-2D 0.1, training and tuning part, through the fast guesser", "simulations": a.trained},
+        "training": {"data": "MR-2D 0.1, training and tuning part, through the fast guesser", "simulations": trained()},
     }  # fmt: skip
     if a.out:
         write(a.out, about, designs)
@@ -224,7 +230,6 @@ def main() -> None:
         c.add_argument("--part", default="1/1")
         c.add_argument("--steps", type=int, default=1500)
         c.add_argument("--seed", type=int, default=20261225)
-        c.add_argument("--trained", type=int, default=4500, help="crushing tests behind the fast guesser")
         c.set_defaults(act=search)
     c = sub.add_parser("join")
     c.add_argument("out", type=pathlib.Path)

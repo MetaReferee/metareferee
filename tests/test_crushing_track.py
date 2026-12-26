@@ -13,7 +13,7 @@ from metareferee.errors import UnsupportedError
 from metareferee.geometry.library import random_cell, textbook
 from metareferee.metrics.energy import energy_figures
 from metareferee.tracks import run_track
-from metareferee.tracks.crushing import _too_much_motion, curve, distance, jumps
+from metareferee.tracks.crushing import _too_much_motion, curve, distance, jumps, lost_by_speed, slow_enough
 
 
 @pytest.fixture(scope="module")
@@ -316,7 +316,8 @@ def test_a_snap_is_named_as_such(recipe, monkeypatch):
     """A thin re-entrant cell snaps to a new shape. The card says where, and does not blame the speed of the test."""
     monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
     changes = {"elements_across_wall": [3, 4], "strain": 0.12, "speed": 2e-3, "elements_along_cell": 20}
-    quick = Recipe(**{**recipe.__dict__, "settings": {**recipe.settings, **changes}})
+    settings = {k: v for k, v in recipe.settings.items() if k != "lost_by_speed"}  # do not slow this test down
+    quick = Recipe(**{**recipe.__dict__, "settings": {**settings, **changes}})
     card, raw = run_track("C", textbook("re-entrant", density=0.3, cell_mm=1.0), recipe=quick, quick=True)
     assert raw[0].health["motion_energy_share"] > 0.01
     assert card.verdict == "unresolved" and "snapped to a new shape at a strain of about" in " ".join(card.reasons)
@@ -376,6 +377,73 @@ def test_motion_in_more_than_half_of_the_test_means_that_all_of_it_was_too_fast(
     motion = np.where(np.arange(1000) >= 1000 * (1 - fast), 0.02, 0.0)
     r = RawResult("d", "r", "one", "1", "completed", history={"strain": x, "motion": motion, "work": np.ones(1000)})
     assert words in _too_much_motion(r, 0.01)
+
+
+def slowly(lost: np.ndarray, motion: np.ndarray, strain: np.ndarray) -> RawResult:
+    """A run that takes in 1 unit of energy for each unit of strain."""
+    h = {"strain": strain, "stress_MPa": np.ones(len(strain)), "work": strain.copy(), "motion": motion, "damped": lost}
+    return RawResult("soft", "crush-cell-2d", "native-crush", "0", "completed", history=h)
+
+
+def test_the_loss_by_the_speed_leaves_out_jumps():
+    recipe, x = Recipe.load("crush-cell-2d"), np.linspace(0, 0.5, 501)
+    still = np.zeros(501)
+    assert lost_by_speed(slowly(0.03 * x, still, x), recipe) == pytest.approx(0.03)
+    assert slow_enough(slowly(0.015 * x, still, x), recipe, 1e-3) is None
+    assert slow_enough(slowly(0.08 * x, still, x), recipe, 1e-3) == pytest.approx(1e-3 * 0.02 / 0.08)
+    assert slow_enough(slowly(0.9 * x, still, x), recipe, 1e-3) == pytest.approx(0.05e-3)  # the slowest test
+    assert slow_enough(slowly(0.9 * x, still, x), recipe, 0.05e-3) is None  # it cannot become slower
+    # a jump at 20% strain sets free a tenth of the work that was done before it
+    jump = 0.01 * x + 0.02 * ((x > 0.2) & (x < 0.21)) * (x - 0.2) / 0.01 + 0.02 * (x >= 0.21)
+    moves = np.where((x >= 0.199) & (x < 0.215), 0.1 * x, 0)
+    r = slowly(jump, moves, x)
+    assert lost_by_speed(r, recipe) == pytest.approx(0.01, abs=1e-3) and slow_enough(r, recipe, 1e-3) is None
+    # fast motion in a fifth of the test: a jump rings for a fixed time, so a slower test hears it for a shorter part
+    long = np.where((x >= 0.2) & (x < 0.3), 0.04 * x, 0)
+    assert slow_enough(slowly(0.01 * x, long, x), recipe, 1e-3) == pytest.approx(1e-3 * 0.8 * 0.5, rel=0.05)
+    assert lost_by_speed(slowly(jump, still, x), recipe) > 0.1  # the same without fast motion is no jump
+    del r.history["damped"]
+    assert lost_by_speed(r, recipe) is None and slow_enough(r, recipe, 1e-3) is None  # an engine without speed
+
+
+def test_a_soft_cell_is_tested_again_more_slowly(monkeypatch):
+    """The loss falls with the speed. The second mesh keeps the speed that was found with the first one."""
+    speeds, x = [], np.linspace(0, 0.6, 301)
+
+    class Soft(NativeCrush):
+        def run(self, design, recipe, material, budget=None, **options):
+            speed = options.get("speed", recipe.settings["speed"])
+            speeds.append(speed)
+            r = slowly(loss * speed / 1e-3 * x, np.zeros(301), x)
+            r.settings |= {"across": options["across"]}
+            r.health = {"elements_across_wall": options["across"], "solid_share": 0.2, "energy_account_error": 0.0}
+            return r
+
+    monkeypatch.setattr("metareferee.tracks.crushing.get_engine", lambda name: Soft())
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    monkeypatch.setattr("metareferee.tracks.crushing.look_for_longer_patterns", lambda *a: None)
+    design, recipe = textbook("honeycomb", density=0.2, cell_mm=1.0), Recipe.load("crush-cell-2d")
+    for loss, wanted, verdict in ((0.01, [1e-3, 1e-3], "scored"), (0.1, [1e-3, 2e-4, 2e-4], "scored"),
+                                  (2.0, [1e-3, 5e-5, 5e-5], "unresolved")):  # fmt: skip
+        speeds.clear()
+        card, raw = run_track("C", design, recipe=recipe)
+        assert speeds == pytest.approx(wanted) and card.verdict == verdict and len(raw) == 2
+        assert raw[0].health["lost_by_speed"] == pytest.approx(loss * wanted[-1] / 1e-3)
+        assert any("more slowly" in n for n in card.notes) == (len(wanted) == 3)
+        assert any("too fast" in why for why in card.reasons) == (verdict == "unresolved")
+
+
+def test_half_the_speed_loses_half_as_much():
+    """The loss is about the amount by which the energy is too high."""
+    recipe, cell = Recipe.load("crush-cell-2d"), textbook("honeycomb", density=0.3, cell_mm=1.0)
+    options = {"cells": [1, 1], "strain": 0.2, "across": 3, "swings_before_buckling": 0}  # no slow start
+    loss, energy = [], []
+    for speed in (4e-3, 2e-3):
+        r = NativeCrush().run(cell, recipe, Material.load("house-plastic-1"), speed=speed, **options)
+        loss.append(lost_by_speed(r, recipe))
+        energy.append(r.history["work"][-1])
+    assert loss[0] / loss[1] == pytest.approx(2, rel=0.2) and loss[0] > 0.01
+    assert 1 < (energy[0] / energy[1] - 1) / (loss[0] - loss[1]) < 2
 
 
 def test_the_curve_as_an_implicit_solver_reports_it():
