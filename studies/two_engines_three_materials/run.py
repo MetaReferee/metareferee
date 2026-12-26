@@ -101,17 +101,19 @@ def report(a: argparse.Namespace) -> None:
         csv.writer(f, lineterminator="\n").writerows([["cell", "program", "strain", "stress_MPa"], *curves])
     with (HERE.parent / "plane_calibration/results/round_3.csv").open() as f:
         plastic = [r["engine_distance"] for r in csv.DictReader(f)]
-    groups = {"hard plastic": plastic} | {
-        m: [r["distance"] for r in rows if r["material"] == m] for m in ("rubber", "steel")
-    }
-    groups["all 60"] = [d for g in groups.values() for d in g]
+    of = {m: [r["distance"] for r in rows if r["material"] == m] for m in ("rubber", "steel", "plastic")}
+    groups = {"hard plastic, first round": plastic, "rubber": of["rubber"], "steel": of["steel"]}
+    groups["all 60"] = plastic + of["rubber"] + of["steel"]
+    if of["plastic"]:
+        groups["hard plastic, second round"] = of["plastic"]
+        groups["all 60, second round"] = of["plastic"] + of["rubber"] + of["steel"]
     for name, values in groups.items():
         v = np.array([float(d) if d != "" else np.inf for d in values])
         print(f"{name}: {len(v)} designs, median {np.median(v):.4f}, {(v < LIMITS['single']).sum()} below 8%, "
               f"{np.isinf(v).sum()} without a result")  # fmt: skip
-    v = np.array([float(d) if d != "" else np.inf for d in groups["all 60"]])
-    print("Limit for the median met:", bool(np.median(v) <= LIMITS["median"]))
-    print("Limit for single designs met:", bool((v < LIMITS["single"]).mean() >= LIMITS["share"]))
+        if len(v) == 60:
+            print("  limit for the median met:", bool(np.median(v) <= LIMITS["median"]))
+            print("  limit for single designs met:", bool((v < LIMITS["single"]).mean() >= LIMITS["share"]))
 
 
 def main() -> None:

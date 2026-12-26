@@ -4,6 +4,10 @@ name: study of two programs in three materials
 
 on:
   workflow_dispatch:
+    inputs:
+      materials:
+        description: Which materials, as a list. "plastic" is the second round for the cells of plane_calibration.
+        default: '["rubber", "steel"]'
 
 permissions:
   contents: read
@@ -18,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        material: [rubber, steel]
+        material: ${{ fromJSON(inputs.materials) }}
         pair: ["01 02", "03 04", "05 06", "07 08", "09 10", "11 12", "honeycomb-15 honeycomb-30", "square-15 square-30", "triangle-15 triangle-30", "re-entrant-15 re-entrant-30"]
     steps:
       # the long codes fix the exact version of each building block
@@ -38,7 +42,7 @@ jobs:
           PAIR: ${{ matrix.pair }}
           OMP_NUM_THREADS: "1"
         run: |
-          hundred=2; [ "$MATERIAL" = steel ] && hundred=3
+          case "$MATERIAL" in plastic) hundred=1 ;; rubber) hundred=2 ;; *) hundred=3 ;; esac
           cells=()
           for c in $PAIR; do
             case "$c" in
