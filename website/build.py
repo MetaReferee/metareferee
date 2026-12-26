@@ -293,7 +293,39 @@ def links(method: dict[str, str]) -> str:
     return f" <span class='soft'>({', '.join(good)})</span>" if good else ""
 
 
-def scoreboards(boards: dict[tuple, list[dict]]) -> str:
+def forecasts(sets: dict[tuple, list[dict]]) -> list[str]:
+    """The tables of Track P: which program knows best what the crushing test will say?"""
+    if not sets:
+        return []
+    out = [
+        "<h1>Forecasts</h1><p class='lead'>Here, a program only looks at the picture of a cell and says what the crushing test "
+        "would find. The numbers compare its curve with the real result of the test.</p>"
+    ]
+    for (cells, recipe, material), reports in sorted(sets.items()):
+        rows = []
+        for r in sorted(reports, key=lambda q: q["capped_error"]):
+            low, high = r["capped_error_range"]
+            found, seconds = r.get("ranges", {}).get("found_share"), r.get("seconds_per_cell")
+            rows.append([
+                f"{escape(r['method']['name'])}{links(r['method'])}<span class='range'>{escape(r['method']['summary'])}</span>",
+                f"{r['capped_error']:.3f}<span class='range'>{low:.3f} to {high:.3f}</span>", f"{r['median_error']:.3f}",
+                f"{r['best_tenth_found']:.0%}" if "best_tenth_found" in r else "none",
+                f"{found:.0%}" if found is not None else "none",
+                "none" if seconds is None else f"{seconds:.2g} s" if seconds >= 0.05 else "below 0.1 s",
+            ])  # fmt: skip
+        out.append(f"<h2>{escape(cells)}, {reports[0]['cells']} cells</h2>")
+        out.append(f"<p class='soft'>Recipe {escape(recipe)}, material {escape(material)}.</p>")
+        head = ["Method", "Mean error", "Typical error", "Best tenth found", "Ranges right", "Time for a cell"]
+        out.append(table(head, rows, (1, 2, 3, 4, 5)))
+    out.append(
+        "<p><strong>Best tenth found:</strong> the share of the cells with the highest energy that the method also expects "
+        "among the best tenth. <strong>Ranges right:</strong> some methods also say how sure they are. They promise that 90% "
+        "of all real curves lie in their ranges, and this is the share that really does.</p>"
+    )
+    return out
+
+
+def scoreboards(boards: dict[tuple, list[dict]], sets: dict[tuple, list[dict]] | None = None) -> str:
     out = [
         "<h1>Scoreboards</h1><p class='lead'>Each method gets the same wanted stress curves and proposes designs. The referee "
         "crushes every design and measures the distance to the wanted curve. An error of 0 is a perfect match. An error of "
@@ -341,7 +373,7 @@ def scoreboards(boards: dict[tuple, list[dict]]) -> str:
             "targets with an error below 0.1. <strong>Simulations used:</strong> crushing tests that the method needed for "
             "its training and its search.</p>"
         )
-    return "\n".join(out)
+    return "\n".join(out + forecasts(sets or {}))
 
 
 SMALLER = {"MPa": "kPa", "MJ/m³": "kJ/m³"}
@@ -352,7 +384,7 @@ def lattices() -> str:
         "<h1>Lattices to beat</h1><p class='lead'>A new design should do better than the lattices that everybody knows. These "
         "are their results in the same tests, with the same amount of solid.</p>"
     ]
-    names = {"house-plastic-1": "hard plastic", "house-rubber-1": "rubber"}
+    names = {"house-plastic-1": "hard plastic", "house-rubber-1": "rubber", "house-steel-1": "steel"}
     parts = (
         ("Strength", "stability", "strength_MPa", "MPa",
          "The average stress at which the lattice begins to buckle or to yield, whichever comes first."),
@@ -534,6 +566,15 @@ def read_reports(folder: pathlib.Path) -> dict[tuple, list[dict]]:
     return dict(boards)
 
 
+def read_forecasts(folder: pathlib.Path) -> dict[tuple, list[dict]]:
+    """All reports about predicted curves, grouped by the set of cells, recipe and material."""
+    sets: dict[tuple, list[dict]] = defaultdict(list)
+    for path in sorted(folder.glob("**/*.forecast.json")):
+        r = json.loads(path.read_text(encoding="utf-8"))
+        sets[r["set"], r["recipe"], r["material"]].append(r)
+    return dict(sets)
+
+
 def build(out: pathlib.Path, results: pathlib.Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     film, boards = json.loads((HERE / "film.json").read_text(encoding="utf-8")), read_reports(results)
@@ -543,7 +584,7 @@ def build(out: pathlib.Path, results: pathlib.Path) -> None:
                            "A free and open referee that tests mechanical metamaterials by published rules.",
                            home(film, boards), plain=False),
         "scoreboards.html": page("scoreboards.html", "Scoreboards of MetaReferee",
-                                 "How close do methods come to wanted stress curves?", scoreboards(boards)),
+                                 "How close do methods come to wanted stress curves?", scoreboards(boards, read_forecasts(results))),
         "lattices.html": page("lattices.html", "Lattices to beat: MetaReferee",
                               "Strength and energy of textbook lattices in the tests of MetaReferee.", lattices()),
         "guess.html": page("guess.html", "Which lattice takes in more energy?",

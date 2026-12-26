@@ -63,6 +63,12 @@ def site(tmp_path_factory):
     for k, r in enumerate((score("Clearly best", good), score("Second <b>", good + 0.1), score("Third", good + 0.1 + rng.normal(0, 0.05, 60)),
                            score("Quick", good, quick=True))):  # fmt: skip
         (results / f"{k}.score.json").write_text(json.dumps(r))
+    for name, error, more in (("Sure <i>", 0.05, {"ranges": {"found_share": 0.88}, "best_tenth_found": 0.75,
+                                                  "seconds_per_cell": 0.6}), ("Only a curve", 0.4, {})):  # fmt: skip
+        r = {"method": {"name": name, "summary": "Looks at pictures.", "code": "javascript:alert(2)"}, "cells": 80,
+             "set": "made-up cells", "recipe": "crush-cell-2d 0.9", "material": "house-plastic-1", "median_error": error,
+             "capped_error": error, "capped_error_range": [error - 0.01, error + 0.01]} | more  # fmt: skip
+        (results / f"{error}.forecast.json").write_text(json.dumps(r))
     build.build(folder / "full", results)
     build.build(folder / "empty", folder / "nothing")
     return folder
@@ -88,6 +94,16 @@ def test_methods_that_cannot_be_separated_share_a_rank(site):
     ranks = re.findall(r"<tr><td>([^<]*)</td><td>([^<]*)", text)
     assert [r for r, _ in ranks] == ["1", "2 to 3", "2 to 3"] and ranks[0][1].strip() == "Clearly best"
     assert "Second &lt;b&gt;" in text and "Quick" not in text and "1,234" in text
+
+
+def test_forecasts_have_their_own_table(site):
+    """The better method comes first. A method without ranges says so."""
+    text = (site / "full" / "scoreboards.html").read_text(encoding="utf-8")
+    part = text[text.index("Forecasts</h1>") :]
+    first, second = part.index("Sure &lt;i&gt;"), part.index("Only a curve")
+    assert first < second and "made-up cells, 80 cells" in part and "88%" in part[first:second] and "75%" in part
+    assert part[second:].count(">none<") == 3 and "0.6 s" in part
+    assert "Forecasts" not in (site / "empty" / "scoreboards.html").read_text(encoding="utf-8")
 
 
 def test_only_ordinary_links_reach_the_page(site):
