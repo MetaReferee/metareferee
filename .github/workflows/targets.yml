@@ -8,7 +8,7 @@ on:
       cells:
         description: Which cells
         type: choice
-        options: [datasets/mr_2d/target_cells.json, datasets/mr_2d/target_cells_again.json, datasets/mr_2d/target_cells_missing.json]
+        options: [datasets/mr_2d/target_cells.json, datasets/mr_2d/target_cells_again.json, datasets/mr_2d/target_cells_missing.json, datasets/mr_2d/target_cells_soft.json]
         default: datasets/mr_2d/target_cells.json
       jobs:
         description: Which of the 20 parts, as a list
