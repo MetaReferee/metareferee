@@ -27,7 +27,7 @@ from metareferee.engines.interface import get_engine
 from metareferee.engines.native.engine import upright
 from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.raster import to_grid
-from metareferee.guess.network import network, smaller
+from metareferee.guess.network import difficulty, network, smaller
 from metareferee.guess.numbers import for_network, load_numbers, shape_numbers
 
 LEVELS = ("instant", "rough")
@@ -123,7 +123,8 @@ def guess(design: Design, level: str = "instant") -> Guess:
     middle = each.mean(0)
     reach = json.loads(str(m["about"]))["range"]
     doubt = float(np.sqrt((each.std(0) ** 2).mean()) + 1e-6) / reach["middle"]
-    width = reach["width"] * doubt ** reach["power"] * m["typical"]
+    hard = np.exp(difficulty(m, x) * reach["hard_size"] + reach["hard_middle"])
+    width = reach["width"] * hard * doubt ** reach["power"] * m["typical"]
     notes = []
     share = float(solid.mean())
     if not 0.15 <= share <= 0.6:

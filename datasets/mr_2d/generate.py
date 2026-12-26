@@ -4,6 +4,7 @@
     python datasets/mr_2d/generate.py run --part 3/800 --each 200 --fine  a fifth of the cells again with a finer mesh
     python datasets/mr_2d/generate.py run --part 3/800 --each 1000 --rough    all cells with the test of the guesser
     python datasets/mr_2d/generate.py run --only datasets/mr_2d/again.json    only the cells of a list
+    python datasets/mr_2d/generate.py run --part 3/800 --first 1000 --each 5000 --rough --whole   more cells, only rough
     python datasets/mr_2d/generate.py pictures pictures.npz               only the pictures, which takes half an hour
     python datasets/mr_2d/generate.py collect lines.txt out               put the printed lines together
 
@@ -28,10 +29,12 @@ import zlib
 
 import numpy as np
 
+from metareferee.checks.validity import carries_load
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid, cube
 from metareferee.engines.interface import get_engine
 from metareferee.geometry.families import FAMILIES, PIXELS, family_cell
+from metareferee.guess.numbers import for_network, load_numbers, shape_numbers
 from metareferee.tracks.crushing import curve, jumps
 
 POINTS = 121
@@ -58,9 +61,9 @@ def at_strains(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return out
 
 
-def jobs(each: int) -> list[tuple[str, int]]:
+def jobs(each: int, first: int = 0) -> list[tuple[str, int]]:
     """The families take turns, so that every part of the work holds all of them."""
-    return [(family, number) for number in range(each) for family in FAMILIES]
+    return [(family, number) for number in range(first, first + each) for family in FAMILIES]
 
 
 RECIPES = {"coarse": "crush-cell-2d-data", "fine": "crush-cell-2d", "rough": "crush-cell-2d-rough"}
@@ -86,7 +89,7 @@ def data_cell(family: str, number: int) -> Design:
                   origin={"method": "MR-2D", "version": "0.1", "licence": "CC-BY-4.0"})  # fmt: skip
 
 
-def crush(family: str, number: int, material: str, kind: str) -> dict:
+def crush(family: str, number: int, material: str, kind: str, whole: bool = False) -> dict:
     recipe, fine = Recipe.load(RECIPES[kind]), kind == "fine"
     began, design = time.perf_counter(), data_cell(family, number)
     options = {"across": recipe.settings["elements_across_wall"][1]} if fine else {}
@@ -96,6 +99,12 @@ def crush(family: str, number: int, material: str, kind: str) -> dict:
     row = {"family": family, "number": number, "material": material, "kind": kind, "picture": picture,
            "recipe": f"{recipe.name} {recipe.version}", "engine": r.engine_version, "outcome": r.outcome,
            "reason": r.reason, "seconds": round(time.perf_counter() - began, 1)}  # fmt: skip
+    if whole:
+        row["pixels"] = base64.b85encode(zlib.compress(np.packbits(design.shape.solid).tobytes(), 9)).decode()
+        if carries_load(design.shape.solid):
+            row["numbers"] = pack(
+                for_network(shape_numbers(design.shape.solid), load_numbers(design.shape.solid, solid))
+            )
     if len(r.history.get("strain", ())) > 2:
         x, y = curve(r)
         side = np.interp(x, r.history["strain"], r.history["side_strain"])
@@ -109,12 +118,12 @@ def crush(family: str, number: int, material: str, kind: str) -> dict:
 
 def run(a: argparse.Namespace) -> None:
     part, parts = map(int, a.part.split("/"))
-    chosen = jobs(a.each)
+    chosen = jobs(a.each, a.first)
     if a.only:
         listed = {(family, number) for family, number in json.loads(pathlib.Path(a.only).read_text())["cells"]}
         chosen = [c for c in chosen if c in listed]
     for family, number in chosen[part - 1 :: parts]:
-        print("RESULT " + json.dumps(crush(family, number, a.material, a.kind)), flush=True)
+        print("RESULT " + json.dumps(crush(family, number, a.material, a.kind, a.whole)), flush=True)
 
 
 def draw(a: argparse.Namespace) -> None:
@@ -194,6 +203,8 @@ def main() -> None:
     c = sub.add_parser("run")
     c.add_argument("--part", default="1/1")
     c.add_argument("--each", type=int, default=1000, help="cells of each family")
+    c.add_argument("--first", type=int, default=0, help="number of the first cell of each family")
+    c.add_argument("--whole", action="store_true", help="also print the picture and the quick numbers of each cell")
     c.add_argument("--material", default="house-plastic-1")
     c.add_argument("--only", help="a file with the names of single cells, such as again.json")
     how = c.add_mutually_exclusive_group()

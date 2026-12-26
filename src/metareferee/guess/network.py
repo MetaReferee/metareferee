@@ -45,6 +45,18 @@ def network(w: Mapping[str, np.ndarray], picture: np.ndarray, numbers: np.ndarra
     return np.asarray(h @ w["d2"] + w["e2"])
 
 
+def difficulty(m: Mapping[str, np.ndarray], numbers: np.ndarray) -> float:
+    """How far off is the guess for a cell with these numbers, compared with others? 0 is usual, 1 is more than usual.
+
+    Three tiny networks learned it from the errors for cells that the large network had not seen.
+    """
+    found = []
+    for k in sorted({n.split(".")[1] for n in m if n.startswith("hard.")}):
+        s0, t0, s1, t1 = (m[f"hard.{k}.{n}"].astype(float) for n in ("s0", "t0", "s1", "t1"))
+        found.append(float((bend(numbers @ s0 + t0) @ s1 + t1)[0]))
+    return float(np.mean(found))
+
+
 def smaller(solid: np.ndarray, pixels: int = 48) -> np.ndarray:
     """Share of solid in larger squares."""
     step = len(solid) // pixels

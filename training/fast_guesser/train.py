@@ -127,32 +127,81 @@ def train(seed: int, cells, numbers, wanted, basis, steps: int, rate: float, see
     return {n: np.asarray(v) for n, v in p.items()}
 
 
+def goal_level(stress: np.ndarray) -> np.ndarray:
+    return np.log(np.maximum(stress, 0) + FLOOR)
+
+
 def errors(guess: np.ndarray, real: np.ndarray) -> np.ndarray:
     return np.sqrt(((guess - real) ** 2).sum(1) / (real**2).sum(1))
 
 
-def honest_range(each: np.ndarray, real: np.ndarray, promised: float = 0.9) -> dict:
+def learn_difficulty(x: np.ndarray, needed: np.ndarray, copies: int = 3, steps: int = 3000) -> dict:
+    """A tiny network that says how far off the guess for a cell will probably be, as a logarithm.
+
+    needed: how wide the range of each cell had to be, for cells that the network had not seen.
+    """
+    goal = np.log(needed)
+    middle, size = float(goal.mean()), float(goal.std())
+    goal = jnp.array((goal - middle) / size, jnp.float32)
+    plan, out = optax.adamw(optax.cosine_onecycle_schedule(steps, 3e-3, 0.1), weight_decay=0.3), {}
+
+    @jax.jit
+    def step(p, state, z, t, key):
+        def loss(p):
+            h = jax.nn.gelu(z @ p["s0"] + p["t0"], approximate=False)
+            h = h * jax.random.bernoulli(key, 0.8, h.shape) / 0.8
+            return (((h @ p["s1"] + p["t1"])[:, 0] - t) ** 2).mean()
+
+        change, state = plan.update(jax.grad(loss)(p), state, p)
+        return optax.apply_updates(p, change), state
+
+    for c in range(copies):
+        keys, rng = jax.random.split(jax.random.PRNGKey(100 + c)), np.random.default_rng(100 + c)
+        p = {"s0": jax.random.normal(keys[0], (x.shape[1], 48)) * np.sqrt(1 / x.shape[1]), "t0": jnp.zeros(48),
+             "s1": jax.random.normal(keys[1], (48, 1)) * 0.01, "t1": jnp.zeros(1)}  # fmt: skip
+        state = plan.init(p)
+        for i in range(steps):
+            k = rng.choice(len(x), min(256, len(x)), replace=False)
+            z = x[k] + 0.05 * rng.normal(size=x[k].shape).astype(np.float32)
+            p, state = step(p, state, z, goal[k], jax.random.PRNGKey(i))
+        out |= {f"{c}.{n}": np.asarray(v) for n, v in p.items()}
+    return {"middle": middle, "size": size, "weights": out}
+
+
+def difficulty(d: dict, x: np.ndarray) -> np.ndarray:
+    """The same calculation as in metareferee/guess/network.py, for many cells at once."""
+    w, found = d["weights"], []
+    for c in sorted({k.split(".")[0] for k in w}):
+        h = np.asarray(jax.nn.gelu(x @ w[f"{c}.s0"] + w[f"{c}.t0"], approximate=False))
+        found.append((h @ w[f"{c}.s1"] + w[f"{c}.t1"])[:, 0])
+    return np.exp(np.mean(found, 0) * d["size"] + d["middle"])
+
+
+def needed_width(off: np.ndarray, typical: np.ndarray) -> np.ndarray:
+    """How often the typical error fits into the largest error of each curve."""
+    return np.abs(off / typical).max(1)
+
+
+def honest_range(each: np.ndarray, real: np.ndarray, typical: np.ndarray, hard: np.ndarray, promised=0.9) -> dict:
     """How wide must a range be, so that it holds the promised share of whole curves?
 
-    The copies of the network disagree more where they know less. `power` says how much this disagreement counts, and
-    `width` is chosen on cells that were not used for the training (conformal prediction).
+    Each cell gets its own width. It is wider for cells of a difficult kind (`hard`), and where the copies of the
+    network disagree (`power` says how much this counts). The common factor `width` is then chosen on cells that were
+    not used for the training. This method is called conformal prediction.
     """
     off = np.log(np.maximum(real, 0) + FLOOR) - each.mean(0)
-    typical = np.sqrt((off**2).mean(0))
     doubt = np.sqrt((each.std(0) ** 2).mean(1)) + 1e-6
-    middle = float(np.median(doubt))
-    needed = np.abs(off / typical).max(1)
+    middle, needed = float(np.median(doubt)), needed_width(off, typical) / hard
     power = float(np.clip(np.polyfit(np.log(doubt / middle), np.log(needed), 1)[0], 0, 2)) if len(each) > 1 else 0.0
     needed = np.sort(needed / (doubt / middle) ** power)
     k = min(int(np.ceil(promised * (len(needed) + 1))), len(needed)) - 1
-    return {"typical": typical, "middle": middle, "power": power, "width": float(needed[k]), "promised": promised}
+    return {"middle": middle, "power": power, "width": float(needed[k]), "promised": promised}
 
 
-def inside(each: np.ndarray, real: np.ndarray, r: dict) -> np.ndarray:
-    """True for every cell whose whole curve lies in the range."""
-    off = np.log(np.maximum(real, 0) + FLOOR) - each.mean(0)
+def widths(each: np.ndarray, hard: np.ndarray, r: dict) -> np.ndarray:
+    """Width of the range of each cell, as a multiple of the typical error."""
     doubt = np.sqrt((each.std(0) ** 2).mean(1)) + 1e-6
-    return (np.abs(off / r["typical"]).max(1) / (doubt / r["middle"]) ** r["power"]) <= r["width"]
+    return r["width"] * hard * (doubt / r["middle"]) ** r["power"]
 
 
 def main() -> None:
@@ -195,7 +244,7 @@ def main() -> None:
         real[training] = real[rng.permutation(training)]
 
     # what the network learns: the logarithm of the stress, or its distance from the rough curve
-    goal = np.log(np.maximum(real, 0) + FLOOR)
+    goal = goal_level(real)
     blind = np.zeros(quick.shape[1], bool)
     blind[: len(SHAPE)] = "shape" in a.blind
     blind[len(SHAPE) :] = "load" in a.blind
@@ -213,15 +262,20 @@ def main() -> None:
     wanted = ((goal - centre) / size).astype(np.float32)
     basis = np.linalg.svd(wanted[training], full_matrices=False)[2][:PARTS]
     sees = "picture" not in a.blind
-    copies = [train(s, cells[training], x[training], wanted[training], basis, a.steps, a.rate, sees)
-              for s in range(a.copies)]  # fmt: skip
+    # each copy leaves out its own share of the cells, so that its errors on them are honest
+    left_out = np.random.default_rng(1).permutation(np.arange(len(training)) % max(a.copies, 5))
+    copies = []
+    for s in range(a.copies):
+        k = training[left_out != s]
+        copies.append(train(s, cells[k], x[k], wanted[k], basis, a.steps, a.rate, sees))
 
-    def guess(chosen: np.ndarray) -> np.ndarray:
+    def guess(chosen: np.ndarray, of=None) -> np.ndarray:
         """Logarithm of the stress for each copy, as the average over a few shifted and mirrored pictures."""
-        out = np.zeros((len(copies), len(chosen), len(GRID)))
+        of = copies if of is None else of
+        out = np.zeros((len(of), len(chosen), len(GRID)))
         views = [(0, 0, 1), (1, 1, 1), (3, 2, -1), (2, 3, -1)] if sees else [(0, 0, 1)]
         run = jax.jit(answer)
-        for i, w in enumerate(copies):
+        for i, w in enumerate(of):
             for dx, dy, turn in views:
                 for some in np.array_split(np.arange(len(chosen)), max(1, len(chosen) // 256)):
                     k = chosen[some]
@@ -230,6 +284,12 @@ def main() -> None:
                     out[i, some] += found / len(views)
         out = out * size + centre
         return out + level[chosen] if a.level == "rough" else out
+
+    # how large are the errors for cells that a copy has not seen, and in which kinds of cells are they large?
+    unseen = [training[left_out == s] for s in range(a.copies)]
+    off = np.concatenate([goal_level(real[k]) - guess(k, [w])[0] for k, w in zip(unseen, copies)])
+    typical = np.sqrt((off**2).mean(0))
+    hard = learn_difficulty(x[np.concatenate(unseen)], needed_width(off, typical))
 
     rows = {}
     for part in ("tune", "test"):
@@ -241,13 +301,17 @@ def main() -> None:
             "by_family": {n: float(np.median(e[family[chosen] == n])) for n in sorted(set(family.tolist()))},
         }  # fmt: skip
         if part == "tune":
-            reach = honest_range(each, real[chosen])
-            rows["range"] = {k: v for k, v in reach.items() if k != "typical"}
+            reach = honest_range(each, real[chosen], typical, difficulty(hard, x[chosen]))
+            rows["range"] = reach | {"hard_middle": hard["middle"], "hard_size": hard["size"]}
         else:
             check = {"check_pictures": packed[chosen[:3]], "check_answers": each.mean(0)[:3]}
             if a.level == "rough":
                 check["check_rough"] = rough[chosen[:3]]
-            ok, of = inside(each, real[chosen], reach), family[chosen]
+            width, of = widths(each, difficulty(hard, x[chosen]), reach), family[chosen]
+            ok = needed_width(goal_level(real[chosen]) - each.mean(0), typical) <= width
+            factor = np.exp(
+                width * np.sqrt((typical**2).mean())
+            )  # the range reaches from stress / factor to stress * factor
             energy = [np.trapezoid(y, GRID, axis=1) / cells[chosen].mean((1, 2))
                       for y in (real[chosen], np.exp(each.mean(0)) - FLOOR)]  # fmt: skip
             tenth = max(1, len(chosen) // 10)
@@ -255,6 +319,7 @@ def main() -> None:
             rows[part] |= {
                 "inside_range": float(ok.mean()), "best_tenth_found": len(best & picked) / tenth,
                 "inside_range_by_family": {n: float(ok[of == n].mean()) for n in sorted(set(of.tolist()))},
+                "typical_factor_by_family": {n: float(np.median(factor[of == n])) for n in sorted(set(of.tolist()))},
             }  # fmt: skip
     about = {"level": a.level, "copies": a.copies, "steps": a.steps, "rate": a.rate, "share": a.share,
              "shuffled": a.shuffle, "without": a.without, "blind": a.blind, "training_cells": len(training),
@@ -265,7 +330,8 @@ def main() -> None:
         model |= {"rough_middle": middle, "rough_shapes": shapes}
     np.savez_compressed(
         a.out, about=json.dumps(about), strain=GRID, floor=FLOOR, mean=mean, spread=spread, blind=blind, centre=centre,
-        size=size, basis=basis, typical=reach["typical"], names=np.array([*SHAPE, *LOAD]), **check, **model,
+        size=size, basis=basis, typical=typical, names=np.array([*SHAPE, *LOAD]), **check, **model,
+        **{f"hard.{k}": v.astype(np.float32) for k, v in hard["weights"].items()},
     )  # fmt: skip
     print("TRAINED " + json.dumps(about), flush=True)
 
