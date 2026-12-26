@@ -2,7 +2,7 @@
 
 **Question.** Every group crushes its designs under its own rules. Can the numbers be compared at all?
 
-**Answer.** Only if the rules are the same. One rule matters far more than all others: **how many cells are calculated together.** In eight of 16 plane cells, a block of 2 × 2 cells took in 34% to 86% less energy than a single cell that repeats. In eight other cells, the change was below 5%. The order of two cells changed in 20 of 120 pairs.
+**Answer.** Only if the rules are the same. One rule matters far more than all others: **how many cells are calculated together.** In eleven of 19 plane cells, a block of 2 × 2 cells took in 34% to 86% less energy than a single cell that repeats. In eight other cells, the change was below 5%. The order of two cells changed in 27 of 171 pairs.
 
 A quick calculation of the buckling stress gives a hint beforehand. The referee now makes it for every design, and the card warns if a large part may be weaker than the tested block.
 
@@ -16,20 +16,20 @@ In a single cell that repeats, every copy must do the same thing at the same tim
 
 Two checks speak against an error of the program:
 
-- **The theory says the same.** Classical buckling theory gives the stress at which the walls begin to bend sideways. In the cells with a large change, this stress is only 16% to 59% of the one for a single cell. In the cells with a small change, it is 70% to 100%.
+- **The theory says the same, with one exception.** Classical buckling theory gives the stress at which the walls begin to bend sideways. In ten of the eleven cells with a large change, this stress is only 6% to 65% of the one for a single cell. In the cells with a small change, it is 70% to 100%. The exception is random cell 104. The walls of its block begin to bend at the same stress as those of the single cell, but the block still takes in 44% less energy. So the theory cannot replace the test.
 - **The second engine confirms the loss.** We repeated five blocks with the separately written engine, among them the most extreme one. In the block of random cell 106, it finds 86% less energy than our own engine finds in the single cell. The curves of both engines differ by 1.2% to 9.1% (`results/second_engine.csv`).
 
 ## All rules
 
-![Left: the change of the energy for each cell and each changed rule. For the block of cells, the points form two groups, one near zero and one between 34% and 86% below. For all other rules, most points lie near zero. Right: the energy of the block against its buckling stress, both as a share of the single cell. Cells whose buckling stress stays the same also keep their energy.](rules.png)
+![Left: the change of the energy for each cell and each changed rule. For the block of cells, the points form two groups, one near zero and one between 34% and 86% below. For all other rules, most points lie near zero. Right: the energy of the block against its buckling stress, both as a share of the single cell. With one exception, cells whose buckling stress stays the same also keep their energy.](rules.png)
 
 *Left: each circle is one cell. Right: the same cells as in the first row on the left.*
 
 | Changed rule | Cells | Typical size of the change | Largest change | Pairs of cells that change their order |
 | --- | --- | --- | --- | --- |
-| A block of 2 × 2 cells instead of one cell | 16 | 19.2% | −86% (random cell 106) | 20 of 120 |
-| A block of 4 × 4 cells instead of one cell | 10 | 32.2% | −86% (random cell 106) | 8 of 45 |
-| One cell between two smooth plates | 18 | 13.8% | +46% (re-entrant honeycomb, 15% solid) | 5 of 153 |
+| A block of 2 × 2 cells instead of one cell | 19 | 42.3% | −86% (random cell 106) | 27 of 171 |
+| A block of 4 × 4 cells instead of one cell | 14 | 23.2% | −86% (random cell 106) | 17 of 91 |
+| One cell between two smooth plates | 19 | 13.4% | +46% (re-entrant honeycomb, 15% solid) | 5 of 171 |
 | The cell cannot become wider or narrower | 18 | 8.5% | +22% (random cell 109) | 5 of 153 |
 | The flaw in the shape of the first pattern has 20% of the wall thickness instead of 5% | 18 | 2.7% | −25% (random cell 106) | 4 of 153 |
 | Only a random flaw of 1%, and none in the shape of the first pattern | 18 | 1.4% | +14% (random cell 106) | 2 of 153 |
@@ -39,16 +39,16 @@ Two checks speak against an error of the program:
 
 *The energy is counted up to 40% strain and divided by the share of solid material. The typical size is the median, without the sign. For the first two rules, it says little, because the cells form two groups.*
 
-**Without a result for the block:** random cells 104, 107, 108 and 111. The walls of cell 104 are so thin that its mesh is very fine, and the time limit ended its runs too early. The coarse mesh of cell 107 falls into separate parts. A block of cell 108 begins to buckle at 0.1% strain already, so its slow start alone takes more than five hours. A block of cell 111 needs more than five hours, because its mesh is fine as well.
+**Without a result for the block:** random cell 107. The coarse mesh of cell 107 falls into separate parts.
 
 - **Friction** hardly matters for most of these cells. In four of them, the energy changes by more than 5% without it. The random cell 108 even loses 42%.
 - **Contact with the neighbours** matters in cells that fold far enough to touch their copies. In four cells, the energy changes by more than 5% if walls can pass through the neighbours.
-- **Two plates** make a single cell stronger, by 14% in the typical case. They hold the walls at the top and at the bottom, so these cannot turn.
+- **Two plates** make a single cell stronger, by 13% in the typical case. They hold the walls at the top and at the bottom, so these cannot turn.
 - **The size of the flaw** changes the energy by 3% in the typical case, but by up to 25% in one cell.
 
 ## Is the official block of 2 × 2 cells large enough?
 
-Often, but not always. In 10 cells, a block of 4 × 4 cells could be calculated within five hours. It changed the energy by −20% to +13%, compared with 2 × 2 cells. The largest loss was in the square, 15% solid, and the largest gain in the triangle, 30% solid.
+Often, but not always. In 14 cells, a block of 4 × 4 cells could be calculated within five hours. It changed the energy by −35% to +13%, compared with 2 × 2 cells. The largest loss was in the random cell 103, and the largest gain in the triangle, 30% solid.
 
 The quick calculation can go further than any block. It looks for the first buckling pattern of an endless sheet, which may repeat after 1, 2, 3, 4 or 8 cells ([explanation](../../docs/design.md)). In 9 of 20 cells, an endless sheet would begin to buckle at less than 95% of the stress of the official block. The card of such a cell now says so. The square grid with 15% solid is an extreme case: its columns lean to and fro in waves of eight cells or more, and it begins to buckle at 64% of the stress of the block.
 

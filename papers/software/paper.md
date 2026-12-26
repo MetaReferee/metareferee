@@ -27,7 +27,7 @@ MetaReferee tests such designs under one set of public rules. It reads strut gra
 
 Two lattices with the same nodes and the same weight can differ in stiffness by a factor of 29, because their struts run differently. Measures that only compare points or pictures miss such differences. Existing benchmarks for generated metamaterials mainly compare shapes and linear stiffness [@metamatbench], while methods that aim at a complete stress-strain curve [@Bastek2023] each use their own crushing simulation.
 
-The choice of rules is not a detail. In our own study of 16 plane cells, a repeating block of 2 × 2 cells takes in 34% to 86% less energy than a single repeating cell in half of the cases, because rows of cells can lean to different sides. Whoever simulates one cell and whoever simulates a block will therefore rank the same designs differently.
+The choice of rules is not a detail. In our own study of 19 plane cells, a repeating block of 2 × 2 cells takes in 34% to 86% less energy than a single repeating cell in eleven cases, because rows of cells can lean to different sides. Whoever simulates one cell and whoever simulates a block will therefore rank the same designs differently.
 
 MetaReferee is written for three groups: researchers who train design methods and need a fair score, reviewers who want to check a claimed property, and engineers who need a second opinion about a lattice. In other fields, fixed tasks with a common scoring rule have made progress visible, for example Matbench for predicted material properties [@Dunn2020].
 

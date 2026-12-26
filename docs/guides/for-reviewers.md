@@ -6,7 +6,7 @@ The right column shows why the question matters. All numbers come from our own [
 
 | Question | Why it matters |
 | --- | --- |
-| **How many cells were tested?** Was it one cell that repeats, or a block of several cells? | This was the largest effect of all. In half of our cells, a block of 2 × 2 cells took in 34% to 86% less energy than a single repeating cell. A single cell can only fold in patterns that repeat after one cell, but a real lattice finds easier ones. See [rules_matter](../../studies/rules_matter). |
+| **How many cells were tested?** Was it one cell that repeats, or a block of several cells? | This was the largest effect of all. In eleven of 19 cells, a block of 2 × 2 cells took in 34% to 86% less energy than a single repeating cell. A single cell can only fold in patterns that repeat after one cell, but a real lattice finds easier ones. See [rules_matter](../../studies/rules_matter). |
 | **Did the model have flaws?** Real parts are never perfectly straight. | A perfect model stays straight for too long and looks too strong. Small flaws of the outline also cost one of eleven cells a quarter of its energy. See [imperfect_crushing](../../studies/imperfect_crushing). |
 | **How large is the lead over the other designs?** | A lead below 5% in stiffness often vanished when we gave both designs the same printing flaws. A lead above 10% hardly ever did. See [imperfect_lattices](../../studies/imperfect_lattices). |
 | **Do all designs in the comparison have the same weight?** | Stiffness, strength and absorbed energy all grow quickly with the share of solid. A design with 11% solid is no fair rival for one with 10%. |

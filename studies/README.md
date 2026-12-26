@@ -8,7 +8,7 @@ Each folder answers one question. It holds a page with the answer, the program a
 | [Do printing flaws change which lattice is the stiffest?](imperfect_lattices) | Often, if the lead is below 5%. Hardly ever, if it is above 10%. |
 | [Do both crushing engines and two meshes agree on 20 plane cells?](plane_calibration) | The engines differ by 1.4% in a typical cell, but by 20% in one cell that folds in several ways. It took four repairs to get there. |
 | [Does the crushing result depend on the speed of the test and on the contact?](speed_and_contact) | Hardly: at half the speed, the curve changes by at most 1.8%. An earlier recipe failed this test. |
-| [How much do the rules of a crushing test change its result?](rules_matter) | The number of cells matters most. In half of the cells, a block of 2 × 2 cells takes in 34% to 86% less energy than a single repeating cell. |
+| [How much do the rules of a crushing test change its result?](rules_matter) | The number of cells matters most. In eleven of 19 cells, a block of 2 × 2 cells takes in 34% to 86% less energy than a single repeating cell. |
 | [Can a quick calculation tell whether a single cell is enough?](one_cell_or_block) | Not with a yes or no: our rule failed its test with new cells. But the calculation roughly tells the size of the loss. |
 | [Do small flaws of the outline change which cell takes in the most energy?](imperfect_crushing) | Only if the lead is small. But one of eleven cells lost a quarter of its energy. |
 | [Do the two crushing engines agree when everything is included?](engine_comparison) | Outdated, replaced by the study of 20 plane cells |

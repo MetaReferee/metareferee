@@ -71,7 +71,7 @@ Papers often call one lattice stiffer than another one because it is a few perce
 
 ## A second finding: one repeating cell is not enough
 
-To save time, a crushing test can calculate a single cell and let it repeat in all directions. We crushed 16 plane cells in this way, and then again as a repeating block of 2 × 2 cells. In eight of them, the block took in 34% to 86% less energy. In the other eight, hardly anything changed.
+To save time, a crushing test can calculate a single cell and let it repeat in all directions. We crushed 19 plane cells in this way, and then again as a repeating block of 2 × 2 cells. In eleven of them, the block took in 34% to 86% less energy. In the other eight, hardly anything changed.
 
 ![A square grid and a random cell after 20% strain, each calculated once as a single repeating cell and once as a block of 2 × 2 cells. In the single cell of the square grid, all walls bulge in the same way. In the block, the upper row leans to one side and the lower row to the other. The diagrams show that the block bears far less stress.](studies/rules_matter/one_cell_or_block.png)
 
@@ -79,7 +79,7 @@ To save time, a crushing test can calculate a single cell and let it repeat in a
 
 In a single cell that repeats, every copy must fold in the same way at the same time. In a block, one row can lean to the left and the next one to the right, which needs much less force. A real part finds this easier way.
 
-[The study](studies/rules_matter) shows how much eight other rules matter. A quick buckling calculation gives a first hint which cells are concerned. The referee now makes it for every design, and its card warns if a large part may be weaker than the tested block. At first, we believed that this calculation could say yes or no. So we wrote down predictions for twelve new cells and [tested them](studies/one_cell_or_block). **Our rule failed:** it was right for only seven of the first ten cells. What remains is a gradual connection: the lower the buckling stress of the block, the more energy it loses.
+[The study](studies/rules_matter) shows how much eight other rules matter. A quick buckling calculation gives a first hint which cells are concerned. The referee now makes it for every design, and its card warns if a large part may be weaker than the tested block. At first, we believed that this calculation could say yes or no. So we wrote down predictions for twelve new cells and [tested them](studies/one_cell_or_block). **Our rule failed:** it was right for only eight of the twelve cells. What remains is a gradual connection: the lower the buckling stress of the block, the more energy it loses.
 
 ## How it works
 
