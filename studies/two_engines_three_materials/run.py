@@ -1,6 +1,7 @@
 """Both crushing programs on 40 plane cells of rubber and steel. PLAN.md says what is compared, and why.
 
     python run.py run out --cells rubber:random-201 steel:square-15      both programs for these cells, side by side
+    python run.py closer --cells steel:re-entrant-15                     an extra: the same cell with smaller elements
     python run.py report out --lines saved_output.txt                    table and summary of all finished cells
 
 Each run prints its curve in one line that begins with RESULT. The report is made from such lines.
@@ -14,6 +15,7 @@ import json
 import pathlib
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -35,7 +37,7 @@ ENGINES = ("native-crush", "fedoo-crush")
 LIMITS = {"median": 0.03, "single": 0.08, "share": 0.95}
 
 
-def one(cell: str, engine: str, changes: dict) -> None:
+def one(cell: str, engine: str, changes: dict, across: int = 4) -> None:
     """One run in this process."""
     material, name = cell.split(":")
     recipe = Recipe.load("crush-cell-2d")
@@ -44,13 +46,14 @@ def one(cell: str, engine: str, changes: dict) -> None:
         recipe,
         Material.load(f"house-{material}-1"),
         Budget(base.LONGEST_SECONDS),
-        across=4,
+        across=across,
         **base.OPTIONS | changes,
     )
     x, y = curve(r)
     look_for_overlap(r)
     points = [float(f"{np.interp(e, x, y):.5g}") for e in base.AT[base.AT <= x[-1] + 1e-9]]
-    line = {"cell": cell, "engine": engine, "outcome": r.outcome, "reason": r.reason, "recipe": recipe.version,
+    line = {"cell": cell, "engine": engine, "across": across, "outcome": r.outcome, "reason": r.reason,
+            "recipe": recipe.version,
             "strain_reached": round(float(x[-1]), 5), "seconds": round(r.seconds), "changes": changes,
             "health": {k: float(f"{v:.5g}") for k, v in r.health.items() if isinstance(v, (int, float))},
             "stress_MPa": points}  # fmt: skip
@@ -59,11 +62,25 @@ def one(cell: str, engine: str, changes: dict) -> None:
 
 def run(a: argparse.Namespace) -> None:
     if a.engine:
-        return one(a.cells[0], a.engine, {k: json.loads(v) for k, v in (t.split("=") for t in a.set)})
+        return one(a.cells[0], a.engine, {k: json.loads(v) for k, v in (t.split("=") for t in a.set)}, a.across)
     begin = [sys.executable, __file__, "run", "--set", *a.set]
     running = [subprocess.Popen([*begin, "--cells", c, "--engine", e]) for c in a.cells for e in ENGINES]
     if any([p.wait() for p in running]):
         raise SystemExit("At least one run ended with an error.")
+
+
+def closer(a: argparse.Namespace) -> None:
+    """An extra after the main result: do both programs come closer together with smaller elements or slower tests?"""
+    begin = [sys.executable, __file__, "run"]
+    normal = Recipe.load("crush-cell-2d").settings["speed"]
+    jobs = [(c, e, k, "speed=" + repr(normal)) for c in a.cells for k in (4, 6, 8) for e in ENGINES]
+    jobs += [(c, ENGINES[0], 4, f"speed={normal / k}") for c in a.cells for k in (2, 4, 8)]
+    with ThreadPoolExecutor(4) as pool:
+        call = lambda j: subprocess.run(  # noqa: E731
+            [*begin, "--cells", j[0], "--engine", j[1], "--across", str(j[2]), "--set", j[3]]
+        )
+        if any(p.returncode for p in pool.map(call, jobs)):
+            raise SystemExit("At least one run ended with an error.")
 
 
 def report(a: argparse.Namespace) -> None:
@@ -118,14 +135,15 @@ def report(a: argparse.Namespace) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Compare both crushing programs for cells of rubber and steel.")
-    p.add_argument("action", choices=["run", "report"])
+    p.add_argument("action", choices=["run", "closer", "report"])
     p.add_argument("out", nargs="?", type=pathlib.Path, default=pathlib.Path("out"))
     p.add_argument("--cells", nargs="+", choices=CELLS + AGAIN)
     p.add_argument("--engine", choices=ENGINES, help="only this program, in this process")
+    p.add_argument("--across", type=int, default=4, help="elements across the thinnest wall")
     p.add_argument("--lines", help="text file with RESULT lines")
     p.add_argument("--set", nargs="*", default=[], help="changed settings, for tests only")
     a = p.parse_args()
-    run(a) if a.action == "run" else report(a)
+    {"run": run, "closer": closer, "report": report}[a.action](a)
 
 
 if __name__ == "__main__":

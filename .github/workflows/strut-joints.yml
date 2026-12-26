@@ -4,12 +4,40 @@ name: study of strut joints
 
 on:
   workflow_dispatch:
+    inputs:
+      part:
+        description: Which part of the study
+        type: choice
+        options: [space, plane]
+        default: space
 
 permissions:
   contents: read
 
 jobs:
+  space:
+    if: inputs.part == 'space'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        lattice: [simple-cubic, body-centred, kelvin, octet]
+        density: ["0.05", "0.1", "0.2"]
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Crush one cell with beams and with small bricks
+        env:
+          LATTICE: ${{ matrix.lattice }}
+          DENSITY: ${{ matrix.density }}
+        run: python studies/strut_joints/run.py space --lattice "$LATTICE" --density "$DENSITY"
   stiffness:
+    if: inputs.part == 'plane'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -27,6 +55,7 @@ jobs:
             done
           done
   crush:
+    if: inputs.part == 'plane'
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:

@@ -4,7 +4,8 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
-- Both engines for lattices in space can press a block between two plates, with open sides like a printed sample. See [design.md](docs/design.md), "A lattice in space between two plates".
+- New engine `solid-crush` for thick lattices and voxels in space, and the recipe `crush-solids-3d` (experimental): the solid is filled with small bricks. `metareferee score` picks this recipe for voxel designs by itself.
+- The engines for lattices in space can press a block between two plates, with open sides like a printed sample. See [design.md](docs/design.md), "A lattice in space between two plates".
 - Recipe `crush-struts-3d` 0.2: three corrections in the engine for struts. Friction holds stuck struts instead of slowing them down, the force from turning a strut around its own line is exact, and struts of the same joint may fold together. Results of version 0.1 were up to 30% wrong after the first contacts. No result of version 0.1 was published. See [ERRORS.md](project/ERRORS.md).
 - Recipe `energy-cell-2d` 0.3: if the holes of a cell are still open at 60% strain, the energy of the whole test counts. Before, such a cell had no score.
 - The yardstick for energy: seven textbook lattices, seven densities and two materials, crushed with the official recipe.

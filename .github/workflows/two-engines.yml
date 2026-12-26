@@ -8,6 +8,9 @@ on:
       materials:
         description: Which materials, as a list. "plastic" is the second round for the cells of plane_calibration.
         default: '["rubber", "steel"]'
+      closer:
+        description: Single cells that are calculated again with smaller elements, as a list. Then nothing else is done.
+        default: "[]"
 
 permissions:
   contents: read
@@ -16,7 +19,30 @@ concurrency:
   group: two-engines-${{ github.ref }}
 
 jobs:
+  closer:
+    if: inputs.closer != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: ${{ fromJSON(inputs.closer) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install MetaReferee, the plug-in and fedoo
+        run: |
+          python -m pip install -e .
+          python -m pip install -e "./plugins/metareferee-engine-fedoo[solver]"
+      - name: The same cell with smaller elements in both programs
+        env:
+          CELL: ${{ matrix.cell }}
+          OMP_NUM_THREADS: "1"
+        run: python studies/two_engines_three_materials/run.py closer --cells "$CELL"
   cells:
+    if: inputs.closer == '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:

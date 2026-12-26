@@ -15,6 +15,7 @@ from metareferee.core.progress import tell
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Engine, get_engine
 from metareferee.engines.modes import first_pattern
+from metareferee.engines.native.bodies import share_inside_bricks
 from metareferee.engines.native.engine import cell_mesh, upright
 from metareferee.engines.native.lattice import standing
 from metareferee.engines.native.shells import share_too_close
@@ -33,6 +34,7 @@ MESHES = (
     ("elements_across_wall", "across", "at least {} elements across the thinnest wall"),
     ("elements_along_strut", "along", "at least {} elements along the shortest strut"),
     ("triangle_over_thickness", "coarseness", "triangles that are about {} times as long as the wall is thick"),
+    ("bricks_across_wall", "bricks", "at least {} bricks across the thinnest part"),
 )
 """The rule of a recipe that sets the size of the elements, the option of the engine for it, and words for the user."""
 
@@ -52,7 +54,7 @@ def run_crushing(
     quick:    only the coarser mesh and one engine. Such a card is never valid for a ranking.
     """
     if recipe is None:
-        in_space = "crush-shells-3d" if isinstance(design.shape, Surface) else "crush-struts-3d"
+        in_space = {Surface: "crush-shells-3d", Struts: "crush-struts-3d"}.get(type(design.shape), "crush-solids-3d")
         recipe = Recipe.load("crush-cell-2d" if design.dim == 2 else in_space)
     chosen = material or recipe.materials[0]
     if chosen not in recipe.materials:
@@ -66,7 +68,7 @@ def run_crushing(
         return card, []
     engine = get_engine(recipe.settings.get("engine", FIRST))
     rule, option, words = next(m for m in MESHES if m[0] in recipe.settings)
-    small = option == "across"  # small elements across each wall, and neither beams nor shells
+    small = option == "across"  # small elements across each wall of a plane cell
     second = _second_engine() if small and not quick else None
     raw: list[RawResult] = []
     for fine in recipe.settings[rule][: 1 if quick else None]:
@@ -91,7 +93,9 @@ def run_crushing(
     if quick:
         card.notes.append("Quick run on a coarse mesh. It is not valid for a ranking.")
     elif not small:
-        card.notes.append("No second engine for lattices in space exists so far, so nobody has confirmed this result.")
+        card.notes.append(
+            "No second engine has confirmed this result, because the test of a lattice in space uses only one so far."
+        )
     elif second is None:
         card.notes.append("Only one engine was installed, so no second opinion exists for this result.")
     return card, raw
@@ -104,6 +108,8 @@ def look_for_overlap(r: RawResult) -> None:
         r.health["overlap_share"] = overlap_share(QuadMesh(s["nodes_mm"], s["quads"], s["shift"], s["size_mm"]))
     elif "element_strut" in s:
         r.health["overlap_share"] = share_inside_others(s)
+    elif "bricks" in s:
+        r.health["overlap_share"] = share_inside_bricks(s)
     elif "triangles" in s:
         r.health["overlap_share"] = share_too_close(s)
 

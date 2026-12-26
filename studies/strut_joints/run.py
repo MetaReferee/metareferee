@@ -2,6 +2,7 @@
 
     python run.py stiffness --lattice kelvin --density 0.1      beams against small cubes, before anything yields
     python run.py crush --lattice honeycomb --density 0.1       beams against small elements in a whole crushing test
+    python run.py space --lattice octet --density 0.1           beams against small bricks for a lattice in space
     python run.py report out --lines saved.txt                  makes the tables from the printed lines
 
 Each run prints one line that begins with RESULT. README.md explains the question and the answer.
@@ -11,16 +12,25 @@ from __future__ import annotations
 
 import argparse
 import csv
+import itertools
 import json
 import pathlib
 import time
+from dataclasses import replace
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.engines.blocks import BlockStiffness
+from metareferee.engines.frames import first_pattern
 from metareferee.engines.interface import get_engine
+from metareferee.engines.native.engine import slow_start
+from metareferee.engines.native.solids import SolidCrush, SolidSettings
+from metareferee.engines.native.struts import StrutCrush, StrutSettings
+from metareferee.geometry.bricks import brick_mesh
 from metareferee.geometry.library import textbook
+from metareferee.geometry.struts import normalise
 from metareferee.metrics.curves import curve_error
 
 SHARES = (0.0, 0.25, 0.5, 0.75, 1.0)
@@ -79,6 +89,58 @@ def crush(a: argparse.Namespace) -> None:
     print("RESULT " + json.dumps(row), flush=True)
 
 
+def moved_like(beams: StrutCrush, straight: StrutCrush, x: np.ndarray) -> np.ndarray:
+    """Movement of any point x of the solid, if it follows the closest strut from its straight to its flawed shape."""
+    u, size = beams.x0 - straight.x0, straight.size0
+    a, b = straight.x0[straight.a], straight.x0[straight.b] + straight.shift * size
+    steps = np.array(list(itertools.product((-1, 0, 1), repeat=3))) * size
+    start, end = (np.concatenate([p + s for s in steps]) for p in (a, b))
+    one, two = np.tile(u[straight.a], (27, 1)), np.tile(u[straight.b], (27, 1))
+    _, near = cKDTree((start + end) / 2).query(x, k=12)
+    way, off = end[near] - start[near], x[:, None] - start[near]
+    t = np.clip((off * way).sum(2) / (way**2).sum(2), 0, 1)[..., None]
+    best = np.argmin(np.linalg.norm(off - t * way, axis=2), axis=1)
+    rows = np.arange(len(x))
+    k, t = near[rows, best], t[rows, best]
+    return (1 - t) * one[k] + t * two[k]
+
+
+def space(a: argparse.Namespace) -> None:
+    """One repeating cell of a lattice in space, crushed with beams and with small bricks. Both have the same flaw."""
+    design, solid = textbook(a.lattice, density=a.density, cell_mm=1.0), Material.load(a.material)
+    recipe, began = Recipe.load("crush-struts-3d"), time.perf_counter()
+    rules = recipe.settings | {"cells": [1, 1, 1], "strain": 0.42}
+    b = get_engine("strut-crush").run(design, recipe, solid, cells=[1, 1, 1], strain=0.42)
+    row = {"part": "space", "lattice": a.lattice, "density": a.density, "material": a.material,
+           "slenderness": slender(design), "seconds beams": round(time.perf_counter() - began, 1),
+           "beams": np.interp(STRAIN, b.history["strain"], b.history["stress_MPa"]).round(5).tolist()}  # fmt: skip
+    # the same flaw for the bricks: every point moves like the closest strut
+    along, flaw, shape = rules["elements_along_strut"][-1], rules["flaw"], normalise(design.shape)
+    settings = StrutSettings(seed=flaw["seed"], bow=flaw["share_of_wall"], rigid=rules["rigid_joints"], fewest=along,
+                             pattern=flaw["buckling_share_of_wall"], most=4 * along, longest=7.5 / along)  # fmt: skip
+    young, poisson = solid.small_strain
+    pattern = first_pattern(shape, np.ones(3), young, poisson, free_sides=True, seed=flaw["seed"])
+    bent = StrutCrush(shape, np.ones(3), solid, settings, pattern=pattern)
+    straight = StrutCrush(shape, np.ones(3), solid, replace(settings, bow=0.0, pattern=0.0))
+    slow = slow_start({k: b.health[k] for k in ("buckling_strain", "buckling_period") if k in b.health}, rules)
+    thick = 2 * float(design.shape.radius_mm.min())
+    for across in a.across:
+        began, n = time.perf_counter(), int(np.ceil(across / thick))
+        mesh = brick_mesh(design, n)
+        mesh = replace(mesh, nodes=mesh.nodes + moved_like(bent, straight, mesh.nodes))
+        s = SolidSettings(strain=0.42, speed=rules["speed"], friction=rules["friction"], flaw=0.0)
+        r = SolidCrush(mesh, thick, solid, s, slow, threads=a.threads).run(3600 * a.hours)
+        end = float(r.history["strain"][-1])
+        curve = np.interp(STRAIN, r.history["strain"], r.history["stress_MPa"]).round(5)
+        print("RESULT " + json.dumps(row | {
+            "across": across, "bricks along the cell": n, "bricks": len(mesh.bricks), "outcome": r.outcome,
+            "solid share": round(float(mesh.volumes.sum()), 5), "solid share of the beams": b.health["solid_share"],
+            "seconds bricks": round(time.perf_counter() - began), "strain_reached": round(end, 4),
+            "health": {k: float(f"{v:.4g}") for k, v in r.health.items()},
+            "stress of the bricks": curve[STRAIN <= end + 1e-9].tolist(),
+        }), flush=True)  # fmt: skip
+
+
 def report(a: argparse.Namespace) -> None:
     rows = [json.loads(t[7:]) for t in pathlib.Path(a.lines).read_text().splitlines() if t.startswith("RESULT ")]
     out = pathlib.Path(a.out)
@@ -130,6 +192,14 @@ def main() -> None:
     c.add_argument("out")
     c.add_argument("--lines", required=True)
     c.set_defaults(act=report)
+    c = sub.add_parser("space")
+    c.add_argument("--lattice", required=True)
+    c.add_argument("--density", type=float, required=True)
+    c.add_argument("--material", default="house-plastic-1")
+    c.add_argument("--across", type=float, nargs="+", default=[6, 9], help="bricks across the thinnest strut")
+    c.add_argument("--threads", type=int, default=4)
+    c.add_argument("--hours", type=float, default=2.5, help="longest time for each mesh")
+    c.set_defaults(act=space)
     a = p.parse_args()
     a.act(a)
 
