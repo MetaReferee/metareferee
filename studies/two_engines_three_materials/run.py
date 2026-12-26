@@ -29,6 +29,8 @@ from metareferee.tracks.crushing import curve, distance, look_for_overlap  # noq
 TEXTBOOK = [f"{name}-{d}" for name in ("honeycomb", "square", "triangle", "re-entrant") for d in (15, 30)]
 CELLS = [f"rubber:random-{k}" for k in range(201, 213)] + [f"rubber:{t}" for t in TEXTBOOK]
 CELLS += [f"steel:random-{k}" for k in range(301, 313)] + [f"steel:{t}" for t in TEXTBOOK]
+AGAIN = [f"plastic:random-{k}" for k in range(101, 113)] + [f"plastic:{t}" for t in TEXTBOOK]
+"""The 20 cells of plane_calibration once more, with the corrected mesh. README.md says why."""
 ENGINES = ("native-crush", "fedoo-crush")
 LIMITS = {"median": 0.03, "single": 0.08, "share": 0.95}
 
@@ -76,7 +78,7 @@ def report(a: argparse.Namespace) -> None:
             r.history = {"strain": base.AT[: len(y)], "stress_MPa": y}
             found[d["cell"], d["engine"]] = r
     ratio, rows, curves = Recipe.load("crush-cell-2d").settings["compare_until"], [], []
-    for cell in CELLS:
+    for cell in CELLS + AGAIN * any(c in AGAIN for c, _ in found):
         own, other = (found.get((cell, e)) for e in ENGINES)
         ends = [float(curve(r)[0][-1]) if r else 0.0 for r in (own, other)]
         ok = own is not None and other is not None and min(ends) >= 0.05
@@ -116,7 +118,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Compare both crushing programs for cells of rubber and steel.")
     p.add_argument("action", choices=["run", "report"])
     p.add_argument("out", nargs="?", type=pathlib.Path, default=pathlib.Path("out"))
-    p.add_argument("--cells", nargs="+", choices=CELLS)
+    p.add_argument("--cells", nargs="+", choices=CELLS + AGAIN)
     p.add_argument("--engine", choices=ENGINES, help="only this program, in this process")
     p.add_argument("--lines", help="text file with RESULT lines")
     p.add_argument("--set", nargs="*", default=[], help="changed settings, for tests only")

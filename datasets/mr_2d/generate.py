@@ -7,15 +7,19 @@
     python datasets/mr_2d/generate.py pictures pictures.npz               only the pictures, which takes half an hour
     python datasets/mr_2d/generate.py collect lines.txt out               put the printed lines together
 
-Each run prints one line that begins with RESULT. The picture of a cell follows from its family and its number, so the
-line only holds a check sum of it. `collect` makes the picture again, or takes it from the file of `pictures`, and
-compares the check sums.
+Each run prints one line that begins with RESULT. The line only holds a check sum of the picture of the cell. `collect`
+takes the picture with this check sum from the files of `pictures`, or draws it again.
+
+The finished files beside this program hold the pictures that were really tested. Later runs take their pictures from
+there. For about one in thirty cells of the family "symmetric", the drawing depends on the processor in one to six
+pixels, see project/ERRORS.md.
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import functools
 import hashlib
 import json
 import pathlib
@@ -25,9 +29,9 @@ import zlib
 import numpy as np
 
 from metareferee.core.cards_in import Material, Recipe
-from metareferee.core.design import Design
+from metareferee.core.design import Design, Grid, cube
 from metareferee.engines.interface import get_engine
-from metareferee.geometry.families import FAMILIES, family_cell
+from metareferee.geometry.families import FAMILIES, PIXELS, family_cell
 from metareferee.tracks.crushing import curve, jumps
 
 POINTS = 121
@@ -44,8 +48,8 @@ def unpack(text: str) -> np.ndarray:
     return np.frombuffer(zlib.decompress(base64.b85decode(text)), "<f4")
 
 
-def check_sum(design: Design) -> str:
-    return hashlib.sha256(np.packbits(design.shape.solid).tobytes()).hexdigest()[:16]
+def check_sum(packed: np.ndarray) -> str:
+    return hashlib.sha256(packed.tobytes()).hexdigest()[:16]
 
 
 def at_strains(x: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -62,13 +66,34 @@ def jobs(each: int) -> list[tuple[str, int]]:
 RECIPES = {"coarse": "crush-cell-2d-data", "fine": "crush-cell-2d", "rough": "crush-cell-2d-rough"}
 
 
+@functools.cache
+def finished() -> dict[tuple[str, int], np.ndarray]:
+    """The pictures of all cells of the data set, if the finished file lies here."""
+    path = pathlib.Path(__file__).with_name("house-plastic-1.npz")
+    if not path.exists():
+        return {}
+    with np.load(path, allow_pickle=False) as f:
+        return {(str(n), int(k)): p for n, k, p in zip(f["family"], f["number"], f["picture"])}
+
+
+def data_cell(family: str, number: int) -> Design:
+    """A cell of the data set, with the picture that was tested."""
+    packed = finished().get((family, number))
+    if packed is None:
+        return family_cell(family, number)
+    solid = np.unpackbits(packed).reshape(PIXELS, PIXELS).astype(bool)
+    return Design(f"{family} {number}", Grid(solid), cube(1.0, 2), load_direction=(0.0, 1.0),
+                  origin={"method": "MR-2D", "version": "0.1", "licence": "CC-BY-4.0"})  # fmt: skip
+
+
 def crush(family: str, number: int, material: str, kind: str) -> dict:
     recipe, fine = Recipe.load(RECIPES[kind]), kind == "fine"
-    began, design = time.perf_counter(), family_cell(family, number)
+    began, design = time.perf_counter(), data_cell(family, number)
     options = {"across": recipe.settings["elements_across_wall"][1]} if fine else {}
     engine, solid = get_engine("native-crush"), Material.load(material)
     r = engine.run(design, recipe, solid, **options)
-    row = {"family": family, "number": number, "material": material, "kind": kind, "picture": check_sum(design),
+    picture = check_sum(np.packbits(design.shape.solid))
+    row = {"family": family, "number": number, "material": material, "kind": kind, "picture": picture,
            "recipe": f"{recipe.name} {recipe.version}", "engine": r.engine_version, "outcome": r.outcome,
            "reason": r.reason, "seconds": round(time.perf_counter() - began, 1)}  # fmt: skip
     if len(r.history.get("strain", ())) > 2:
@@ -103,11 +128,13 @@ def draw(a: argparse.Namespace) -> None:
     np.savez_compressed(a.out, picture=np.array(cells), family=np.array(family), number=np.array(number))
 
 
-def known_pictures(path: str | None) -> dict[tuple[str, int], np.ndarray]:
-    if path is None:
-        return {}
-    with np.load(path, allow_pickle=False) as f:
-        return {(str(n), int(k)): p for n, k, p in zip(f["family"], f["number"], f["picture"])}
+def known_pictures(paths: list[str]) -> dict[str, np.ndarray]:
+    """All pictures in some files, by their check sums."""
+    out: dict[str, np.ndarray] = {}
+    for path in paths:
+        with np.load(path, allow_pickle=False) as f:
+            out |= {check_sum(p): p for p in f["picture"]}
+    return out
 
 
 def collect(a: argparse.Namespace) -> None:
@@ -135,15 +162,15 @@ def collect(a: argparse.Namespace) -> None:
             print(f"  {r['family']} {r['number']}: {r['outcome']} {r['reason']}")
 
 
-def save(rows: list[dict], path: pathlib.Path, known: dict[tuple[str, int], np.ndarray]) -> None:
+def save(rows: list[dict], path: pathlib.Path, known: dict[str, np.ndarray]) -> None:
     """Pictures, curves and other numbers of all cells that have a curve."""
     rows = [r for r in rows if "stress_MPa" in r]
     pictures = []
     for r in rows:
-        packed = known.get((r["family"], r["number"]))
+        packed = known.get(r["picture"])
         if packed is None:
             packed = np.packbits(family_cell(r["family"], r["number"]).shape.solid)
-        if hashlib.sha256(packed.tobytes()).hexdigest()[:16] != r["picture"]:
+        if check_sum(packed) != r["picture"]:
             raise SystemExit(f"The picture of {r['family']} {r['number']} is not the one that was tested.")
         pictures.append(packed)
     names = ("jump_share", "solid_share", "strain_reached", "energy_account_error", "motion_energy_share",
@@ -180,7 +207,7 @@ def main() -> None:
     c = sub.add_parser("collect")
     c.add_argument("lines")
     c.add_argument("out")
-    c.add_argument("--pictures", help="file with the pictures of all cells, to save time")
+    c.add_argument("--pictures", nargs="*", default=[], help="files with pictures, to save time")
     c.set_defaults(run=collect)
     a = p.parse_args()
     a.run(a)
