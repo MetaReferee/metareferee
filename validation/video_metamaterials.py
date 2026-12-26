@@ -98,6 +98,7 @@ def pick(a: argparse.Namespace) -> None:
         folder / "picked.npz", rows=rows, solid=solid[rows], strain=strain, stress=curves[rows], density=density[rows]
     )
     print(f"{len(rows)} of {len(solid)} designs, solid share {density[rows].min():.2f} to {density[rows].max():.2f}")
+    print("chosen rows, in the order of --part:", *rows)
 
 
 def run(a: argparse.Namespace) -> None:

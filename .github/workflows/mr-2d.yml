@@ -19,7 +19,7 @@ on:
         description: "Number of jobs into which the work is divided"
         default: "40"
       extra:
-        description: "--fine for the mesh and speed of the official recipe, --rough for the test of the fast guesser, --only FILE for a list of cells"
+        description: "--fine for the mesh and speed of the official recipe, --rough for the test of the fast guesser, --only FILE for a list of cells, --first N --whole for more cells"
         default: ""
 
 permissions:

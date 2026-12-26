@@ -100,11 +100,10 @@ def crush(family: str, number: int, material: str, kind: str, whole: bool = Fals
            "recipe": f"{recipe.name} {recipe.version}", "engine": r.engine_version, "outcome": r.outcome,
            "reason": r.reason, "seconds": round(time.perf_counter() - began, 1)}  # fmt: skip
     if whole:
-        row["pixels"] = base64.b85encode(zlib.compress(np.packbits(design.shape.solid).tobytes(), 9)).decode()
-        if carries_load(design.shape.solid):
-            row["numbers"] = pack(
-                for_network(shape_numbers(design.shape.solid), load_numbers(design.shape.solid, solid))
-            )
+        drawn = design.shape.solid
+        row["pixels"] = base64.b85encode(zlib.compress(np.packbits(drawn).tobytes(), 9)).decode()
+        if carries_load(drawn):
+            row["numbers"] = pack(for_network(shape_numbers(drawn), load_numbers(drawn, solid)))
     if len(r.history.get("strain", ())) > 2:
         x, y = curve(r)
         side = np.interp(x, r.history["strain"], r.history["side_strain"])

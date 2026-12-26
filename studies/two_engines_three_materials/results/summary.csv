@@ -1,0 +1,61 @@
+material,cell,solid_share,own_reached,fedoo_reached,own_seconds,fedoo_seconds,distance,own_ended,fedoo_ended
+rubber,random-201,0.414,0.4,0.21,452,416,0.0445,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+rubber,random-202,0.526,0.4,0.4,66,297,0.1731,,
+rubber,random-203,0.432,0.395,0.165,809,592,0.0355,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+rubber,random-204,0.464,0.4,0.27,93,276,0.0422,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+rubber,random-205,0.446,0.4,0.4,78,134,0.0431,,
+rubber,random-206,0.457,0.4,0.125,180,147,0.0352,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+rubber,random-207,0.514,0.4,0.265,1002,858,0.0477,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+rubber,random-208,0.415,0.4,0.145,4602,1636,0.0259,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+rubber,random-209,0.53,0.4,0.29,200,341,0.0415,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+rubber,random-210,0.443,0.4,0.4,294,448,0.0353,,
+rubber,random-211,0.485,0.4,0.4,144,195,0.0302,,
+rubber,random-212,0.443,0.4,0.38,240,564,0.0299,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+rubber,honeycomb-15,0.145,0.4,0.4,124,90,0.0432,,
+rubber,honeycomb-30,0.278,0.4,0.4,143,108,0.0173,,
+rubber,square-15,0.145,0.4,0.4,29,59,0.0742,,
+rubber,square-30,0.279,0.4,0.4,61,68,0.0419,,
+rubber,triangle-15,0.145,0.395,0.4,388,152,0.0452,,
+rubber,triangle-30,0.28,0.4,0.4,152,220,0.047,,
+rubber,re-entrant-15,0.145,0.395,0.4,266,109,0.0775,,
+rubber,re-entrant-30,0.281,0.395,0.4,158,105,0.028,,
+steel,random-301,0.512,0.4,0.4,39,93,0.0095,,
+steel,random-302,0.465,0.4,0.4,35,102,0.0129,,
+steel,random-303,0.508,0.4,0.4,447,604,0.0151,,
+steel,random-304,0.502,0.4,0.34,2208,6753,0.0096,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+steel,random-305,0.462,0.4,0.4,40,123,0.0159,,
+steel,random-306,0.52,0.4,0.4,109,237,0.0232,,
+steel,random-307,0.459,0.4,0.4,296,327,0.0053,,
+steel,random-308,0.439,0.4,0.4,132,249,0.0544,,
+steel,random-309,0.497,0.4,0.4,58,285,0.0546,,
+steel,random-310,0.484,0.4,0.4,23,104,0.029,,
+steel,random-311,0.6,0.4,0.4,24,79,0.0037,,
+steel,random-312,0.502,0.4,0.4,201,382,0.017,,
+steel,honeycomb-15,0.145,0.4,0.4,46,71,0.0384,,
+steel,honeycomb-30,0.278,0.4,0.4,61,84,0.0158,,
+steel,square-15,0.145,0.4,0.4,7,43,0.0439,,
+steel,square-30,0.279,0.4,0.4,16,53,0.0098,,
+steel,triangle-15,0.145,0.395,0.4,166,124,0.0357,,
+steel,triangle-30,0.28,0.4,0.4,55,114,0.0336,,
+steel,re-entrant-15,0.145,0.395,0.4,124,107,0.1737,,
+steel,re-entrant-30,0.281,0.395,0.4,83,108,0.0543,,
+plastic,random-101,0.426,0.4,0.4,474,575,0.0042,,
+plastic,random-102,0.555,0.4,0.4,54,529,0.0154,,
+plastic,random-103,0.493,0.4,0.4,197,528,0.0059,,
+plastic,random-104,0.402,0.4,0.125,3731,1881,0.029,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+plastic,random-105,0.517,0.4,0.4,73,247,0.0151,,
+plastic,random-106,0.427,0.4,0.4,74,207,0.0145,,
+plastic,random-107,0.49,0.4,0.4,155,502,0.0692,,
+plastic,random-108,0.4,0.395,0.4,499,1623,0.2039,,
+plastic,random-109,0.52,0.4,0.4,170,421,0.029,,
+plastic,random-110,0.423,0.4,0.4,380,549,0.007,,
+plastic,random-111,0.575,0.4,0.2,519,511,0.0031,,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+plastic,random-112,0.551,0.4,0.4,121,397,0.0118,,
+plastic,honeycomb-15,0.145,0.4,0.4,34,55,0.0137,,
+plastic,honeycomb-30,0.278,0.4,0.4,46,62,0.0039,,
+plastic,square-15,0.145,0.4,0.4,6,33,0.0227,,
+plastic,square-30,0.279,0.4,0.4,13,40,0.0025,,
+plastic,triangle-15,0.145,0.395,0.4,240,159,0.0084,,
+plastic,triangle-30,0.28,0.4,0.4,85,136,0.0189,,
+plastic,re-entrant-15,0.145,0.395,0.4,123,97,0.0353,,
+plastic,re-entrant-30,0.281,0.395,0.4,84,95,0.0097,,
