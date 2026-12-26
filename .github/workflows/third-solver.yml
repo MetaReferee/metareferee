@@ -4,6 +4,14 @@ name: comparison with a third solver
 
 on:
   workflow_dispatch:
+    inputs:
+      cases:
+        description: The cases as a list. Each one names cells and options of verification/third_solver.py.
+        default: >-
+          ["honeycomb-30 square-30 triangle-30 re-entrant-30 --across 8", "random-101 --across 6", "random-102 --across 6",
+          "random-103 --across 6", "random-104 --across 6", "random-105 --across 6", "random-106 --across 6",
+          "honeycomb-30 square-30 --across 6 --block 2", "random-101 --across 6 --bricks 3 --block 2",
+          "random-108 --across 4 --bricks 3 --block 2 --strain 0.12"]
 
 permissions:
   contents: read
@@ -15,17 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case:
-          - "honeycomb-30 square-30 triangle-30 re-entrant-30 --across 8"
-          - "random-101 --across 6"
-          - "random-102 --across 6"
-          - "random-103 --across 6"
-          - "random-104 --across 6"
-          - "random-105 --across 6"
-          - "random-106 --across 6"
-          - "honeycomb-30 square-30 --across 6 --block 2"
-          - "random-101 --across 6 --bricks 3 --block 2"
-          - "random-108 --across 6 --bricks 3 --block 2"
+        case: ${{ fromJSON(inputs.cases) }}
     steps:
       # the long codes fix the exact version of each building block
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

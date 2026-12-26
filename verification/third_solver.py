@@ -25,6 +25,7 @@ from metareferee.errors import RefereeError
 from metareferee.exchange import model_of, run_calculix
 from metareferee.geometry.library import random_cell, textbook
 from metareferee.metrics.curves import curve_error
+from metareferee.tracks.crushing import run_slow_enough
 
 
 def design(name: str) -> Design:
@@ -36,9 +37,10 @@ def one(name: str, cells: int, across: int, bricks: int, strain: float, hours: f
     recipe, solid = Recipe.load("crush-cell-2d"), Material.load("house-plastic-1")
     options = {"cells": [cells, cells], "strain": strain}
     began, d = time.perf_counter(), design(name)
-    own = NativeCrush().run(d, recipe, solid, across=across, **options)
+    own, slower = run_slow_enough(NativeCrush(), d, recipe, solid, across=across, **options)
     row = {"cell": name, "cells": cells, "across": across, "bricks_across": bricks, "elements": own.health["elements"],
-           "seconds_own": round(time.perf_counter() - began)}  # fmt: skip
+           "seconds_own": round(time.perf_counter() - began), "recipe": recipe.version,
+           "times_slower": round(recipe.settings["speed"] / slower["speed"], 2) if slower else 1}  # fmt: skip
     began, (x, y) = time.perf_counter(), (own.history["strain"], own.history["stress_MPa"])
     touch = own.history["contact"] > 1e-6 * own.history["work"].max()
     free = float(x[np.argmax(touch)]) if touch.any() else float(x[-1])
