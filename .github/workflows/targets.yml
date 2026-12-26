@@ -8,7 +8,7 @@ on:
       cells:
         description: Which cells
         type: choice
-        options: [datasets/mr_2d/target_cells.json, datasets/mr_2d/target_cells_again.json]
+        options: [datasets/mr_2d/target_cells.json, datasets/mr_2d/target_cells_again.json, datasets/mr_2d/target_cells_missing.json]
         default: datasets/mr_2d/target_cells.json
       jobs:
         description: Which of the 20 parts, as a list
@@ -32,6 +32,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install -e . -c constraints.txt
+      # a part that needs more than 5 hours and 20 minutes is stopped, so that the finished cells are still printed
       - name: Crush the cells, four at a time
         env:
           OMP_NUM_THREADS: 1
@@ -39,7 +40,7 @@ jobs:
         run: |
           python -c "from metareferee.engines.native import fast; print('fast version:', fast.library() is not None)"
           for k in 0 1 2 3; do
-            python tools/make_targets.py run "$CELLS" \
+            timeout 19200 python tools/make_targets.py run "$CELLS" \
               --part $((4 * (${{ matrix.part }} - 1) + k + 1))/80 > "part$k.txt" 2> "errors$k.txt" &
           done
           wait

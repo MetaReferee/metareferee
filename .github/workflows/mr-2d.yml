@@ -40,6 +40,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install -e . -c constraints.txt
+      # a part that needs more than 5 hours and 20 minutes is stopped, so that the finished cells are still printed
       - name: Crush the cells, four at a time
         env:
           OMP_NUM_THREADS: 1
@@ -50,7 +51,7 @@ jobs:
         run: |
           python -c "from metareferee.engines.native import fast; print('fast version:', fast.library() is not None)"
           for k in 0 1 2 3; do
-            python datasets/mr_2d/generate.py run --part $((4 * (${{ matrix.part }} - 1) + k + 1))/$((4 * PARTS)) \
+            timeout 19200 python datasets/mr_2d/generate.py run --part $((4 * (${{ matrix.part }} - 1) + k + 1))/$((4 * PARTS)) \
               --each "$EACH" --material "$MATERIAL" $EXTRA > "part$k.txt" &
           done
           wait
