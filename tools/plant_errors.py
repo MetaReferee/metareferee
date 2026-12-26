@@ -110,8 +110,8 @@ TESTS = {
 QUICK = "design struts readers equations raster metrics stats frames cards tracks testdata checks quads planted".split()
 SLOW = (
     "curves families modes defects stability_track waves size reuse graded cracks prediction targets_and_energy "
-    "crushing_track stiffness_engines fast_engine crushing_engine strut_engine shell_engine solid_engine exchange guess "
-    "own_cell submission_check yaml_files website validation assistant cli examples docs"
+    "crushing_track stiffness_engines fast_engine crushing_engine strut_engine shell_engine solid_engine exchange "
+    "guess own_cell submission_check yaml_files website validation assistant cli examples docs"
 ).split()
 PHYSICS = ("engines/", "geometry/", "metrics/", "stats/", "tracks/", "defects/", "guess/", "prediction.py")
 """Folders with calculations. The others hold formats, readers, checks and cards."""

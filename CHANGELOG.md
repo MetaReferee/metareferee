@@ -4,6 +4,7 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- Recipe `crush-cell-2d` 0.9: the program measures how much work a cell loses because the test has a speed. If it is more than 2%, the whole test is repeated more slowly. This matters for light cells of steel, whose stress was up to 17% too high, and for blocks that buckle in a long, slow pattern. All other results stay the same. Recipe `energy-cell-2d` 0.4 uses this test. See [ERRORS.md](project/ERRORS.md).
 - New engine `solid-crush` for thick lattices and voxels in space, and the recipe `crush-solids-3d` (experimental): the solid is filled with small bricks. `metareferee score` picks this recipe for voxel designs by itself.
 - The engines for lattices in space can press a block between two plates, with open sides like a printed sample. See [design.md](docs/design.md), "A lattice in space between two plates".
 - Recipe `crush-struts-3d` 0.2: three corrections in the engine for struts. Friction holds stuck struts instead of slowing them down, the force from turning a strut around its own line is exact, and struts of the same joint may fold together. Results of version 0.1 were up to 30% wrong after the first contacts. No result of version 0.1 was published. See [ERRORS.md](project/ERRORS.md).

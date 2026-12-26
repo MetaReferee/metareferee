@@ -108,7 +108,7 @@ The cell is squeezed slowly while its material yields, its walls touch each othe
 4. **End.** The test ends at 60% strain. It ends earlier when all holes are closed: the solid fills at least 90% of the space that is left, and the stress exceeds ten times the average up to the second plateau end.
 5. **Materials.** A hard plastic, a rubber and a printed stainless steel. Each card is for one material. The plastic is the first choice.
 6. **Mesh.** The thinnest wall is four and then six elements thick. The cell is also at least 53 and then 80 elements wide, because thick walls can enclose narrow holes. A third, finer mesh follows if the first two curves differ by more than 10%. The mesh must also show every wall and every gap of the design. The program compares the holes of the mesh with the holes of the design, and it makes the elements smaller, if this is needed, until both are the same.
-7. **Speed.** The highest loading speed is a thousandth of the speed of sound in the solid. For rubber, the speed of sound in an equally stiff plastic counts. Sound is much faster in rubber, because rubber hardly changes its volume, but its walls do not bend faster. Cells with thin walls start much more slowly, see below.
+7. **Speed.** The highest loading speed is a thousandth of the speed of sound in the solid. For rubber, the speed of sound in an equally stiff plastic counts. Sound is much faster in rubber, because rubber hardly changes its volume, but its walls do not bend faster. Cells with thin walls start much more slowly, and for some cells the whole test is slower, see below.
 8. **Damping.** A weak resistance against fast movement calms the cell after a sudden change of shape.
 
 ### Two engines
@@ -146,6 +146,14 @@ In an early version of this project, the first two made the peak of a re-entrant
 - **A look at the theory.** The card compares the first peak with the stress at which a perfect elastic cell would begin to buckle. It says so if the peak is more than a quarter higher.
 
 The plateau behind the peak hardly depends on the speed. The card therefore compares the first peak and the plateau separately, and it warns if the first peaks of both engines differ by more than 5%.
+
+### When the normal speed is too high
+
+A testing machine moves slowly. Our own engine needs some speed, because an endlessly slow test would take weeks. The weak resistance against movement (point 8 of the recipe) then takes a part of the work. In an endlessly slow test, it would take nothing. So this part shows by how much the stress is too high. The program measures it in every test. It leaves out the energy that a cell sets free when it snaps to a new shape, because a real test loses this energy too.
+
+For most cells, the loss is far below 2%. Light cells of steel are different. Sound runs fast in steel, so the test is fast too, although steel yields at a very small strain. In a light re-entrant honeycomb of steel, the loss was 14%, and our curve lay 20% away from that of the second engine. No limit on the card noticed this. The study [two_engines_three_materials](../studies/two_engines_three_materials) found the reason.
+
+Since version 0.9 of the recipe, the whole test is repeated more slowly if the loss exceeds 2%, or if the cell moves fast during a tenth of the test or more. The new speed follows from the loss, because half the speed loses about half as much. The slowest test runs at a twentieth of the normal speed. If the loss is still above 5% then, the card says "unresolved".
 
 ### How many cells are enough?
 
