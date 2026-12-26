@@ -16,14 +16,18 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import sys
 
 import numpy as np
 
 from metareferee.core.cards_in import Recipe, TargetSet
 from metareferee.core.encoding import pack_array
-from metareferee.geometry.families import PIXELS, family_cell
+from metareferee.geometry.families import PIXELS
 from metareferee.prediction import PredictionSet
 from metareferee.tracks.crushing import curve, run_crushing
+
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "datasets/mr_2d"))
+from generate import data_cell
 
 RECIPE, MATERIAL = "crush-cell-2d", "house-plastic-1"
 STRAIN = np.linspace(0, 0.4, 41)
@@ -52,7 +56,7 @@ def run(a: argparse.Namespace) -> None:
     part, parts = map(int, a.part.split("/"))
     jobs = [(s, n, k) for s, cells in json.loads(a.cells.read_text()).items() for n, k in cells]
     for name, family, number in jobs[part - 1 :: parts]:
-        card, raw = run_crushing(family_cell(family, number), Recipe.load(RECIPE), material=MATERIAL)
+        card, raw = run_crushing(data_cell(family, number), Recipe.load(RECIPE), material=MATERIAL)
         row = {"set": name, "family": family, "number": number, "verdict": card.verdict, "reasons": card.reasons,
                "uncertainty": card.uncertainty.get("mesh_difference"),
                "seconds": round(sum(r.seconds for r in raw))}  # fmt: skip

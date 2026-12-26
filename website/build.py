@@ -13,6 +13,7 @@ import base64
 import json
 import pathlib
 import shutil
+import sys
 from collections import defaultdict
 from html import escape
 from typing import Any
@@ -22,9 +23,11 @@ import numpy as np
 from metareferee import __version__
 from metareferee.assistant import TRACKS
 from metareferee.core.cards_in import Material, Recipe
-from metareferee.geometry.families import family_cell
 from metareferee.stats.compare import rank_methods
 from metareferee.tracks.references import best_textbook, curves
+
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "datasets/mr_2d"))
+from generate import data_cell
 
 HERE = pathlib.Path(__file__).parent
 CODE = "https://github.com/MetaReferee/metareferee"
@@ -440,12 +443,12 @@ def patterns() -> dict[str, str]:
     holes = np.minimum(np.hypot(from_border(x), from_border(y)), np.hypot(x - 0.5, y - 0.5))
     slanted = np.minimum(from_border((x + y) % 1), from_border((x - y) % 1))
     own = {
-        "Honeycomb": family_cell("honeycomb", 899).shape.solid,
+        "Honeycomb": data_cell("honeycomb", 899).shape.solid,
         "Squares": np.minimum(from_border(x), from_border(y)) < 0.055,
         "Diamonds": slanted < 0.075,
         "Holes": holes > 0.27,
-        "Arrows": family_cell("re-entrant", 949).shape.solid,
-        "Foam": family_cell("voronoi", 387).shape.solid,
+        "Arrows": data_cell("re-entrant", 949).shape.solid,
+        "Foam": data_cell("voronoi", 387).shape.solid,
     }
     return {name: _packed(solid) for name, solid in own.items()}
 
@@ -453,7 +456,7 @@ def patterns() -> dict[str, str]:
 def own(collection: dict[str, Any], size: int) -> str:
     """A cell that visitors draw themselves, and the crushing test that runs in their browser."""
     data = {k: collection[k] for k in ("density", "energy")}
-    data["surprises"] = [_packed(family_cell(f, k).shape.solid) for f, k in SURPRISES]
+    data["surprises"] = [_packed(data_cell(f, k).shape.solid) for f, k in SURPRISES]
     load = f"about {size / 1e6:.0f} MB" if size else "the program"
     tools = "".join(
         f'<label><input type="radio" name="tool" value="{value}"{" checked" if value == "strut" else ""}>{text}</label>'

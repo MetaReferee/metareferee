@@ -58,6 +58,16 @@ def test_every_group_is_complete(group):
     assert symmetrise(f, group) == pytest.approx(f, abs=1e-12) and f.std() > 0
 
 
+def test_symmetric_cells_do_not_depend_on_the_last_digits(monkeypatch):
+    """Processors round differently. Then a few matching pixels on the border of a hole were solid and others not."""
+    before = [family_cell("symmetric", k).shape.solid for k in range(6)]
+    shake = np.random.default_rng(5)
+    monkeypatch.setattr(
+        "metareferee.geometry.families._noise", lambda *a: _noise(*a) * (1 + 1e-14 * shake.normal(size=(a[0], a[0])))
+    )
+    assert all(np.array_equal(b, family_cell("symmetric", k).shape.solid) for k, b in enumerate(before))
+
+
 def test_symmetries_that_everybody_can_see():
     f = _noise(16, 3, np.random.default_rng(2))
     turned, mirrored = symmetrise(f, "p4"), symmetrise(f, "pm")

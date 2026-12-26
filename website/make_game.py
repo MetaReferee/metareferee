@@ -19,10 +19,11 @@ import numpy as np
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.engines.native.crush import CrushSettings
 from metareferee.engines.native.engine import cell_mesh, pace, slow_start, upright
-from metareferee.geometry.families import family_cell
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "datasets/mr_2d"))
 import make_film
+from generate import data_cell
 
 PAIRS = (
     (("honeycomb", 899), ("symmetric", 413)),
@@ -54,7 +55,7 @@ def film_of(family: str, number: int) -> dict:
     recipe, solid = Recipe.load("crush-cell-2d-data"), Material.load("house-plastic-1")
     rules = {**recipe.settings, "strain": STRAIN}
     rules |= {k: pace(solid, rules) * rules[k] for k in ("speed", "damping")}
-    mesh, facts = cell_mesh(upright(family_cell(family, number)), rules, 4, solid)
+    mesh, facts = cell_mesh(upright(data_cell(family, number)), rules, 4, solid)
     names = ("strain", "friction", "copies", "side", "speed", "damping", "stop_ratio", "stop_filled")
     film = make_film.Film([mesh], solid, CrushSettings(**{k: rules[k] for k in names}), slow=[slow_start(facts, rules)])
     film.keep(np.linspace(0, STRAIN, FRAMES))

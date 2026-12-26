@@ -35,7 +35,8 @@ THINNEST = 0.075
 """Thinnest allowed wall as a share of the width of the cell. A gap may be half as wide."""
 NECK = 0.05
 """Narrowest allowed connection between two parts of a cell, for example where two round spots touch each other."""
-_VERSION = "1"
+_VERSION = {"noise": "1", "symmetric": "2", "honeycomb": "1", "re-entrant": "1", "voronoi": "1"}
+"""In version 1 of the symmetric cells, a few pixels on the border of a hole depended on the processor."""
 
 Operation = tuple[tuple[int, int, int, int], tuple[int, int]]
 """x -> M x + t. M is given row by row, and t in halves of the cell."""
@@ -91,6 +92,7 @@ def _solid_noise(rng: np.random.Generator, density: float) -> tuple[np.ndarray, 
 def _solid_symmetric(rng: np.random.Generator, density: float) -> tuple[np.ndarray, dict]:
     group, power = str(rng.choice(list(GROUPS))), rng.uniform(5, 9)
     field = symmetrise(_noise(PIXELS, power, rng), group)
+    field = np.round(field / np.ptp(field), 9)  # so that matching pixels are equal on every processor
     return field > np.quantile(field, 1 - density), {"symmetry": group, "smoothness": power}
 
 
@@ -194,7 +196,7 @@ def family_cell(family: str, number: int, cell_mm: float = 1.0) -> Design:
             density = rng.uniform(LIGHTEST.get(family, DENSITY[0]), DENSITY[1])
         solid, extra = FAMILIES[family](rng, density)
         if _usable(solid):
-            origin = {"method": f"family {family}", "version": _VERSION, "licence": "CC0-1.0", "seed": number}
+            origin = {"method": f"family {family}", "version": _VERSION[family], "licence": "CC0-1.0", "seed": number}
             return Design(f"{family} {number}", Grid(solid), cube(cell_mm, 2), load_direction=(0.0, 1.0),
                           origin=origin | {"tries": tries + 1} | extra)  # fmt: skip
     raise UnsupportedError(f"No usable cell was found for the family '{family}' and the number {number}.")
