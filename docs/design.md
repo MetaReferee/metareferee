@@ -219,7 +219,7 @@ The engine passes exact tests for stretching, bending, buckling and yielding of 
 
 Thick struts and thick walls are neither beams nor thin sheets. The recipe `crush-solids-3d` fills them with small **bricks**. It also accepts designs that are given as voxels, which are small cubes that are either full or empty. The test squeezes 2 × 2 × 2 cells by up to 50%. It takes from minutes to many hours, because such a block can have several hundred thousand bricks.
 
-First, the program divides the cell into equal cubes and keeps those inside of the solid. Such a body has steps like a staircase. Then all nodes move together until the outer sides of the bricks lie as close as possible to the true surface. A force that grows without limit keeps every brick in a healthy shape. Nodes that are close to the sharp line between two struts are pulled onto this line. In the end, the share of solid is right to about 0.4%.
+First, the program divides the cell into equal cubes and keeps those inside of the solid. Such a body has steps like a staircase. Then all nodes move together until the outer sides of the bricks lie as close as possible to the true surface. A force that grows without limit keeps every brick in a healthy shape. Nodes that are close to the sharp line between two struts are pulled onto this line, and the empty corner in front of it stays open. In the end, the share of solid is right to about 0.4%.
 
 | Rule | Reason |
 | --- | --- |
@@ -232,16 +232,16 @@ First, the program divides the cell into equal cubes and keeps those inside of t
 
 | Lattice, solid counted without overlaps | 3 bricks across a strut | 4 bricks | 5 bricks | 6 bricks |
 | --- | --- | --- | --- | --- |
-| Body-centred, 10% | +10.3% | +1.1% | +1.3% | +1.0% |
-| Body-centred, 20% | +18.4% | −1.6% | −0.4% | +3.4% |
-| Kelvin, 10% | −17.7% | −2.6% | +1.4% | +1.4% |
-| Kelvin, 20% | −0.8% | −1.0% | +1.1% | +1.6% |
-| Octet, 10% | +1.8% | +1.4% | +0.6% | +0.5% |
-| Octet, 20% | +1.6% | +1.2% | +0.7% | +0.7% |
-| Simple cubic, 10% | −0.7% | 0.0% | +0.4% | +0.5% |
-| Simple cubic, 20% | −1.1% | −0.1% | +0.7% | +0.7% |
+| Body-centred, 10% | +7.2% | +1.5% | +0.6% | +1.6% |
+| Body-centred, 20% | +19.9% | −1.0% | +0.7% | +4.6% |
+| Kelvin, 10% | −8.4% | −2.7% | +0.6% | +1.7% |
+| Kelvin, 20% | +5.9% | −0.7% | +1.9% | +1.3% |
+| Octet, 10% | +1.4% | +1.2% | +0.6% | +0.3% |
+| Octet, 20% | +2.0% | +1.2% | +0.5% | +0.4% |
+| Simple cubic, 10% | −0.5% | −1.9% | +0.4% | +0.5% |
+| Simple cubic, 20% | −0.7% | −2.7% | +0.6% | +0.7% |
 
-Three bricks are too few for lattices whose struts bend. With four or more, the error stays below 4%. The program for this check is [verification/exact_struts.py](../verification/exact_struts.py).
+Three bricks are too few for lattices whose struts bend. With four or more, the error stays below 5%. The program for this check is [verification/exact_struts.py](../verification/exact_struts.py).
 
 **What this engine does not know:** the solid does not break, and heat and time play no role.
 

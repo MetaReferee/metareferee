@@ -13,7 +13,9 @@ from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid, cube
 from metareferee.engines.native import solids
 from metareferee.engines.native.bodies import SolidCrushing, body_mesh, share_inside_bricks
+from metareferee.engines.native.shells import to_triangles
 from metareferee.engines.native.solids import SolidCrush, SolidSettings, crush_solid
+from metareferee.geometry import bricks
 from metareferee.geometry.bricks import FLATTEST, BrickMesh, brick_mesh, solid_share
 from metareferee.geometry.library import textbook
 from metareferee.tracks.crushing import run_crushing
@@ -65,6 +67,35 @@ def test_nothing_touches_in_the_sharp_corners_between_struts(name, n):
     d = textbook(name, density=0.2, cell_mm=1.0)
     r = crush_solid(brick_mesh(d, n), 0.1, PLASTIC, strain=2e-3, speed=8e-3, flaw=0.0)
     assert r.history["contact"].max() == 0
+
+
+def test_the_slope_of_the_fit_is_right():
+    """The search for the best places of the nodes only works if it knows how its energy changes."""
+    design, found = textbook("octet", density=0.2, cell_mm=1.0), []
+
+    def keep(energy, y, rounds, past):
+        found.append((energy, y))
+        return y
+
+    with pytest.MonkeyPatch.context() as change:
+        change.setattr(bricks, "_downhill", keep)
+        brick_mesh(design, 12)
+    rng = np.random.default_rng(1)
+    energy, y = found[1]  # the second search also knows the sharp lines between the struts
+    y = y + 0.05 * rng.normal(size=y.shape)
+    way = rng.normal(size=y.shape)
+    slope = (energy(y + 1e-6 * way)[0] - energy(y - 1e-6 * way)[0]) / 2e-6
+    assert float((energy(y)[1] * way).sum()) == pytest.approx(slope, rel=1e-5)
+
+
+def test_empty_corners_between_struts_stay_open():
+    """Otherwise, two sides of a sharp corner could lie exactly on top of each other, and the second program stops."""
+    m = brick_mesh(textbook("body-centred", density=0.2, cell_mm=1.0), 16)
+    x, skin = m.nodes, m.nodes[m.skin] + m.skin_shift * m.size
+    for node in np.unique(m.skin):
+        apart = skin - np.rint((skin.mean(1) - x[node]) / m.size)[:, None] * m.size
+        others = (m.skin != node).all(1) & (np.linalg.norm(apart.mean(1) - x[node], axis=1) < 0.1)
+        assert to_triangles(np.repeat(x[node][None], others.sum(), 0), apart[others]).min() > 0.15 / 16
 
 
 def test_the_skin_looks_outwards():

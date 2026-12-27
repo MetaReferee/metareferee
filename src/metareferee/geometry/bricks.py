@@ -28,6 +28,8 @@ FACES = {(0, -1): (0, 4, 7, 3), (0, 1): (1, 2, 6, 5), (1, -1): (0, 1, 5, 4), (1,
 """The six sides of a brick, seen from outside."""
 FLATTEST = 0.2
 """Every corner of a brick keeps more than this share of the volume that it has in a cube."""
+NARROWEST = 0.1
+"""The same for a corner of the empty space. Otherwise, a notch between two struts could close like a mouth."""
 FARTHEST = 0.2
 """How far a node may move in one round of the fit, as a share of the edge of a cube."""
 CREASE = 0.8
@@ -162,7 +164,10 @@ def brick_mesh(
 
 @dataclass(frozen=True)
 class _Cubes:
-    """A body of cubes. grid: whole numbers for the place of each node. sides: the free sides, four nodes each."""
+    """A body of cubes. grid: whole numbers for the place of each node. sides: the free sides, four nodes each.
+
+    notch: corners of the empty space, given by one node and its three neighbours.
+    """
 
     count: np.ndarray
     grid: np.ndarray
@@ -171,6 +176,8 @@ class _Cubes:
     ending: np.ndarray
     sides: np.ndarray
     side_shift: np.ndarray
+    notch: np.ndarray
+    notch_shift: np.ndarray
 
 
 def _cubes(whole: np.ndarray, ends: np.ndarray) -> _Cubes:
@@ -192,7 +199,25 @@ def _cubes(whole: np.ndarray, ends: np.ndarray) -> _Cubes:
         free = ~whole[tuple((other % count).T)] & ~outside
         sides.append(bricks[free][:, local])
         moved.append(shift[free][:, local])
-    return _Cubes(count, grid, bricks, shift, ending, np.concatenate(sides), np.concatenate(moved))
+    # an empty cube can close like a mouth, so its corners are watched as well
+    empty = np.argwhere(~whole & _touched(whole))
+    at = empty[:, None] + CORNERS
+    away = np.where(ends, 0, at // count)
+    code = np.ravel_multi_index(tuple(np.moveaxis(at - away * count, -1, 0)), tuple(count + 1))
+    node = np.minimum(np.searchsorted(used, code), len(used) - 1)
+    known = used[node] == code
+    cube, k = np.nonzero(known & known[:, BESIDE].all(2))
+    four = np.column_stack([k, BESIDE[k]])
+    notch, notch_shift = node[cube[:, None], four], away[cube[:, None], four]
+    return _Cubes(count, grid, bricks, shift, ending, np.concatenate(sides), np.concatenate(moved), notch, notch_shift)
+
+
+def _touched(whole: np.ndarray) -> np.ndarray:
+    """All cubes that share at least a corner with the body, also across the border."""
+    out = whole
+    for axis in range(3):
+        out = out | np.roll(out, 1, axis) | np.roll(out, -1, axis)
+    return np.asarray(out)
 
 
 def _fit(
@@ -217,6 +242,10 @@ def _fit(
     points = _table(np.repeat(b.sides, 4, axis=0), len(b.grid), np.tile(share, (len(b.sides), 1)))
     beyond = (share @ (b.side_shift * b.count)).reshape(-1, 3)
     back, home = edges.T.tocsr(), points.T.tocsr()
+    three = b.notch[:, 1:].T.ravel()
+    mouths = _table(three, len(b.grid)) - _table(np.tile(b.notch[:, 0], 3), len(b.grid))
+    wide = ((b.notch_shift[:, 1:] - b.notch_shift[:, :1]) * b.count).transpose(1, 0, 2).reshape(-1, 3)
+    shut = mouths.T.tocsr()
 
     y = b.grid.astype(float)
     look, line, crease = distance.near((points @ y + beyond) * edge), np.zeros(0, int), None
@@ -234,6 +263,16 @@ def _fit(
         value = float((shape - 1 + even / 2 * (room - 1) ** 2 + hold * (close - 1) ** 2).sum()) / 8
         pull = even * (room - 1) - close / (1 - FLATTEST) * (power * shape + 2 * hold * (close - 1) * close)
         total = back @ ((2 * narrow[:, None] * side + pull[:, None] * cof).reshape(-1, 3) / 8)
+        side = (mouths @ y + wide).reshape(3, -1, 3)
+        cof = np.stack([_cross(side[1], side[2]), _cross(side[2], side[0]), _cross(side[0], side[1])])
+        room = np.einsum("ij,ij->i", side[0], cof[0])
+        if len(room):
+            if room.min() <= NARROWEST:
+                return np.inf, y
+            close = np.maximum((1 - NARROWEST) / (room - NARROWEST), 1)
+            value += hold / 8 * float(((close - 1) ** 2).sum())
+            pull = -hold / 4 / (1 - NARROWEST) * (close - 1) * close**2
+            total += shut @ (pull[:, None] * cof).reshape(-1, 3)
         away, slope = look((points @ y + beyond) * edge, level * mean)
         value += stiff / 8 * float(away @ away) / mean**2
         total += home @ (stiff / 4 / mean**2 * away[:, None] * slope * edge)
