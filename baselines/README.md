@@ -12,6 +12,11 @@ The task: here is a wanted curve of stress against compression, propose a cell t
 | Lookup | Search the 3,852 training cells of [MR-2D](../datasets/mr_2d) for the curve that lies closest to the wanted one, and propose this cell again | [lookup.py](lookup.py) |
 | Random search | Draw 8,000 new random cells, let the [fast guesser](../training/fast_guesser) look at all of them, and propose the best one | [search.py](search.py) |
 | Evolution | Begin with good random cells and change their outline a little, again and again. A change stays if the fast guesser likes it. At the end, a rough crushing test checks the best candidates. | [search.py](search.py) |
+| Diffusion model | A trained network draws 64 new cells for each wanted curve. The fast guesser and a rough crushing test pick the best ones. This is the most common kind of trained method in published papers. | [generator.py](generator.py) |
+
+![Two wanted curves, and four cells that the network drew for each of them. For the level stress, the guessed curves lie close to the wish. For the curve with two steps, they lie further away.](drawn_cells.png)
+
+*What the trained network draws. The dashed line is the wanted curve, and the blue lines are the guesses for four drawn cells. These errors are only guesses: the official tests of its cells have not begun yet.*
 
 <!-- designs -->
 The official tests are still running. This table will follow.
