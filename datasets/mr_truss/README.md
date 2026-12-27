@@ -9,7 +9,7 @@ A strut lattice looks like a tiny scaffold: round struts meet at joints, and one
 | Name to cite | MetaReferee contributors, *MR-Truss*, version 0.1, https://github.com/MetaReferee/metareferee |
 | Made with | MetaReferee 0.1.0.dev4 on the free computers of GitHub |
 
-**Please read this first.** The curves come from a quick test that treats each strut as a chain of beams. [Our study](../../studies/strut_joints) compared such curves with a much finer calculation: they are wrong by 6% to 26%. This is good enough to train a program and to look for promising lattices. It is not good enough to decide between two lattices that are close to each other.
+**Please read this first.** The curves come from a quick test that treats each strut as a chain of beams. [Our study](../../studies/strut_joints) compared such curves with a much finer calculation: they are wrong by 6% to 25%. This is good enough to train a program and to look for promising lattices. It is not good enough to decide between two lattices that are close to each other.
 
 ## The files
 

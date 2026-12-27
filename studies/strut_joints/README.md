@@ -2,7 +2,7 @@
 
 **Question.** Our quick test for lattices in space replaces each strut by a chain of beams. A beam is a line with a thickness, so a calculation takes minutes instead of hours. But at a joint, several struts melt together into one solid piece, and a line knows nothing about that. How large is the mistake?
 
-**Answer.** ANSWER
+**Answer.** Well enough for a quick look, and not well enough for a verdict. If the struts are at least four diameters long, the curve of the beams lies 6% to 25% away from the curve of a much finer calculation, and the energy is between 23% too low and 3% too high. For shorter struts, beams can fail completely.
 
 ![Twelve small diagrams of stress against strain, one for each lattice and amount of solid. The curves of the beams follow the curves of the bricks closely for slender struts, and leave them for the shortest struts.](space.png)
 
@@ -46,19 +46,38 @@ For walls in the plane, completely rigid joints would be best. We still use the 
 
 Here, the struts are filled with small bricks, 6 or 9 across each strut. Beams and bricks get the same starting flaw.
 
-SPACETABLE
+| Lattice | Solid | Length of a strut, in diameters | Energy of the beams, as a share of the energy of the bricks | Distance between the curves |
+| --- | --- | --- | --- | --- |
+| Body-centred | 5% | 9.0 | 85% | 15% |
+| Body-centred | 10% | 6.4 | 88% | 12% |
+| Body-centred | 20% | 4.5 | 85% | 16% |
+| Octet | 5% | 11.5 | no result yet | |
+| Octet | 10% | 8.2 | 95% | 12% |
+| Octet | 20% | 5.8 | 102% | 6% |
+| Simple cubic | 5% | 6.9 | 77% | 25% |
+| Simple cubic | 10% | 4.8 | 102% | 13% |
+| Simple cubic | 20% | 3.4 (too short) | the beams jam | – |
+| Kelvin | 5% | 4.1 | 85% | 16% |
+| Kelvin | 10% | 2.9 (too short) | 97% | 6% |
+| Kelvin | 20% | 2.0 (too short) | 136% | 37% |
 
-SPACETEXT
+*Energy up to 40% strain, compared with 9 bricks across each strut. The percentage in the second column counts the overlap of struts at the joints twice.*
+
+- **The beginning is good.** Up to the first peak, both curves nearly coincide for most lattices.
+- **Later, the beams are often too weak.** In six of the eight lattices with long enough struts, they take in 5% to 23% less energy. In a real lattice, the solid piece at a joint grows together while it is squeezed, and the bent struts next to it become shorter. Beams cannot show this. This explanation is our guess and was not tested.
+- **The simple cubic lattice is the hardest case.** Its upright struts buckle, and how they fold afterwards depends on their ends.
+- **Struts below four diameters are no beams any more.** In the simple cubic lattice with 20% solid, the beams jam at 15% strain, long before the real struts touch. In the Kelvin lattice with 20% solid, they are 36% too strong.
+- **One lattice is missing.** The octet lattice with 5% solid needs about 200,000 bricks, and its test takes longer than all others.
 
 ## What follows for the recipe
 
 - **A lattice whose struts are shorter than four diameters gets no score** in the quick test, because a strut like this is no beam any more. The test with bricks can crush it.
-- **The result of the quick test is uncertain by about 10% to 25%.** This is good enough to find promising lattices, but not to decide between two that are close to each other. The card says that no second engine has confirmed the result.
+- **The result of the quick test is uncertain by up to about 25%.** This is good enough to find promising lattices, but not to decide between two that are close to each other. The card says that no second engine has confirmed the result.
 
 ## Limits
 
 - One repeating cell of each lattice, one hard plastic, up to 40% strain.
-- The bricks are not exact either. They follow the round struts in small steps, so the amount of solid differs from the real one by up to 5%. With 9 instead of 6 bricks across a strut, the energy changes by CHANGE.
+- The bricks are not exact either. They follow the round struts in small steps, so the amount of solid differs from the real one by up to 5%. With 9 instead of 6 bricks across a strut, the energy changes by −6% to +9%.
 
 ## Repeat it
 
