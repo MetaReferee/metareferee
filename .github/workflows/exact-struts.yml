@@ -1,0 +1,39 @@
+# Compares lattices made of our bricks with an exact drawing of the same struts, crushed by the free solver CalculiX.
+# It runs on request. Each result is one line of the log that begins with EXACT.
+name: comparison with exact struts
+
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: The cases as a list. Each one names a lattice and options of verification/exact_struts.py crush.
+        default: >-
+          ["body-centred-10 --across 3 4 5 6", "body-centred-20 --across 3 4 5 6", "kelvin-10 --across 3 4 5 6",
+          "kelvin-20 --across 3 4 5 6", "octet-20 --across 3 4 5 6", "octet-10 --across 3 4", "octet-10 --across 5",
+          "octet-10 --across 6", "simple-cubic-10 --across 3 4 5 6", "simple-cubic-20 --across 3 4 5 6"]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(inputs.cases) }}
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - run: python -m pip install gmsh==5.0.0
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq calculix-ccx libglu1-mesa libxft2 libxcursor1 libxinerama1
+      - name: Crush the same lattice in both ways
+        env:
+          CASE: ${{ matrix.case }}
+          OMP_NUM_THREADS: 4
+        run: python verification/exact_struts.py crush $CASE --size 0.4 --hours 3

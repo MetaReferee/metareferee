@@ -24,7 +24,7 @@ of the block. */
 typedef struct {
     int64_t nodes, elements, pairs, rubber, yields, steps, broken, plates, threads, skin;
     double lam, shear, c1, c2, bulk, table_step, average, viscosity, guard, guard_start;
-    double k, friction, damping, reach, plate_k, plate_friction, plate_reach;
+    double k, friction, damping, plate_k, plate_friction, plate_reach;
     double duration, strain_max, slow_strain, slow_speed, slow_ramp, slow_end;
     double start_x, start_y, start_z, side_mass, side_damping;
     double time, dt, old_x, old_y, old_z, new_x, new_y, new_z, speed_x, speed_y, side_lost, drop, last_out, work;
@@ -43,7 +43,7 @@ typedef struct {
     int32_t *skin_node, *triangle;
     double *triangle_shift;
     int32_t *near_first, *near;
-    double *near_shift;
+    double *near_shift, *layer; /* layer: at this distance, a node begins to push */
     /* for each node: how close it may come to the lower and to the upper plate, or less than -1 if it is glued to one */
     double *touch, *grip, *plate_grip;
 } Solid;
@@ -390,10 +390,10 @@ static inline void push_away(double gap, double layer, double k, double *out) {
 
 static void contact(Solid *c) {
     const double box[3] = {c->new_x, c->new_y, c->new_z}, grow[3] = {c->new_x - c->old_x, c->new_y - c->old_y, c->new_z - c->old_z};
-    const double reach = c->reach, far_away = (reach + c->longest) * (reach + c->longest);
     double out[3] = {0, 0, 0}, energy = 0, rubbed = 0;
     FOR(s, c->skin) {
         const int32_t n = c->skin_node[s];
+        const double reach = c->layer[s], far_away = (reach + c->longest) * (reach + c->longest);
         const double *p = c->x + 3 * n;
         double *memory = c->grip + 12 * s;
         if (c->near_first[s] == c->near_first[s + 1]) { /* nothing is near, so friction forgets everything */

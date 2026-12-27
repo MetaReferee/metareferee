@@ -8,9 +8,9 @@ on:
       cases:
         description: The cases as a list. Each one names a lattice and the numbers of bricks across its thinnest part.
         default: >-
-          ["body-centred-10 3,4", "body-centred-10 6", "body-centred-10 8", "kelvin-10 3,4", "kelvin-10 6", "kelvin-10 8",
-          "body-centred-20 3,4", "body-centred-20 6", "body-centred-20 8", "kelvin-20 3,4", "kelvin-20 6", "kelvin-20 8",
-          "octet-20 3,4", "octet-20 6", "octet-20 8", "gyroid-30 3,4", "gyroid-30 6"]
+          ["body-centred-10 3,4,5", "body-centred-10 6", "kelvin-10 3,4,5", "kelvin-10 6", "simple-cubic-10 3,4,5,6",
+          "body-centred-20 3,4,5,6", "kelvin-20 3,4,5,6", "octet-20 3,4", "octet-20 5", "octet-20 6",
+          "simple-cubic-20 3,4,5,6", "gyroid-30 3,4,5", "gyroid-30 6", "primitive-30 3,4,5", "primitive-30 6"]
 
 permissions:
   contents: read

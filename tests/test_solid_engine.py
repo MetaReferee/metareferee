@@ -14,7 +14,7 @@ from metareferee.core.design import Design, Grid, cube
 from metareferee.engines.native import solids
 from metareferee.engines.native.bodies import SolidCrushing, body_mesh, share_inside_bricks
 from metareferee.engines.native.solids import SolidCrush, SolidSettings, crush_solid
-from metareferee.geometry.bricks import BrickMesh, brick_mesh
+from metareferee.geometry.bricks import FLATTEST, BrickMesh, brick_mesh, solid_share
 from metareferee.geometry.library import textbook
 from metareferee.tracks.crushing import run_crushing
 
@@ -39,15 +39,16 @@ def quick_recipe(**changes) -> Recipe:
 
 
 @pytest.mark.parametrize(
-    "name, density, n", [("body-centred", 0.15, 24), ("octet", 0.2, 24), ("gyroid", 0.3, 24), ("simple-cubic", 0.2, 12)]
-)  # in the last one, whole rings of cubes have the same distance from the axis of their strut
-def test_the_bricks_hold_the_right_amount_of_solid(name, density, n):
-    from metareferee.geometry.raster import relative_density
-
+    "name, density, n, exact",
+    [("body-centred", 0.2, 24, 0.16548), ("octet", 0.2, 24, 0.16450), ("gyroid", 0.3, 24, None),
+     ("simple-cubic", 0.2, 12, 0.16503)],
+)  # fmt: skip
+def test_the_bricks_hold_the_right_amount_of_solid(name, density, n, exact):
+    """The exact shares come from a computer drawing of the struts (verification/strut_stiffness.py)."""
     d = textbook(name, density=density, cell_mm=10.0)
     m = brick_mesh(d, n)
-    assert m.volumes.sum() / m.size.prod() == pytest.approx(relative_density(d, 96), rel=3e-3)
-    assert m.openings.min() > 0.25 * (10 / n) ** 3  # no brick is squashed
+    assert m.volumes.sum() / m.size.prod() == pytest.approx(exact or solid_share(d, 200), rel=5e-3)
+    assert m.openings.min() > FLATTEST * (10 / n) ** 3  # no brick is squashed
     # the skin is closed: every side of a triangle belongs to exactly two of them, in opposite directions
     x = np.round((m.nodes[m.skin] + m.skin_shift * m.size) % m.size, 6) % m.size
     sides = {}
@@ -56,6 +57,14 @@ def test_the_bricks_hold_the_right_amount_of_solid(name, density, n):
             a, b = tuple(t[k]), tuple(t[(k + 1) % 3])
             sides[a, b] = sides.get((a, b), 0) + 1
     assert all(sides.get((b, a), 0) == n for (a, b), n in sides.items())
+
+
+@pytest.mark.parametrize("name, n", [("body-centred", 16), ("body-centred", 21), ("octet", 24), ("kelvin", 24)])
+def test_nothing_touches_in_the_sharp_corners_between_struts(name, n):
+    """There, the bricks are narrow, and nodes of two struts lie very close to each other from the start."""
+    d = textbook(name, density=0.2, cell_mm=1.0)
+    r = crush_solid(brick_mesh(d, n), 0.1, PLASTIC, strain=2e-3, speed=8e-3, flaw=0.0)
+    assert r.history["contact"].max() == 0
 
 
 def test_the_skin_looks_outwards():
@@ -268,7 +277,8 @@ def test_from_voxels_to_a_card(monkeypatch):
     card, raw = run_crushing(Design("frame", Grid(filled), cube(10.0, 3)))
     assert "crush-solids-3d" in seen and [r.engine for r in raw] == ["solid-crush"] * 2
     assert raw[0].outcome == "completed" and raw[0].health["energy_account_error"] < 0.01
-    assert raw[0].health["overlap_share"] == 0 and card.results["relative_density"] == pytest.approx(filled.mean())
+    assert raw[0].health["overlap_share"] == 0
+    assert card.results["relative_density"] == pytest.approx(filled.mean(), rel=1e-3)  # the edges become a little round
     assert any("No second engine" in n for n in card.notes)
 
 

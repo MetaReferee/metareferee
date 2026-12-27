@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
+from scipy import sparse
 
 from metareferee.core.cards_in import Material
 from metareferee.engines.native.compiler import fields, translated
@@ -63,6 +64,9 @@ class SolidSettings:
     guard: float = 0.05  # a weak push against bricks that turn inside out, times the side-restrained stiffness
     guard_start: float = 0.2
     slowest_step: float = 0.5  # bricks that would need a step below this share of the first one get more mass
+    free_mass: float = (
+        0.01  # share of the mass that the smallest bricks may always get, so that they do not slow down all
+    )
     flaw: float = 0.05  # the solid is a little wavy from the start, by this share of its thickness
     seed: int = 20260101
     side: str = "free"
@@ -156,7 +160,7 @@ class SolidCrush(StrutCrush):
         self._own("slot", order, np.int32)
         self._own("first", np.concatenate([[0], np.cumsum(np.bincount(b.bricks.ravel(), minlength=n))]), np.int32)
         self._contact(c, n)
-        self.first_length = float(self.lib.solid_measure(ctypes.byref(c)))
+        self.first_length = self._length()
         c.dt = self._time_step()
 
     def _code(self, place: np.ndarray, node: np.ndarray, cell: np.ndarray) -> np.ndarray:
@@ -178,6 +182,9 @@ class SolidCrush(StrutCrush):
         s, b, ends = self.s, self.mesh, self.mesh.cut[:, 2]
         self.surface = np.unique(b.skin)
         self.beside = self._neighbours()
+        bricks = np.arange(0, b.bricks.size + 1, 8)
+        table = sparse.csr_matrix((np.ones(b.bricks.size), b.bricks.ravel(), bricks), (len(b.bricks), n))
+        self.around = (table.T @ table).tocsr()  # which nodes share a brick
         c.skin = len(self.surface)
         self._own("skin_node", self.surface, np.int32)
         self._own("triangle", b.skin, np.int32)
@@ -185,21 +192,33 @@ class SolidCrush(StrutCrush):
         self._own("near_first", np.zeros(len(self.surface) + 1), np.int32)
         self._own("near", np.zeros(1), np.int32)
         self._own("near_shift", np.zeros(3))
+        self._own("layer", np.zeros(len(self.surface)))
         self._own("grip", np.zeros((len(self.surface), 2, 6)))
-        c.reach, c.k = s.contact_distance * self.edge, self.material.side_restrained_MPa * self.edge
-        self.search_after, self.near = 0.2 * self.edge, c.reach + 0.8 * self.edge
+        self.reach, c.k = s.contact_distance * self.edge, self.material.side_restrained_MPa * self.edge
+        self.search_after, self.near = 0.2 * self.edge, self.reach + 0.8 * self.edge
         holds = s.plates != "touching"
         self._own("held", np.repeat(((ends != 0) & holds)[:, None], 3, 1))
         below = np.column_stack([self.x0[:, 2], self.size0[2] - self.x0[:, 2]])
         at_plate = np.column_stack([ends == -1, ends == 1])
-        self._own("touch", np.where(at_plate, -2.0 if holds else 0.0, np.minimum(c.reach, 0.9 * below)))
+        self._own("touch", np.where(at_plate, -2.0 if holds else 0.0, np.minimum(self.reach, 0.9 * below)))
         self._own("plate_grip", np.zeros((n, 2, 2)))
         c.plates, c.plate_friction = int(self.ends[2] and s.contact), s.plate_friction
-        c.plate_k, c.plate_reach = c.k, c.reach
+        c.plate_k, c.plate_reach = c.k, self.reach
+
+    def _length(self) -> float:
+        """The length that limits the time step. The smallest bricks get a little more mass and do not count."""
+        shortest = float(self.lib.solid_measure(ctypes.byref(self.cell)))
+        length = np.array(self.kept["length"])
+        order = np.argsort(length)
+        length, volume = length[order], np.array(self.kept["volume"])[order]
+        # with the first k bricks at one common length, the added mass is the sum of volume * ((common / length)**2 - 1)
+        common = np.sqrt((self.s.free_mass * volume.sum() + np.cumsum(volume)) / np.cumsum(volume / length**2))
+        fits = np.append(common[:-1] <= length[1:], True)
+        return max(shortest, float(common[np.argmax(fits)]))
 
     def _time_step(self) -> float:
         c = self.cell
-        limit = max(float(self.lib.solid_measure(ctypes.byref(c))), self.s.slowest_step * self.first_length)
+        limit = max(self._length(), self.s.slowest_step * self.first_length)
         if c.side_mass:  # the light free sides may not swing faster than the bricks
             limit = min(limit, 0.5 * np.sqrt(self.s.side_mass) * float(self.size0[:2].min()))
         self.added = float(self.lib.solid_weigh(ctypes.byref(c), limit)) / self.total_mass
@@ -213,7 +232,8 @@ class SolidCrush(StrutCrush):
 
         A triangle is no partner if it lies close to the node from the start and one of its corners shares a brick with
         it, because both then belong to the same piece of surface. The distance alone would not be enough: a gap may be
-        as narrow as a single brick.
+        as narrow as a single brick. In a sharp corner between two struts, the bricks are narrow, so there a node also
+        belongs to the triangles that are two bricks away.
         """
         c, b = self.c, self.mesh
         size = np.array([c.new_x, c.new_y, c.new_z])
@@ -229,14 +249,22 @@ class SolidCrush(StrutCrush):
         ok = to_triangles(p[node], corners[triangle] + shift[:, None] * size) < self.near
         node, triangle, shift = node[ok], triangle[ok], shift[ok]
         start = (self.x0[b.skin] + b.skin_shift * self.size0)[triangle] + shift[:, None] * self.size0
-        near, last = to_triangles(self.x0[self.surface][node], start) <= 1.3 * self.edge, len(self.beside) - 1
+        apart, last = to_triangles(self.x0[self.surface][node], start), len(self.beside) - 1
+        near = apart <= 1.3 * self.edge
         ok = np.ones(len(node), bool)
         for k in range(3):
             cell = b.skin_shift[triangle, k] + np.rint(shift).astype(int)
             code = self._code(node, b.skin[triangle, k], cell)
             same = self.beside[np.minimum(np.searchsorted(self.beside, code), last)] == code
             ok &= ~(near & same & (np.abs(cell) <= 1).all(1))
+        corner = np.flatnonzero(ok & (apart <= 0.5 * self.edge))
+        for k in range(3):  # do both nodes share a neighbour?
+            one, two = self.around[self.surface[node[corner]]], self.around[b.skin[triangle[corner], k]]
+            ok[corner[np.asarray(one.multiply(two).sum(1)).ravel() > 0]] = False
         node, triangle, shift = node[ok], triangle[ok], shift[ok]
+        layer = np.full(len(p), self.reach)  # nothing may push at the start, however narrow a gap is
+        np.minimum.at(layer, node, 0.9 * apart[ok])
+        self._own("layer", layer)
         order = np.argsort(node, kind="stable")
         c.pairs = len(node)
         self._own("near_first", np.concatenate([[0], np.cumsum(np.bincount(node, minlength=len(p)))]), np.int32)

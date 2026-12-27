@@ -2,7 +2,7 @@
 
     python verification/thick_part_mesh.py verification/thick_part_mesh.jsonl          some hours on one processor core
 
-One cell of six lattices is crushed by 50% with four meshes: 3, 4, 6 and 8 bricks across the thinnest strut or wall.
+One cell of each lattice is crushed by 50% with four meshes: 3, 4, 5 and 6 bricks across the thinnest strut or wall.
 Lattices and numbers of bricks can also be given behind the name of the file, for example: kelvin-10 4,6
 """
 
@@ -20,8 +20,9 @@ from metareferee.engines.native.bodies import SolidCrushing
 from metareferee.geometry.library import textbook
 from metareferee.tracks.crushing import run_slow_enough
 
-CELLS = "body-centred-10,kelvin-10,body-centred-20,kelvin-20,gyroid-30,octet-20"
-BRICKS = "3,4,6,8"
+STRUTS = "body-centred-10,kelvin-10,simple-cubic-10,body-centred-20,kelvin-20,octet-20,simple-cubic-20"
+CELLS = STRUTS + ",gyroid-30,primitive-30"
+BRICKS = "3,4,5,6"
 
 
 def main(out: pathlib.Path, cells: str = CELLS, bricks: str = BRICKS) -> None:
@@ -35,7 +36,7 @@ def main(out: pathlib.Path, cells: str = CELLS, bricks: str = BRICKS) -> None:
             y = np.interp(at, run.history["strain"], run.history["stress_MPa"])
             row = {"cell": name, "bricks_across": across, "bricks": run.health["bricks"], "outcome": run.outcome,
                    "solid_share": run.health.get("solid_share"), "seconds": round(time.perf_counter() - began),
-                   "slower": bool(slower), "energy": round(float(np.trapezoid(y, at)), 5),
+                   "slower": bool(slower), "recipe": recipe.version, "energy": round(float(np.trapezoid(y, at)), 5),
                    "peak": round(float(y.max()), 4)}  # fmt: skip
             print(row, flush=True)
             curves = {"strain": at.round(4).tolist(), "stress": y.round(5).tolist()}
