@@ -1,0 +1,724 @@
+{
+ "cells": [
+  {
+   "group": 0,
+   "kind": "winner",
+   "family": "voronoi",
+   "number": 718,
+   "solid_share": 0.2753,
+   "energy": 1.81516,
+   "limit_of_the_best_tenth": 1.31214
+  },
+  {
+   "group": 0,
+   "kind": "winner",
+   "family": "voronoi",
+   "number": 706,
+   "solid_share": 0.2786,
+   "energy": 1.78053,
+   "limit_of_the_best_tenth": 1.31214
+  },
+  {
+   "group": 0,
+   "kind": "ordinary",
+   "family": "symmetric",
+   "number": 53,
+   "solid_share": 0.2797,
+   "energy": 0.63409,
+   "limit_of_the_best_tenth": 1.31214
+  },
+  {
+   "group": 0,
+   "kind": "ordinary",
+   "family": "re-entrant",
+   "number": 321,
+   "solid_share": 0.2614,
+   "energy": 0.4756,
+   "limit_of_the_best_tenth": 1.31214
+  },
+  {
+   "group": 1,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 533,
+   "solid_share": 0.3058,
+   "energy": 2.58905,
+   "limit_of_the_best_tenth": 1.90444
+  },
+  {
+   "group": 1,
+   "kind": "winner",
+   "family": "symmetric",
+   "number": 251,
+   "solid_share": 0.3134,
+   "energy": 2.49988,
+   "limit_of_the_best_tenth": 1.90444
+  },
+  {
+   "group": 1,
+   "kind": "ordinary",
+   "family": "honeycomb",
+   "number": 651,
+   "solid_share": 0.2975,
+   "energy": 1.54695,
+   "limit_of_the_best_tenth": 1.90444
+  },
+  {
+   "group": 1,
+   "kind": "ordinary",
+   "family": "honeycomb",
+   "number": 250,
+   "solid_share": 0.299,
+   "energy": 1.78755,
+   "limit_of_the_best_tenth": 1.90444
+  },
+  {
+   "group": 2,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 542,
+   "solid_share": 0.3296,
+   "energy": 3.62031,
+   "limit_of_the_best_tenth": 2.39142
+  },
+  {
+   "group": 2,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 46,
+   "solid_share": 0.3387,
+   "energy": 3.14701,
+   "limit_of_the_best_tenth": 2.39142
+  },
+  {
+   "group": 2,
+   "kind": "ordinary",
+   "family": "voronoi",
+   "number": 18,
+   "solid_share": 0.3253,
+   "energy": 1.86496,
+   "limit_of_the_best_tenth": 2.39142
+  },
+  {
+   "group": 2,
+   "kind": "ordinary",
+   "family": "honeycomb",
+   "number": 276,
+   "solid_share": 0.3233,
+   "energy": 2.19569,
+   "limit_of_the_best_tenth": 2.39142
+  },
+  {
+   "group": 3,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 817,
+   "solid_share": 0.3473,
+   "energy": 4.15969,
+   "limit_of_the_best_tenth": 2.93244
+  },
+  {
+   "group": 3,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 766,
+   "solid_share": 0.3548,
+   "energy": 3.74999,
+   "limit_of_the_best_tenth": 2.93244
+  },
+  {
+   "group": 3,
+   "kind": "ordinary",
+   "family": "symmetric",
+   "number": 2,
+   "solid_share": 0.352,
+   "energy": 1.81353,
+   "limit_of_the_best_tenth": 2.93244
+  },
+  {
+   "group": 3,
+   "kind": "ordinary",
+   "family": "voronoi",
+   "number": 954,
+   "solid_share": 0.3482,
+   "energy": 2.71327,
+   "limit_of_the_best_tenth": 2.93244
+  },
+  {
+   "group": 4,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 91,
+   "solid_share": 0.3835,
+   "energy": 5.05638,
+   "limit_of_the_best_tenth": 3.49837
+  },
+  {
+   "group": 4,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 945,
+   "solid_share": 0.3832,
+   "energy": 4.65929,
+   "limit_of_the_best_tenth": 3.49837
+  },
+  {
+   "group": 4,
+   "kind": "ordinary",
+   "family": "symmetric",
+   "number": 868,
+   "solid_share": 0.3824,
+   "energy": 1.62661,
+   "limit_of_the_best_tenth": 3.49837
+  },
+  {
+   "group": 4,
+   "kind": "ordinary",
+   "family": "voronoi",
+   "number": 170,
+   "solid_share": 0.3734,
+   "energy": 3.11801,
+   "limit_of_the_best_tenth": 3.49837
+  },
+  {
+   "group": 5,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 835,
+   "solid_share": 0.3939,
+   "energy": 5.87675,
+   "limit_of_the_best_tenth": 4.14435
+  },
+  {
+   "group": 5,
+   "kind": "winner",
+   "family": "symmetric",
+   "number": 797,
+   "solid_share": 0.4,
+   "energy": 5.57726,
+   "limit_of_the_best_tenth": 4.14435
+  },
+  {
+   "group": 5,
+   "kind": "ordinary",
+   "family": "symmetric",
+   "number": 730,
+   "solid_share": 0.3921,
+   "energy": 3.32658,
+   "limit_of_the_best_tenth": 4.14435
+  },
+  {
+   "group": 5,
+   "kind": "ordinary",
+   "family": "voronoi",
+   "number": 370,
+   "solid_share": 0.3981,
+   "energy": 3.80643,
+   "limit_of_the_best_tenth": 4.14435
+  },
+  {
+   "group": 6,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 883,
+   "solid_share": 0.4208,
+   "energy": 6.93122,
+   "limit_of_the_best_tenth": 4.60887
+  },
+  {
+   "group": 6,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 255,
+   "solid_share": 0.4135,
+   "energy": 6.47964,
+   "limit_of_the_best_tenth": 4.60887
+  },
+  {
+   "group": 6,
+   "kind": "ordinary",
+   "family": "voronoi",
+   "number": 848,
+   "solid_share": 0.4105,
+   "energy": 3.73324,
+   "limit_of_the_best_tenth": 4.60887
+  },
+  {
+   "group": 6,
+   "kind": "ordinary",
+   "family": "honeycomb",
+   "number": 591,
+   "solid_share": 0.4134,
+   "energy": 1.33212,
+   "limit_of_the_best_tenth": 4.60887
+  },
+  {
+   "group": 7,
+   "kind": "winner",
+   "family": "symmetric",
+   "number": 557,
+   "solid_share": 0.4302,
+   "energy": 7.40633,
+   "limit_of_the_best_tenth": 5.22896
+  },
+  {
+   "group": 7,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 73,
+   "solid_share": 0.4302,
+   "energy": 7.34025,
+   "limit_of_the_best_tenth": 5.22896
+  },
+  {
+   "group": 7,
+   "kind": "ordinary",
+   "family": "voronoi",
+   "number": 961,
+   "solid_share": 0.4261,
+   "energy": 4.17419,
+   "limit_of_the_best_tenth": 5.22896
+  },
+  {
+   "group": 7,
+   "kind": "ordinary",
+   "family": "re-entrant",
+   "number": 52,
+   "solid_share": 0.4275,
+   "energy": 3.01248,
+   "limit_of_the_best_tenth": 5.22896
+  },
+  {
+   "group": 8,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 492,
+   "solid_share": 0.4422,
+   "energy": 8.08337,
+   "limit_of_the_best_tenth": 5.91179
+  },
+  {
+   "group": 8,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 260,
+   "solid_share": 0.4364,
+   "energy": 7.36527,
+   "limit_of_the_best_tenth": 5.91179
+  },
+  {
+   "group": 8,
+   "kind": "ordinary",
+   "family": "symmetric",
+   "number": 396,
+   "solid_share": 0.4371,
+   "energy": 0.99355,
+   "limit_of_the_best_tenth": 5.91179
+  },
+  {
+   "group": 8,
+   "kind": "ordinary",
+   "family": "honeycomb",
+   "number": 922,
+   "solid_share": 0.4472,
+   "energy": 2.56575,
+   "limit_of_the_best_tenth": 5.91179
+  },
+  {
+   "group": 9,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 188,
+   "solid_share": 0.4537,
+   "energy": 9.07613,
+   "limit_of_the_best_tenth": 6.34078
+  },
+  {
+   "group": 9,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 377,
+   "solid_share": 0.4634,
+   "energy": 8.68955,
+   "limit_of_the_best_tenth": 6.34078
+  },
+  {
+   "group": 9,
+   "kind": "ordinary",
+   "family": "noise",
+   "number": 731,
+   "solid_share": 0.4585,
+   "energy": 3.61581,
+   "limit_of_the_best_tenth": 6.34078
+  },
+  {
+   "group": 9,
+   "kind": "ordinary",
+   "family": "noise",
+   "number": 94,
+   "solid_share": 0.4547,
+   "energy": 5.98654,
+   "limit_of_the_best_tenth": 6.34078
+  },
+  {
+   "group": 10,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 290,
+   "solid_share": 0.4698,
+   "energy": 9.70016,
+   "limit_of_the_best_tenth": 6.72608
+  },
+  {
+   "group": 10,
+   "kind": "winner",
+   "family": "re-entrant",
+   "number": 807,
+   "solid_share": 0.4741,
+   "energy": 8.76178,
+   "limit_of_the_best_tenth": 6.72608
+  },
+  {
+   "group": 10,
+   "kind": "ordinary",
+   "family": "symmetric",
+   "number": 495,
+   "solid_share": 0.4681,
+   "energy": 4.23166,
+   "limit_of_the_best_tenth": 6.72608
+  },
+  {
+   "group": 10,
+   "kind": "ordinary",
+   "family": "honeycomb",
+   "number": 622,
+   "solid_share": 0.4704,
+   "energy": 3.23666,
+   "limit_of_the_best_tenth": 6.72608
+  },
+  {
+   "group": 11,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 688,
+   "solid_share": 0.4864,
+   "energy": 10.56281,
+   "limit_of_the_best_tenth": 7.8225
+  },
+  {
+   "group": 11,
+   "kind": "winner",
+   "family": "re-entrant",
+   "number": 603,
+   "solid_share": 0.4814,
+   "energy": 9.64999,
+   "limit_of_the_best_tenth": 7.8225
+  },
+  {
+   "group": 11,
+   "kind": "ordinary",
+   "family": "honeycomb",
+   "number": 418,
+   "solid_share": 0.4873,
+   "energy": 5.05035,
+   "limit_of_the_best_tenth": 7.8225
+  },
+  {
+   "group": 11,
+   "kind": "ordinary",
+   "family": "re-entrant",
+   "number": 795,
+   "solid_share": 0.4786,
+   "energy": 2.36725,
+   "limit_of_the_best_tenth": 7.8225
+  },
+  {
+   "group": 12,
+   "kind": "winner",
+   "family": "noise",
+   "number": 254,
+   "solid_share": 0.4974,
+   "energy": 9.71414,
+   "limit_of_the_best_tenth": 8.18398
+  },
+  {
+   "group": 12,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 586,
+   "solid_share": 0.4982,
+   "energy": 9.65289,
+   "limit_of_the_best_tenth": 8.18398
+  },
+  {
+   "group": 12,
+   "kind": "ordinary",
+   "family": "noise",
+   "number": 436,
+   "solid_share": 0.4922,
+   "energy": 4.03566,
+   "limit_of_the_best_tenth": 8.18398
+  },
+  {
+   "group": 12,
+   "kind": "ordinary",
+   "family": "voronoi",
+   "number": 753,
+   "solid_share": 0.4942,
+   "energy": 7.06788,
+   "limit_of_the_best_tenth": 8.18398
+  },
+  {
+   "group": 13,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 548,
+   "solid_share": 0.5105,
+   "energy": 10.70131,
+   "limit_of_the_best_tenth": 8.7186
+  },
+  {
+   "group": 13,
+   "kind": "winner",
+   "family": "symmetric",
+   "number": 967,
+   "solid_share": 0.5131,
+   "energy": 10.2722,
+   "limit_of_the_best_tenth": 8.7186
+  },
+  {
+   "group": 13,
+   "kind": "ordinary",
+   "family": "re-entrant",
+   "number": 232,
+   "solid_share": 0.5095,
+   "energy": 1.88055,
+   "limit_of_the_best_tenth": 8.7186
+  },
+  {
+   "group": 13,
+   "kind": "ordinary",
+   "family": "honeycomb",
+   "number": 189,
+   "solid_share": 0.5078,
+   "energy": 7.5665,
+   "limit_of_the_best_tenth": 8.7186
+  },
+  {
+   "group": 14,
+   "kind": "winner",
+   "family": "symmetric",
+   "number": 479,
+   "solid_share": 0.5237,
+   "energy": 12.3687,
+   "limit_of_the_best_tenth": 9.21791
+  },
+  {
+   "group": 14,
+   "kind": "winner",
+   "family": "honeycomb",
+   "number": 148,
+   "solid_share": 0.514,
+   "energy": 11.86089,
+   "limit_of_the_best_tenth": 9.21791
+  },
+  {
+   "group": 14,
+   "kind": "ordinary",
+   "family": "re-entrant",
+   "number": 26,
+   "solid_share": 0.5211,
+   "energy": 4.14376,
+   "limit_of_the_best_tenth": 9.21791
+  },
+  {
+   "group": 14,
+   "kind": "ordinary",
+   "family": "re-entrant",
+   "number": 858,
+   "solid_share": 0.5186,
+   "energy": 4.80472,
+   "limit_of_the_best_tenth": 9.21791
+  },
+  {
+   "group": 15,
+   "kind": "winner",
+   "family": "symmetric",
+   "number": 446,
+   "solid_share": 0.5368,
+   "energy": 14.59294,
+   "limit_of_the_best_tenth": 10.24959
+  },
+  {
+   "group": 15,
+   "kind": "winner",
+   "family": "symmetric",
+   "number": 739,
+   "solid_share": 0.5257,
+   "energy": 12.55633,
+   "limit_of_the_best_tenth": 10.24959
+  },
+  {
+   "group": 15,
+   "kind": "ordinary",
+   "family": "re-entrant",
+   "number": 362,
+   "solid_share": 0.5354,
+   "energy": 4.40663,
+   "limit_of_the_best_tenth": 10.24959
+  },
+  {
+   "group": 15,
+   "kind": "ordinary",
+   "family": "noise",
+   "number": 247,
+   "solid_share": 0.5379,
+   "energy": 6.50634,
+   "limit_of_the_best_tenth": 10.24959
+  },
+  {
+   "group": 16,
+   "kind": "winner",
+   "family": "noise",
+   "number": 967,
+   "solid_share": 0.549,
+   "energy": 12.86921,
+   "limit_of_the_best_tenth": 11.28703
+  },
+  {
+   "group": 16,
+   "kind": "winner",
+   "family": "noise",
+   "number": 196,
+   "solid_share": 0.5458,
+   "energy": 12.77412,
+   "limit_of_the_best_tenth": 11.28703
+  },
+  {
+   "group": 16,
+   "kind": "ordinary",
+   "family": "noise",
+   "number": 951,
+   "solid_share": 0.5516,
+   "energy": 9.118,
+   "limit_of_the_best_tenth": 11.28703
+  },
+  {
+   "group": 16,
+   "kind": "ordinary",
+   "family": "symmetric",
+   "number": 810,
+   "solid_share": 0.5459,
+   "energy": 9.68387,
+   "limit_of_the_best_tenth": 11.28703
+  },
+  {
+   "group": 17,
+   "kind": "winner",
+   "family": "noise",
+   "number": 396,
+   "solid_share": 0.5539,
+   "energy": 15.2947,
+   "limit_of_the_best_tenth": 11.89069
+  },
+  {
+   "group": 17,
+   "kind": "winner",
+   "family": "symmetric",
+   "number": 811,
+   "solid_share": 0.5685,
+   "energy": 13.78208,
+   "limit_of_the_best_tenth": 11.89069
+  },
+  {
+   "group": 17,
+   "kind": "ordinary",
+   "family": "noise",
+   "number": 820,
+   "solid_share": 0.5677,
+   "energy": 11.14223,
+   "limit_of_the_best_tenth": 11.89069
+  },
+  {
+   "group": 17,
+   "kind": "ordinary",
+   "family": "symmetric",
+   "number": 801,
+   "solid_share": 0.5655,
+   "energy": 5.98704,
+   "limit_of_the_best_tenth": 11.89069
+  },
+  {
+   "group": 18,
+   "kind": "winner",
+   "family": "symmetric",
+   "number": 130,
+   "solid_share": 0.5734,
+   "energy": 16.43308,
+   "limit_of_the_best_tenth": 13.22399
+  },
+  {
+   "group": 18,
+   "kind": "winner",
+   "family": "noise",
+   "number": 599,
+   "solid_share": 0.5778,
+   "energy": 15.54843,
+   "limit_of_the_best_tenth": 13.22399
+  },
+  {
+   "group": 18,
+   "kind": "ordinary",
+   "family": "voronoi",
+   "number": 759,
+   "solid_share": 0.5768,
+   "energy": 9.73258,
+   "limit_of_the_best_tenth": 13.22399
+  },
+  {
+   "group": 18,
+   "kind": "ordinary",
+   "family": "voronoi",
+   "number": 572,
+   "solid_share": 0.5819,
+   "energy": 8.7747,
+   "limit_of_the_best_tenth": 13.22399
+  },
+  {
+   "group": 19,
+   "kind": "winner",
+   "family": "symmetric",
+   "number": 250,
+   "solid_share": 0.5957,
+   "energy": 16.95843,
+   "limit_of_the_best_tenth": 14.17109
+  },
+  {
+   "group": 19,
+   "kind": "winner",
+   "family": "noise",
+   "number": 632,
+   "solid_share": 0.5971,
+   "energy": 16.51792,
+   "limit_of_the_best_tenth": 14.17109
+  },
+  {
+   "group": 19,
+   "kind": "ordinary",
+   "family": "honeycomb",
+   "number": 663,
+   "solid_share": 0.5966,
+   "energy": 11.4795,
+   "limit_of_the_best_tenth": 14.17109
+  },
+  {
+   "group": 19,
+   "kind": "ordinary",
+   "family": "voronoi",
+   "number": 719,
+   "solid_share": 0.5855,
+   "energy": 9.72983,
+   "limit_of_the_best_tenth": 14.17109
+  }
+ ]
+}

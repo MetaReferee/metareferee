@@ -16,6 +16,7 @@ from metareferee.engines.interface import Budget
 from metareferee.engines.native import kernels
 from metareferee.engines.native.crush import Crush, CrushSettings, crush
 from metareferee.engines.native.engine import NativeCrush, pace
+from metareferee.geometry.families import family_cell
 from metareferee.geometry.library import random_cell
 from metareferee.geometry.quads import QuadMesh, pixel_mesh
 from metareferee.metrics.curves import curve_error
@@ -939,3 +940,11 @@ def test_times_are_told_in_words():
         "about 25 minutes",
         "about 2.5 hours",
     ]
+
+
+def test_a_block_that_falls_apart_gets_a_reason():
+    """One cell of these slanted bands is in one piece, but a block of 2 x 2 cells holds two bands that can slide."""
+    r = NativeCrush().run(
+        family_cell("symmetric", 3086), Recipe.load("crush-cell-2d-rough"), Material.load("house-plastic-1")
+    )
+    assert r.outcome == "failed" and "slide past each other" in r.reason and not r.history

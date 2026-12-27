@@ -22,7 +22,7 @@ from scipy.spatial import Voronoi
 
 from metareferee.checks.printability import thinnest
 from metareferee.core.design import Design, Grid, Struts, cube, struts_from_list
-from metareferee.errors import UnsupportedError
+from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.grids import corner_contacts, grid_pieces
 from metareferee.geometry.library import Rows
 from metareferee.geometry.raster import to_grid
@@ -194,7 +194,10 @@ def family_cell(family: str, number: int, cell_mm: float = 1.0) -> Design:
     for tries in range(10000):
         if tries % 1000 == 0:  # light cells are rarer, so the same density is wanted many times
             density = rng.uniform(LIGHTEST.get(family, DENSITY[0]), DENSITY[1])
-        solid, extra = FAMILIES[family](rng, density)
+        try:
+            solid, extra = FAMILIES[family](rng, density)
+        except DesignError:  # a foam can have a joint that lies far outside, which is no useful cell
+            continue
         if _usable(solid):
             origin = {"method": f"family {family}", "version": _VERSION[family], "licence": "CC0-1.0", "seed": number}
             return Design(f"{family} {number}", Grid(solid), cube(cell_mm, 2), load_direction=(0.0, 1.0),

@@ -111,3 +111,8 @@ def test_a_density_that_does_not_exist():
             at_density(d, wrong)
     with pytest.raises(DesignError, match="completely"):
         at_density(Design("full", Grid(np.ones((4, 4), bool)), cube(1.0, 2)), 0.5)
+
+
+def test_a_foam_with_a_joint_far_outside_is_drawn_again():
+    d = family_cell("voronoi", 5551)
+    assert d.origin["tries"] > 1 and _usable(d.shape.solid)

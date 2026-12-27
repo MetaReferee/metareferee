@@ -86,7 +86,14 @@ def cell_mesh(
                 advice="Some connection is thinner than an element. A finer mesh may help.",
             )
     columns, rows = rules["cells"]
-    mesh, facts = with_flaw(mesh.tiled(columns, rows), rules, wall, material)
+    block = mesh.tiled(columns, rows)
+    if block.loose():  # for example two sets of slanted bands, although a single cell only holds one of them
+        raise DesignError(
+            f"A block of {columns} x {rows} cells consists of parts that can slide past each other.",
+            source=design.name,
+            advice="Connect the parts, so that the cell carries load.",
+        )
+    mesh, facts = with_flaw(block, rules, wall, material)
     return mesh, {"wall_mm": wall, "element_mm": element, "elements_across_wall": wall / element, **facts}
 
 

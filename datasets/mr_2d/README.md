@@ -15,9 +15,9 @@ You can use it to train a program that predicts curves or proposes patterns, to 
 
 | File | Contents |
 | --- | --- |
-| `house-plastic-1.npz` | 4,999 cells with the "coarse" test, which is close to the official one. One cell has no curve, because its mesh was faulty. |
-| `house-plastic-1-rough.npz` | The same cells with a very rough and quick test. It feeds the [fast guesser](../../training/fast_guesser). |
-| `house-plastic-1-more.npz` | MORECELLS further cells of the same families with the very rough test only. A program can learn from them before it learns from the better curves. Their quick numbers are in the column `numbers`. |
+| `house-plastic-1.npz` | 4,998 cells with the "coarse" test, which is close to the official one. Two cells have no curve: the mesh of one was faulty (Voronoi 857), and the test of the other one took too long (re-entrant 306). |
+| `house-plastic-1-rough.npz` | All 5,000 cells with a very rough and quick test. It feeds the [fast guesser](../../training/fast_guesser). |
+| `house-plastic-1-more.npz` | 24,536 further cells of the same families with the very rough test only. A program can learn from them before it learns from the better curves. Their quick numbers are in the column `numbers`. |
 | `numbers.npz` | 38 quick numbers for each of the 5,000 cells, such as its stiffness and the thickness of its walls. [numbers.py](../../src/metareferee/guess/numbers.py) explains them. |
 | `split.json` | Which cells may be used for training, for tuning and for testing |
 | `target_cells.json` | The cells whose curves serve as wanted curves in Track T. They belong to the tuning and testing parts. |
@@ -61,13 +61,32 @@ Five programs draw random patterns. None of the patterns was copied from another
 | `re-entrant` | The same with walls that bend inwards. Such cells become narrower when they are pressed. |
 | `voronoi` | Foams: random points, and a wall halfway between every two neighbours |
 
-FACTS
+| Family | Cells | Solid share | Energy up to 40% strain (middle half of the cells) | Test ended before 60% strain | With a snap |
+| --- | --- | --- | --- | --- | --- |
+| `honeycomb` | 1,000 | 21% to 60% | 1.9 to 6.2 MJ/m³ | 51 | 3 |
+| `noise` | 1,000 | 38% to 60% | 4.6 to 9.4 MJ/m³ | 326 | 5 |
+| `re-entrant` | 999 | 25% to 60% | 1.8 to 6.4 MJ/m³ | 310 | 57 |
+| `symmetric` | 1,000 | 17% to 60% | 1.0 to 5.1 MJ/m³ | 261 | 67 |
+| `voronoi` | 999 | 23% to 60% | 3.2 to 7.1 MJ/m³ | 0 | 0 |
+
+A test ends early when nearly all holes are closed, or when the stress has become ten times as high as at the first peak. A snap means that the cell jumped into another shape.
 
 ## The test
 
 The recipe is [`crush-cell-2d-data`](../../src/metareferee/data/recipes/crush-cell-2d-data.yaml). A block of 2 × 2 cells of a hard plastic is pressed by 60% of its height, slowly and between the same blocks on all sides. The walls may touch, rub and fold. Compared with the official recipe, the mesh is coarser and the test is twice as fast. This saves about nine tenths of the time.
 
-ERRORS
+**How exact are the curves?** We compared three kinds of test. The numbers are typical distances between two curves up to 40% strain ([formula](../../docs/design.md#16-measurements)).
+
+| Compared | Cells | Typical distance | Nine in ten below |
+| --- | --- | --- | --- |
+| Coarse test against the official rules | 239 | 4% | 9% |
+| Rough test against the coarse test | 4,998 | 6% | 21% |
+
+The rough test is worst for the family `re-entrant` (typically 13%). There, narrow gaps close early, and large elements cannot show them well.
+
+One cell (noise 651) misses the official limit for the energy account: 3.6% of the energy are unexplained. Its curve is in the file, and the column `energy_account_error` marks it.
+
+All tests together took 437 hours of one processor core.
 
 ## Training, tuning and testing
 
