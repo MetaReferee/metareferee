@@ -153,6 +153,7 @@ Below this part, the card lists how certain the result is, all checks, all calcu
 | [Connect another solver](docs/guides/add-a-solver.md) | People who write simulation programs |
 | [Add a new kind of test](docs/guides/add-a-track.md) | People who miss a question that the referee should answer |
 | [Solver round 1](rounds/solvers_1) (prepared, not open yet) | People who can crush a part with their own simulation program |
+| [Printed round 1](rounds/printed_1) (prepared, not open yet) | Laboratories with a printer and a testing machine, and everybody who wants to foresee a real test |
 | [Check a paper on lattices: nine questions](docs/guides/for-reviewers.md) | People who review papers or choose a lattice for a product |
 | [A referee in 200 lines](examples/referee_in_200_lines.py) | People who want to see the idea without the package |
 | [Make an animation of a crushing test](examples/crushing_film.py) | People who want to show how a cell folds |

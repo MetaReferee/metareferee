@@ -7,15 +7,15 @@ These are drafts for the owner of the project. Nobody has sent them. Please chan
 | Step | Why |
 | --- | --- |
 | Switch on the website: [settings](https://github.com/MetaReferee/metareferee/settings/pages), "Build and deployment", "Source", "GitHub Actions" | Each text below leads people to pages on which they can try something without installing it. |
-| Open the three pages yourself: crush your own cell, find a cell, guess the winner | You will be the first one who gets questions. |
-| Wait until the first scoreboard with our own simple baselines is online | Otherwise, visitors find an empty table. |
+| Open the four pages for visitors yourself: crush your own cell, squeeze a lattice in space, find a cell, guess the winner | You will be the first one who gets questions. |
+| Wait until both first scoreboards hold our own simple methods. The one for predicted curves is ready. The one for designed cells waits for its official tests. | Otherwise, visitors find an empty table. |
 | Send the private letters first | The groups whose results we repeated must hear about it from you, and not from a public post. |
 
 ## A short post
 
 > Which lattice takes in more energy when it is crushed? The stiffer one, most people would say. We crushed 5,000 random plane cells on the computer, all by the same rules. In pairs of the same weight, the stiffer cell won only 72 times out of 100.
 >
-> MetaReferee is a free and open referee for such designs. You can draw a lattice and crush it in your browser, or draw a wanted curve and find a cell that behaves like it: [link to the website]
+> MetaReferee is a free and open referee for such designs. You can draw a lattice, let a small network guess what will happen, and then crush it in your browser. Or draw a wanted curve and find a cell that behaves like it: [link to the website]
 >
 > Everything is open: the program, the data, the studies, and a list of our own errors. All results are simulations. If you find something wrong, please tell us.
 
@@ -29,7 +29,7 @@ These are drafts for the owner of the project. Nobody has sent them. Please chan
 >
 > For this reason, we are building MetaReferee, a free program that crushes every design by the same published rules and says how certain the result is. It reads common formats, it can write the same test for Abaqus, LS-DYNA and CalculiX, and a data set of 5,000 cells with their curves is free to use.
 >
-> We are looking for people who do one of three things: repeat one of our results with their own solver, send a design that our program treats wrongly, or crush a printed part and share the curve. The first scoreboards compare only simple methods of our own. No method of another group will appear there before its authors have seen the result and could reply.
+> We are looking for people who do one of three things: repeat one of our results with their own solver, send a design that our program treats wrongly, or crush a printed part and share the curve ([this page](https://github.com/MetaReferee/metareferee/tree/main/rounds/printed_1) holds ready files for the printer and a simple plan for the test). The first scoreboards compare only simple methods of our own. No method of another group will appear there before its authors have seen the result and could reply.
 >
 > The project: https://github.com/MetaReferee/metareferee
 >
@@ -38,7 +38,7 @@ These are drafts for the owner of the project. Nobody has sent them. Please chan
 
 ## One paragraph for a list of tools
 
-> **MetaReferee** is a free and open referee for mechanical metamaterials (Apache-2.0). It checks whether a design makes sense, tests it on the computer by published rules (stiffness, buckling, crushing, energy, target curves), compares separate programs and says how certain the answer is. It reads strut lists, pictures, voxel tables, surface equations and meshes. It comes with a data set of 5,000 crushed plane cells (CC BY 4.0) and with a website that crushes your own drawing in the browser. All results are simulations.
+> **MetaReferee** is a free and open referee for mechanical metamaterials (Apache-2.0). It checks whether a design makes sense, tests it on the computer by published rules (stiffness, buckling, crushing, energy, target curves), compares separate programs and says how certain the answer is. It reads strut lists, pictures, voxel tables, surface equations and meshes. It comes with a data set of 5,000 crushed plane cells (CC BY 4.0), with small networks that guess a crushing curve in half a second, and with a website that crushes your own drawing in the browser. All results are simulations.
 
 ## Where each number comes from
 

@@ -550,8 +550,9 @@ each cubic centimetre of the lattice. A good bumper takes in much of it. Heavier
 {len(collection["density"])} cells of <a href="{FILES}/docs/datasets.md">our data set MR-2D</a>, which went through the same test.</p>
 <h2>The quick guess</h2>
 <p>If you wish, five small networks guess the curve while you draw, without any test. They learned from thousands of crushed
-cells. The dashed line is their guess. The pale band shows how sure they are: in nine of ten cells, the whole real curve
-should lie inside. Then crush your cell and see who is right. <a href="{FILES}/training/fast_guesser/README.md">This page</a> tells how
+cells. The dashed line is their guess. The pale band shows how sure they are. For patterns like those from
+which they learned, the whole real curve lies inside in at least nine of ten cases. A pattern of a new kind can surprise them. So
+crush your cell and see who is right. <a href="{FILES}/training/fast_guesser/README.md">This page</a> tells how
 good the networks are. They foresee our official test, and this page runs its quick version, so small differences are normal.</p>
 <h2>This is the quick version of our test</h2>
 <p>It uses the same program as our official test, but a much rougher mesh, and it squeezes the lattice faster. So it takes

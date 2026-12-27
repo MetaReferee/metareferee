@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "printed round 1, part B",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   80.0,
+   0.0
+  ],
+  [
+   0.0,
+   64.0625
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "4 x 4 copies of family_cell('re-entrant', 71038), moved by (24, 24) pixels, between two plates",
+  "version": "",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   512,
+   410
+  ],
+  "zlib_base64": "eNrtmD1ywjAQRuWhcMkRfBSOZnIzjsIRKCmYKJG+daw07JJiZ5i8LcyTQ4BPsn7mlUJRFEVRFEVRFPWeVe+lTJ+Ngte51ob13NrrpQR4qrXh6dqay61dXV5r/cZjv3l4tKvLS21hdLPU/Q1PWGGmflPf7bKFUcLjfU/7hBVmue4d6bLCzP1zyto60mWFOfTPUXe6bGE0UPNjH7QnrDCny96dLiuMBkp3XVYYfbW602WFsYHqEX1WmN6P9uKywmig9OKywuih0O91WWEO1ar9Wpd7mJ/mrQRYYbZm+wUuK8y6tc8B/ujtZWu2ueByDzNvzTYXXO5hpq3ZJ7bHmWGSRuY4/Mlle8y0HvRp4XPmnElaAHJWs6SlOWefSdo0c04ASccZdWHwqjB/OZvFYogtTDCGWGGCYyJWmOCYiC1M7AETW5jgAyZWmOBsEVuY2GwRW5jY1BdbmODUFytMcB0TW5jYOia2MLFFWWxhgouy2MLEdhhdLExsh9HFwsROZeLppVPZwNG9//e/hPb+gaMHmZGjB5mBo6eygaOnsoHzwuSMTOhUtvM5fCoTp86ZpAUgZzXLWZqT9pmcTTPpBJBznEk6m+HN8GZ4M7wZ3gxvhjfDm+HN8GZ4M7wZ3gxvhjfDm+HN8GZ4M7wZ3gxvhjfDm+HN8GZ4M7wZ3gxvhjfDm+HN8GZ4M7wZ3gxvhjfDm+HN8GZ4M7wZ3gxvhjfDm+HN8GZ4M7wZ3gxvhjfDm/13b1YoiqIoiqIoiqLetL4AqdmF9g=="
+ }
+}

@@ -5,6 +5,7 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - **Data set [MR-2D](datasets/mr_2d) 0.1:** 5,000 plane cells of a hard plastic with the curve of a crushing test, all by the same rules, and 24,536 further cells with a rougher test. Everybody may use it (CC BY 4.0).
+- A [round with printed parts](rounds/printed_1) is prepared: a laboratory crushes four printed parts and seals its curves, everybody else predicts them, and only then the file is opened. It needs a laboratory.
 - A [round for other solvers](rounds/solvers_1) is prepared: four parts, one task, and a program that compares all answers. It is not open yet.
 - New draft of a [paper about the data set MR-2D](papers/dataset/paper.md).
 - New guide: [Add a new kind of test](docs/guides/add-a-track.md), with a small example that runs.

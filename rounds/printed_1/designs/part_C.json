@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "printed round 1, part C",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   80.0,
+   0.0
+  ],
+  [
+   0.0,
+   64.0625
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "4 x 4 copies of family_cell('voronoi', 71028), moved by (0, 0) pixels, between two plates",
+  "version": "",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   512,
+   410
+  ],
+  "zlib_base64": "eNrtmD1u3EAMhUdQoVJH0FF0NK2RwmWOkKNkU6XMEbJGCpdZV1EQQczwR1o1ER/SGXhs/I1hL+eJoyH3lcJgMBgMBoPBYDAY7zPkt5QyyaWUVm4NwJ3IOl3KqMsyLgXgRkQ+3eryWpedXAaAJ5GfcxlsWWTuAR5E/qx1edPlIC3AVUyNb75s5QVjC1vWp4JyjbstO5j3ZYG5xuzLAeXHskW5xhrnZwJZ4+LLHuVrt2lrIbZ/7yKrntmcJy1Ss2WdrgB/t2cxRtZ6ZnN+tWexZa1nNuffJmbLWs8swCZmzyoF4MHEbFmrzpy/mpgt63AH+M0LG1lVZ84uJrKqzpxdzJZVf6T87Kc0sqrOlL+4mMiqOnN2MZG1WwrALiayms6UOxcTWe2DMn5yMZF1vBaAXUxkNZ0phxjPajpTDjGetVkLwE3cH541tptwiPGs060AHGI863jYwb85xHjWaFgJxzHzrL1fvxmHGMtab9ACcIixrF30koR/hRjN2mJst3lkbeQVYjnsTO4Qa2xZpzoPIBwNVLPqpIKwPKo5rFHphLcHULP2Uh8iwrKfszoPFYhlfwNqZ6yHCOF4AEN9fbQVIizRAuSmvx4R9gdQs63WcCDWn354FhvwUtadfZTP+4DSA1zfmZfDTNMArO/MGGurcc4qpjuMQQDbbWbC+phwc9YLoLcn7bMnwCqmsZNm/bcAbLeZfx9YY8DL2MQM9kGT3b8Am5h5G6a2fZyyivHc3fzoj6dsYg7NBGATYz0xNg2wibkfNp2ziomeOB/64xmrmMbv93UbdhM2Mb7d6bD1U1Yxvt3hsPVTVjH9YbsAq5j2sF2A/Z05bBpgFeOF8mcPsInxoWt5/MEp2wWw7AN4AVjFPMljAG0AVjFx9pbDOTxjFeOF8u/rAKuYeOusLwCsYj6svlz3op2zivHU3jwBtqv56jfcvBXtnE3MPS7FrWjnrGKevapvKq4D2PqMLWdvjDmrmMlcl9kmA4BVjBaqLm0yANiapn1vWnTusKJlXMX8WH2pE0ELsIrRQmllVRzAKkYLZV+eqziATYwOg2KTgRUt4yrmdVFNdoqsaBlXMfTN6JvRN6NvRt+Mvhl9M/pm9M3om9E3o29G34y+GX0z+mb0zeib0Tejb0bfjL4ZfTP6ZvTN6JvRN6NvRt+Mvhl9M/pm9M3om9E3o29G34y+GX0z+mb0zeib0Tejb0bfjL4ZfTP6ZvTN6JvRN6NvRt+Mvhl9M/pm9M3+yzcrDAaDwWAwGAwGg/FO4y8Xa0X2"
+ }
+}

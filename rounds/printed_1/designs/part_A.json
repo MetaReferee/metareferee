@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "printed round 1, part A",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   80.0,
+   0.0
+  ],
+  [
+   0.0,
+   64.0625
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "4 x 4 copies of family_cell('honeycomb', 71037), moved by (24, 24) pixels, between two plates",
+  "version": "",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   512,
+   410
+  ],
+  "zlib_base64": "eNrtmEFuGkEURBuxYMkROApHM1EOkCPkKOEoeOVlWBIl4md+VU9Pr6ZrSDaW6i/sZ0vAvAF+l6oUj8fj8Xg8Ho/H4/mcE49D5O8jfgp8iHju4jbRPi7TT4F3EXE5P9o/i8BvEbfjM//5dsdrj/kU8djFNelPwRMNOWX4YD6PwJAB0bMInDL1TsBT4JQpcW+eAkMGWmd4CgyZQ75q9RQ4ZUpe44GeAkMmX5C3vggMGXzsqueYIYNH43NUn2mdIZNYPQWGTOLsOWbI7COHnmOGTF5eBD0Fhswp/6SnwJDBq1bPMUOm4ELnHTJiypzzz1u9nUOGzLG76DH/m8ylu+g17mSu3UWv8qsyh+6ixwyZXfdxGjNlovs4jbl9Z07dd2Od23dm33031nlZAPWzMeZlAXDRF4G5ze7zEVcE5jZ7tK0tMFfzs7QVNOa6mtsRXATmOXNt+1RgnjM4cR9ta68zZHCNdTmOGTK44fWNFjhleMO56QVOGT6Yb67AkKnv0aV5rjJkeFfqqhpzyvC1eQYLnDJyKiOnjJzKyCnzRU5l5JSRUxk5ZeRURk4ZOZWRU+arnMrIk8y7nMrIKSOnsnlzxFNOZeSU+SanMvIk8yGnMvIk80tOZeSUkVMZOWV+yKmMPMn8lFNZPW2WA1tPaBtS2cxbUlnlLams8pYg012Zmspm3pLKKm8JMpVflFFTWScjp7L/ISMntC2pbOYtqWzxl1NZ+878llNZ+8485VS2LIDvciprC+BDTmVkbDM1lZGxmtVURsZqllNZXYZ5zqipjIxzRk1l82Zvh6aa0LpDU05oSwKQE9qSAOSEljJyKiMjm8mpjJwyciojp4x7M/dm7s3cm7k3c2/m3sy9mXsz92buzdybuTdzb+bezL2ZezP3Zu7N3Ju5N3Nv5t7MvZl7M/dm7s3cm7k3c2/m3sy9mXsz92buzdybuTdzb+bezL2ZezP3Zu7N3Ju5N3Nv5t7MvZl7M/dm7s3cm7k3c2/m3sy9mXuzV3qz4vF4PB6Px+PxeDyfdP4CVJTQWA=="
+ }
+}

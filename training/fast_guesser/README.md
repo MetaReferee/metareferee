@@ -53,7 +53,7 @@ A network is a long chain of simple calculations whose numbers were set by examp
 | Cells of the best tenth for energy that the guess also puts into its best tenth | 86% | 92% |
 <!-- end -->
 
-**What the error means.** An error of 8% means that the distance between the guess and the real curve is typically 8% of the real stress. [This guide](../../docs/guides/predict-a-curve.md#4-read-the-result) gives the exact rule. For comparison: whoever only knows the weight of a cell and expects the average curve for this weight is typically wrong by 35%. The table of all [baselines](../../baselines/README.md#track-p-predict-the-curve-of-a-cell) shows more simple methods.
+**What the error means.** An error of 8% means that the distance between the guess and the real curve is typically 8% of the real stress. [This guide](../../docs/guides/predict-a-curve.md#3-get-your-score) gives the exact rule. For comparison: whoever only knows the weight of a cell and expects the average curve for this weight is typically wrong by 35%. The table of all [baselines](../../baselines/README.md#track-p-predict-the-curve-of-a-cell) shows more simple methods.
 
 **What we wanted to reach.** These limits stood in the plan of the project before the first network was trained:
 

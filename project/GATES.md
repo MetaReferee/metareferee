@@ -103,5 +103,5 @@ The work of Stage 2 itself:
 | Requirement | State | Evidence |
 | --- | --- | --- |
 | Solver round | Prepared: four parts, the task, a check of the answers and their evaluation. The owner decides when it opens and invites the participants. | [rounds/solvers_1](../rounds/solvers_1) |
-| Blind challenge with printed parts | Not started. It needs a laboratory. | |
+| Blind challenge with printed parts | Prepared: four parts as files for the printer, the task for the laboratory, a seal which proves that no curve was changed, a program that turns the simple tests into the law of the plastic, and the evaluation. It needs a laboratory, and the owner decides when it opens. | [rounds/printed_1](../rounds/printed_1), `tests/test_rounds.py` |
 | New hidden targets every year, and outside groups that lead tracks | Not started. This begins when other groups use the tool. | [GOVERNANCE.md](../GOVERNANCE.md) |
