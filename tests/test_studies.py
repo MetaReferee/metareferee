@@ -48,3 +48,21 @@ def test_the_best_of_some_draws():
 def test_errors_between_curves():
     run, y = program("best_of_many"), np.linspace(1, 2, 41)
     assert np.allclose(run.errors(np.array([y]), np.array([1.1 * y, y, 0.7 * y])), [[0, 0.1, 0.3]], atol=1e-6)
+
+
+def test_winners_against_ordinary_cells():
+    run, rng = program("fragile_winners"), np.random.default_rng(0)
+    kind = np.array(["winner"] * 40 + ["ordinary"] * 40)
+    change = np.concatenate([rng.normal(-0.10, 0.02, 40), rng.normal(-0.02, 0.02, 40)])
+    found = run.typical(change, kind)
+    assert -0.10 < found["difference"] < -0.06 and found["low"] < found["difference"] < found["high"] < 0
+    same = run.typical(rng.normal(size=80), kind)
+    assert same["low"] < 0 < same["high"]
+
+
+def test_the_energy_of_a_test_that_ends_early():
+    run = program("fragile_winners")
+    whole = {"stress_MPa": [2.0] * 81, "strain_reached": 0.4}
+    assert np.isclose(run.energy_of(whole), 0.8)
+    assert np.isclose(run.energy_of({"stress_MPa": [2.0] * 60, "strain_reached": 0.295}), 0.8)
+    assert np.isnan(run.energy_of({"stress_MPa": [2.0] * 20, "strain_reached": 0.1}))

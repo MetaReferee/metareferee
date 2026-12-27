@@ -1,0 +1,37 @@
+# Crushes perfect and flawed copies of good and ordinary cells. See studies/fragile_winners.
+#
+# This workflow never starts by itself. The log of each job holds one line per test that begins with RESULT.
+name: study of fragile winners
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  crush:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      # a part that needs more than 5 hours and 20 minutes is stopped, so that the finished tests are still printed
+      - name: Crush the copies of four cells at a time
+        env:
+          OMP_NUM_THREADS: 1
+        run: |
+          for k in 0 1 2 3; do
+            timeout 19200 python studies/fragile_winners/run.py run --part $((4 * (${{ matrix.part }} - 1) + k + 1))/80 \
+              > "part$k.txt" &
+          done
+          wait
+          cat part?.txt
+          grep -c RESULT part?.txt

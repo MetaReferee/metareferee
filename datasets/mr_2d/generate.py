@@ -77,6 +77,15 @@ def at_strains(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return out
 
 
+def energy(f, up_to: float = 0.4) -> np.ndarray:
+    """Energy per volume of each cell of a file, in MJ per cubic metre. Behind the end, the last stress counts."""
+    x, out = np.linspace(0, up_to, 161), []
+    for y in f["stress_MPa"].astype(float):
+        known = np.isfinite(y)
+        out.append(np.trapezoid(np.interp(x, f["strain"][known], y[known]), x))
+    return np.array(out)
+
+
 def jobs(each: int, first: int = 0) -> list[tuple[str, int]]:
     """The families take turns, so that every part of the work holds all of them."""
     return [(family, number) for number in range(first, first + each) for family in FAMILIES]

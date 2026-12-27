@@ -11,26 +11,19 @@ from __future__ import annotations
 import argparse
 import csv
 import pathlib
+import sys
 
 import numpy as np
 
 from metareferee.core.cards_in import Material
 from metareferee.guess.numbers import LOAD, SHAPE, WAVES
 
+sys.path.insert(0, str(pathlib.Path(__file__).parents[2] / "datasets/mr_2d"))
+from generate import energy
+
 GROUPS = 20
 """The cells are sorted by weight and cut into so many groups, because heavy cells are better in every respect."""
-UP_TO = 0.4
-"""Energy counts up to this strain."""
 DRAWS = 500
-
-
-def energy(f) -> np.ndarray:
-    """Energy per volume of the whole cell in MJ per cubic metre. Behind the end of a test, the last stress counts."""
-    x, out = np.linspace(0, UP_TO, 161), []
-    for y in f["stress_MPa"].astype(float):
-        known = np.isfinite(y)
-        out.append(np.trapezoid(np.interp(x, f["strain"][known], y[known]), x))
-    return np.array(out)
 
 
 def pairs(a: np.ndarray, b: np.ndarray) -> float:
