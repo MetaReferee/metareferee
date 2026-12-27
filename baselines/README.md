@@ -25,6 +25,7 @@ The task: here is the picture of a cell, say what the crushing test will find.
 | --- | --- |
 | Average of equal weight | The average curve of the 50 training cells that are about as heavy. This uses nothing but the weight. |
 | Nearest neighbour | The curve of the most similar training cell |
+| Weighted mixture | The curves of all training cells are mixed. Cells whose 38 quick numbers are similar count more. The [notebook for beginners](../examples/first_steps_mr_2d.ipynb) builds the same program step by step. |
 | Boosted trees | Many small decision trees that look at 38 quick numbers of the cell, such as the thickness of its walls |
 | Fast guesser, instant level | Five small networks that look at the picture and at the same 38 numbers |
 | Fast guesser, rough level | A very rough crushing test, corrected by five small networks |
@@ -37,6 +38,7 @@ The set `predict-2d-dev` with 80 cells:
 | Baseline | Average error (95% range) | Median error | Best tenth found | Curves inside the stated range | Time per cell |
 | --- | --- | --- | --- | --- | --- |
 | Boosted trees | **0.147** (0.123 to 0.175) | 0.118 | 88% | none | 0.85 s |
+| Weighted mixture | **0.151** (0.124 to 0.183) | 0.119 | 75% | none | 0.85 s |
 | Nearest neighbour | **0.268** (0.219 to 0.320) | 0.186 | 62% | none | less than 0.1 s |
 | Average of equal weight | **0.404** (0.352 to 0.459) | 0.356 | 25% | none | less than 0.1 s |
 <!-- end -->

@@ -143,6 +143,7 @@ Below this part, the card lists how certain the result is, all checks, all calcu
 | [Crush a plane cell](docs/guides/crush-a-cell.md) | People who care about energy absorption |
 | [Turn a measured test into energy figures](docs/guides/measured-curve.md) | People with a testing machine |
 | [Compare methods that create designs](docs/guides/compare-methods.md) | People who train computer models |
+| [First steps with the data set](examples/first_steps_mr_2d.ipynb) (a notebook) | People who look for good patterns, or who want to train a program |
 | [Predict a curve](docs/guides/predict-a-curve.md) | People whose program says how a cell will behave |
 | [Submit a method](docs/guides/submit-a-method.md) | People whose program designs cells for a wanted curve |
 | [Let an AI assistant ask the referee](docs/guides/ask-with-an-assistant.md) | People who design with an AI assistant |

@@ -1,5 +1,6 @@
 """The example programs must agree with the package."""
 
+import json
 import pathlib
 import runpy
 
@@ -47,3 +48,18 @@ def test_the_animation_of_a_crushing_test(tmp_path, monkeypatch, capsys):
     # the pictures differ in the shape on the left and in the diagram on the right, but not in the title
     assert (abs(first - last)[45:390, :480] > 60).any() and (abs(first - last)[80:360, 600:] > 60).any()
     assert not (abs(first - last)[:30] > 60).any()
+
+
+def test_the_first_steps_with_the_data_set_run(monkeypatch, capsys):
+    """The notebook for beginners: every cell runs, and its small program is better than looking at the weight only."""
+    pyplot = pytest.importorskip("matplotlib.pyplot")
+    notebook = json.loads((EXAMPLES / "first_steps_mr_2d.ipynb").read_text(encoding="utf-8"))
+    monkeypatch.chdir(EXAMPLES.parent)
+    monkeypatch.setattr(pyplot, "show", lambda: pyplot.close("all"))
+    names: dict = {"__name__": "notebook"}
+    for k, cell in enumerate(notebook["cells"]):
+        if cell["cell_type"] == "code" and "only-once" not in cell["metadata"].get("tags", []):
+            exec(compile("".join(cell["source"]), f"cell {k}", "exec"), names)
+    assert names["result"]["capped_error"] < 0.2 and names["result"]["best_tenth_found"] >= 0.5
+    printed = [out["text"] for c in notebook["cells"] for out in c.get("outputs", []) if out["output_type"] == "stream"]
+    assert "".join(printed[-1]) in capsys.readouterr().out  # the notebook shows what the program prints today

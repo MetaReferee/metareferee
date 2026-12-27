@@ -3,6 +3,7 @@
     python baselines/predict.py average DATA.npz SPLIT.json predict-2d-dev out.json      cells of about the same weight
     python baselines/predict.py neighbour DATA.npz SPLIT.json predict-2d-dev out.json    the most similar known cell
     python baselines/predict.py trees DATA.npz SPLIT.json predict-2d-dev out.json        boosted decision trees
+    python baselines/predict.py kernel DATA.npz SPLIT.json predict-2d-dev out.json       a weighted mixture of all cells
     python baselines/predict.py guesser - - predict-2d-dev out.json --level instant      our own fast guesser
 
 They learn only from the training part of MR-2D. `trees` needs the package scikit-learn. The curves of the data set come
@@ -36,6 +37,8 @@ FLOOR = 0.05
 """MPa. It is added to every stress before the logarithm, so that tiny stresses do not dominate."""
 SIMILAR_WEIGHT = 50
 """So many cells with the closest solid share are averaged."""
+REACH, SMOOTH = 6.0, 0.003
+"""How far the influence of a known cell reaches, and how much its curve is smoothed. Chosen with the tuning part."""
 
 
 def average(known: dict, solids: np.ndarray, strain: np.ndarray, material: Material) -> tuple[np.ndarray, str]:
@@ -62,14 +65,36 @@ def neighbour(known: dict, solids: np.ndarray, strain: np.ndarray, material: Mat
     return own[nearest] * ratio[:, None] ** 2, text
 
 
-def trees(known: dict, solids: np.ndarray, strain: np.ndarray, material: Material) -> tuple[np.ndarray, str]:
-    """Boosted decision trees that get the same quick numbers as the fast guesser, but no picture."""
-    from sklearn.ensemble import HistGradientBoostingRegressor
+def quick_numbers(known: dict, solids: np.ndarray, material: Material) -> tuple[np.ndarray, np.ndarray]:
+    """The same 38 numbers that the fast guesser gets, for the known cells and for the new ones."""
 
     def numbers(cells: np.ndarray) -> np.ndarray:
         return np.array([for_network(shape_numbers(c), load_numbers(c, material)) for c in cells])
 
-    x, new = known["numbers"] if "numbers" in known else numbers(known["solid"]), numbers(solids)
+    return known["numbers"] if "numbers" in known else numbers(known["solid"]), numbers(solids)
+
+
+def kernel(known: dict, solids: np.ndarray, strain: np.ndarray, material: Material) -> tuple[np.ndarray, str]:
+    """Kernel ridge regression with the quick numbers, as in the notebook examples/first_steps_mr_2d.ipynb."""
+    x, new = quick_numbers(known, solids, material)
+    own = np.log(np.array([np.interp(strain, known["strain"], s) for s in known["stress_MPa"]]) + FLOOR)
+    good, middle = np.isfinite(x).all(1), own.mean(0)
+    mean, spread = x[good].mean(0), x[good].std(0) + 1e-9
+    a, b = (np.clip((v - mean) / spread, -5, 5) for v in (x[good], new))
+
+    def similar(p: np.ndarray, q: np.ndarray) -> np.ndarray:
+        return np.exp(-((p**2).sum(1)[:, None] + (q**2).sum(1) - 2 * p @ q.T) / (2 * REACH**2))
+
+    weights = np.linalg.solve(similar(a, a) + SMOOTH * np.eye(len(a)), own[good] - middle)
+    text = "Mixes the curves of all known cells. Cells with similar quick numbers count more (kernel ridge regression)."
+    return np.exp(similar(b, a) @ weights + middle) - FLOOR, text
+
+
+def trees(known: dict, solids: np.ndarray, strain: np.ndarray, material: Material) -> tuple[np.ndarray, str]:
+    """Boosted decision trees that get the same quick numbers as the fast guesser, but no picture."""
+    from sklearn.ensemble import HistGradientBoostingRegressor
+
+    x, new = quick_numbers(known, solids, material)
     own = np.log(np.array([np.interp(strain, known["strain"], s) for s in known["stress_MPa"]]) + FLOOR)
     middle = own.mean(0)
     shapes = np.linalg.svd(own - middle, full_matrices=False)[2][:8]
@@ -85,7 +110,7 @@ def trees(known: dict, solids: np.ndarray, strain: np.ndarray, material: Materia
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("how", choices=("average", "neighbour", "trees", "guesser"))
+    p.add_argument("how", choices=("average", "neighbour", "trees", "kernel", "guesser"))
     p.add_argument("data", type=pathlib.Path)
     p.add_argument("split", type=pathlib.Path)
     p.add_argument("cells", help="name or file of the set of cells")
@@ -114,13 +139,12 @@ def main() -> None:
             with np.load(a.numbers, allow_pickle=False) as f:
                 at = {(n, int(k)): v for n, k, v in zip(f["family"], f["number"], f["numbers"])}
             known["numbers"] = np.array([at[n, int(k)] for n, k in zip(known["family"], known["number"])])
-        method = {"average": average, "neighbour": neighbour, "trees": trees}[a.how]
+        method = {"average": average, "neighbour": neighbour, "trees": trees, "kernel": kernel}[a.how]
         found, summary = method(known, solids, cells.strain, Material.load(cells.material))
         found[:, 0] = 0
         curves = {n: {"stress_MPa": np.maximum(y, 0).round(5).tolist()} for n, y in zip(names, found)}
-        title = {"average": "Average of equal weight", "neighbour": "Nearest neighbour", "trees": "Boosted trees"}[
-            a.how
-        ]
+        title = {"average": "Average of equal weight", "neighbour": "Nearest neighbour", "trees": "Boosted trees",
+                 "kernel": "Weighted mixture"}[a.how]  # fmt: skip
         simulations = len(known["solid"])
     seconds = (time.perf_counter() - began) / len(names)
     data = {

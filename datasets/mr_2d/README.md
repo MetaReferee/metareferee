@@ -2,7 +2,7 @@
 
 This data set holds pictures of 5,000 small patterns, and for each one the curve of a virtual crushing test. All curves come from the same test, so they can be compared with each other. That is the purpose of the data set: older collections use different test rules, and then nobody knows whether a difference comes from the pattern or from the rules.
 
-You can use it to train a program that predicts curves or proposes patterns, to look for patterns with a wanted behaviour, or to ask questions about shapes and strength.
+You can use it to train a program that predicts curves or proposes patterns, to look for patterns with a wanted behaviour, or to ask questions about shapes and strength. [This notebook](../../examples/first_steps_mr_2d.ipynb) shows the first steps in a few minutes: it looks at some patterns, finds the best ones, and trains a small program.
 
 | | |
 | --- | --- |

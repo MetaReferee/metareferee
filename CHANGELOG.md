@@ -43,6 +43,7 @@ The newest changes come first. Recipe versions are independent of the version of
 - New material `house-steel-1`: stainless steel 316L from a laser printer, with a published law. Recipes `crush-cell-2d` 0.8, `energy-cell-2d` 0.2 and `crush-struts-3d` 0.2 accept it. For the other materials, nothing changes.
 - New on the website: visitors draw a wanted curve, and the page finds the cell of our data set that comes closest.
 - New on the website: a lattice in space that visitors can turn and squeeze, with walls or struts. The browser draws it from one official test, without any outside program.
+- A notebook with the [first steps for the data set](examples/first_steps_mr_2d.ipynb): look at some patterns, find the best ones for their weight, and train a small program that foresees curves.
 - Track P has its first set of cells (`predict-2d-dev`), and Track T its first set of wanted curves (`mr-2d-dev`). Both come from the tuning part of MR-2D and were tested by the official rules. A new guide shows how to [predict a curve](docs/guides/predict-a-curve.md), and the automatic check of a pull request now also reads predicted curves.
 - New on the website: visitors draw a cell, and the crushing engine runs inside their browser. A second page is a guessing game about stiffness and energy.
 - The crushing engine works without Warp if a C compiler or a ready-made program is there. Before, Warp was always needed.
