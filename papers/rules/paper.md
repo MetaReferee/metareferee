@@ -47,7 +47,7 @@ The three designs that miss the limit have three different reasons, and each of 
 
 After the first finding we changed the test: it now measures how much work each cell loses to the artificial resistance, and repeats itself more slowly if this is more than 2%. With this rule, 58 of the 60 designs agree within 8%, and the typical distance falls to 2.4%. This part was not planned beforehand.
 
-CalculiX agrees with the first program within 0.2% to 3.6% in 13 cases, up to the first contact.
+CalculiX agrees with the first program within 0.2% to 3.6% in 14 cases, up to the first contact. In one of them, a block of cells that buckles slowly, the first program had been 34% off before it slowed down.
 
 ## 4. One rule at a time
 
@@ -87,13 +87,13 @@ Earlier work measured how strongly the stiffness of trusses reacts to flaws [6].
 
 ## 7. Best of many
 
-A program that proposes designs can make many proposals for the same wish, and a paper can show the best one. We measured this effect with imagined programs whose skill we know exactly. They draw at random from the 100%, 10%, 3% or 1% of 3,853 plane cells whose curves lie closest to the wanted one. The wanted curves are those of 504 other cells.
+A program that proposes designs can make many proposals for the same wish, and a paper can show the best one. We measured this effect with imagined programs whose skill we know exactly. They draw at random from the 100%, 10%, 3% or 1% of 3,852 plane cells whose curves lie closest to the wanted one. The wanted curves are those of 504 other cells.
 
 | Program | One try | Best of 10 | Best of 100 | Best of 1,000 |
 | --- | --- | --- | --- | --- |
-| Without skill | 75.5% | 26.9% | 14.0% | 8.2% |
-| Beginner (closest 10%) | 22.2% | 13.8% | 8.2% | – |
-| Advanced (closest 3%) | 16.3% | 10.3% | 6.5% | – |
+| Without skill | 75.4% | 26.9% | 14.0% | 8.2% |
+| Beginner (closest 10%) | 22.2% | 13.9% | 8.2% | – |
+| Advanced (closest 3%) | 16.3% | 10.3% | 6.6% | – |
 | Expert (closest 1%) | 12.5% | 8.2% | – | – |
 
 The program without skill needs 159 tries to look as good as the expert with one try. The advanced program needs five. So a table must never mix methods with different numbers of tries.

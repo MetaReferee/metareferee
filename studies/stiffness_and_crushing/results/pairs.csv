@@ -1,0 +1,39 @@
+cells,guess,number,groups,pairs,best_tenth,pairs_low,pairs_high,best_tenth_low,best_tenth_high
+all,weight alone,4946,20,0.5323,0.158,0.5223,0.5403,0.13,0.189
+all,stiffness,4946,20,0.7177,0.346,0.7079,0.7261,0.314,0.3891
+all,stress at which the walls buckle,4946,20,0.7188,0.342,0.7103,0.7254,0.304,0.3831
+all,stress at which a tenth of the solid yields,4946,20,0.7275,0.35,0.7182,0.7354,0.308,0.382
+all,the smaller one of both stresses,4946,20,0.7495,0.376,0.7404,0.7564,0.329,0.408
+all,very rough crushing test,4946,20,0.9426,0.834,0.9381,0.9434,0.792,0.852
+honeycomb,weight alone,1000,5,0.6841,0.3,,,,
+honeycomb,stiffness,1000,5,0.8403,0.49,,,,
+honeycomb,stress at which the walls buckle,1000,5,0.7952,0.6,,,,
+honeycomb,stress at which a tenth of the solid yields,1000,5,0.8298,0.46,,,,
+honeycomb,the smaller one of both stresses,1000,5,0.8298,0.46,,,,
+honeycomb,very rough crushing test,1000,5,0.9455,0.9,,,,
+noise,weight alone,1000,5,0.582,0.24,,,,
+noise,stiffness,1000,5,0.6024,0.26,,,,
+noise,stress at which the walls buckle,1000,5,0.8232,0.54,,,,
+noise,stress at which a tenth of the solid yields,1000,5,0.6509,0.3,,,,
+noise,the smaller one of both stresses,1000,5,0.6677,0.3,,,,
+noise,very rough crushing test,1000,5,0.9599,0.9,,,,
+re-entrant,weight alone,999,5,0.6207,0.23,,,,
+re-entrant,stiffness,999,5,0.8018,0.43,,,,
+re-entrant,stress at which the walls buckle,999,5,0.7831,0.5,,,,
+re-entrant,stress at which a tenth of the solid yields,999,5,0.794,0.38,,,,
+re-entrant,the smaller one of both stresses,999,5,0.796,0.38,,,,
+re-entrant,very rough crushing test,999,5,0.9219,0.76,,,,
+symmetric,weight alone,948,5,0.6269,0.2737,,,,
+symmetric,stiffness,948,5,0.7513,0.5053,,,,
+symmetric,stress at which the walls buckle,948,5,0.7098,0.4211,,,,
+symmetric,stress at which a tenth of the solid yields,948,5,0.7339,0.3895,,,,
+symmetric,the smaller one of both stresses,948,5,0.7963,0.4737,,,,
+symmetric,very rough crushing test,948,5,0.9671,0.8947,,,,
+voronoi,weight alone,999,5,0.7448,0.36,,,,
+voronoi,stiffness,999,5,0.8179,0.54,,,,
+voronoi,stress at which the walls buckle,999,5,0.7424,0.34,,,,
+voronoi,stress at which a tenth of the solid yields,999,5,0.8415,0.62,,,,
+voronoi,the smaller one of both stresses,999,5,0.8415,0.62,,,,
+voronoi,very rough crushing test,999,5,0.9318,0.84,,,,
+"all, any weight",weight alone,4946,1,0.8374,0.5535,,,,
+"all, any weight",stiffness,4946,1,0.7926,0.5475,,,,

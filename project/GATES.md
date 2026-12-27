@@ -92,7 +92,7 @@ The work of Stage 2 itself:
 | A service on the web | A quick crushing test runs inside the browser of the visitor, so it needs no server. A full test still needs an installation. | [website/](../website) |
 | Access for AI assistants | Works on the user's own computer | [ask-with-an-assistant.md](../docs/guides/ask-with-an-assistant.md) |
 | Security review | Our own review is done. An independent one is missing. | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) |
-| Files for Abaqus, LS-DYNA and CalculiX | Done. CalculiX and our own engine were compared in 13 cases. Their curves are 0.2% to 3.6% apart. | [other-solvers.md](../docs/guides/other-solvers.md) |
+| Files for Abaqus, LS-DYNA and CalculiX | Done. CalculiX and our own engine were compared in 14 cases. Their curves are 0.2% to 3.6% apart. | [other-solvers.md](../docs/guides/other-solvers.md) |
 | Drafts of the papers | One short paper on the software, and a plan for the paper on the benchmark | [papers/](../papers) |
 | Freeze Tracks L, C, T, E and D | Not yet. Only Track L is close to it. | |
 | **Gate:** the replies of the authors are published beside the results, and a stranger has repeated ten cards | **Open** | [INDEPENDENT_CHECK.md](INDEPENDENT_CHECK.md) |

@@ -1,0 +1,7 @@
+weaker program,better program with one try,its error,tries of the weaker one
+without skill,beginner,0.2224,18
+without skill,advanced,0.1627,58
+without skill,expert,0.1253,159
+beginner,advanced,0.1627,6
+beginner,expert,0.1253,16
+advanced,expert,0.1253,5

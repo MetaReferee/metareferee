@@ -4,17 +4,17 @@
 
 **Answer.** A lot. With ten proposals instead of one, the typical error of our imagined programs falls by 34% to 64%. A program that draws at random, without any skill, looks as good as an expert with one try, as soon as it may try 159 times. **So a table must never compare methods with different numbers of tries.**
 
-![Four falling lines. The typical curve error of a program without skill falls from 76% with one proposal to 14% with 100 proposals. The expert reaches 12.5% with a single proposal.](best_of_many.png)
+![Four falling lines. The typical curve error of a program without skill falls from 75% with one proposal to 14% with 100 proposals. The expert reaches 12.5% with a single proposal.](best_of_many.png)
 
 ## How we found out
 
-No new crushing test was needed. The data set [MR-2D](../../datasets/mr_2d) holds the curves of thousands of plane cells. The curves of its 504 test cells play the wanted curves, and its 3,853 training cells are the possible proposals. Four imagined programs draw from them at random. The better the program, the smaller the group from which it draws:
+No new crushing test was needed. The data set [MR-2D](../../datasets/mr_2d) holds the curves of thousands of plane cells. The curves of its 504 test cells play the wanted curves, and its 3,852 training cells with a curve are the possible proposals. Four imagined programs draw from them at random. The better the program, the smaller the group from which it draws:
 
 | Program | It draws from | One try | Best of 10 | Best of 100 | Best of 1,000 |
 | --- | --- | --- | --- | --- | --- |
-| Without skill | all training cells | 75.5% | 26.9% | 14.0% | 8.2% |
-| Beginner | the 10% whose curves lie closest to the wanted one | 22.2% | 13.8% | 8.2% | – |
-| Advanced | the closest 3% | 16.3% | 10.3% | 6.5% | – |
+| Without skill | all training cells | 75.4% | 26.9% | 14.0% | 8.2% |
+| Beginner | the 10% whose curves lie closest to the wanted one | 22.2% | 13.9% | 8.2% | – |
+| Advanced | the closest 3% | 16.3% | 10.3% | 6.6% | – |
 | Expert | the closest 1% | 12.5% | 8.2% | – | – |
 
 *Typical curve error (median over the 504 wanted curves). A dash means that the group is smaller than the number of tries.*

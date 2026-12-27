@@ -110,6 +110,7 @@ To see how a program copes with something new, leave out one whole family in the
 - **One material only.** With rubber or metal, other cells will win.
 - **Small and random.** The cells are random patterns, so really good designs are rare among them.
 - **Some cells are chaotic.** Dense cells whose walls touch early can fold in several ways. A tiny change then gives another curve. When we repeated 99 cells with an improved engine, 97 curves changed by at most 2%, and two changed by 44% and 71%.
+- **A few of the further cells are missing.** We planned 25,000. Five of 80 jobs stopped early because of a cell that the program could not handle, and 461 cells were lost. Which ones are missing does not depend on their behaviour.
 - **The first engine versions had errors.** They are listed in [ERRORS.md](../../project/ERRORS.md). All cells for which they mattered were calculated again.
 
 ## Make it again

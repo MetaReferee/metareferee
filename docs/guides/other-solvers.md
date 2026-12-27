@@ -43,7 +43,7 @@ The program [verification/third_solver.py](../../verification/third_solver.py) c
 | `C3D8I`, a simple brick that can bend | Right at the beginning. When the solid is squeezed a lot, it gives way too early: in a square lattice, the stress fell to almost half of the right value. |
 | `C3D20R`, with a node in the middle of each side | In the same square lattice, it agrees with our own engine within 1% up to 18% strain. Our files ask for this one. |
 
-With these bricks, we compared 13 cases of hard plastic. The curves are 0.2% to 3.6% apart, measured with the [curve error](../design.md#16-measurements). In most cases, our own engine is slightly stiffer.
+With these bricks, we compared 14 cases of hard plastic. The curves are 0.2% to 3.6% apart, measured with the [curve error](../design.md#16-measurements). In most cases, our own engine is slightly stiffer.
 
 | Cell | Block | Compared until this strain | Distance between the curves | Highest stress, CalculiX and own engine |
 | --- | --- | --- | --- | --- |
@@ -58,9 +58,10 @@ With these bricks, we compared 13 cases of hard plastic. The curves are 0.2% to 
 | Triangular lattice, 30% solid | 1 × 1 | 25.0% | 3.3% | 5.17 and 5.31 MPa |
 | Honeycomb, 30% solid | 2 × 2 | 25.0% | 0.6% | 4.45 and 4.47 MPa |
 | Random cell 101 | 2 × 2 | 11.3% | 0.4% | 18.1 and 18.3 MPa |
+| Random cell 108 | 2 × 2 | 12.0% | 2.1% | 0.204 and 0.215 MPa |
 | Re-entrant honeycomb, 15% solid | 2 × 2 | 20.0% | 3.6% | 0.218 and 0.225 MPa |
 | Square lattice, 30% solid | 2 × 2 | 25.0% | 0.6% | 6.48 and 6.39 MPa |
 
-A fourteenth case, random cell 108 as a block of 2 × 2 cells, was far off at first. Our own test was too fast for its slow, soft way to buckle. This finding led to a new rule: [a test that is too fast is repeated more slowly](../design.md#when-the-normal-speed-is-too-high). The case is being calculated again with this rule.
+**Random cell 108 was far off at first.** As a block of 2 × 2 cells, it buckles slowly and softly, and our own test was too fast for that: its first peak was twice as high as in CalculiX, and the curves were 34% apart. This finding led to a new rule: [a test that is too fast is repeated more slowly](../design.md#when-the-normal-speed-is-too-high). For this block, the program now takes 20 times as long, and the distance is 2.1%.
 
 The comparison ends when the first walls touch, because the file does not know that walls can touch each other. All curves are in [verification/third_solver_lines.txt](../../verification/third_solver_lines.txt).

@@ -51,7 +51,7 @@ Here, the struts are filled with small bricks, 6 or 9 across each strut. Beams a
 | Body-centred | 5% | 9.0 | 85% | 15% |
 | Body-centred | 10% | 6.4 | 88% | 12% |
 | Body-centred | 20% | 4.5 | 85% | 16% |
-| Octet | 5% | 11.5 | no result yet | |
+| Octet | 5% | 11.5 | 88% | 14% |
 | Octet | 10% | 8.2 | 95% | 12% |
 | Octet | 20% | 5.8 | 102% | 6% |
 | Simple cubic | 5% | 6.9 | 77% | 25% |
@@ -61,13 +61,12 @@ Here, the struts are filled with small bricks, 6 or 9 across each strut. Beams a
 | Kelvin | 10% | 2.9 (too short) | 97% | 6% |
 | Kelvin | 20% | 2.0 (too short) | 136% | 37% |
 
-*Energy up to 40% strain, compared with 9 bricks across each strut. The percentage in the second column counts the overlap of struts at the joints twice.*
+*Energy up to 40% strain, compared with 9 bricks across each strut. For the octet lattice with 5% solid, 6 bricks are used, because the finer calculation reached its time limit at 27% strain. The percentage in the second column counts the overlap of struts at the joints twice.*
 
 - **The beginning is good.** Up to the first peak, both curves nearly coincide for most lattices.
-- **Later, the beams are often too weak.** In six of the eight lattices with long enough struts, they take in 5% to 23% less energy. In a real lattice, the solid piece at a joint grows together while it is squeezed, and the bent struts next to it become shorter. Beams cannot show this. This explanation is our guess and was not tested.
+- **Later, the beams are often too weak.** In seven of the nine lattices with long enough struts, they take in 5% to 23% less energy. In a real lattice, the solid piece at a joint grows together while it is squeezed, and the bent struts next to it become shorter. Beams cannot show this. This explanation is our guess and was not tested.
 - **The simple cubic lattice is the hardest case.** Its upright struts buckle, and how they fold afterwards depends on their ends.
 - **Struts below four diameters are no beams any more.** In the simple cubic lattice with 20% solid, the beams jam at 15% strain, long before the real struts touch. In the Kelvin lattice with 20% solid, they are 36% too strong.
-- **One lattice is missing.** The octet lattice with 5% solid needs about 200,000 bricks, and its test takes longer than all others.
 
 ## What follows for the recipe
 

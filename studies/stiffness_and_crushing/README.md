@@ -2,9 +2,9 @@
 
 **Question.** The stiffness of a cell can be calculated in a second. A crushing test takes minutes to hours. So it is tempting to search for the stiffest cell and to hope that it also takes in the most energy when it is crushed. How often is this hope right?
 
-**Answer.** Only in part. Take two plane cells of about the same weight: in 72% of all pairs, the stiffer one also takes in more energy. A coin would be right in 50%. But whoever picks the stiffest tenth of all cells finds only 34% of the tenth that really takes in the most energy. Blind luck finds 10%. So stiffness helps to sort out bad cells, but it does not find the best ones.
+**Answer.** Only in part. Take two plane cells of about the same weight: in 72% of all pairs, the stiffer one also takes in more energy. A coin would be right in 50%. But whoever picks the stiffest tenth of all cells finds only 35% of the tenth that really takes in the most energy. Blind luck finds 10%. So stiffness helps to sort out bad cells, but it does not find the best ones.
 
-A very rough crushing test, which takes about ten seconds, is a far better guide: it puts 94% of the pairs into the right order and finds 84% of the best tenth.
+A very rough crushing test, which takes about ten seconds, is a far better guide: it puts 94% of the pairs into the right order and finds 83% of the best tenth.
 
 ![Left: 247 cells of about the same weight. The energy grows with the stiffness, but the points scatter widely, and many of the best cells are not among the stiffest. Right: how well six quick guesses find the right order and the best tenth. The very rough crushing test is far ahead of all others.](guesses.png)
 
@@ -15,13 +15,13 @@ A very rough crushing test, which takes about ten seconds, is a far better guide
 | Quick guess | Pairs in the right order | Best tenth that is found |
 | --- | --- | --- |
 | Weight alone | 53% | 16% |
-| **Stiffness** | **72%** | **34%** |
+| **Stiffness** | **72%** | **35%** |
 | Stress at which the walls begin to buckle | 72% | 34% |
 | Stress at which a tenth of the solid begins to yield | 73% | 35% |
 | The smaller one of both stresses | 75% | 38% |
-| Very rough crushing test | 94% | 84% |
+| Very rough crushing test | 94% | 83% |
 
-*4,947 cells in 20 groups of about the same weight. The ranges of 95% reach about one percentage point to both sides for the pairs, and about four points for the best tenth.*
+*4,946 cells in 20 groups of about the same weight. The ranges of 95% reach about one percentage point to both sides for the pairs, and about four points for the best tenth.*
 
 **The answer depends on the kind of cell.** The random spots of the family `noise` stand out: there, stiffness is hardly better than a coin (60%), but the buckling stress is a good guide (82%). In the other four families, stiffness gets 75% to 84% of the pairs right.
 
