@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "evolved cell for cell-060",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "evolution",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNqN1MGNwyAQBVCQDxwpwaW4NJC2MZdCCRx9QLDMfDB/5cTaKLJfJDKeD5PYVo0xR+sXY1uL5Exu01uTD7AT56D2DS/xTj7IbdkO1llyuJc8/TLWafk66/aSZX7p6m8qnKmRJE8M8EmdROowUudmuZo73R8XWlMe69n7V7uf20gEI9FtO3o7kO7prOHUgZ006Hl7h/XK9sNRnfREogaFEVoq27q8VYyAuiy7C2MiN09uw0UerjahSIPDVQ4FPmhX94d5h/mkkFpO50IudcKeqMe+iS/srTph/7VOlCvmU8PgR6ClN5rebU3pHF+0+B+HN/vl6qb73c06eVmOx9V3n5oCfT6NXJ/tht9W+i/ehxM5fzSGA/8hv42k1x4="
+ }
+}

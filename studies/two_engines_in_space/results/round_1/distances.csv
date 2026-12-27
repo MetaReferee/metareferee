@@ -1,0 +1,20 @@
+material,lattice,bricks,distance,distance_behind_first_contact,first_contact_at,second_program_reached,energy_ratio,slower,minutes_own,minutes_second,reason
+plastic,simple-cubic-10,452,0.02693,0.04385,0.2936,0.42686,1.00653,False,0.2,7.3,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+plastic,simple-cubic-20,308,0.00995,0.0153,0.3709,0.47516,0.99752,False,0.1,4.2,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+plastic,body-centred-10,1043,0.00149,0.00159,0.4038,0.5,0.99933,False,0.3,3.6,
+plastic,body-centred-20,688,0.00306,nan,0.5,0.5,0.99797,False,0.3,2.3,
+plastic,octet-10,3308,0.09106,0.15103,0.4275,0.5,0.94006,False,1.2,19.5,
+plastic,octet-20,2908,0.00756,0.02058,0.4751,0.5,0.9943,False,0.8,14.2,
+plastic,kelvin-10,1296,0.00636,0.00726,0.1779,0.5,0.99776,False,0.3,5.2,
+plastic,kelvin-20,1056,0.00227,0.00299,0.3504,0.5,0.99936,False,0.1,3.1,
+plastic,diamond-struts-10,1100,0.0033,nan,0.5,0.5,0.99894,False,0.2,2.4,
+plastic,diamond-struts-20,672,0.00408,nan,0.5,0.5,0.99882,False,0.2,1.6,
+plastic,gyroid-20,2688,0.00723,0.01079,0.2835,0.5,1.00281,False,0.6,9.9,
+plastic,gyroid-30,2384,0.00298,0.00408,0.2625,0.5,0.99846,False,0.6,12.4,
+plastic,primitive-20,2704,0.00436,nan,0.5,0.5,1.00456,False,0.4,6.4,
+plastic,primitive-30,1264,0.00716,nan,0.5,0.5,1.00564,False,0.2,3.0,
+rubber,body-centred-20,688,0.12441,nan,0.5,0.5,0.87834,False,0.6,3.0,
+rubber,gyroid-30,2384,0.03867,nan,0.4632,0.40925,0.9632,False,1.2,24.9,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+steel,body-centred-20,688,0.01681,nan,0.5,0.5,0.98512,False,0.2,3.2,
+steel,octet-20,2908,0.01108,nan,0.5,0.5,0.99085,False,0.6,9.6,
+steel,gyroid-30,2384,0.00532,0.00575,0.2651,0.5,0.99458,False,0.5,12.3,

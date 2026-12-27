@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "evolved cell for wish-11",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "evolution",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNqdlEGOwyAQBBdx4Ogn+Cn+WCRW2o/5lm/kCT7mYDELzTipNYkUbQ52i0A30zNtM7Pbl35mJ7wNOAjfgXfhWNdmx6lyJCvCk611X8ezieu74aXhXP9sr6IFCYtilliQTNJK8pUiyr6zEc2dTURLVxFR3l3RbsFvO5mV5DihooSqI3B4g7mHPBOcqbp2dTeWin/cgVzPVS43dT3cCHoRd2eidZc2SXWX7pJ6PrtXUWKLTgXh3FXkbXZnymFwO7b6xka0X+JHzqwDDm9wHM4enNTiHXi3051ZC2tk7fSEXtFDekvP2Ys/PWLv2FP2mo79b35eztJjVjnDnG3OPLLAjDA7zBSzxgw+ssnMMsvMOLN//iZsAx6/LQf+Bdmezp4="
+ }
+}
