@@ -13,6 +13,8 @@ from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Grid, Struts, Surface, cube
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget, CaseResult, Support
+from metareferee.engines.native.engine import slow_start
+from metareferee.engines.native.lattice import first_buckling, ready_to_buckle
 from metareferee.engines.native.shells import _close
 from metareferee.engines.native.solids import SolidCrush, SolidSettings, crush_solid
 from metareferee.engines.native.walls import between_plates, open_sides
@@ -39,6 +41,7 @@ def body_mesh(design: Design, across: float, rules: dict[str, Any]) -> BrickMesh
     across: bricks across the thinnest part. The recipe also limits their number along the cell. These limits are meant
     for the standard mesh, the last one of the recipe, and other meshes get them in proportion. The recipe can also put
     the block between two plates (support: plates), and let it end at the sides, like a printed sample (sides: open).
+    An endless lattice of struts that could buckle gets the first buckling pattern as a small flaw.
     """
     load = np.abs(np.asarray(design.load_direction, float))
     axis = int(np.argmax(load))
@@ -54,8 +57,14 @@ def body_mesh(design: Design, across: float, rules: dict[str, Any]) -> BrickMesh
     if between_plates(rules):
         cut[order] = [open_sides(rules)] * 2 + [True]
     m = brick_mesh(design, n, tuple(cells.tolist()), tuple(cut.tolist()))
+    nodes, pattern = m.nodes[:, order], rules["flaw"].get("buckling_share_of_wall", 0)
+    if pattern and isinstance(design.shape, Struts) and not cut.any():
+        free, seed = rules.get("side", "free") == "free", rules["flaw"]["seed"]
+        nodes = nodes + pattern * thinnest_part(design) * ready_to_buckle(
+            design, rules["cells"], nodes, below=rules["strain"], free_sides=free, seed=seed
+        )
     return BrickMesh(
-        m.nodes[:, order], m.bricks, m.shift[..., order], m.size[order], m.cut[:, order], m.skin,
+        nodes, m.bricks, m.shift[..., order], m.size[order], m.cut[:, order], m.skin,
         m.skin_shift[..., order],
     )  # fmt: skip
 
@@ -125,11 +134,10 @@ class SolidCrushing:
             plates=ends, plate_friction=rules.get("plate_friction", rules["friction"]),
         )  # fmt: skip
         kept = ("cells", "strain", "speed", "friction", "damping", "side", "flaw", "bricks_along_cell",
-                "support", "sides", "plates", "plate_friction")  # fmt: skip
+                "swings_before_buckling", "support", "sides", "plates", "plate_friction")  # fmt: skip
         result.settings = {k: rules[k] for k in kept if k in rules} | {"bricks": bricks, "program": "solids.c"}
         try:
             thick, mesh = thinnest_part(design), body_mesh(design, bricks, rules)
-            crush = SolidCrush(mesh, thick, material, settings)
             edge = float(np.cbrt(np.median(mesh.volumes)))
             facts = {
                 "solid_share": float(mesh.volumes.sum() / mesh.size.prod()),
@@ -137,6 +145,10 @@ class SolidCrushing:
                 "brick_mm": edge,
                 "bricks_across_wall": thick / edge,
             }
+            if isinstance(design.shape, Struts) and rules.get("swings_before_buckling"):
+                free, seed = settings.side == "free", flaw["seed"]
+                facts |= first_buckling(design, rules["cells"], material, free_sides=free, seed=seed)[3]
+            crush = SolidCrush(mesh, thick, material, settings, slow_start(facts, rules))
             r = crush.run(budget.seconds if budget else None)
         except (RefereeError, np.linalg.LinAlgError) as problem:
             result.outcome, result.reason = "failed", getattr(problem, "problem", str(problem))

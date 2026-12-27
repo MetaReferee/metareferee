@@ -19,7 +19,11 @@ The task: here is a wanted curve of stress against compression, propose a cell t
 *What the trained network draws. The dashed line is the wanted curve, and the blue lines are the guesses for four drawn cells. These errors are only guesses: the official tests of its cells have not begun yet.*
 
 <!-- designs -->
-The official tests are still running. This table will follow.
+The set `mr-2d-dev` with 100 targets:
+
+| Baseline | Tries for each target | Average error (95% range) | Median error | Errors below 0.1 |
+| --- | --- | --- | --- | --- |
+| Lookup | 1 | **0.089** (0.080 to 0.099) | 0.077 | 61% |
 <!-- end -->
 
 ## Track P: predict the curve of a cell

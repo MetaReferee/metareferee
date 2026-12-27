@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -11,7 +12,7 @@ from metareferee import __version__
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Struts
 from metareferee.core.result import RawResult
-from metareferee.engines.frames import first_pattern
+from metareferee.engines.frames import Pattern, first_pattern
 from metareferee.engines.interface import Budget, CaseResult, Support
 from metareferee.engines.native.engine import slow_start
 from metareferee.engines.native.struts import StrutCrush, StrutSettings
@@ -66,7 +67,6 @@ class StrutCrushing:
     ) -> RawResult:
         """Options replace single settings of the recipe, for example along=12 for more elements in each strut."""
         from metareferee.core.fingerprint import exact_fingerprint
-        from metareferee.defects import tiled
 
         began, code = time.perf_counter(), exact_fingerprint(design)
         result = RawResult(code, recipe.fingerprint, self.name, self.version, "unsupported", material=material.name)
@@ -99,29 +99,18 @@ class StrutCrushing:
         )
         result.settings = {k: rules[k] for k in kept if k in rules} | {"along": along, "program": "struts.c"}
         try:
-            cell = standing(design)
-            assert isinstance(cell.shape, Struts)
-            shape = normalise(cell.shape)
-            block = tiled(cell.with_shape(shape), tuple(rules["cells"]))
-            assert isinstance(block.shape, Struts)
-            size, (young, poisson) = np.diag(block.cell_mm), material.small_strain
-            plane = design.dim == 2
-            stiff = young / (1 - poisson**2) if plane else young
-            pattern = first_pattern(
-                block.shape, size, stiff, poisson, free_sides=settings.side == "free", seed=flaw["seed"]
+            cell, block, pattern, found = first_buckling(
+                design, rules["cells"], material, free_sides=settings.side == "free", seed=flaw["seed"]
             )
+            assert isinstance(cell.shape, Struts) and isinstance(block.shape, Struts)
+            shape, size = cell.shape, np.diag(block.cell_mm)
             length = np.linalg.norm(shape.vectors_mm(cell.cell_mm), axis=1)
             facts = {
                 "solid_share": relative_density(shape, cell.cell_mm),
                 "length_over_diameter": float((length / (2 * shape.radius_mm)).min()),
                 "elements_along_strut": along,
+                **found,
             }
-            if np.isfinite(pattern.strain):
-                facts |= {
-                    "buckling_strain": pattern.strain,
-                    "buckling_MPa": pattern.stress,
-                    "buckling_period": pattern.period * float(np.sqrt(stiff)) / float(size[-1]),
-                }
             slow = slow_start(facts, rules)
             if plates:  # the endless lattice only tells how slowly the test must begin
                 ends = (rules.get("sides", "repeat") == "open",) * 2 + (True,)
@@ -142,6 +131,62 @@ class StrutCrushing:
     def self_test(self) -> list[CaseResult]:
         """Bent, squeezed and yielding struts with exact answers (Appendix A3 of the plan)."""
         return [*bent_column(), *yielding_block()]
+
+
+def first_buckling(
+    design: Design, cells: Sequence[int], material: Material, *, free_sides: bool, seed: int
+) -> tuple[Design, Design, Pattern, dict[str, float]]:
+    """How a block of struts would buckle first, if it stayed elastic. The struts count as beams.
+
+    Returns the cell with the load along its last direction, the block, the pattern, and its strain, stress and period.
+    The period is given in passages of sound along the block. There are no such numbers if the block never buckles.
+    """
+    from metareferee.defects import tiled
+
+    cell = standing(design)
+    assert isinstance(cell.shape, Struts)
+    cell = cell.with_shape(normalise(cell.shape))
+    block = tiled(cell, tuple(cells))
+    assert isinstance(block.shape, Struts)
+    size, (young, poisson) = np.diag(block.cell_mm), material.small_strain
+    stiff = young / (1 - poisson**2) if design.dim == 2 else young
+    pattern = first_pattern(block.shape, size, stiff, poisson, free_sides=free_sides, seed=seed)
+    if not np.isfinite(pattern.strain):
+        return cell, block, pattern, {}
+    period = pattern.period * float(np.sqrt(stiff)) / float(size[-1])
+    found = {"buckling_strain": pattern.strain, "buckling_MPa": pattern.stress, "buckling_period": period}
+    return cell, block, pattern, found
+
+
+def ready_to_buckle(
+    design: Design, cells: Sequence[int], points: np.ndarray, *, below: float, free_sides: bool, seed: int
+) -> np.ndarray:
+    """How points inside of the struts move when the block begins to buckle. The largest movement has the length 1.
+
+    Every point moves like the closest strut. The points are given for the block with the load along its last direction.
+    below: a lattice that would only buckle behind this strain gets no such movement. The shape hardly depends on the
+    material, so all materials get the same one.
+    """
+    solid = Material.load("house-plastic-1")
+    _, block, pattern, found = first_buckling(design, cells, solid, free_sides=free_sides, seed=seed)
+    out, s = np.zeros_like(points), block.shape
+    if found.get("buckling_strain", np.inf) >= below:
+        return out
+    assert isinstance(s, Struts)
+    size, way = np.diag(block.cell_mm), s.vectors_mm(block.cell_mm)
+    middle = s.nodes_fraction[s.start] * size + 0.5 * way
+    long = (way**2).sum(1)
+    for first in range(0, len(points), 4000):
+        rows = np.arange(first, min(first + 4000, len(points)))
+        away = points[rows, None] - middle
+        away -= np.rint(away / size) * size  # the closest copy of each strut
+        along = np.clip((away * way).sum(2) / long, -0.5, 0.5)
+        strut = np.argmin(((away - along[..., None] * way) ** 2).sum(2), axis=1)
+        share = along[np.arange(len(rows)), strut] + 0.5
+        for k in np.unique(strut):
+            some = strut == k
+            out[rows[some]] = pattern.along(int(k), share[some])
+    return out
 
 
 def bent_column() -> list[CaseResult]:

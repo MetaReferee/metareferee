@@ -4,6 +4,7 @@
     python verification/exact_struts.py limits verification/exact_struts.json      the stiffness of the exact struts
     python verification/exact_struts.py table verification/exact_struts.json       how far our bricks are away from it
     python verification/exact_struts.py crush octet-20 kelvin-10            a crushing test, which needs the program ccx
+    python verification/exact_struts.py report verification/exact_struts_lines.txt         a table of all crushing tests
 
 Our bricks follow round struts only roughly, and the sharp lines where struts meet are the hardest places. So this check
 uses a completely different way. The program Gmsh draws the struts exactly and fills them with curved tetrahedra. All
@@ -26,6 +27,7 @@ import scipy.sparse.linalg as spl
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Struts
 from metareferee.engines.native.bodies import SolidCrushing, body_mesh
+from metareferee.engines.native.lattice import first_buckling
 from metareferee.engines.native.solids import SolidSettings
 from metareferee.exchange import numbers, plastic_words, solve
 from metareferee.geometry.bricks import BrickMesh, determinants, point_slopes
@@ -194,7 +196,8 @@ def limits(a: argparse.Namespace) -> None:
 
 def table(a: argparse.Namespace) -> None:
     exact = json.loads(a.file.read_text(encoding="utf-8"))
-    rules = {**Recipe.load("crush-solids-3d").settings, "cells": [1, 1, 1], "bricks_along_cell": [2, 400]}
+    rules = {**Recipe.load("crush-solids-3d").settings, "cells": [1, 1, 1], "bricks_along_cell": [2, 400],
+             "flaw": {"seed": 1, "share_of_wall": 0.0}}  # fmt: skip
     print(
         "| Lattice | " + " | ".join(f"{n} bricks across" for n in a.across) + " |\n| --- |" + " --- |" * len(a.across)
     )
@@ -276,6 +279,25 @@ def crush(a: argparse.Namespace) -> None:
             }), flush=True)  # fmt: skip
 
 
+def report(a: argparse.Namespace) -> None:
+    """A table from the saved lines of `crush`. The mirror planes keep the exact struts from buckling sideways, so a
+    lattice that could buckle is only compared up to 60% of the strain at which it would do so."""
+    solid, rows = Material.load("house-plastic-1"), []
+    for line in a.lines.read_text(encoding="utf-8").splitlines():
+        if line.startswith("EXACT "):
+            r = json.loads(line[6:])
+            found = first_buckling(design(r["cell"]), (1, 1, 1), solid, free_sides=True, seed=1)[3]
+            end = min(r["compared_until"], 0.6 * found.get("buckling_strain", np.inf))
+            at = np.linspace(0, end, 81)
+            own, other = (np.interp(at, r["strain"], r[k]) for k in ("own", "calculix"))
+            more = np.trapezoid(own, at) / np.trapezoid(other, at) - 1
+            rows.append((r["cell"], r["bricks_across"], end, curve_error(own, other), more))
+    print("| Lattice | Bricks across a strut | Compared until | Distance between the curves | Energy of our bricks |")
+    print("| --- | --- | --- | --- | --- |")
+    for cell, across, end, error, more in sorted(rows):
+        print(f"| {cell} | {across:g} | {end:.1%} strain | {error:.1%} | {more:+.1%} |")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(required=True)
@@ -295,6 +317,9 @@ def main() -> None:
     c.add_argument("--speed", type=float, default=1e-3)
     c.add_argument("--hours", type=float, default=2.0)
     c.set_defaults(act=crush)
+    c = sub.add_parser("report")
+    c.add_argument("lines", type=pathlib.Path)
+    c.set_defaults(act=report)
     a = p.parse_args()
     a.act(a)
 

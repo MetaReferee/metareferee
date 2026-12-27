@@ -38,8 +38,9 @@ def _slopes(points: np.ndarray, triangles: np.ndarray) -> tuple[np.ndarray, np.n
     x = points[triangles]  # (triangle, shape function, axis)
     turn = np.einsum("pnd,tnx->tpxd", along, x)
     size = np.linalg.det(turn)
-    if (size <= 0).any():
+    if (size.sum(1) <= 0).any():
         raise ValueError("A triangle is turned inside out.")
+    size = np.abs(size)  # a single point of a strongly curved triangle may be turned, as in one published sheet
     return np.einsum("pnd,tpdx->tpnx", along, np.linalg.inv(turn)), size / 6
 
 

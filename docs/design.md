@@ -225,7 +225,8 @@ First, the program divides the cell into equal cubes and keeps those inside of t
 | --- | --- |
 | The thinnest part is four and then five bricks thick. In the finer mesh, there are at least 12 and at most 72 bricks along the cell, and in the coarser one four fifths of that. | Two meshes show how far the result depends on their size. Three bricks are too few, as the next table shows. |
 | The stress is known at eight points of each brick. Most of the volume change is taken from the average of the brick, for plastic and for rubber. | A plastic solid and a rubber keep their volume. Without this rule, the bricks would lock and become far too stiff. |
-| The solid is a little wavy from the start, by 5% of its thinnest part. | A perfect lattice would buckle too late. |
+| The solid is a little wavy from the start, by 5% of its thinnest part. A lattice of struts that can buckle also gets the shape in which it would buckle first, by 5% of the diameter. | A perfect lattice would buckle too late. |
+| Before a lattice of slender struts buckles, it must have time for ten swings of this shape. | Otherwise, the test is too fast for the struts to bend sideways. |
 | Surfaces touch with a friction of 0.4. Two places of the surface never touch if they lie side by side from the start and share a brick, or if they lie in the same sharp corner. | They belong to the same piece of surface. |
 
 **How right are the bricks?** A separate program, Gmsh, drew eight strut lattices exactly and filled them with curved tetrahedra. From this mesh, we calculated the stiffness at the start of the test. The table shows how far our bricks are away from it.

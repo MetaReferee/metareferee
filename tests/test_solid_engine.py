@@ -140,6 +140,25 @@ def test_a_lattice_is_as_stiff_as_an_exact_drawing_of_it(material, exact):
     assert start == pytest.approx(exact, rel=0.04)
 
 
+def test_a_lattice_that_could_buckle_gets_this_shape_as_a_flaw():
+    """Otherwise, its struts stay straight for too long, and the peak of the stress depends on the speed of the test."""
+    design, rules = textbook("octet", density=0.1, cell_mm=1.0), Recipe.load("crush-solids-3d").settings
+    rules = rules | {"cells": [1, 1, 1], "bricks_along_cell": [24, 24]}
+    bent, straight = (body_mesh(design, 4, rules | {"flaw": rules["flaw"] | change}).nodes
+                      for change in ({}, {"buckling_share_of_wall": 0}))  # fmt: skip
+    away = np.linalg.norm(bent - straight, axis=1)
+    thick = 2 * design.shape.radius_mm.min()
+    assert 0.03 * thick < away.max() < 0.051 * thick
+    # joints hardly move, and the middle of a strut moves most
+    joint = np.linalg.norm(straight - np.round(2 * straight) / 2, axis=1) < 0.5 * thick
+    assert away[joint].max() < 0.5 * away.max()
+    # a body-centred lattice only bends and never buckles
+    other = textbook("body-centred", density=0.2, cell_mm=1.0)
+    a, b = (body_mesh(other, 4, rules | {"flaw": rules["flaw"] | change}).nodes
+            for change in ({}, {"buckling_share_of_wall": 0}))  # fmt: skip
+    assert np.array_equal(a, b)
+
+
 def test_a_wall_between_plates_buckles_at_the_right_stress():
     """A wall of four bricks, ten times as high as thick, glued to both plates and endless along its width."""
     filled = np.zeros((40, 1, 40), bool)

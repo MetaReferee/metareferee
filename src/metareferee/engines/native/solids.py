@@ -64,9 +64,7 @@ class SolidSettings:
     guard: float = 0.05  # a weak push against bricks that turn inside out, times the side-restrained stiffness
     guard_start: float = 0.2
     slowest_step: float = 0.5  # bricks that would need a step below this share of the first one get more mass
-    free_mass: float = (
-        0.01  # share of the mass that the smallest bricks may always get, so that they do not slow down all
-    )
+    free_mass: float = 0.01  # share of the mass that the smallest bricks may always get, so that they do not slow all
     flaw: float = 0.05  # the solid is a little wavy from the start, by this share of its thickness
     seed: int = 20260101
     side: str = "free"
