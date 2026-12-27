@@ -223,9 +223,43 @@ def test_a_strut_bends_inside_of_a_joint_but_folds_outside_of_it():
     assert (old["strain"] @ old["stress_MPa"]) / (old["strain"] @ old["strain"]) / young > 1.25 * 0.0075613
 
     at, bricks = np.array([0.01, 0.05, 0.1, 0.2, 0.3, 0.4]), np.array([0.1421, 0.6671, 1.0747, 1.3541, 1.4416, 1.5051])
-    new, old = (squeeze("body-centred", 0.2, root=root, strain=0.41) for root in (0.6, 0.0))
+    new, old = (squeeze("body-centred", 0.2, root=root, twist=True, strain=0.41) for root in (0.6, 0.0))
     assert np.interp(at, new["strain"], new["stress_MPa"]) == pytest.approx(bricks, rel=0.07)
     assert np.interp(0.4, old["strain"], old["stress_MPa"]) < 0.85 * bricks[-1]
+    octet = squeeze("octet", 0.1, root=0.6, twist=True, strain=0.36)  # here the struts also twist while they fold
+    bricks = np.array([0.2965, 1.2271, 0.8801, 0.6238, 0.5267])
+    assert np.interp(at[:5], octet["strain"], octet["stress_MPa"]) == pytest.approx(bricks, rel=0.06)
+
+
+def test_a_bar_yields_under_pull_and_twist_together():
+    """A round bar gets longer and is twisted, both at a constant rate. Its solid yields at one fixed stress. The force and
+    the torque then follow from a short integral over the radius (A. Nadai, Theory of Flow and Fracture of Solids)."""
+    solid = Material(
+        name="ideal", law="plastic", youngs_MPa=1000.0, poisson=0.3, hardening=((1.0, 0.0),), source="test"
+    )
+    a, length = 0.05, 0.5
+    bar = struts_from_list([[0.5, 0.5, 0.25], [0.5, 0.5, 0.75]], [(0, 1, (0, 0, 0))], a)
+    settings = StrutSettings(contact=False, bow=0.0, pattern=0.0, twist=True)
+    for ratio in (0.0, 0.5, 1.0, 3.0):  # sliding at the surface, divided by the stretch
+        crush = StrutCrush(bar, np.ones(3), solid, settings)
+        n = len(crush.x0)
+        x, q, f, t = (crush.kept[k].reshape(n, -1) for k in ("x", "q", "f", "t"))
+        way = (crush.x0[:, 2] - 0.25) / length
+        top = int(np.argmax(way))
+        for stretch in np.linspace(0, 0.012, 1201)[1:]:
+            half = ratio * stretch / a * length * way / 2
+            x[:, 2], q[:, 0], q[:, 3] = 0.25 + length * way * (1 + stretch), np.cos(half), np.sin(half)
+            f[:], t[:] = 0, 0
+            crush.forces(ctypes.byref(crush.c))
+        if ratio:
+            u = np.sqrt(1 + ratio**2 / 3)
+            force = 2 * (3 / ratio**2) * (u - 1)
+            torque = 2 * ratio / 3 * (9 / ratio**4) * ((u**3 - 1) / 3 - (u - 1))
+        else:
+            force, torque = 1.0, 0.0
+        assert -f[top, 2] / (np.pi * a**2) * 1.012 == pytest.approx(force, rel=0.01)
+        assert -t[top, 2] / (np.pi * a**3) == pytest.approx(torque, rel=0.02, abs=1e-6)
+        assert crush.c.stored > 0
 
 
 def test_friction_between_two_bars_holds_until_its_share_of_the_push():

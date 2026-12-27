@@ -24,7 +24,7 @@ All forces on nodes are the exact slope of the energy in the fibres. Units: the 
 #define FLOOR 0.3
 
 typedef struct {
-    int64_t nodes, elements, pairs, rubber, yields, plates, steps, broken;
+    int64_t nodes, elements, pairs, rubber, yields, twists, plates, steps, broken;
     double youngs, shear, c1, c2, table_step;
     double k, friction, damping, plate_k;
     double duration, strain_max, slow_strain, slow_speed, slow_ramp, slow_end;
@@ -37,7 +37,7 @@ typedef struct {
     double *held, *load;
     /* elements */
     int32_t *a, *b;
-    double *shift, *arm, *length, *radius, *area, *polar, *soft, *triad, *fibre_y, *fibre_z, *fibre_area, *stress, *plastic, *before, *twisted;
+    double *shift, *arm, *length, *radius, *area, *polar, *soft, *triad, *fibre_y, *fibre_z, *fibre_area, *stress, *side, *plastic, *before, *twisted;
     double *table_stress, *table_slope;
     /* pairs of elements that may touch */
     int32_t *first, *second;
@@ -63,14 +63,18 @@ static inline void turn(const double *q, const double *a, double *b) {
     FOR(i, 3) b[i] = a[i] + 2 * d[i];
 }
 
-/* Stress update of all fibres of one cross-section. e0, k2, k3: stretch and curvatures now, p: before.
-Returns the force n and the moments m2 and m3 that belong to them, and the work of this step per length. */
-static inline double section(Lattice *c, int64_t s, int64_t e, double e0, double k2, double k3, double *n, double *m2, double *m3) {
-    double *restrict stress = c->stress + FIBRES * s, *restrict plastic = c->plastic + FIBRES * s, *before = c->before + 3 * s;
+/* Stress update of all fibres of one cross-section. e0, k2, k3: stretch and curvatures now, p: before. twist: angle per
+length. Returns the force n, the moments m2 and m3 and the torque that belong to them, and the work of this step per
+length. A fibre also slides against its neighbours if the strut is twisted: the further it is from the middle, the more. */
+static inline double section(Lattice *c, int64_t s, int64_t e, double e0, double k2, double k3, double twist, double *n,
+                             double *m2, double *m3, double *torque) {
+    double *restrict stress = c->stress + FIBRES * s, *restrict plastic = c->plastic + FIBRES * s, *before = c->before + 4 * s;
+    double *restrict side = c->side + FIBRES * s;
     const double *restrict y = c->fibre_y, *restrict z = c->fibre_z, *restrict da = c->fibre_area;
     const double r = c->radius[e], p0 = before[0], p2 = before[1], p3 = before[2], young = c->youngs * c->soft[e];
     const double *restrict ts = c->table_stress, *restrict th = c->table_slope, inverse = 1 / c->table_step, step = c->table_step;
-    double sum = 0, sum2 = 0, sum3 = 0, work = 0, shortest = 1;
+    const double shear = c->twists ? c->shear * c->soft[e] : 0, slide = r * (twist - before[3]);
+    double sum = 0, sum2 = 0, sum3 = 0, sum4 = 0, work = 0, shortest = 1;
     if (c->rubber) {
         const double c1 = c->c1, c2 = c->c2;
 #pragma omp simd reduction(+ : sum, sum2, sum3, work) reduction(min : shortest)
@@ -83,28 +87,32 @@ static inline double section(Lattice *c, int64_t s, int64_t e, double e0, double
             stress[i] = nominal;
         }
     } else {
-#pragma omp simd reduction(+ : sum, sum2, sum3, work) reduction(min : shortest)
+#pragma omp simd reduction(+ : sum, sum2, sum3, sum4, work) reduction(min : shortest)
         for (int i = 0; i < FIBRES; i++) {
             const double now = 1 + e0 - r * (y[i] * k2 + z[i] * k3), old = 1 + p0 - r * (y[i] * p2 + z[i] * p3);
             shortest = MIN(shortest, now);
+            const double far = sqrt(y[i] * y[i] + z[i] * z[i]);
             const double grow = 2 * (now - old) / (now + old), trial = stress[i] + young * grow; /* true stress */
-            const double size = fabs(trial), at = plastic[i] * inverse;
+            const double push = side[i] + shear * far * slide, size = sqrt(trial * trial + 3 * push * push);
+            const double at = plastic[i] * inverse;
             const int32_t row = (int32_t)MIN(at, TABLE - 1);
             const double limit = ts[row] + th[row] * (plastic[i] - row * step), over = size - limit;
-            const double dp = c->yields && over > 0 ? over / (young + th[row]) : 0;
-            const double true_stress = trial > 0 ? trial - young * dp : trial + young * dp;
+            const double a = trial / (size + 1e-300), b = push / (size + 1e-300); /* direction of yielding */
+            const double dp = c->yields && over > 0 ? over / (young * a * a + 9 * shear * b * b + th[row]) : 0;
+            const double true_stress = trial - young * dp * a, across = push - 3 * shear * dp * b;
             const double nominal = true_stress / now;
             plastic[i] += dp;
             sum += da[i] * nominal, sum2 -= da[i] * y[i] * nominal, sum3 -= da[i] * z[i] * nominal;
-            work += 0.5 * da[i] * (true_stress + stress[i]) * grow;
-            stress[i] = true_stress;
+            sum4 += da[i] * far * across;
+            work += 0.5 * da[i] * ((true_stress + stress[i]) * grow + (across + side[i]) * far * slide);
+            stress[i] = true_stress, side[i] = across;
         }
     }
     const double area = c->area[e];
-    before[0] = e0, before[1] = k2, before[2] = k3;
+    before[0] = e0, before[1] = k2, before[2] = k3, before[3] = twist;
     c->shortest = MIN(c->shortest, shortest);
     if (!(shortest > 0)) c->broken = 1; /* a fibre was turned inside out */
-    *n = sum * area, *m2 = sum2 * area * r, *m3 = sum3 * area * r;
+    *n = sum * area, *m2 = sum2 * area * r, *m3 = sum3 * area * r, *torque = sum4 * area * r;
     return work * area;
 }
 
@@ -132,22 +140,24 @@ static void elements(Lattice *c) {
         const double pa2 = dot(ta[0], e2), pa3 = dot(ta[0], e3), pb2 = dot(tb[0], e2), pb3 = dot(tb[0], e3);
         const double ca = dot(ta[0], e1), cb = dot(tb[0], e1);
         const double e0 = l / l0 - 1 + (2 * (pa2 * pa2 + pa3 * pa3 + pb2 * pb2 + pb3 * pb3) - pa2 * pb2 - pa3 * pb3) / 30;
-        double sa2 = 0, sa3 = 0, sb2 = 0, sb3 = 0, pull = 0;
+        double u2[3], u3[3];
+        cross(ta[1], tb[1], u2), cross(ta[2], tb[2], u3);
+        const double psi = 0.5 * (dot(u2, e1) + dot(u3, e1)); /* twist */
+        double sa2 = 0, sa3 = 0, sb2 = 0, sb3 = 0, pull = 0, torque = 0;
         FOR(g, 2) {
             const double wa = 6 * XI[g] - 4, wb = 6 * XI[g] - 2;
-            double n, m2, m3;
-            stored += 0.5 * l0 * section(c, 2 * e + g, e, e0, (wa * pa2 + wb * pb2) / l0, (wa * pa3 + wb * pb3) / l0, &n, &m2, &m3);
-            pull += 0.5 * n;
+            double n, m2, m3, m1;
+            stored += 0.5 * l0 * section(c, 2 * e + g, e, e0, (wa * pa2 + wb * pb2) / l0, (wa * pa3 + wb * pb3) / l0, psi / l0, &n, &m2, &m3, &m1);
+            pull += 0.5 * n, torque += 0.5 * m1;
             sa2 += 0.5 * wa * m2, sa3 += 0.5 * wa * m3, sb2 += 0.5 * wb * m2, sb3 += 0.5 * wb * m3;
         }
         sa2 += pull * l0 * (4 * pa2 - pb2) / 30, sa3 += pull * l0 * (4 * pa3 - pb3) / 30;
         sb2 += pull * l0 * (4 * pb2 - pa2) / 30, sb3 += pull * l0 * (4 * pb3 - pa3) / 30;
-        /* twist: elastic */
-        double u2[3], u3[3];
-        cross(ta[1], tb[1], u2), cross(ta[2], tb[2], u3);
-        const double psi = 0.5 * (dot(u2, e1) + dot(u3, e1)), torque = c->shear * c->soft[e] * c->polar[e] / l0 * psi;
-        stored += 0.5 * torque * psi - c->twisted[e];
-        c->twisted[e] = 0.5 * torque * psi;
+        if (!c->twists) { /* rubber, walls and the older rule: the twist stays elastic */
+            torque = c->shear * c->soft[e] * c->polar[e] / l0 * psi;
+            stored += 0.5 * torque * psi - c->twisted[e];
+            c->twisted[e] = 0.5 * torque * psi;
+        }
         /* forces and torques: the slope of the energy */
         const double spin = size * (sa2 * pa3 - sa3 * pa2 + sb2 * pb3 - sb3 * pb2); /* the frame turns around the line */
         const double q2 = (sa2 * ca + sb2 * cb) * inv, q3 = (sa3 * ca + sb3 * cb + spin * along) * inv;

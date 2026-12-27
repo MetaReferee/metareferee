@@ -73,6 +73,7 @@ class StrutSettings:
     side_mass: float = 0.01
     contact: bool = True
     margin: float = 0.5  # reach of the list of struts that could touch, in radii
+    twist: bool = False  # can a strut that is twisted yield? In the older rule, only stretching and bending yield
     corner: float = 0.0  # struts of the same joint touch when they have come this much closer; 0 is the older rule
     plates: str = "glued"  # if the block ends at two plates: is every strut "glued" to them, or only "hinged"?
 
@@ -307,6 +308,7 @@ class StrutCrush:
             area, inertia = np.pi * r**2, np.pi * r**4 / 4
         self.sound, self.young = float(np.sqrt(young)), young
         c.nodes, c.elements, c.pairs, c.rubber, c.yields = n, e, 0, int(m.law == "rubber"), int(len(yields) > 0)
+        c.twists = int(s.twist and c.yields and not self.plane)
         c.youngs, c.shear, c.c1, c.c2 = young, young / (2 + 2 * poisson), m.c1_MPa, m.c2_MPa
         if self.plane and m.law == "rubber":
             c.c1, c.c2 = c.c1 * 4 / 3, c.c2 * 4 / 3
@@ -368,8 +370,9 @@ class StrutCrush:
         self._own("fibre_z", z)
         self._own("fibre_area", share)
         self._own("stress", np.zeros((e, 2, FIBRES)))
+        self._own("side", np.zeros((e, 2, FIBRES)))
         self._own("plastic", np.zeros((e, 2, FIBRES)))
-        self._own("before", np.zeros((e, 2, 3)))
+        self._own("before", np.zeros((e, 2, 4)))
         self._own("twisted", np.zeros(e))
         self._table(yields)
         c.k = c.plate_k = 0.5 * float((young * area / length).min())

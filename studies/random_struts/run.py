@@ -3,6 +3,8 @@
     python studies/random_struts/run.py chosen                          the 48 lattices, in two sets
     python studies/random_struts/run.py crush --part 1/12               a twelfth of them: beams and small bricks
     python studies/random_struts/run.py report OUT --lines saved.txt    tables from the printed lines
+    python studies/random_struts/run.py candidates --set A --part 1/2   the quick test alone, with other joint rules
+    python studies/random_struts/run.py choose OUT --lines saved.txt --candidates others.txt    which rules are best?
 
 Each curve is printed in one line that begins with RESULT.
 """
@@ -10,8 +12,10 @@ Each curve is printed in one line that begins with RESULT.
 from __future__ import annotations
 
 import argparse
+import collections
 import csv
 import importlib.util
+import itertools
 import json
 import pathlib
 import time
@@ -35,6 +39,8 @@ SEED, GROUPS, SETS = 20261228, 12, ("A", "B")
 ALONG = (4, 6, 9, 12)
 """Beams along the shortest strut."""
 ACROSS, STRAIN = 5, np.linspace(0, 0.5, 101)
+CORNERS = (0.5, 0.7, 0.85, 0.0)
+"""Candidates for the moment at which two struts of the same joint touch (PLAN.md, addition)."""
 
 
 def older(name: str):
@@ -112,12 +118,75 @@ def crush(a: argparse.Namespace) -> None:
             })  # fmt: skip
 
 
+def candidates(a: argparse.Namespace) -> None:
+    """The quick test with every combination of the candidates."""
+    part, parts = map(int, a.part.split("/"))
+    solid, recipe = Material.load("house-plastic-1"), Recipe.load("crush-struts-3d")
+    some = [c for c in chosen() if c[0] == a.set][part - 1 :: parts]
+    for root, twist, corner in itertools.product(a.root, a.twist, a.corner):
+        for which, family, number, _ in some:
+            design = truss_cell(family, number, cell_mm=1.0)
+            for along in a.along:
+                began = time.perf_counter()
+                rules = {"along": along, "root": root, "twist": bool(twist), "corner": corner}
+                r = get_engine("strut-crush").run(design, recipe, solid, cells=[1, 1, 1], strain=0.5, **rules)
+                row = {"set": which, "family": family, "number": number, "root": root, "twist": twist, "corner": corner,
+                       "along": along, "outcome": r.outcome}  # fmt: skip
+                if len(r.history.get("strain", ())) > 2:
+                    x, y = r.history["strain"], r.history["stress_MPa"]
+                    row |= {"seconds": round(time.perf_counter() - began, 1),
+                            "energy_account_error": float(f"{r.health['energy_account_error']:.3g}"),
+                            "stress_MPa": np.interp(STRAIN[STRAIN <= x[-1] + 1e-4], x, y).round(6).tolist(),
+                            }  # fmt: skip
+                show(row)
+
+
+def lines(path: str) -> list[dict]:
+    return [
+        json.loads(s[7:]) for s in pathlib.Path(path).read_text(encoding="utf-8").splitlines() if s[:7] == "RESULT "
+    ]
+
+
+def choose(a: argparse.Namespace) -> None:
+    """The distance of every combination from the bricks, for the lattices of one set."""
+    truth = {
+        (r["family"], r["number"]): r for r in lines(a.lines) if r["set"] == a.set and r["method"] == f"{ACROSS} bricks"
+    }
+    truth = {k: r for k, r in truth.items() if r["strain_reached"] >= 0.2}
+    rows, table = [], collections.defaultdict(list)
+    for r in lines(a.candidates):
+        fine = truth.get((r["family"], r["number"]))
+        if r["set"] != a.set or fine is None:
+            continue
+        y, z = np.array(fine["stress_MPa"]), np.array(r.get("stress_MPa", ()))
+        n = min(len(y), len(z))
+        whole = r["outcome"] == "completed" and n > 2
+        distance = curve_error(z[:n], y[:n]) if whole else 1.0
+        at = STRAIN[:n] <= 0.4 + 1e-9
+        energy = np.trapezoid(z[:n][at]) / np.trapezoid(y[:n][at]) if whole else np.nan
+        key = {k: r[k] for k in ("root", "twist", "corner", "along")}
+        rows.append({"family": r["family"], "number": r["number"], **key, "distance": round(distance, 4),
+                     "energy": round(float(energy), 4), "seconds": r.get("seconds", "")})  # fmt: skip
+        table[tuple(key.values())].append((distance, energy, r.get("seconds", np.nan)))
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / f"candidates_{a.set}.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print(len(truth), "lattices of set", a.set, "with a fine calculation")
+    print(
+        "root twist corner beams | lattices, distance: middle, nine of ten, largest | energy: middle, range | seconds"
+    )
+    for key, values in sorted(table.items(), key=lambda item: np.median([v[0] for v in item[1]])):
+        d, e, s = np.array(values, float).T
+        print(f"{key[0]:4} {key[1]:4} {key[2]:6} {key[3]:5} | {len(d):3}", end=" ")
+        print(f"{np.median(d):6.1%} {np.quantile(d, 0.9):6.1%} {d.max():6.1%}", end=" | ")
+        print(f"{np.nanmedian(e):.2f} {np.nanmin(e):.2f} to {np.nanmax(e):.2f} | {np.nanmedian(s):.0f}")
+
+
 def report(a: argparse.Namespace) -> None:
-    found: dict[tuple, dict] = {}
-    for line in pathlib.Path(a.lines).read_text(encoding="utf-8").splitlines():
-        if line.startswith("RESULT "):
-            r = json.loads(line[7:])
-            found[r["set"], r["family"], r["number"], r["method"]] = r
+    found = {(r["set"], r["family"], r["number"], r["method"]): r for r in lines(a.lines)}
     out, rows = pathlib.Path(a.out), []
     out.mkdir(parents=True, exist_ok=True)
     truth = f"{ACROSS} bricks"
@@ -180,6 +249,20 @@ def main() -> None:
     c.add_argument("--lines", required=True)
     c.add_argument("--both", action="store_true", help="also set B, which is used only once, at the end")
     c.set_defaults(act=report)
+    c = sub.add_parser("candidates")
+    c.add_argument("--set", choices=SETS, default="A")
+    c.add_argument("--part", default="1/1")
+    c.add_argument("--root", type=float, nargs="+", default=[0.6])
+    c.add_argument("--twist", type=int, nargs="+", default=[1])
+    c.add_argument("--corner", type=float, nargs="+", default=CORNERS)
+    c.add_argument("--along", type=int, nargs="+", default=ALONG)
+    c.set_defaults(act=candidates)
+    c = sub.add_parser("choose")
+    c.add_argument("out")
+    c.add_argument("--set", choices=SETS, default="A")
+    c.add_argument("--lines", required=True)
+    c.add_argument("--candidates", required=True)
+    c.set_defaults(act=choose)
     a = p.parse_args()
     a.act(a)
 

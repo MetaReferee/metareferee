@@ -46,19 +46,22 @@ A single cell can fold in fewer ways than a block of 2 × 2 × 2 cells. Both met
 
 A middle distance of 10% to 15%, larger values for heavy lattices with short struts, and the best agreement with 6 beams.
 
-## Addition of 27 December 2026, 19:00 UTC, before any result of this study was opened
+## Addition of 27 December 2026, 19:20 UTC, before any result of this study was opened
 
-While the computers of GitHub were still busy, we found two weak points of the quick test with well-known lattices, for which a fine calculation exists since the study [strut_joints](../strut_joints):
+While the computers of GitHub were still busy, we looked for weak points of the quick test with well-known lattices, for which a fine calculation exists since the study [strut_joints](../strut_joints). We found three:
 
 - **Contact near a joint.** The mesh decided when two struts of the same joint begin to push each other ([ERRORS.md](../../project/ERRORS.md)). In the better rule, such struts touch when a fixed share of their first distance is left. This share is the setting `corner`. For the well-known lattices, 0.5 and 0.7 give nearly the same curves, and with 0.85 some lattices jam.
 - **The place of the fold.** The beams folded inside of a joint. In the better rule, a strut gives way as if it began a certain depth inside of the joint, but it yields only where it leaves the joint. This depth is the setting `root`, counted in radii of the strut. The value 0.6 comes only from the first stiffness of twelve lattices that were drawn exactly, and not from any crushing curve.
+- **Twisted struts.** A strut that is twisted stayed springy, even if it was already yielding because it was bent. In the better rule (setting `twist`), each fibre of a strut yields under stretch and twist together, by the same law as the bricks. A formula from a textbook confirms it.
+
+With all three rules and 9 beams along each strut, the curve distance for the body-centred, the octet and the Kelvin lattices with long enough struts is between 1% and 6%. For the simple cubic lattice, whose upright struts fold completely, it is 2% with 10% solid and 19% with 5% solid.
 
 So the quick test is calculated again on our own computer, with these candidates:
 
 | Setting | Candidates |
 | --- | --- |
-| `root` | 0 (the rule of recipe 0.4) and 0.6 |
+| `root` and `twist` | 0.6 and on. Both follow from physics that we can check without a crushing curve, so there is nothing to choose. |
 | `corner` | 0 (the rule of recipe 0.4), 0.5, 0.7 and 0.85 |
 | Beams along the shortest strut | 4, 6, 9 and 12 |
 
-**How we choose.** Only set A counts. We take the combination with the smallest middle distance. If others are at most half a percentage point worse, we take the one of them with the smaller value that nine of ten lattices stay below, and if this is no clear answer either, the faster one. Then set B is calculated once with the old rules and once with the chosen ones, and both numbers are published. The fine calculations do not change.
+**How we choose.** Only set A counts. We take the combination with the smallest middle distance. If others are at most half a percentage point worse, we take the one of them with the smaller value that nine of ten lattices stay below, and if this is no clear answer either, the faster one. For the chosen combination, we also switch off each of the three better rules alone, to see what each one brings. Then set B is calculated once with the rules of recipe 0.4 and once with the chosen ones, and both numbers are published. The fine calculations do not change.
