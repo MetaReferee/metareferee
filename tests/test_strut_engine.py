@@ -306,6 +306,7 @@ def test_from_a_lattice_to_its_card():
     assert card.results["relative_density"] == pytest.approx(0.05)
     assert card.uncertainty["mesh_difference"] < 0.05 and card.results["buckling_MPa"] > 0
     assert any("No second engine" in n for n in card.notes)
+    assert card.uncertainty["numerical"] == 0.25 and any("up to 25% away" in n for n in card.notes)
     thick, _ = run_track("C", textbook("kelvin", density=0.1, cell_mm=5.0), recipe=recipe, quick=True)
     assert thick.verdict == "unresolved" and any("diameters" in t for t in thick.reasons)
 

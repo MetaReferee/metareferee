@@ -187,6 +187,7 @@ A beam element knows how its ends move and turn. From this, it calculates how mu
 | Every strut is bent by 1% of its diameter, and the block gets a flaw of 5% of the diameter in the shape in which it bends shortly before it buckles. | As in plane cells: a perfect lattice would buckle too late. |
 | Slender lattices are squeezed slowly at first. | A strut that buckles needs time to bend sideways. |
 | Struts that are shorter than four diameters make a card "unresolved". | Such struts are no beams any more. |
+| Every card states an uncertainty of 25%. | This is the largest distance from a calculation with small bricks that we found for struts of at least four diameters. A finer mesh cannot remove it. |
 
 **What this engine does not know:** the cross-section of a strut stays round, so a joint cannot be squashed. The solid does not break. No second engine confirms the result on the card, and every card says so. The study [strut_joints](../studies/strut_joints) compares single cells with [small bricks](#thick-lattices-and-voxels-in-space).
 

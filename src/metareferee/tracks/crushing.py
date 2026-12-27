@@ -362,6 +362,13 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
                     f"The engine {r.engine} came only to a strain of {reached:.1%}. "
                     "From there on, no second engine confirms the curve."
                 )
+    if "expected_error" in recipe.settings:  # known from a study, and no finer mesh can remove it
+        doubt["expected_error_of_beams"] = recipe.settings["expected_error"]
+        card.notes.append(
+            "This quick test describes struts as beams. In our study, its curves were up to "
+            f"{recipe.settings['expected_error']:.0%} away from a much finer calculation. So it cannot decide between "
+            "two lattices that are close to each other."
+        )
     if doubt:
         card.uncertainty = {**doubt, "numerical": max(doubt.values()), **figure_doubt}
     if "mesh_difference" not in doubt:
