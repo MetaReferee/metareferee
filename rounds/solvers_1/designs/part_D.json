@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "solver round 1, part D",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   42.5,
+   0.0
+  ],
+  [
+   0.0,
+   30.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "3 x 3 copies of family_cell('symmetric', 70005), moved by (0, 0) pixels",
+  "version": "",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   408,
+   288
+  ],
+  "zlib_base64": "eNrt1zGugzAQBFCQC0qO4KNwNDiapRS5BtK/gEsKZAcWorj43l2JDVKkmSaPIgTsYDxNgyAIgiAI8v30OUeFF8mdzquFXc7Jwq3O2cKN0pPk8UYPCnsj98U41NwZ2X3m95JbhRszrzYeFyNH1j7IpqWB9zZt2xcya09rFe+R1g/e22O2HZAd59ySPetHno/TM37uPk5ZNd1nr/Ao+bxDwU7hTvR0jgLn8Lm0fx23j/m8tJr3n0w961Rces0LrdW852KYag4KK6YhFcNdc1Q47FPyxzrRs/RgvdAyPLEO5P3NUPexnNPrI0l+7y04Oxp8xomexka0W2S/X0cVeyMP2cajmSeFg4nPaTNwlNwW29KLXhVON/q+rajhdjVYeCj+BFfsdY6Sezujf6F/oX+hf6F/oX+hf6F/oX+hf6F/oX+hf6F/oX+hf6F/oX+hf6F/oX+hf6F/oX+hf6F//UT/QhAEQRAE+WZehV9CJg=="
+ }
+}

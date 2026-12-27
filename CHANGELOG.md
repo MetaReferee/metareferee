@@ -5,6 +5,7 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - **Data set [MR-2D](datasets/mr_2d) 0.1:** 5,000 plane cells of a hard plastic with the curve of a crushing test, all by the same rules, and 24,536 further cells with a rougher test. Everybody may use it (CC BY 4.0).
+- A [round for other solvers](rounds/solvers_1) is prepared: four parts, one task, and a program that compares all answers. It is not open yet.
 - New draft of a [paper about the data set MR-2D](papers/dataset/paper.md).
 - New guide: [Add a new kind of test](docs/guides/add-a-track.md), with a small example that runs.
 - MR-2D also comes as a plain table for spreadsheets (`cells.csv`), and with a description for machines in the format Croissant (`croissant.json`).
@@ -14,6 +15,7 @@ The newest changes come first. Recipe versions are independent of the version of
 - **The second engine can crush lattices in space.** The plug-in for fedoo fills any solid with small bricks and finds the balance of forces step by step, with permanent bending or rubber, contact and friction. For a first lattice, both programs agree within 0.2% up to 45% strain. A [study with 20 designs](studies/two_engines_in_space) is running.
 - `metareferee export` also writes lattices in space for CalculiX, up to the point where walls begin to touch. See [other-solvers.md](docs/guides/other-solvers.md).
 - Recipe `crush-struts-3d` 0.4: every card for a lattice of struts now states the known error of the beam method, 25%. The curves stay the same.
+- If an element of a mesh has a bad shape, the program tries smaller elements instead of giving up.
 - Version 0.1.0.dev5: the next three corrections change some results. In the plane, only a few cells with narrow gaps are affected.
 - Two runs on the same mesh no longer count as a check of the mesh. Recipes `crush-shells-3d` 0.3 and `crush-solids-3d` 0.3 keep the coarser mesh coarser. See [ERRORS.md](project/ERRORS.md).
 - Narrow gaps between two parts of a lattice in space now close correctly in our own engine. The second engine found this error in its first test. See [ERRORS.md](project/ERRORS.md).

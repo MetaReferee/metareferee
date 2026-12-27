@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "solver round 1, part A",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   42.5,
+   0.0
+  ],
+  [
+   0.0,
+   30.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "3 x 3 copies of family_cell('honeycomb', 70007), moved by (0, 0) pixels",
+  "version": "",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   408,
+   288
+  ],
+  "zlib_base64": "eNrt2rENg0AMhWEjCkpGYJQbDUZjFEagpEA45wXs1yCh6H/Fp3SBHJzvSTEjhBBCCHk3V7DknuGMiF9WeZfvsOU+4Zrrm9nghbvZWHmYTYVrv735yW1X3Fzu0i99vXJnN/Mzd/Jt8CN38H2MD5nlF4XVBYftjpXLrX7AcBKWYxSWtXwwuuZupU14XBfhsWdzQPy+yrus7AlrPcKUPUrZ65Q9U9l7q+EVKrNAmCnl8OqWw6urzEpl5tbDq93KGUA5S0hnEuVsUw8vV85a9C9E+hf9i/5F/0JE+hf9i/5F/0JE+hf9i/5F/0Kkf9G/6F//1L/4ByYhhBBC3s4PienzGw=="
+ }
+}

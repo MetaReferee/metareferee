@@ -1,0 +1,10 @@
+# program: name and version of your program
+# element: kind of element, for example CPE4R or a plane element with four corners
+# elements: number of elements in each part, for example A 17200, B 20100, C 8000, D 4000
+# method: how the program goes through time: static, or with motion, and how fast
+# contact: how walls that touch are treated
+# hours: computing time of all parts and number of processor cores
+# who: your name or group, or the word "anonymous"
+part,strain,stress_MPa
+A,0.000,0
+A,0.005,0

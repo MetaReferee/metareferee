@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "solver round 1, part C",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   42.5,
+   0.0
+  ],
+  [
+   0.0,
+   30.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "3 x 3 copies of family_cell('voronoi', 70004), moved by (0, 0) pixels",
+  "version": "",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   408,
+   288
+  ],
+  "zlib_base64": "eNrtl0FuhDAMRUEssuQIOQpHC131Wtn1GtygSN1EaoQbO4Nmg50ZzQytqv8X0VtAEjvB5ncdBEEQBEHQyzVsPI7pUXb5L/I543N3/qwTOYf9eiv39Fc4tLkn4Y5mnUdKTQ6UWzwQUYvHwnODQ+EoYUSNecoagM6e6LsGELLG5elFAuj5RZW7wMfvLE7dxAF4i2MJM3YSh8o83bIve8xl70MZnMWRt573ZQ9ZbnQJIFAKJk/0VtLhTPb0UQ5w0FjO39FnWdTmQeLoTeYkLA3mZM4GzzWA7XKLdfZyVWwey7IGxxrAbHCI1yLzcl6uhVrj6USuBe0kTteyr/GpY27zHW13bbOdpXtb4UNMbb69FU43cK36Oktb3CweuLk4IotHbhxjbVUaB350IqkPGku1DlLWe4MTP5hrF9J4GyhfZlaZ3mkNJVRS+Uvaoqdl0DkyzyOtXuVNlispy0HlxInKe7s7ZumGqbZNjSWlSw3QYM+HIjPr7PgauPp3ofHlj0tKusndfrWOuX4mU2rzL3y2JsN/wX/Bf8F/wX/Bf8F/wX/Bf8F/wX/Bf8F/wX/Bf8F/wX/Bf8F/wX/Bf8F/wX/Bf8F/wX/9D/8FQRAEQRD0Uv0AgIitLA=="
+ }
+}

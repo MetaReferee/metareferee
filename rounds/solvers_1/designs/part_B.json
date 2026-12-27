@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "solver round 1, part B",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   42.5,
+   0.0
+  ],
+  [
+   0.0,
+   30.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "3 x 3 copies of family_cell('re-entrant', 70006), moved by (24, 24) pixels",
+  "version": "",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   408,
+   288
+  ],
+  "zlib_base64": "eNrtl7ENwzAMBBmoUOkRMkpGi0bzKBkhZQpDMgL3NI1QBBHcFcK1hm09TgQAAABgNrfRTs/i7KvqYnQJ8XrBX5p3sz8jfLngb803sz8i/D4OLP75U9eePfJdmL6NbnftW63xrv/Lw+7a3VLC/ezubWb/dS98z/nL1VItV/FarpFruarXcvVcy/V1lkv3VMu1+SzXkm25us9y1XTLJWHLVdItF/1Ff9Ff9Bf9RX/RX/QX/UV/0V/0F/1Ff9Ff9Bf9RX/RX/QX/UV/0V/0F/1Ff0WsGAAAAMBcdov7/3o="
+ }
+}

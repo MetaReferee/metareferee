@@ -112,14 +112,22 @@ def _faithful(
     else:
         solid = filling(design, int(np.clip(3 * size.min() / wall, 96, 400))) >= 0.5
     tried: list[float] = []
+    faulty: DesignError | None = None
     for finer in FINER:
         tried.append(max(element / finer, finest))
-        mesh = fitted_mesh(level, size, tried[-1], plates=plates)
-        cut, closed = differences(mesh, solid)
-        if not (mesh.loose() or cut or closed):
-            return mesh, tried[-1]
+        try:
+            mesh = fitted_mesh(level, size, tried[-1], plates=plates)
+        except DesignError as problem:  # an element with a bad shape, which another size often avoids
+            faulty = problem
+        else:
+            faulty = None
+            cut, closed = differences(mesh, solid)
+            if not (mesh.loose() or cut or closed):
+                return mesh, tried[-1]
         if tried[-1] == finest:
             break
+    if faulty:
+        raise faulty
     if cut:
         raise DesignError(
             f"Even with elements of {tried[-1]:.4g} mm, some walls of the mesh have gaps.",

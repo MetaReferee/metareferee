@@ -97,4 +97,10 @@ The work of Stage 2 itself:
 | Freeze Tracks L, C, T, E and D | Not yet. Only Track L is close to it. | |
 | **Gate:** the replies of the authors are published beside the results, and a stranger has repeated ten cards | **Open** | [INDEPENDENT_CHECK.md](INDEPENDENT_CHECK.md) |
 
-Stage 7, the community, begins when other groups use the tool.
+## Stage 7: community
+
+| Requirement | State | Evidence |
+| --- | --- | --- |
+| Solver round | Prepared: four parts, the task, a check of the answers and their evaluation. The owner decides when it opens and invites the participants. | [rounds/solvers_1](../rounds/solvers_1) |
+| Blind challenge with printed parts | Not started. It needs a laboratory. | |
+| New hidden targets every year, and outside groups that lead tracks | Not started. This begins when other groups use the tool. | [GOVERNANCE.md](../GOVERNANCE.md) |
