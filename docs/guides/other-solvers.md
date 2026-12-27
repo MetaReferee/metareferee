@@ -17,12 +17,23 @@ metareferee export honeycomb.json --to abaqus --cells 1 --out honeycomb.inp
 
 These names belong to their owners, who have nothing to do with this project.
 
+A lattice in space can be written for CalculiX only:
+
+```bash
+metareferee textbook octet --density 0.2 --cell-mm 10 --out octet.json
+metareferee export octet.json --to calculix --cells 1 --out octet.inp
+ccx octet    # starts CalculiX, which reads octet.inp
+```
+
+Struts and thick parts become small bricks, and a smooth wall such as a gyroid becomes one layer of wedges. Begin with a single cell. A block of 2 × 2 × 2 cells has eight times as many elements, and CalculiX needs far more than eight times as long for it.
+
 ## 2. Understand the model
 
 - **Units.** Millimetres, newtons and MPa.
 - **Thickness.** The sheet is very wide, so it keeps its thickness. Engineers call this plane strain.
-- **Repeating cell.** Equations tie the right border to the left one and the upper border to the lower one. Two extra points carry the stretch of the cell. One of them is free, so the cell can become wider. The other one is pressed down.
+- **Repeating cell.** (For a lattice in space, see below.) Equations tie the right border to the left one and the upper border to the lower one. Two extra points carry the stretch of the cell. One of them is free, so the cell can become wider. The other one is pressed down.
 - **Result.** Divide the force on the pressed point by the width of the cell to get the stress. Divide its movement by the height of the cell to get the strain. The first lines of the file repeat this.
+- **In space,** a single extra point carries the stretch of the block in all three directions. Its third direction is pressed down. The stress is the sum of all forces on the set of points `UP`, divided by the width and the depth of the block.
 - **Starting flaw.** The nodes are already moved a little, exactly as in our test. Do not add another flaw.
 
 **One limit is important.** In a repeating cell, a wall cannot touch the copy of another wall across the border. Our engine knows this contact, and the exported file does not. So compare the curves only until the first walls touch. For a comparison of the whole test, use `--support plates` with a design that has empty space on its left and right side.

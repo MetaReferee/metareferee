@@ -10,7 +10,7 @@ from metareferee.cli import main
 from metareferee.core.cards_in import Material
 from metareferee.core.design import Design, Grid, cube
 from metareferee.errors import RefereeError, UnsupportedError
-from metareferee.exchange_space import SIDES, calculix_space, crush_with_calculix, space_model
+from metareferee.exchange_space import BRICK, WEDGE, calculix_space, crush_with_calculix, space_model
 from metareferee.geometry.bricks import determinants
 from metareferee.geometry.library import textbook
 
@@ -18,23 +18,42 @@ PLASTIC = Material.load("house-plastic-1")
 BLOCK = Design("block", Grid(np.ones((4, 4, 4), bool)), cube(1.0, 3))
 
 
-@pytest.fixture(scope="module")
-def lattice():
-    return space_model(textbook("body-centred", density=0.2, cell_mm=2.0), PLASTIC, cells=[1, 1, 2], strain=0.02)
+@pytest.fixture(scope="module", params=["body-centred", "gyroid"])
+def lattice(request):
+    """Struts become bricks, and a thin smooth wall becomes wedges."""
+    name, density = request.param, 0.2 if request.param == "body-centred" else 0.1
+    return space_model(textbook(name, density=density, cell_mm=2.0), PLASTIC, cells=[1, 1, 2], strain=0.02)
 
 
-def test_every_node_of_a_brick_has_its_own_place(lattice):
+def test_every_node_of_an_element_has_its_own_place(lattice):
     m = lattice
     assert m.size == pytest.approx([2, 2, 4]) and len(np.unique(m.nodes.round(9), axis=0)) == len(m.nodes)
-    x = m.nodes[m.bricks]
-    for k, (a, b) in enumerate(SIDES):
-        assert np.allclose(x[:, 8 + k], (x[:, a] + x[:, b]) / 2)
-    assert np.linalg.norm(x[:, 8:] - x[:, :1], axis=2).max() < 0.4  # no brick reaches across the block
-    assert determinants(x[:, :8]).min() > 0
+    x, sides = m.nodes[m.elements], BRICK if m.elements.shape[1] == 20 else WEDGE
+    for k, (a, b) in enumerate(sides):
+        assert np.allclose(x[:, sides.max() + 1 + k], (x[:, a] + x[:, b]) / 2)
+    assert np.linalg.norm(x - x[:, :1], axis=2).max() < 0.4  # no element reaches across the block
     for new, old, *steps in m.ties:
         assert m.nodes[new] - m.nodes[old] == pytest.approx(np.array(steps) * m.size)
-    # a node without a brick is the original of a node beyond the border
-    assert set(range(len(m.nodes))) - set(m.bricks.ravel().tolist()) <= set(m.ties[:, 1].tolist())
+    assert m.ties[:, 2:].min() == 0 and m.ties[:, 2:].max() == 1
+    # a node without an element is the original of a node beyond the border
+    assert set(range(len(m.nodes))) - set(m.elements.ravel().tolist()) <= set(m.ties[:, 1].tolist())
+
+
+def test_the_elements_hold_the_right_volume(lattice):
+    m = lattice
+    x, wanted = m.nodes[m.elements], 0.1662 if m.elements.shape[1] == 20 else 0.1  # struts overlap at their joints
+    if m.elements.shape[1] == 20:
+        parts = determinants(x[:, :8])
+        assert parts.min() > 0
+        volume = parts.sum()
+    else:  # a wedge between two triangles
+        a, b, c, d, e, f = (x[:, k] for k in range(6))
+        height = np.linalg.norm(d - a, axis=1)
+        assert height.min() > 0.9 * 0.065 and height.max() < 1.2 * 0.065
+        volume = 0
+        for p, q, r, s in ((a, b, c, d), (b, c, d, e), (c, d, e, f)):  # three pyramids fill it
+            volume += np.abs(np.einsum("ei,ei->e", np.cross(q - p, r - p), s - p)).sum() / 6
+    assert volume / m.size.prod() == pytest.approx(wanted, rel=0.015)
 
 
 def test_the_equations_allow_exactly_an_even_stretch(lattice):
@@ -48,6 +67,7 @@ def test_the_equations_allow_exactly_an_even_stretch(lattice):
         assert len(v) == 3 * int(count)
         assert sum(c * move[int(n) - 1, int(d) - 1] for n, d, c in zip(v[::3], v[1::3], v[2::3])) == pytest.approx(0)
     assert f"\n{len(m.nodes) + 1}, 3, 3, -0.08\n" in text  # 2% of 4 mm
+    assert f"TYPE={'C3D20R' if m.elements.shape[1] == 20 else 'C3D15'}, " in text
     assert max(map(len, text.splitlines())) < 133 and text.isascii()
 
 
@@ -85,6 +105,6 @@ def test_the_command(tmp_path, capsys):
     out = tmp_path / "o.inp"
     assert main(["export", str(tmp_path / "o.json"), "--to", "calculix", "--cells", "1", "--out", str(out)]) == 0
     assert "TYPE=C3D20R" in out.read_text() and "octet" in out.read_text()[:100]
-    assert "bricks" in capsys.readouterr().out
+    assert "elements" in capsys.readouterr().out
     assert main(["export", str(tmp_path / "o.json"), "--to", "abaqus"]) != 0
     assert "CalculiX" in capsys.readouterr().err

@@ -5,6 +5,7 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - **Data set [MR-2D](datasets/mr_2d) 0.1:** 5,000 plane cells of a hard plastic with the curve of a crushing test, all by the same rules, and 24,536 further cells with a rougher test. Everybody may use it (CC BY 4.0).
+- MR-2D also comes as a plain table for spreadsheets (`cells.csv`), and with a description for machines in the format Croissant (`croissant.json`).
 - New data set [MR-Truss](datasets/mr_truss) in preparation: random lattices of struts in space with their stiffness and their crushing curves. The function `truss_cell` draws such a lattice.
 - New module `metareferee.teacher`: a program that learns by trial and error proposes a cell and gets a reward. See the guide [Let a program learn from the referee](docs/guides/train-with-the-referee.md).
 - New baseline: a [network that draws cells](baselines/generator.py) for a wanted curve, trained with MR-2D.

@@ -1,7 +1,8 @@
 """Let a third, completely separate program calculate the beginning of the crushing test.
 
     python verification/third_solver.py run out.txt --cells honeycomb-30 random-101       needs the program ccx
-    python verification/third_solver.py run out.txt --cells octet-10 --bricks 3           a lattice in space
+    python verification/third_solver.py run out.txt --cells octet-10 --bricks 3           struts in space
+    python verification/third_solver.py run out.txt --cells gyroid-10 --triangles 2       a thin smooth wall
     python verification/third_solver.py report out.txt                                    a table for the README
 
 CalculiX is a free solver that many engineers use. It knows nothing of this project. It gets the same cell, material and
@@ -20,9 +21,10 @@ import time
 import numpy as np
 
 from metareferee.core.cards_in import Material, Recipe
-from metareferee.core.design import Design
+from metareferee.core.design import Design, Surface
 from metareferee.engines.native.bodies import SolidCrushing
 from metareferee.engines.native.engine import NativeCrush
+from metareferee.engines.native.walls import ShellCrushing
 from metareferee.errors import RefereeError
 from metareferee.exchange import model_of, run_calculix
 from metareferee.exchange_space import crush_with_calculix, space_model
@@ -36,15 +38,23 @@ def design(name: str) -> Design:
     return random_cell(int(number)) if family == "random" else textbook(family, density=int(number) / 100, cell_mm=1.0)
 
 
-def one(name: str, cells: int, across: int, bricks: int, strain: float, hours: float) -> dict:
+THIN = 0.2
+"""Smooth walls with up to this share of solid count as thin. Thicker ones are filled with bricks."""
+
+
+def one(name: str, cells: int, across: int, bricks: int, triangles: float, strain: float, hours: float) -> dict:
     began, d, solid = time.perf_counter(), design(name), Material.load("house-plastic-1")
-    flat = d.dim == 2
-    recipe, size = Recipe.load("crush-cell-2d" if flat else "crush-solids-3d"), "across" if flat else "bricks"
-    options = {"cells": [cells] * d.dim, "strain": strain}
-    engine = NativeCrush() if flat else SolidCrushing()
-    own, slower = run_slow_enough(engine, d, recipe, solid, **options, **{size: across})
+    flat, thin = d.dim == 2, isinstance(d.shape, Surface) and int(name.rsplit("-", 1)[1]) <= 100 * THIN
+    if flat:
+        engine, recipe, own_size, size = NativeCrush(), "crush-cell-2d", {"across": across}, {"across": bricks}
+    elif thin:
+        engine, recipe, own_size, size = ShellCrushing(), "crush-shells-3d", {}, {"coarseness": triangles}
+    else:
+        engine, recipe, own_size, size = SolidCrushing(), "crush-solids-3d", {"bricks": across}, {"bricks": bricks}
+    recipe, options = Recipe.load(recipe), {"cells": [cells] * d.dim, "strain": strain}
+    own, slower = run_slow_enough(engine, d, recipe, solid, **options, **own_size)
     row = {"cell": name, "dim": d.dim, "cells": cells, "across": across, "bricks_across": bricks,
-           "elements": own.health["elements" if flat else "bricks"],
+           "elements": own.health["elements" if flat else "triangles" if thin else "bricks"],
            "seconds_own": round(time.perf_counter() - began), "recipe": recipe.version,
            "times_slower": round(recipe.settings["speed"] / slower["speed"], 2) if slower else 1}  # fmt: skip
     began, (x, y) = time.perf_counter(), (own.history["strain"], own.history["stress_MPa"])
@@ -52,10 +62,10 @@ def one(name: str, cells: int, across: int, bricks: int, strain: float, hours: f
     free = float(x[np.argmax(touch)]) if touch.any() else float(x[-1])
     try:
         if flat:
-            other = run_calculix(model_of(d, solid, recipe, across=bricks, **options), seconds=3600 * hours)
+            other = run_calculix(model_of(d, solid, recipe, **options, **size), seconds=3600 * hours)
         else:
-            model = space_model(d, solid, recipe, bricks=bricks, **options)
-            row["elements_calculix"] = len(model.bricks)
+            model = space_model(d, solid, recipe, **options, **size)
+            row["elements_calculix"] = len(model.elements)
             other = crush_with_calculix(model, seconds=3600 * hours)
     except RefereeError as problem:
         return row | {"problem": str(problem)[:300]}
@@ -76,7 +86,7 @@ def one(name: str, cells: int, across: int, bricks: int, strain: float, hours: f
 def run(a: argparse.Namespace) -> None:
     with a.out.open("a", encoding="utf-8") as f:
         for name in a.cells:
-            row = one(name, a.block, a.across, a.bricks, a.strain, a.hours)
+            row = one(name, a.block, a.across, a.bricks, a.triangles, a.strain, a.hours)
             print("RESULT " + json.dumps(row), flush=True)
             f.write("RESULT " + json.dumps(row) + "\n")
 
@@ -103,6 +113,7 @@ def main() -> None:
     c.add_argument("--block", type=int, default=1, help="cells in each direction")
     c.add_argument("--across", type=int, default=6, help="elements across the thinnest wall in our own engine")
     c.add_argument("--bricks", type=int, default=4, help="bricks across the thinnest wall in CalculiX")
+    c.add_argument("--triangles", type=float, default=2.0, help="for thin smooth walls: their size over the thickness")
     c.add_argument("--strain", type=float, default=0.25)
     c.add_argument("--hours", type=float, default=1.0)
     c.set_defaults(act=run)

@@ -104,16 +104,32 @@ TESTS = {
     "tracks/waves.py": ["waves"],
     "submission.py": ["targets_and_energy", "submission_check"],
     "exchange.py": ["exchange"],
+    "exchange_space.py": ["exchange_space"],
+    "guess/__init__.py": ["guess", "strut_numbers"],
     "guess/network.py": ["guess"],
     "guess/numbers.py": ["guess"],
+    "guess/struts.py": ["strut_numbers"],
+    "geometry/trusses.py": ["trusses"],
+    "teacher.py": ["teacher"],
 }
 QUICK = "design struts readers equations raster metrics stats frames cards tracks testdata checks quads planted".split()
 SLOW = (
     "curves families modes defects stability_track waves size reuse graded cracks prediction targets_and_energy "
     "crushing_track stiffness_engines fast_engine crushing_engine strut_engine shell_engine solid_engine exchange "
-    "guess own_cell submission_check yaml_files website validation assistant cli examples docs"
+    "exchange_space guess strut_numbers trusses teacher baselines own_cell submission_check yaml_files website "
+    "validation assistant cli examples studies docs"
 ).split()
-PHYSICS = ("engines/", "geometry/", "metrics/", "stats/", "tracks/", "defects/", "guess/", "prediction.py")
+PHYSICS = (
+    "engines/",
+    "geometry/",
+    "metrics/",
+    "stats/",
+    "tracks/",
+    "defects/",
+    "guess/",
+    "prediction.py",
+    "teacher.py",
+)
 """Folders with calculations. The others hold formats, readers, checks and cards."""
 
 SWAPS: dict[type, type] = {

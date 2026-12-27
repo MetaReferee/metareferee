@@ -262,7 +262,7 @@ def do_guess(a: argparse.Namespace) -> int:
 def do_export(a: argparse.Namespace) -> int:
     from metareferee.core.cards_in import Material
 
-    design, solid, kind = _read(a.file, a), Material.load(a.material), "elements"
+    design, solid = _read(a.file, a), Material.load(a.material)
     options: dict[str, Any] = {"cells": [a.cells] * design.dim, "support": a.support}
     if design.dim == 3:
         from metareferee.exchange_space import calculix_space, space_model
@@ -275,7 +275,7 @@ def do_export(a: argparse.Namespace) -> int:
         if a.across:
             options["bricks"] = a.across
         block = space_model(design, solid, strain=a.strain, **options)
-        text, count, kind = calculix_space(block), len(block.bricks), "bricks"
+        text, count = calculix_space(block), len(block.elements)
     else:
         from metareferee.exchange import model_of, write
 
@@ -287,7 +287,7 @@ def do_export(a: argparse.Namespace) -> int:
         text, count = write(model, a.to), len(model.quads)
     out = pathlib.Path(a.out or pathlib.Path(a.file).with_suffix(".k" if a.to == "lsdyna" else ".inp").name)
     out.write_text(text, encoding="ascii")
-    print(f"Saved {count} {kind} for {a.to} as {out}")
+    print(f"Saved {count} elements for {a.to} as {out}")
     return 0
 
 

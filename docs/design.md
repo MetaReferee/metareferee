@@ -218,7 +218,7 @@ The engine passes exact tests for stretching, bending, buckling and yielding of 
 
 Thick struts and thick walls are neither beams nor thin sheets. The recipe `crush-solids-3d` fills them with small **bricks**. It also accepts designs that are given as voxels, which are small cubes that are either full or empty. The test squeezes 2 × 2 × 2 cells by up to 50%. It takes from minutes to many hours, because such a block can have several hundred thousand bricks.
 
-First, the program divides the cell into equal cubes and keeps those inside of the solid. Such a body has steps like a staircase. Then every node of the surface slides towards the true surface, as far as the bricks keep a good shape. The share of solid is exactly the one of the design.
+First, the program divides the cell into equal cubes and keeps those inside of the solid. Such a body has steps like a staircase. Then every node of the surface slides towards the true surface, as far as the bricks keep a good shape. The share of solid stays close to the one of the design: within about 2% in ten lattices that we checked.
 
 | Rule | Reason |
 | --- | --- |

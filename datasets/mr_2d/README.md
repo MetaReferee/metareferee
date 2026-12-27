@@ -15,11 +15,13 @@ You can use it to train a program that predicts curves or proposes patterns, to 
 
 | File | Contents |
 | --- | --- |
+| `cells.csv` | A plain table for spreadsheets: one row for each cell with its solid share, stiffness, energy, plateau and the stress at every percent of compression. It holds no pictures. |
 | `house-plastic-1.npz` | 4,998 cells with the "coarse" test, which is close to the official one. Two cells have no curve: the mesh of one was faulty (Voronoi 857), and the test of the other one took too long (re-entrant 306). |
 | `house-plastic-1-rough.npz` | All 5,000 cells with a very rough and quick test. It feeds the [fast guesser](../../training/fast_guesser). |
 | `house-plastic-1-more.npz` | 24,536 further cells of the same families with the very rough test only. A program can learn from them before it learns from the better curves. Their quick numbers are in the column `numbers`. |
 | `numbers.npz` | 38 quick numbers for each of the 5,000 cells, such as its stiffness and the thickness of its walls. [numbers.py](../../src/metareferee/guess/numbers.py) explains them. |
 | `split.json` | Which cells may be used for training, for tuning and for testing |
+| `croissant.json` | A description of the data set for machines, in the format [Croissant](https://docs.mlcommons.org/croissant) |
 | `target_cells.json` | The cells whose curves serve as wanted curves in Track T. They belong to the tuning and testing parts. |
 
 A `.npz` file is a packed set of tables. Python reads it with one command, and no program code hides in it:
@@ -120,6 +122,7 @@ python datasets/mr_2d/generate.py run --part 1/160 --each 1000 >> lines.txt     
 python datasets/mr_2d/generate.py collect lines.txt out                         # put all parts together
 python datasets/mr_2d/split.py out/house-plastic-1.npz split.json
 python datasets/mr_2d/describe.py                                               # the facts of this page
+python tools/describe_data.py mr_2d                                             # cells.csv and croissant.json
 ```
 
 Our own runs are listed in [RUNS](../../project/RUNS/README.md).
