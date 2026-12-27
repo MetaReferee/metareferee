@@ -37,7 +37,7 @@ AT = np.linspace(0, STRAIN, 251)
 LIMITS = {"median": 0.03, "single": 0.08, "enough": 19}
 
 
-def one(cell: str, engine: str, hours: float) -> None:
+def one(cell: str, engine: str, hours: float, bricks: int = 0) -> None:
     material, name = cell.split(":")
     lattice, density = name.rsplit("-", 1)
     design, solid = textbook(lattice, density=int(density) / 100, cell_mm=1.0), Material.load(f"house-{material}-1")
@@ -45,7 +45,7 @@ def one(cell: str, engine: str, hours: float) -> None:
     options = {
         "cells": [1, 1, 1],
         "strain": STRAIN,
-        "bricks": BRICKS["walls" if isinstance(design.shape, Surface) else "struts"],
+        "bricks": bricks or BRICKS["walls" if isinstance(design.shape, Surface) else "struts"],
     }
     slower: dict = {}
     if engine == ENGINES[0]:
@@ -67,6 +67,7 @@ def one(cell: str, engine: str, hours: float) -> None:
         "outcome": r.outcome,
         "reason": r.reason,
         "recipe": recipe.version,
+        "bricks_across": options["bricks"],
         "strain_reached": round(float(x[-1]), 5),
         "seconds": round(time.perf_counter() - began),
         "touch": round(touch, 4),
@@ -80,7 +81,7 @@ def one(cell: str, engine: str, hours: float) -> None:
 def run(a: argparse.Namespace) -> None:
     for cell in a.cells:
         for engine in a.engines:
-            one(cell, engine, a.hours)
+            one(cell, engine, a.hours, a.bricks)
 
 
 def behind(own: np.ndarray, second: np.ndarray, touch: float, end: float) -> float:
@@ -148,6 +149,7 @@ def main() -> None:
     c.add_argument("--cells", nargs="+", default=CELLS, metavar="MATERIAL:LATTICE")
     c.add_argument("--engines", nargs="+", default=list(ENGINES), choices=ENGINES)
     c.add_argument("--hours", type=float, default=5.5, help="time limit for one run of the second program")
+    c.add_argument("--bricks", type=int, default=0, help="bricks across the thinnest part, for an extra finer mesh")
     c.set_defaults(act=run)
     c = sub.add_parser("report")
     c.add_argument("out")

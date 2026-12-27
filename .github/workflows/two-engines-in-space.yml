@@ -16,6 +16,9 @@ on:
       hours:
         description: Time limit for one run of the second program
         default: "5.2"
+      bricks:
+        description: Bricks across the thinnest part. 0 means the mesh of the plan.
+        default: "0"
 
 permissions:
   contents: read
@@ -42,6 +45,7 @@ jobs:
         env:
           CELLS: ${{ matrix.cells }}
           HOURS: ${{ inputs.hours }}
+          BRICKS: ${{ inputs.bricks }}
           OMP_NUM_THREADS: "4"
           MKL_NUM_THREADS: "4"
-        run: python studies/two_engines_in_space/run.py run --hours "$HOURS" --cells $CELLS
+        run: python studies/two_engines_in_space/run.py run --hours "$HOURS" --bricks "$BRICKS" --cells $CELLS
