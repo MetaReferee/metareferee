@@ -38,7 +38,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SEED, GROUPS, SETS = 20261228, 12, ("A", "B")
 ALONG = (4, 6, 9, 12)
 """Beams along the shortest strut."""
-ACROSS, STRAIN = 5, np.linspace(0, 0.5, 101)
+ACROSS, FINER, STRAIN = 5, 8, np.linspace(0, 0.5, 101)
 CORNERS = (0.5, 0.7, 0.85)
 """Candidates for the moment at which two struts of the same joint touch (PLAN.md, addition)."""
 
@@ -148,20 +148,44 @@ def lines(path: str) -> list[dict]:
     ]
 
 
+def fine_curves(rows: list[dict], sets: str, against: str) -> dict[tuple[str, str, int], np.ndarray]:
+    """The curves that count as the truth for each lattice of these sets (PLAN.md, third addition).
+
+    against="bricks": five bricks across each strut. against="estimate": where ever smaller bricks would end. The error
+    of small bricks falls with the square of their size, so this is the curve of eight bricks plus 25/39 of the step
+    from five to eight. A lattice without eight bricks gets the middle correction of all others at each strain.
+    """
+    found: dict[str, dict[tuple[str, str, int], np.ndarray]] = {}
+    for r in rows:
+        if r["set"] in sets and r["method"].endswith("bricks") and r["strain_reached"] >= 0.2:
+            found.setdefault(r["method"], {})[r["set"], r["family"], r["number"]] = np.array(r["stress_MPa"])
+    coarse, fine = found.get(f"{ACROSS} bricks", {}), found.get(f"{FINER} bricks", {})
+    if against == "bricks":
+        return coarse
+    out, share, step = {}, [], 1 / ((FINER / ACROSS) ** 2 - 1)
+    for key in sorted(coarse.keys() & fine.keys()):
+        n = min(len(coarse[key]), len(fine[key]))
+        y, z = coarse[key][:n], fine[key][:n]
+        out[key] = z + step * (z - y)
+        share.append(out[key] / np.where(y > 0, y, 1.0))
+    # the correction at each strain, from all lattices that reach it; the first point has no stress
+    middle = [1.0]
+    for i in range(1, len(STRAIN)):
+        some = [s[i] for s in share if len(s) > i]
+        middle.append(float(np.median(some)) if some else middle[-1])
+    return {key: out.get(key, y * np.array(middle[: len(y)])) for key, y in coarse.items()}
+
+
 def choose(a: argparse.Namespace) -> None:
     """The distance of every combination from the bricks, for the lattices of one set."""
-    truth = {
-        (r["family"], r["number"]): r
-        for r in lines(a.lines)
-        if r["set"] == a.set and r["method"] == f"{ACROSS} bricks" and r["strain_reached"] >= 0.2
-    }
+    truth = {key[1:]: y for key, y in fine_curves(lines(a.lines), a.set, a.against).items()}
     names = ("root", "twist", "fold", "corner", "along")
     rows, table = [], collections.defaultdict(list)
     for r in lines(a.candidates):
         fine = truth.get((r["family"], r["number"]))
         if r["set"] != a.set or fine is None:
             continue
-        y, z = np.array(fine["stress_MPa"]), np.array(r.get("stress_MPa", ()))
+        y, z = fine, np.array(r.get("stress_MPa", ()))
         n = min(len(y), len(z))
         whole = r["outcome"] == "completed" and n > 2
         distance = curve_error(z[:n], y[:n]) if whole else 1.0
@@ -173,11 +197,11 @@ def choose(a: argparse.Namespace) -> None:
         table[tuple(r[k] for k in names)].append((distance, energy, r.get("seconds", np.nan)))
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    with (out / f"candidates_{a.set}.csv").open("w", newline="", encoding="utf-8") as f:
+    with (out / f"candidates_{a.set}_{a.against}.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
-    print(len(truth), "lattices of set", a.set, "with a fine calculation")
+    print(len(truth), "lattices of set", a.set, "with a fine calculation, compared with", a.against)
     print(
         " ".join(f"{k:>6}" for k in names),
         "| lattices | distance: middle, nine in ten, largest | energy: middle, range | time",
@@ -269,6 +293,7 @@ def main() -> None:
     c.add_argument("--set", choices=SETS, default="A")
     c.add_argument("--lines", required=True)
     c.add_argument("--candidates", required=True)
+    c.add_argument("--against", choices=("bricks", "estimate"), default="estimate", help="what counts as the truth")
     c.set_defaults(act=choose)
     a = p.parse_args()
     a.act(a)

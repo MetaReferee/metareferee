@@ -66,3 +66,22 @@ def test_the_energy_of_a_test_that_ends_early():
     assert np.isclose(run.energy_of(whole), 0.8)
     assert np.isclose(run.energy_of({"stress_MPa": [2.0] * 60, "strain_reached": 0.295}), 0.8)
     assert np.isnan(run.energy_of({"stress_MPa": [2.0] * 20, "strain_reached": 0.1}))
+
+
+def test_where_ever_smaller_bricks_would_end():
+    """The error of made-up bricks falls with the square of their size, so the estimate must hit the true curve."""
+    run, strain = program("random_struts"), np.linspace(0, 0.5, 101)
+    true = {number: number * (strain + strain**2) for number in (1, 2, 3)}
+
+    def row(which, number, bricks, end=101):
+        stress = true[number] * (1 + 2 / bricks**2)
+        return {"set": which, "family": "cubic", "number": number, "method": f"{bricks} bricks", "strain_reached": 0.5,
+                "stress_MPa": stress[:end].tolist()}  # fmt: skip
+
+    # the second lattice stops early with small bricks, and the third one has none
+    rows = [row("A", 1, 5), row("A", 1, 8), row("A", 2, 5), row("A", 2, 8, 61), row("A", 3, 5), row("B", 3, 8)]
+    found = run.fine_curves(rows, "A", "estimate")
+    assert {key[2]: len(y) for key, y in found.items()} == {1: 101, 2: 61, 3: 101}
+    assert all(np.allclose(y, true[key[2]][: len(y)]) for key, y in found.items())
+    plain = run.fine_curves(rows, "A", "bricks")
+    assert np.allclose(plain["A", "cubic", 1], 1.08 * true[1]) and not run.fine_curves(rows, "B", "bricks")
