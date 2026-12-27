@@ -8,7 +8,7 @@ summary: A lattice in space with thick struts or walls, or any solid given by vo
 materials: [house-plastic-1, house-rubber-1, house-steel-1]   # one card per material, the first one is the default
 sampling_points: 101
 settings:
-  engine: solid-crush           # small bricks; no second engine for this test exists so far
+  engine: solid-crush           # small bricks; the plug-in metareferee-engine-fedoo can check single cells
   cells: [2, 2, 2]              # copies along every edge that move together as one repeating block
   strain: 0.5
   side: free                    # the average sideways stress is zero

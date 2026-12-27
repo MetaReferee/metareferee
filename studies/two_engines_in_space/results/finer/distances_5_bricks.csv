@@ -1,0 +1,3 @@
+material,lattice,bricks,distance,distance_behind_first_contact,first_contact_at,second_program_reached,energy_ratio,slower,minutes_own,minutes_second,reason
+plastic,simple-cubic-20,1048,0.0212,0.02352,0.1604,0.46212,1.0123,False,0.2,15.0,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)
+plastic,diamond-struts-20,3358,0.00324,0.00266,0.2433,0.44133,1.00062,False,0.6,15.7,No balance of forces was found: Current time step is inferior to the specified minimal time step (dt_min)

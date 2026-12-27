@@ -84,7 +84,7 @@ def exact(a: argparse.Namespace) -> None:
         row = {"part": "exact", "lattice": lattice, "density": density}
         for size in a.sizes:
             x, elements, _ = exact_struts.tetrahedra(lines, radius, size)
-            row["exact"], row["tetrahedra"] = exact_struts.stiffness_of_tetrahedra(x, elements), len(elements)
+            row["exact"], row["tetrahedra"] = exact_struts.stiffness_of_an_eighth(x, elements), len(elements)
             print("RESULT " + json.dumps(row | {"size": size}), flush=True)
 
 

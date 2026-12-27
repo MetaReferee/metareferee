@@ -1,0 +1,3 @@
+material,lattice,bricks,distance,distance_behind_first_contact,first_contact_at,second_program_reached,energy_ratio,slower,minutes_own,minutes_second,reason
+plastic,simple-cubic-20,416,0.0585,0.06347,0.1818,0.5,1.05478,False,0.2,3.5,
+plastic,diamond-struts-20,1574,0.00629,0.00532,0.2568,0.5,1.00683,False,0.3,5.0,

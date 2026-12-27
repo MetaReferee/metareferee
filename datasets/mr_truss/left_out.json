@@ -1,0 +1,374 @@
+[
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 12,
+  "reason": "The energy account of the test is wrong by 5.9%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 53,
+  "reason": "The energy account of the test is wrong by 4.2%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 95,
+  "reason": "The energy account of the test is wrong by 49.6%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 185,
+  "reason": "The energy account of the test is wrong by 4.0%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 207,
+  "reason": "The energy account of the test is wrong by 5.9%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 220,
+  "reason": "The energy account of the test is wrong by 36.0%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 233,
+  "reason": "The energy account of the test is wrong by 16.6%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 279,
+  "reason": "The energy account of the test is wrong by 74.3%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 330,
+  "reason": "The energy account of the test is wrong by 8.6%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 346,
+  "reason": "The energy account of the test is wrong by 46.9%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 385,
+  "reason": "The energy account of the test is wrong by 75.8%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 406,
+  "reason": "The energy account of the test is wrong by 5.2%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 486,
+  "reason": "The calculation became unstable."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 502,
+  "reason": "The calculation became unstable."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 547,
+  "reason": "The energy account of the test is wrong by 10.8%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 650,
+  "reason": "The energy account of the test is wrong by 8.0%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 716,
+  "reason": "The energy account of the test is wrong by 140.7%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 744,
+  "reason": "The energy account of the test is wrong by 8.2%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 772,
+  "reason": "The energy account of the test is wrong by 2.2%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 778,
+  "reason": "The energy account of the test is wrong by 3.4%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 804,
+  "reason": "The energy account of the test is wrong by 65.3%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 813,
+  "reason": "The calculation became unstable."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 936,
+  "reason": "The energy account of the test is wrong by 21.1%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 943,
+  "reason": "The energy account of the test is wrong by 11.7%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 955,
+  "reason": "The energy account of the test is wrong by 3.1%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 979,
+  "reason": "The calculation became unstable."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 995,
+  "reason": "The energy account of the test is wrong by 40.8%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1010,
+  "reason": "The energy account of the test is wrong by 19.1%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1142,
+  "reason": "The energy account of the test is wrong by 5.8%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1286,
+  "reason": "The energy account of the test is wrong by 44.7%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1329,
+  "reason": "The energy account of the test is wrong by 37.4%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1385,
+  "reason": "The energy account of the test is wrong by 40.3%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1395,
+  "reason": "The energy account of the test is wrong by 29.0%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1416,
+  "reason": "The energy account of the test is wrong by 8.8%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1440,
+  "reason": "The energy account of the test is wrong by 4.2%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1451,
+  "reason": "The energy account of the test is wrong by 9.2%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1494,
+  "reason": "The energy account of the test is wrong by 16.1%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1572,
+  "reason": "The energy account of the test is wrong by 2.9%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1679,
+  "reason": "The energy account of the test is wrong by 2.7%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1702,
+  "reason": "The energy account of the test is wrong by 34.6%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1733,
+  "reason": "The energy account of the test is wrong by 18.8%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1740,
+  "reason": "The energy account of the test is wrong by 26.6%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1754,
+  "reason": "The energy account of the test is wrong by 9.9%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1881,
+  "reason": "The energy account of the test is wrong by 67.5%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1889,
+  "reason": "The energy account of the test is wrong by 7.7%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1902,
+  "reason": "The energy account of the test is wrong by 26.8%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 1974,
+  "reason": "The energy account of the test is wrong by 7.6%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 2219,
+  "reason": "The energy account of the test is wrong by 6.4%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 2290,
+  "reason": "The energy account of the test is wrong by 4.1%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 2382,
+  "reason": "The energy account of the test is wrong by 3.8%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "cubic",
+  "number": 2423,
+  "reason": "The energy account of the test is wrong by 6.7%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 83,
+  "reason": "The energy account of the test is wrong by 4.5%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 718,
+  "reason": "The energy account of the test is wrong by 49.0%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 865,
+  "reason": "The energy account of the test is wrong by 25.8%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 1504,
+  "reason": "The energy account of the test is wrong by 7.2%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 1567,
+  "reason": "The energy account of the test is wrong by 5.2%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 1874,
+  "reason": "The energy account of the test is wrong by 4.0%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 1940,
+  "reason": "The energy account of the test is wrong by 4.0%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 2000,
+  "reason": "The energy account of the test is wrong by 4.1%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 2071,
+  "reason": "The energy account of the test is wrong by 5.4%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 2177,
+  "reason": "The energy account of the test is wrong by 10.1%."
+ },
+ {
+  "material": "house-plastic-1",
+  "family": "mirrored",
+  "number": 2498,
+  "reason": "The energy account of the test is wrong by 2.8%."
+ }
+]

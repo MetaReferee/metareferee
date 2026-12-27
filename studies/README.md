@@ -7,8 +7,9 @@ Each folder answers one question. It holds a page with the answer, the program a
 | [Does the crushing test agree with a measured one?](holes_in_rubber) | Yes, for rubber sheets with holes. The point where the holes change their pattern lies within 20% of the measured one in all six tests. |
 | [Do printing flaws change which lattice is the stiffest?](imperfect_lattices) | Often, if the lead is below 5%. Hardly ever, if it is above 10%. |
 | [Do both crushing engines and two meshes agree on 20 plane cells?](plane_calibration) | The engines differ by 1.4% in a typical cell, but by 20% in one cell that folds in several ways. It took four repairs to get there. |
+| [Do two separate crushing programs agree for lattices in space?](two_engines_in_space) | Nearly always: in 18 of 20 designs, one fewer than planned. In a typical design, the curves are 1.1% apart. The other two need a finer mesh. The study led us to two errors in our own program. |
 | [Do two separate crushing programs agree in three materials?](two_engines_three_materials) | In 57 of 60 designs. In a typical design, the curves are 2.9% apart. The study also showed that our test was too fast for light cells of steel. With the corrected recipe, it is 58 designs. |
-| [Is a stiff cell also good at taking in energy?](stiffness_and_crushing) | Only in part. Of two plane cells with the same weight, the stiffer one takes in more energy in 72% of all pairs. But the stiffest tenth holds only a third of the tenth that takes in the most energy. |
+| [Is a stiff cell also good at taking in energy?](stiffness_and_crushing) | Only in part. Of two plane cells with the same weight, the stiffer one takes in more energy in 72% of all pairs. But the stiffest tenth holds only a third of the tenth that takes in the most energy. For lattices of struts in space, it is 78% of the pairs, and the stiffest tenth holds only a seventh of the best tenth. |
 | [How much does "best of many" flatter a method?](best_of_many) | A lot. A program without any skill looks as good as an expert with one try, if it may show the best of about 160 proposals. |
 | [Does the crushing result depend on the speed of the test and on the contact?](speed_and_contact) | Hardly: at half the speed, the curve changes by at most 1.8%. An earlier recipe failed this test. |
 | [How much do the rules of a crushing test change its result?](rules_matter) | The number of cells matters most. In eleven of 19 cells, a block of 2 × 2 cells takes in 34% to 86% less energy than a single repeating cell. |
@@ -17,6 +18,7 @@ Each folder answers one question. It holds a page with the answer, the program a
 | [Are the best cells fragile?](fragile_winners) | We see no sign of it. Small flaws take 0.9% from a typical winner and 1.3% from an ordinary cell, and 38 of 40 winners stay in the best tenth. |
 | [Do the two crushing engines agree when everything is included?](engine_comparison) | Outdated, replaced by the study of 20 plane cells |
 | [Do three separate programs give the same crushing curves?](crushing_comparison) | Within 0.1% to 2.7% for four cells |
+| [How far is the quick test for lattices of struts from a much finer calculation?](random_struts/PLAN.md) | Planned on 27 December 2026 with 48 random lattices. The calculations are running. |
 | [How well can beams describe a lattice of struts when it is crushed?](strut_joints) | Well enough for a quick look: the curves lie 6% to 25% from a much finer calculation. Struts shorter than four diameters must not be treated as beams. |
 | [How many cubes does the stiffness calculation need?](stiffness_resolution) | With 10 across the thinnest strut, the error stays below about 5% |
 

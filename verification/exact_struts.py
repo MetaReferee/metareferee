@@ -7,8 +7,10 @@
     python verification/exact_struts.py report verification/exact_struts_lines.txt         a table of all crushing tests
 
 Our bricks follow round struts only roughly, and the sharp lines where struts meet are the hardest places. So this check
-uses a completely different way. The program Gmsh draws the struts exactly and fills them with curved tetrahedra. All
-lattices here have mirror planes, so an eighth of the cell is enough: its borders stay flat, and nothing has to repeat.
+uses a completely different way. The program Gmsh draws the struts exactly and fills them with curved tetrahedra. Eight
+lattices have mirror planes, so an eighth of the cell is enough: its borders stay flat, and nothing has to repeat. The
+diamond lattice has no such planes. There, the whole cell is drawn, and each place on one side of the cell moves like
+the same place on the opposite side.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from typing import Any
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spl
+from scipy.spatial import cKDTree
 
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design, Struts
@@ -35,6 +38,9 @@ from metareferee.geometry.library import textbook
 from metareferee.metrics.curves import curve_error
 
 LATTICES = [f"{name}-{share}" for name in ("body-centred", "kelvin", "octet", "simple-cubic") for share in (10, 20)]
+WHOLE = ["diamond-struts-10", "diamond-struts-20"]
+MOVED = np.array([0.22, 0.03, 0.17])
+"""The whole cell is cut out at another place, so that no side of it runs through a joint."""
 POISSON = 0.3
 
 
@@ -50,7 +56,7 @@ def eighth(d: Design) -> tuple[np.ndarray, float]:
     """The middle lines of all struts that reach into an eighth of the cell, and their radius."""
     s = d.shape
     assert isinstance(s, Struts)
-    radius, found = float(s.radius_mm[0]), {}
+    radius = float(s.radius_mm[0])
     if not np.allclose(s.radius_mm, radius):
         raise ValueError("All struts must have the same radius.")
     first, last = s.nodes_fraction[s.start], s.nodes_fraction[s.end] + s.shift
@@ -58,16 +64,32 @@ def eighth(d: Design) -> tuple[np.ndarray, float]:
     for d_ in range(3):
         if {tuple(np.round(np.where(np.arange(3) == d_, -1, 1) * np.array(m) % 1, 6) % 1) for m in middle} != middle:
             raise ValueError("This lattice has no mirror planes, so an eighth of it is not enough.")
-    for step in itertools.product((-1, 0, 1), repeat=3):
+    return inside(first, last, radius, 0.5), radius
+
+
+def whole(d: Design) -> tuple[np.ndarray, float]:
+    """The middle lines of all struts that reach into the whole cell, and their radius."""
+    s = d.shape
+    assert isinstance(s, Struts)
+    radius = float(s.radius_mm[0])
+    return inside(s.nodes_fraction[s.start] + MOVED, s.nodes_fraction[s.end] + s.shift + MOVED, radius, 1.0), radius
+
+
+def inside(first: np.ndarray, last: np.ndarray, radius: float, side: float) -> np.ndarray:
+    """All struts of the endless lattice that reach into a cube with this side."""
+    found = {}
+    for step in itertools.product((-2, -1, 0, 1, 2), repeat=3):
         for a, b in zip(first + step, last + step):
             line = a + np.linspace(0, 1, 80)[:, None] * (b - a)
-            if np.linalg.norm(line - np.clip(line, 0, 0.5), axis=1).min() < 1.05 * radius:
+            if np.linalg.norm(line - np.clip(line, 0, side), axis=1).min() < 1.05 * radius:
                 found[tuple(sorted((tuple(np.round(a, 6)), tuple(np.round(b, 6)))))] = (a, b)
-    return np.array(list(found.values())), radius
+    return np.array(list(found.values()))
 
 
-def tetrahedra(lines: np.ndarray, radius: float, size: float) -> tuple[np.ndarray, np.ndarray, float]:
-    """Nodes, curved tetrahedra with ten nodes each, and the exact volume of an eighth of the cell."""
+def tetrahedra(
+    lines: np.ndarray, radius: float, size: float, side: float = 0.5
+) -> tuple[np.ndarray, np.ndarray, float]:
+    """Nodes, curved tetrahedra with ten nodes each, and the exact volume of the solid in a cube with this side."""
     import gmsh
 
     gmsh.initialize()
@@ -77,8 +99,8 @@ def tetrahedra(lines: np.ndarray, radius: float, size: float) -> tuple[np.ndarra
         balls = {tuple(np.round(p, 6)) for line in lines for p in line}
         parts = [(3, draw.addCylinder(*a, *(b - a), radius)) for a, b in lines]
         parts += [(3, draw.addSphere(*p, radius)) for p in sorted(balls)]
-        whole, _ = draw.fuse(parts[:1], parts[1:])
-        out, _ = draw.intersect(whole, [(3, draw.addBox(0, 0, 0, 0.5, 0.5, 0.5))])
+        solid, _ = draw.fuse(parts[:1], parts[1:])
+        out, _ = draw.intersect(solid, [(3, draw.addBox(0, 0, 0, side, side, side))])
         draw.synchronize()
         for name, value in (("MeshSizeMax", size * radius), ("MeshSizeMin", size * radius / 4), ("ElementOrder", 2),
                             ("HighOrderOptimize", 1)):  # fmt: skip
@@ -133,7 +155,7 @@ def assembled(parts: np.ndarray, nodes: np.ndarray, count: int) -> tuple[sp.csr_
     return sp.csr_matrix((parts.ravel(), (rows, columns)), (3 * count, 3 * count)), place
 
 
-def stiffness_of_tetrahedra(x: np.ndarray, elements: np.ndarray) -> float:
+def table_of_tetrahedra(x: np.ndarray, elements: np.ndarray) -> sp.csr_matrix:
     a, b = (5 - np.sqrt(5)) / 20, (5 + 3 * np.sqrt(5)) / 20
     parts = np.zeros((len(elements), 30, 30))
     corner = np.array([[-1, 1, 0, 0], [-1, 0, 1, 0], [-1, 0, 0, 1]], float)
@@ -146,7 +168,11 @@ def stiffness_of_tetrahedra(x: np.ndarray, elements: np.ndarray) -> float:
         turn = np.einsum("ka,eai->eki", slope, x[elements])
         now = strains(np.linalg.solve(turn, np.broadcast_to(slope, (len(elements), 3, 10))))
         parts += np.einsum("e,eki,kl,elj->eij", np.linalg.det(turn) / 24, now, law(), now, optimize=True)
-    table, _ = assembled(parts, elements, len(x))
+    return assembled(parts, elements, len(x))[0]
+
+
+def stiffness_of_an_eighth(x: np.ndarray, elements: np.ndarray) -> float:
+    table = table_of_tetrahedra(x, elements)
     # no node leaves its mirror plane, apart from the even strain of the whole cell
     even = np.stack([np.where(np.arange(3 * len(x)) % 3 == d, x.ravel(), 0) for d in range(3)], 1)
     free = np.flatnonzero((np.abs(x) > 1e-7).ravel() & (np.abs(x - 0.5) > 1e-7).ravel())
@@ -154,6 +180,53 @@ def stiffness_of_tetrahedra(x: np.ndarray, elements: np.ndarray) -> float:
     push = table @ even[:, 2]
     move = ways @ solved((ways.T @ table @ ways).tocsr(), -(ways.T @ push)) + even[:, 2]
     return float(move @ (table @ move)) / 0.5**3
+
+
+def flat(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return np.asarray(a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0])
+
+
+def repeated(x: np.ndarray, elements: np.ndarray) -> sp.csr_matrix:
+    """How all nodes follow from those that move freely, if each side of the cell moves like the opposite one.
+
+    The nodes on both sides lie at different places. So a node moves like the same place on the opposite side, which
+    lies between the six nodes of a triangle.
+    """
+    n, way = len(x), sp.identity(len(x), format="csr")
+    sides = ((0, 1, 2, 4, 5, 6), (0, 1, 3, 4, 9, 7), (1, 2, 3, 5, 8, 9), (0, 2, 3, 6, 8, 7))
+    faces = np.concatenate([elements[:, list(some)] for some in sides])
+    for d in range(3):
+        left, right = faces[(np.abs(x[faces[:, :3], d]) < 1e-7).all(1)], np.flatnonzero(np.abs(x[:, d] - 1) < 1e-7)
+        other = [k for k in range(3) if k != d]
+        corner, p = x[left[:, :3]][:, :, other], x[right][:, None, other]
+        near = cKDTree(corner.mean(1)).query(p[:, 0], k=min(16, len(left)))[1]
+        a, b, c = (corner[near][:, :, k] for k in range(3))
+        second, third = flat(p - a, c - a) / flat(b - a, c - a), flat(b - a, p - a) / flat(b - a, c - a)
+        share = np.stack([1 - second - third, second, third], -1)
+        rows, best = np.arange(len(right)), share.min(-1).argmax(1)
+        share = share[rows, best]
+        weight = np.concatenate([share * (2 * share - 1), 4 * share * np.roll(share, -1, 1)], 1)
+        keep = np.ones(n)
+        keep[right] = 0
+        place = np.repeat(right, 6), left[near[rows, best]].ravel()
+        way = way @ (sp.diags(keep) + sp.csr_matrix((weight.ravel(), place), (n, n)))
+    way = (way @ way).tocsr()  # a place on an edge of the cell passes through two or three sides
+    way.data[np.abs(way.data) < 1e-12] = 0
+    way.eliminate_zeros()
+    return way[:, np.flatnonzero(way.getnnz(0) > 0)]
+
+
+def stiffness_of_a_whole_cell(x: np.ndarray, elements: np.ndarray) -> float:
+    table, n = table_of_tetrahedra(x, elements), len(x)
+    even = np.zeros((3 * n, 6))
+    for column, (i, j) in enumerate(((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))):
+        even[i::3, column] += x[:, j] / 2
+        even[j::3, column] += x[:, i] / 2
+    free = sp.kron(repeated(x, elements), sp.identity(3), format="csr")
+    ways = sp.hstack([free, sp.csr_matrix(even[:, [0, 1, 3, 4, 5]])], format="csr")  # the sides are free
+    push = table @ even[:, 2]
+    move = ways @ solved((ways.T @ table @ ways).tocsr(), -(ways.T @ push)) + even[:, 2]
+    return float(move @ (table @ move))
 
 
 def stiffness_of_bricks(m: BrickMesh, average: float = SolidSettings.average) -> float:
@@ -181,15 +254,17 @@ def stiffness_of_bricks(m: BrickMesh, average: float = SolidSettings.average) ->
 
 
 def limits(a: argparse.Namespace) -> None:
-    out: dict[str, Any] = {}
-    for name in LATTICES:
-        lines, radius = eighth(design(name))
+    out: dict[str, Any] = json.loads(a.file.read_text(encoding="utf-8")) if a.file.exists() else {}
+    for name in a.lattices:
+        all_of_it = name in WHOLE
+        lines, radius = (whole if all_of_it else eighth)(design(name))
         found = []
         for size in a.sizes:
-            x, elements, volume = tetrahedra(lines, radius, size)
-            found.append(stiffness_of_tetrahedra(x, elements))
+            x, elements, volume = tetrahedra(lines, radius, size, 1.0 if all_of_it else 0.5)
+            found.append((stiffness_of_a_whole_cell if all_of_it else stiffness_of_an_eighth)(x, elements))
             print(name, f"size {size}: {len(elements)} tetrahedra, stiffness {found[-1]:.6f}", flush=True)
-        out[name] = {"solid_share": round(8 * volume, 6), "stiffness": [round(v, 7) for v in found]}
+        share = volume if all_of_it else 8 * volume
+        out[name] = {"solid_share": round(share, 6), "stiffness": [round(v, 7) for v in found]}
     out["sizes_over_radius"], out["poisson"] = a.sizes, POISSON
     a.file.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
 
@@ -201,7 +276,7 @@ def table(a: argparse.Namespace) -> None:
     print(
         "| Lattice | " + " | ".join(f"{n} bricks across" for n in a.across) + " |\n| --- |" + " --- |" * len(a.across)
     )
-    for name in LATTICES:
+    for name in a.lattices:
         cells = []
         for across in a.across:
             m = body_mesh(design(name), across, rules)
@@ -303,10 +378,12 @@ def main() -> None:
     sub = p.add_subparsers(required=True)
     c = sub.add_parser("limits")
     c.add_argument("file", type=pathlib.Path)
+    c.add_argument("--lattices", nargs="+", default=LATTICES + WHOLE)
     c.add_argument("--sizes", nargs="+", type=float, default=[0.4, 0.25, 0.18], help="tetrahedra, over the radius")
     c.set_defaults(act=limits)
     c = sub.add_parser("table")
     c.add_argument("file", type=pathlib.Path)
+    c.add_argument("--lattices", nargs="+", default=LATTICES + WHOLE)
     c.add_argument("--across", nargs="+", type=float, default=[3, 4, 5, 6])
     c.set_defaults(act=table)
     c = sub.add_parser("crush")

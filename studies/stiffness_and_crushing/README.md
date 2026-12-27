@@ -6,6 +6,8 @@
 
 A very rough crushing test, which takes about ten seconds, is a far better guide: it puts 94% of the pairs into the right order and finds 83% of the best tenth.
 
+[Lattices of struts in space](#lattices-of-struts-in-space) show the same even more clearly. The stiffer lattice wins in 78% of all pairs, but the stiffest tenth holds only 14% of the best tenth. This is hardly better than blind luck.
+
 ![Left: 247 cells of about the same weight. The energy grows with the stiffness, but the points scatter widely, and many of the best cells are not among the stiffest. Right: how well six quick guesses find the right order and the best tenth. The very rough crushing test is far ahead of all others.](guesses.png)
 
 *Left: one group of cells with about the same weight. Right: averages over all 20 groups, with ranges of 95%.*
@@ -52,11 +54,28 @@ Yes. In the [plan](PLAN.md), we expected that stiffness gets about three quarter
 
 If cells of different weight are compared, the weight alone gets 84% of the pairs right, and stiffness 79%. So a comparison without equal weight mostly tells which cell is heavier.
 
-<!-- space -->
 ## Lattices of struts in space
 
-The same question for 5,000 lattices of struts is being calculated. The answer will follow here.
-<!-- end -->
+We asked the same question for the 4,766 lattices of the data set [MR-Truss](../../datasets/mr_truss).
+
+| Quick guess | Pairs in the right order | Best tenth that is found |
+| --- | --- | --- |
+| Weight alone | 53% | 13% |
+| **Stiffness** | **78%** | **14%** |
+| Stress at which the lattice begins to buckle | 71% | 28% |
+
+*20 groups of about the same weight, which means the true share of solid. The ranges of 95% reach about one percentage point to both sides for the pairs, and three to five points for the best tenth.*
+
+**The stiffest lattices are good, but seldom the best.** Of the stiffest tenth, 93% lie in the better half. Their typical energy is 1.4 times as high as that of a typical lattice of the same weight. The best tenth reaches 1.8 times. The curves show why. Both groups typically bear the same highest stress. But the struts of the stiffest lattices begin to buckle earlier, typically at 1.6% compression instead of 2.5%, and behind the peak, their stress falls to 45% of its highest value. The best lattices keep 55%.
+
+| Family | Stiffness: pairs, best tenth | Buckling stress: pairs, best tenth |
+| --- | --- | --- |
+| Three equal edges (`cubic`) | 76%, 17% | 81%, 38% |
+| Three different edges (`mirrored`) | 78%, 40% | 64%, 36% |
+
+We had expected the same answer as for the plane cells. For the pairs, this was right. For the best tenth, stiffness did worse than we expected.
+
+These curves come from a quick test that treats struts as beams. It is less certain than the test for plane cells ([how much](../../datasets/mr_truss/README.md#the-test)).
 
 ## Limits
 
@@ -68,6 +87,7 @@ The same question for 5,000 lattices of struts is being calculated. The answer w
 
 ```bash
 python studies/stiffness_and_crushing/run.py datasets/mr_2d studies/stiffness_and_crushing/results
+python studies/stiffness_and_crushing/run.py datasets/mr_truss studies/stiffness_and_crushing/results --struts
 ```
 
-This takes about a minute. `results/pairs.csv` holds all numbers with their ranges.
+This takes about a minute. `results/pairs.csv` and `results/pairs_in_space.csv` hold all numbers with their ranges.

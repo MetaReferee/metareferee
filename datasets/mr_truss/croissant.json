@@ -1,0 +1,1124 @@
+{
+ "@context": {
+  "@language": "en",
+  "@vocab": "https://schema.org/",
+  "citeAs": "cr:citeAs",
+  "column": "cr:column",
+  "conformsTo": "dct:conformsTo",
+  "cr": "http://mlcommons.org/croissant/",
+  "rai": "http://mlcommons.org/croissant/RAI/",
+  "data": {
+   "@id": "cr:data",
+   "@type": "@json"
+  },
+  "dataType": {
+   "@id": "cr:dataType",
+   "@type": "@vocab"
+  },
+  "dct": "http://purl.org/dc/terms/",
+  "equivalentProperty": "cr:equivalentProperty",
+  "examples": {
+   "@id": "cr:examples",
+   "@type": "@json"
+  },
+  "extract": "cr:extract",
+  "field": "cr:field",
+  "fileProperty": "cr:fileProperty",
+  "fileObject": "cr:fileObject",
+  "fileSet": "cr:fileSet",
+  "format": "cr:format",
+  "includes": "cr:includes",
+  "isLiveDataset": "cr:isLiveDataset",
+  "jsonPath": "cr:jsonPath",
+  "key": "cr:key",
+  "md5": "cr:md5",
+  "parentField": "cr:parentField",
+  "path": "cr:path",
+  "recordSet": "cr:recordSet",
+  "references": "cr:references",
+  "regex": "cr:regex",
+  "repeated": "cr:repeated",
+  "replace": "cr:replace",
+  "samplingRate": "cr:samplingRate",
+  "sc": "https://schema.org/",
+  "separator": "cr:separator",
+  "source": "cr:source",
+  "subField": "cr:subField",
+  "transform": "cr:transform"
+ },
+ "@type": "sc:Dataset",
+ "name": "MR-Truss",
+ "description": "4,766 random lattices of round struts in space with their stiffness in all directions and the curve of a virtual crushing test. All tests follow the same rules.",
+ "conformsTo": "http://mlcommons.org/croissant/1.0",
+ "citeAs": "MetaReferee contributors, MR-Truss, version 0.1, https://github.com/MetaReferee/metareferee",
+ "creator": {
+  "@type": "sc:Organization",
+  "name": "MetaReferee contributors",
+  "url": "https://github.com/MetaReferee/metareferee"
+ },
+ "datePublished": "2026-12-27",
+ "inLanguage": "en",
+ "keywords": [
+  "mechanical metamaterials",
+  "strut lattices",
+  "trusses",
+  "crushing",
+  "energy absorption"
+ ],
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "rai:dataBiases": "The lattices are random, so really good designs are rare. There is one material only. All lattices have three mirror planes, which leaves out many known designs.",
+ "rai:dataCollection": "All values were calculated with the program MetaReferee and its recipe crush-struts-3d-data. Each strut is a chain of beams. A block of 2 x 2 x 2 cells is pressed together slowly. No measurement and no data of other groups is included.",
+ "rai:dataCollectionMissingData": [
+  "62 lattices were calculated and left out, because their energy account does not close or because the calculation became unstable. The file left_out.json names them. 172 others were lost together with one of the computers and were not calculated again. Their numbers are spread evenly over both families."
+ ],
+ "rai:dataLimitations": "These are calculations and not measurements. Beams are a rough picture of real struts: compared with a much finer calculation, their curves were wrong by up to 25%. The plastic is a simple law without the influence of speed, layers of a print or damage.",
+ "rai:dataPreprocessingProtocol": "One eighth of a cell is drawn at random, and mirror images fill the rest. A lattice is accepted if it is one piece that carries load in all directions, if its struts are at least 4.5 diameters long, if neighbouring struts meet at more than 30 degrees, and if 3% to 12% of it is solid. Lattices with the same pattern of links always belong to the same part of the split.",
+ "rai:dataReleaseMaintenancePlan": "Corrected data gets a new version number. Known errors are listed in https://github.com/MetaReferee/metareferee/blob/main/project/ERRORS.md",
+ "rai:dataSocialImpact": "Better light and protective structures need less material. No value proves that a real product is safe, because the calculations were not compared with printed parts of this plastic.",
+ "rai:dataUseCases": "Training programs that predict the behaviour of strut lattices or propose lattices for a wish, and questions about shape and strength.",
+ "rai:personalSensitiveInformation": "None. The set holds no data about people.",
+ "url": "https://github.com/MetaReferee/metareferee/tree/main/datasets/mr_truss",
+ "version": "0.1.0",
+ "distribution": [
+  {
+   "@type": "cr:FileObject",
+   "@id": "lattices.csv",
+   "name": "lattices.csv",
+   "description": "One row for each cell, for spreadsheets and for programs that do not know numpy",
+   "contentSize": "2132063 B",
+   "contentUrl": "https://raw.githubusercontent.com/MetaReferee/metareferee/main/datasets/mr_truss/lattices.csv",
+   "encodingFormat": "text/csv",
+   "sha256": "37cef559ee394f0c4b950b9a6602e6e57b7261c6063f24e6c9d48ab137241d31"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "house-plastic-1.npz",
+   "name": "house-plastic-1.npz",
+   "description": "All lattices with their stiffness and their curves, as tables for numpy",
+   "contentSize": "6434982 B",
+   "contentUrl": "https://raw.githubusercontent.com/MetaReferee/metareferee/main/datasets/mr_truss/house-plastic-1.npz",
+   "encodingFormat": "application/zip",
+   "sha256": "d49b40b5d97175e098683051fc61f5c4a7fea9459216e0aa5dff9d97919abfab"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "split.json",
+   "name": "split.json",
+   "description": "Which lattices may be used for training, tuning and testing",
+   "contentSize": "26534 B",
+   "contentUrl": "https://raw.githubusercontent.com/MetaReferee/metareferee/main/datasets/mr_truss/split.json",
+   "encodingFormat": "application/json",
+   "sha256": "acab726dc96332aade7d293b7f2ffeacf06d7b8a6acf3f972ac5402853a74564"
+  },
+  {
+   "@type": "cr:FileObject",
+   "@id": "left_out.json",
+   "name": "left_out.json",
+   "description": "62 lattices that are not in the tables, and why",
+   "contentSize": "8769 B",
+   "contentUrl": "https://raw.githubusercontent.com/MetaReferee/metareferee/main/datasets/mr_truss/left_out.json",
+   "encodingFormat": "application/json",
+   "sha256": "b6bb585fad9b146376cabcf7f36fd7d41edb6cce02e99d753de17739003638af"
+  }
+ ],
+ "recordSet": [
+  {
+   "@type": "cr:RecordSet",
+   "@id": "lattices",
+   "name": "lattices",
+   "description": "One row for each of 4766 lattices",
+   "field": [
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/family",
+     "name": "family",
+     "description": "mirrored: an eighth of the cell and its mirror images. cubic: the edges also change places.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "family"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/number",
+     "name": "number",
+     "description": "Number of the lattice in its family",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "number"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/pattern",
+     "name": "pattern",
+     "description": "Which joints are linked. Lattices with the same pattern belong together.",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "pattern"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/part",
+     "name": "part",
+     "description": "train, tune or test",
+     "dataType": "sc:Text",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "part"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/joints",
+     "name": "joints",
+     "description": "Joints in one cell",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "joints"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/struts",
+     "name": "struts",
+     "description": "Struts in one cell",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "struts"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stiffness_MPa",
+     "name": "stiffness_MPa",
+     "description": "Stiffness along the load, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stiffness_MPa"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/energy_40_MJ_per_m3",
+     "name": "energy_40_MJ_per_m3",
+     "description": "Energy taken in up to 40% compression, in megajoules for each cubic metre",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "energy_40_MJ_per_m3"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/plateau_MPa",
+     "name": "plateau_MPa",
+     "description": "Average stress between 20% and 40% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "plateau_MPa"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/jumps",
+     "name": "jumps",
+     "description": "How often the lattice snapped into another shape",
+     "dataType": "sc:Integer",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "jumps"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/true_solid_share",
+     "name": "true_solid_share",
+     "description": "Share of the cell that is solid. Struts overlap at their joints, which counts once.",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "true_solid_share"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/solid_share",
+     "name": "solid_share",
+     "description": "Summed volume of all struts, as a share of the cell. Places where they overlap count twice.",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "solid_share"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/diameter",
+     "name": "diameter",
+     "description": "Diameter of all struts, as a share of the width of the cell",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "diameter"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/buckling_strain",
+     "name": "buckling_strain",
+     "description": "Compression at which a perfect elastic lattice would begin to buckle",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "buckling_strain"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/buckling_MPa",
+     "name": "buckling_MPa",
+     "description": "Stress at which a perfect elastic lattice would begin to buckle, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "buckling_MPa"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/strain_reached",
+     "name": "strain_reached",
+     "description": "Compression at which the test ended",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "strain_reached"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/jump_share",
+     "name": "jump_share",
+     "description": "Share of the test during which the lattice snapped into another shape",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "jump_share"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_01",
+     "name": "stress_01",
+     "description": "Stress at 1% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_01"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_02",
+     "name": "stress_02",
+     "description": "Stress at 2% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_02"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_03",
+     "name": "stress_03",
+     "description": "Stress at 3% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_03"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_04",
+     "name": "stress_04",
+     "description": "Stress at 4% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_04"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_05",
+     "name": "stress_05",
+     "description": "Stress at 5% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_05"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_06",
+     "name": "stress_06",
+     "description": "Stress at 6% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_06"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_07",
+     "name": "stress_07",
+     "description": "Stress at 7% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_07"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_08",
+     "name": "stress_08",
+     "description": "Stress at 8% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_08"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_09",
+     "name": "stress_09",
+     "description": "Stress at 9% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_09"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_10",
+     "name": "stress_10",
+     "description": "Stress at 10% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_10"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_11",
+     "name": "stress_11",
+     "description": "Stress at 11% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_11"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_12",
+     "name": "stress_12",
+     "description": "Stress at 12% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_12"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_13",
+     "name": "stress_13",
+     "description": "Stress at 13% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_13"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_14",
+     "name": "stress_14",
+     "description": "Stress at 14% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_14"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_15",
+     "name": "stress_15",
+     "description": "Stress at 15% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_15"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_16",
+     "name": "stress_16",
+     "description": "Stress at 16% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_16"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_17",
+     "name": "stress_17",
+     "description": "Stress at 17% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_17"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_18",
+     "name": "stress_18",
+     "description": "Stress at 18% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_18"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_19",
+     "name": "stress_19",
+     "description": "Stress at 19% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_19"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_20",
+     "name": "stress_20",
+     "description": "Stress at 20% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_20"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_21",
+     "name": "stress_21",
+     "description": "Stress at 21% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_21"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_22",
+     "name": "stress_22",
+     "description": "Stress at 22% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_22"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_23",
+     "name": "stress_23",
+     "description": "Stress at 23% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_23"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_24",
+     "name": "stress_24",
+     "description": "Stress at 24% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_24"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_25",
+     "name": "stress_25",
+     "description": "Stress at 25% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_25"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_26",
+     "name": "stress_26",
+     "description": "Stress at 26% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_26"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_27",
+     "name": "stress_27",
+     "description": "Stress at 27% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_27"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_28",
+     "name": "stress_28",
+     "description": "Stress at 28% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_28"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_29",
+     "name": "stress_29",
+     "description": "Stress at 29% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_29"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_30",
+     "name": "stress_30",
+     "description": "Stress at 30% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_30"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_31",
+     "name": "stress_31",
+     "description": "Stress at 31% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_31"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_32",
+     "name": "stress_32",
+     "description": "Stress at 32% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_32"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_33",
+     "name": "stress_33",
+     "description": "Stress at 33% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_33"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_34",
+     "name": "stress_34",
+     "description": "Stress at 34% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_34"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_35",
+     "name": "stress_35",
+     "description": "Stress at 35% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_35"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_36",
+     "name": "stress_36",
+     "description": "Stress at 36% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_36"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_37",
+     "name": "stress_37",
+     "description": "Stress at 37% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_37"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_38",
+     "name": "stress_38",
+     "description": "Stress at 38% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_38"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_39",
+     "name": "stress_39",
+     "description": "Stress at 39% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_39"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_40",
+     "name": "stress_40",
+     "description": "Stress at 40% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_40"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_41",
+     "name": "stress_41",
+     "description": "Stress at 41% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_41"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_42",
+     "name": "stress_42",
+     "description": "Stress at 42% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_42"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_43",
+     "name": "stress_43",
+     "description": "Stress at 43% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_43"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_44",
+     "name": "stress_44",
+     "description": "Stress at 44% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_44"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_45",
+     "name": "stress_45",
+     "description": "Stress at 45% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_45"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_46",
+     "name": "stress_46",
+     "description": "Stress at 46% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_46"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_47",
+     "name": "stress_47",
+     "description": "Stress at 47% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_47"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_48",
+     "name": "stress_48",
+     "description": "Stress at 48% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_48"
+      }
+     }
+    },
+    {
+     "@type": "cr:Field",
+     "@id": "lattices/stress_49",
+     "name": "stress_49",
+     "description": "Stress at 49% compression, in MPa",
+     "dataType": "sc:Float",
+     "source": {
+      "fileObject": {
+       "@id": "lattices.csv"
+      },
+      "extract": {
+       "column": "stress_49"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+# The study in studies/random_struts: the quick test for lattices of struts against small bricks, for 48 random lattices.
+# It runs on request. Each curve is one line of the log that begins with RESULT.
+name: study of random lattices of struts
+
+on:
+  workflow_dispatch:
+    inputs:
+      across:
+        description: Bricks across each strut
+        type: string
+        default: "5"
+
+permissions:
+  contents: read
+
+jobs:
+  lattices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 8 # so that short runs, such as the website, do not have to wait
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Crush four lattices with beams and with small bricks
+        env:
+          PART: ${{ matrix.part }}
+          ACROSS: ${{ inputs.across }}
+        run: python studies/random_struts/run.py crush --part "$PART/12" --across "$ACROSS"

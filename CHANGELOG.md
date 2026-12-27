@@ -17,7 +17,7 @@ The newest changes come first. Recipe versions are independent of the version of
 - New draft of a [paper about the data set MR-2D](papers/dataset/paper.md).
 - New guide: [Add a new kind of test](docs/guides/add-a-track.md), with a small example that runs.
 - MR-2D also comes as a plain table for spreadsheets (`cells.csv`), and with a description for machines in the format Croissant (`croissant.json`).
-- New data set [MR-Truss](datasets/mr_truss) in preparation: random lattices of struts in space with their stiffness and their crushing curves. The function `truss_cell` draws such a lattice.
+- New data set [MR-Truss](datasets/mr_truss): 4,766 random lattices of struts in space with their stiffness and their crushing curves. The function `truss_cell` draws such a lattice.
 - New module `metareferee.teacher`: a program that learns by trial and error proposes a cell and gets a reward. See the guide [Let a program learn from the referee](docs/guides/train-with-the-referee.md).
 - New baseline: a [network that draws cells](baselines/generator.py) for a wanted curve, trained with MR-2D.
 - **The second engine can crush lattices in space.** The plug-in for fedoo fills any solid with small bricks and finds the balance of forces step by step, with permanent bending or rubber, contact and friction. For a first lattice, both programs agree within 0.2% up to 45% strain. A [study with 20 designs](studies/two_engines_in_space) is running.

@@ -95,7 +95,8 @@ def mr_truss(folder: pathlib.Path) -> tuple[str, list[Column], int]:
     taken = np.array([np.trapezoid(row[until], x[until]) for row in y])  # it stays empty if the test ended earlier
     level = (x >= 0.2 - 1e-9) & until
     plain = {
-        "solid_share": "Share of the cell that is solid, with overlaps at the joints counted once",
+        "true_solid_share": "Share of the cell that is solid. Struts overlap at their joints, which counts once.",
+        "solid_share": "Summed volume of all struts, as a share of the cell. Places where they overlap count twice.",
         "diameter": "Diameter of all struts, as a share of the width of the cell",
         "buckling_strain": "Compression at which a perfect elastic lattice would begin to buckle",
         "buckling_MPa": "Stress at which a perfect elastic lattice would begin to buckle, in MPa",
@@ -120,7 +121,7 @@ def mr_truss(folder: pathlib.Path) -> tuple[str, list[Column], int]:
         ("jumps", "How often the lattice snapped into another shape", lambda i: int(f["jumps"][i])),
     ]  # fmt: skip
     columns += [(k, text, lambda i, k=k: rounded(float(f[k][i]))) for k, text in plain.items()]
-    return "lattices.csv", columns + curve_columns(x, y, 50), len(names)
+    return "lattices.csv", columns + curve_columns(x, y, 49), len(names)
 
 
 SETS: dict[str, dict] = {
@@ -160,11 +161,12 @@ SETS: dict[str, dict] = {
     "mr_truss": {
         "table": mr_truss,
         "name": "MR-Truss",
-        "description": "About 5,000 random lattices of round struts in space with their stiffness in all directions "
+        "description": "4,766 random lattices of round struts in space with their stiffness in all directions "
         "and the curve of a virtual crushing test. All tests follow the same rules.",
         "files": {
             "house-plastic-1.npz": "All lattices with their stiffness and their curves, as tables for numpy",
             "split.json": "Which lattices may be used for training, tuning and testing",
+            "left_out.json": "62 lattices that are not in the tables, and why",
         },
         "keywords": ["mechanical metamaterials", "strut lattices", "trusses", "crushing", "energy absorption"],
         "collection": "All values were calculated with the program MetaReferee and its recipe crush-struts-3d-data. "
@@ -174,7 +176,9 @@ SETS: dict[str, dict] = {
         "accepted if it is one piece that carries load in all directions, if its struts are at least 4.5 diameters "
         "long, if neighbouring struts meet at more than 30 degrees, and if 3% to 12% of it is solid. Lattices with the "
         "same pattern of links always belong to the same part of the split.",
-        "missing": "MISSING",
+        "missing": "62 lattices were calculated and left out, because their energy account does not close or because "
+        "the calculation became unstable. The file left_out.json names them. 172 others were lost together with one of "
+        "the computers and were not calculated again. Their numbers are spread evenly over both families.",
         "biases": "The lattices are random, so really good designs are rare. There is one material only. All lattices "
         "have three mirror planes, which leaves out many known designs.",
         "limitations": "These are calculations and not measurements. Beams are a rough picture of real struts: "

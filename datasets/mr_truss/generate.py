@@ -6,7 +6,8 @@
 
 Each run prints one line that begins with RESULT. It holds the lattice, its stiffness and its curve. `collect` also
 divides the lattices into parts for training, tuning and testing. Lattices with the same pattern of joints and struts
-always go to the same part.
+always go to the same part. A lattice whose test ended early, or whose energy account does not close, is left out and
+named in `left_out.json`.
 """
 
 from __future__ import annotations
@@ -28,8 +29,10 @@ from metareferee.guess.struts import strut_numbers
 from metareferee.tracks.crushing import curve, jumps, lost_by_speed, run_slow_enough
 
 STRAIN = np.linspace(0, 0.5, 101)
-"""The curves are stored at these strains. Behind the end of a test stands not-a-number."""
-HEALTH = ("energy_account_error", "motion_energy_share", "elements", "buckling_strain", "buckling_MPa", "overlap_share")
+"""The curves are printed at these strains. Behind the end of a test stands not-a-number."""
+KEPT = slice(0, 100)
+"""The data set leaves out the last strain of 50%, because many tests end a hair before it."""
+HEALTH = ("energy_account_error", "motion_energy_share", "elements", "buckling_strain", "buckling_MPa")
 NUMBERS = (
     "diameter",
     "solid_share",
@@ -57,6 +60,27 @@ def at_strains(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     out = np.interp(STRAIN, x, y)
     out[STRAIN > x[-1] + 1e-9] = np.nan
     return out
+
+
+def true_share(joints: np.ndarray, struts: np.ndarray, diameter: float, n: int = 64) -> float:
+    """Share of the cell that is really solid. Struts overlap at their joints, and here such a place counts only once.
+
+    The lattices have three mirror planes, so an eighth of the cell is enough. It is divided into n x n x n small cubes.
+    A cube at the surface counts by the part of it that lies inside, estimated from the distance to the surface.
+    """
+    h, radius, middle = 0.5 / n, diameter / 2, (np.arange(n) + 0.5) * 0.5 / n
+    nearest = np.full((n, n, n), 1e9, np.float32)
+    first, vector = joints[struts[:, 0]], joints[struts[:, 1]] + struts[:, 2:] - joints[struts[:, 0]]
+    copies = np.stack(np.meshgrid(*[np.arange(-2, 3)] * 3, indexing="ij"), -1).reshape(-1, 3)
+    start, way = (first[:, None] + copies).reshape(-1, 3), np.repeat(vector, len(copies), 0)
+    low, high = np.minimum(start, start + way) - radius - h, np.maximum(start, start + way) + radius + h
+    for k in np.flatnonzero(((high > 0) & (low < 0.5)).all(1)):
+        a, b = np.maximum(np.floor(low[k] / h), 0).astype(int), np.minimum(np.ceil(high[k] / h), n).astype(int)
+        w = [(middle[a[i] : b[i]] - start[k, i]).reshape([-1 if i == j else 1 for j in range(3)]) for i in range(3)]
+        t = np.clip(sum(w[i] * way[k, i] for i in range(3)) / (way[k] @ way[k]), 0, 1)
+        box = tuple(slice(a[i], b[i]) for i in range(3))
+        nearest[box] = np.minimum(nearest[box], sum((w[i] - t * way[k, i]) ** 2 for i in range(3)))
+    return float(np.clip((radius - np.sqrt(nearest)) / h + 0.5, 0, 1).mean())
 
 
 def crush(family: str, number: int, material: str, fine: bool) -> dict:
@@ -108,8 +132,17 @@ def divide(patterns: list[str], family: list[str]) -> np.ndarray:
     return side
 
 
+def flaw(r: dict, limit: float) -> str:
+    """Why the curve of this lattice cannot be trusted. Empty if nothing speaks against it."""
+    if r["outcome"] != "completed" or "stress_MPa" not in r:
+        return r["reason"] or "The test ended early."
+    wrong = r.get("energy_account_error", 0.0)
+    return f"The energy account of the test is wrong by {wrong:.1%}." if wrong > limit else ""
+
+
 def collect(a: argparse.Namespace) -> None:
-    rows, damaged = {}, []
+    rows, damaged, left_out = {}, [], []
+    limit = Recipe.load("crush-struts-3d-data").quality_limits["energy_account_error"]
     for line in pathlib.Path(a.lines).read_text(encoding="utf-8").splitlines():
         if not line.startswith("RESULT "):
             continue
@@ -127,26 +160,29 @@ def collect(a: argparse.Namespace) -> None:
     a.out.mkdir(parents=True, exist_ok=True)
     for material, kind in sorted({k[:2] for k in rows}):
         every = [rows[k] for k in sorted(k for k in rows if k[:2] == (material, kind))]
-        some = [r for r in every if "stress_MPa" in r]
+        some = [r for r in every if not flaw(r, limit)]
+        if kind == "normal":
+            left_out += [{**{k: r[k] for k in ("material", "family", "number")}, "reason": flaw(r, limit)}
+                         for r in every if flaw(r, limit)]  # fmt: skip
         seconds = np.array([r["seconds"] for r in every])
         time_used = (
             f"{seconds.sum() / 3600:.1f} hours, typical {np.median(seconds):.0f} s, longest {seconds.max():.0f} s"
         )
-        print(f"{material}, {kind}: {len(every)} lattices, {len(every) - len(some)} without a curve, {time_used}")
-        for r in every:
-            if r["outcome"] != "completed":
-                print(f"  {r['family']} {r['number']}: {r['outcome']} {r['reason']}")
+        print(f"{material}, {kind}: {len(every)} lattices, {len(every) - len(some)} of them left out, {time_used}")
         joints, struts = [r["joints"].reshape(-1, 3) for r in some], [r["struts"].reshape(-1, 5) for r in some]
         numbers = {n: np.array([r.get(n, np.nan) for r in some], np.float32) for n in NUMBERS}
+        numbers["true_solid_share"] = np.array(
+            [true_share(j, s, r["diameter"]) for j, s, r in zip(joints, struts, some)], np.float32
+        )
         np.savez_compressed(
             a.out / f"{material}{'' if kind == 'normal' else '-' + kind}.npz",
             family=np.array([r["family"] for r in some]), number=np.array([r["number"] for r in some]),
-            pattern=np.array([r["pattern"] for r in some]), strain=STRAIN,
+            pattern=np.array([r["pattern"] for r in some]), strain=STRAIN[KEPT],
             joints=np.concatenate(joints), first_joint=np.cumsum([0, *map(len, joints)]),
             struts=np.concatenate(struts), first_strut=np.cumsum([0, *map(len, struts)]),
             stiffness_MPa=np.array([r["stiffness_MPa"] for r in some]), numbers=np.array([r["numbers"] for r in some]),
-            stress_MPa=np.array([r["stress_MPa"] for r in some]),
-            side_strain=np.array([np.stack([r["side_strain"], r["side_strain_2"]]) for r in some]),
+            stress_MPa=np.array([r["stress_MPa"][KEPT] for r in some]),
+            side_strain=np.array([np.stack([r[n][KEPT] for n in ("side_strain", "side_strain_2")]) for r in some]),
             jumps=np.array([r["jumps"] for r in some]), **numbers,
         )  # fmt: skip
         if kind == "normal":
@@ -157,6 +193,7 @@ def collect(a: argparse.Namespace) -> None:
             (a.out / "split.json").write_text(json.dumps({"seed": SEED, **table}), encoding="utf-8")
             print({p: {n: len(v) for n, v in t.items()} for p, t in table.items()},
                   f"{len(set(r['pattern'] for r in some))} patterns")  # fmt: skip
+    (a.out / "left_out.json").write_text(json.dumps(left_out, indent=1) + "\n", encoding="utf-8")
 
 
 def main() -> None:

@@ -91,7 +91,7 @@ def plane_cells(folder: pathlib.Path) -> tuple[np.ndarray, np.ndarray, np.ndarra
 def strut_lattices(folder: pathlib.Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, np.ndarray]]:
     """Family, weight, energy and quick guesses of all lattices of MR-Truss."""
     with np.load(folder / "house-plastic-1.npz", allow_pickle=False) as f:
-        family, weight, real = f["family"], f["solid_share"].astype(float), energy(f)
+        family, weight, real = f["family"], f["true_solid_share"].astype(float), energy(f)
         whole = np.zeros((len(family), 6, 6))
         whole[(slice(None), *np.triu_indices(6))] = f["stiffness_MPa"]
         buckles = f["buckling_MPa"].astype(float)

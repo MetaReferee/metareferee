@@ -7,7 +7,7 @@ Other collections use different test rules, so their curves cannot be compared w
 | Data set | Contents | Licence |
 | --- | --- | --- |
 | [MR-2D](../datasets/mr_2d) | 5,000 plane cells of a hard plastic with the curve of a crushing test, and 25,000 further cells with a rougher test | CC BY 4.0 |
-| [MR-Truss](../datasets/mr_truss) | 5,000 lattices of struts in space with their stiffness and the curve of a quick crushing test | CC BY 4.0 |
+| [MR-Truss](../datasets/mr_truss) | 4,766 lattices of struts in space with their stiffness and the curve of a quick crushing test | CC BY 4.0 |
 
 ## Published data sets of other groups, and what their licences allow
 
@@ -23,6 +23,7 @@ This part is the licence audit of the project. "Read" means that the licence was
 | [Truss catalogue of Lumpe and Stankovic](https://doi.org/10.1073/pnas.2003504118), a part of the collections above | 17,262 trusses with stiffness from a beam model | 8 MB | Not confirmed, because the [data page](https://doi.org/10.3929/ethz-b-000457598) gave an error | As above. `verification/compare_truss_catalogue.py` reads your own copy. |
 | [MetaGen database](https://arxiv.org/abs/2508.17568) | 153,263 design programs with stiffness | Not checked | Not checked | **Do not use** yet. |
 | [Compression tests of tensegrity-inspired lattices](https://doi.org/10.17632/9ng522f6wf.1) | Measured force and displacement for four designs with five samples each | Not checked | CC BY 4.0 | Licence read. Files not opened yet. A candidate for the comparison with real tests. |
+| [Pressed lattices of printed plastic](https://zenodo.org/records/14725395) by L. Doyle and others, 2025 | Measured curves of 30 lattices of tough PLA from a filament printer, three samples each, with many shapes and weights | 18 MB | CC BY 4.0 | Licence read on 27 December 2026. Chosen for a [comparison with a real test](../studies/printed_lattices). We open the curves only after our own calculations are stored. |
 | [Pressed lattices of printed steel](https://zenodo.org/records/21704689) by P. Koudelka and others, 2026 | Measured curves of three lattices of stainless steel 316L from a laser printer, at three speeds, with the drawings of their cells | 5.8 GB, without the scans less than 5 MB | CC BY 4.0 | Licence read on 27 December 2026. Chosen for a comparison with a real test. |
 | [Paper on rubber sheets with holes](https://doi.org/10.1016/j.jmps.2008.03.006) by K. Bertoldi and others, 2008 | Sizes, material law and measured results of five pressed rubber samples | A few numbers | Article of a publisher, all rights reserved | We use only single numbers from its text and name the source. No picture and no curve was copied. See [the study](../studies/holes_in_rubber). |
 

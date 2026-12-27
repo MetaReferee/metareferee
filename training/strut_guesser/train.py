@@ -44,7 +44,7 @@ def main() -> None:
 
     split = json.loads((a.folder / "split.json").read_text(encoding="utf-8"))
     with np.load(a.folder / "house-plastic-1.npz", allow_pickle=False) as f:
-        family, number, solid = f["family"], f["number"], f["solid_share"].astype(float)
+        family, number, solid = f["family"], f["number"], f["true_solid_share"].astype(float)
         x, real = for_strut_network(f["numbers"].astype(float)), plane.curves(f)
     side = np.full(len(family), "none", dtype="<U5")
     for part, table in split.items():

@@ -1,0 +1,12 @@
+cells,guess,number,groups,pairs,best_tenth,pairs_low,pairs_high,best_tenth_low,best_tenth_high
+all,weight alone,4766,20,0.5311,0.1292,0.5222,0.5403,0.1062,0.1657
+all,stiffness,4766,20,0.784,0.1417,0.7767,0.7891,0.1062,0.1771
+all,stress at which the lattice buckles,4766,20,0.7126,0.2771,0.7025,0.7217,0.2437,0.3312
+cubic,weight alone,2351,5,0.6277,0.234,,,,
+cubic,stiffness,2351,5,0.7574,0.166,,,,
+cubic,stress at which the lattice buckles,2351,5,0.8123,0.383,,,,
+mirrored,weight alone,2415,5,0.5945,0.2,,,,
+mirrored,stiffness,2415,5,0.7765,0.3958,,,,
+mirrored,stress at which the lattice buckles,2415,5,0.64,0.3583,,,,
+"all, any weight",weight alone,4766,1,0.818,0.327,,,,
+"all, any weight",stiffness,4766,1,0.7648,0.5618,,,,
