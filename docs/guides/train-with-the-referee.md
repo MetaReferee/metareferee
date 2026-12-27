@@ -10,6 +10,8 @@ This guide shows a teacher with three levels:
 | `rough` | A very rough crushing test, corrected by the guesser | About ten seconds |
 | `official` | The real test of the referee | From ten minutes to four hours |
 
+[This notebook](../../examples/design_a_cell.ipynb) shows the simplest use of the teacher in five minutes: a plain search for a cell with a wanted curve, without any training.
+
 ## A first lesson
 
 ```python

@@ -65,11 +65,12 @@ The work of Stage 2 itself:
 | --- | --- | --- |
 | Data set of plane cells (MR-2D) | Done, version 0.1: 5,000 cells in one material, and 24,536 further cells with a rougher test. The plan asks for 50,000 cells and more materials in later versions. | [datasets/mr_2d](../datasets/mr_2d) |
 | Other data sets of the plan | **Running** on GitHub's computers: MR-Truss, 5,000 lattices of struts in space. The others are not started. | [datasets/mr_truss](../datasets/mr_truss) |
-| Baselines and the fast guesser | The programs are ready and wait for the data | [baselines/](../baselines), [training/](../training) |
+| Simple methods for comparison (baselines) | Done for Track P: six methods, scored with 80 and 160 cells. For Track T, the official tests of the first method are **running**. | [baselines/](../baselines) |
+| The fast guesser | Done for plane cells, as an experimental part. It is good enough for the kinds of cells that it knows (typical error 7.9% and 5.1%, wanted: at most 8%). For a kind that it has never seen, the quick level misses the wanted 15% clearly. A guesser for lattices of struts waits for its data. | [model card](../training/fast_guesser) |
 | Tracks D and P | Done, as experimental tracks | [design.md](../docs/design.md) |
 | How much does "best of N" flatter a method? (S7) | Done | [best_of_many](../studies/best_of_many) |
 | Does stiffness predict crushing performance? (S5, planned for Stage 6) | Done for plane cells. Lattices of struts will follow. | [stiffness_and_crushing](../studies/stiffness_and_crushing) |
-| **Gate:** training with shuffled answers fails, the stated ranges are right, one command trains everything again | **Open** | |
+| **Gate:** training with shuffled answers fails, the stated ranges are right, one command trains everything again | **Mostly met.** Training with shuffled answers fails as it should (typical error 55%). One command trains everything again. The stated ranges hold 94% and 96% of all curves in place of the promised 90%, so they are a little too wide. | [model card](../training/fast_guesser), `training/fast_guesser/everything.sh` |
 
 ## Stage 5: three dimensions and more tracks
 

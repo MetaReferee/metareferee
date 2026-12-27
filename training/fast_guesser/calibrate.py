@@ -48,6 +48,8 @@ def main() -> None:
     factor = needed_factor(answer, cells, float(model["floor"]), about["range"]["promised"])
     about["range"]["width"] *= factor
     about["range"]["official"] = {"set": cells.name, "cells": len(cells.curves), "factor": round(factor, 4)}
+    for name in ("inside_range", "inside_range_by_family"):  # these shares belong to the ranges as they were before
+        about["test"][f"{name}_before"] = about["test"].pop(name)
     model["about"] = np.array(json.dumps(about))
     np.savez_compressed(a.model, **model)
     print(f"The ranges are now {factor:.3f} times as wide as before.")

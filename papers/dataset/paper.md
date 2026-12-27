@@ -79,14 +79,29 @@ Two honeycombs with nearly the same angles behave nearly the same. If one of the
 - **Stiffness is a weak guide to crushing.** In groups of cells with the same weight, the stiffness puts 72% of all pairs into the right order of energy, and it finds a third of the best tenth. A very rough crushing test reaches 94% and 83% ([study](../../studies/stiffness_and_crushing)).
 - **Many tries flatter a program.** If a program may propose many cells for one wanted curve and only the best one counts, its error falls, whatever it has learned. A program without any skill reached the result of a very good single guess after about 160 tries ([study](../../studies/best_of_many)).
 
-## 8. What to be careful about
+## 8. What a program can learn from it
+
+We trained six simple or small programs with the training part. They had to foresee the curves of 160 cells of the testing part, and the official test then calculated the real curves. The error of one cell is the distance described in section 5, and it counts as 1 if it is larger.
+
+| Program | Typical error (median) | Average error |
+| --- | --- | --- |
+| The average curve of the 50 cells with the most similar weight | 0.349 | 0.412 |
+| The curve of the most similar cell | 0.173 | 0.244 |
+| Boosted decision trees with 38 quick numbers for each cell | 0.118 | 0.152 |
+| A weighted mixture of all curves, with the same numbers | 0.102 | 0.135 |
+| Five small networks that see the picture and the same numbers | 0.079 | 0.104 |
+| Five small networks that correct a very rough crushing test | 0.060 | 0.077 |
+
+The training curves come from the coarse test, whose typical distance from the official one is 0.04. So no program that only learns from this data set can be expected to do much better than that. The networks also give a range in which the whole curve should lie in nine of ten cells. For these 160 cells, it was right in 94% and 96% of all cases. For a family that was left out of the training, it was right far less often: in half of all cases for re-entrant cells ([model card](../../training/fast_guesser)).
+
+## 9. What to be careful about
 
 - The curves are calculations. No printed cell of this plastic was tested.
 - There is one solid only. With rubber or metal, other cells win.
 - The cells are random, so really good designs are rare among them.
 - Dense cells can fold in several ways, as described above.
 
-## 9. Where to find it
+## 10. Where to find it
 
 The data set is in the [repository of MetaReferee](../../datasets/mr_2d) under the licence CC BY 4.0. The programs that drew the cells, crushed them and divided them are beside it, with the tests of the program and the record of all runs. Before a submission, the files must also be stored in a public archive with a permanent identifier.
 

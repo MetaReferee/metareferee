@@ -1,0 +1,50 @@
+{
+ "schema": "metareferee/prediction-score/1",
+ "track": "P",
+ "method": {
+  "name": "Fast guesser, instant level",
+  "summary": "Five small networks that look at the picture and at 38 quick numbers.",
+  "code": "https://github.com/MetaReferee/metareferee/blob/main/baselines/predict.py"
+ },
+ "submitted_by": "MetaReferee",
+ "training": {
+  "data": "MR-2D 0.1, training part",
+  "simulations": 23219
+ },
+ "set": "predict-2d-dev",
+ "recipe": "crush-cell-2d 0.9",
+ "material": "house-plastic-1",
+ "metareferee": "0.1.0.dev5",
+ "capped_error": 0.1172344614222022,
+ "capped_error_range": [
+  0.1007393884675766,
+  0.13559999598024788
+ ],
+ "median_error": 0.09686586652371043,
+ "share_below_10_percent": 0.525,
+ "cells": 80,
+ "cells_without_prediction": 0,
+ "median_error_by_family": {
+  "honeycomb": 0.08807763889876823,
+  "noise": 0.14588448036082322,
+  "re-entrant": 0.08870060915767201,
+  "symmetric": 0.11972229416306471,
+  "voronoi": 0.08621517963689322
+ },
+ "seconds_per_cell": 0.557,
+ "order_of_energy": 0.9781762775433661,
+ "best_tenth_found": 0.875,
+ "ranges": {
+  "stated_share": 0.9,
+  "found_share": 0.9125,
+  "found_share_by_family": {
+   "honeycomb": 1.0,
+   "noise": 0.9375,
+   "re-entrant": 0.9411764705882353,
+   "symmetric": 0.8666666666666667,
+   "voronoi": 0.8235294117647058
+  },
+  "cells_with_range": 80,
+  "typical_width": 0.7397349512856064
+ }
+}

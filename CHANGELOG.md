@@ -36,7 +36,7 @@ The newest changes come first. Recipe versions are independent of the version of
 - The strut engine looks for new contacts more often while the whole block becomes shorter. Before, it could notice a contact a little too late. Its tests give the same results.
 - New Track R (experimental): a plane cell is squeezed by 40% and relieved, up to ten times. The card says how much height comes back and how much energy is lost.
 - A first [security review](project/SECURITY_REVIEW.md) closed three small gaps: an assistant could name a file instead of a material, waiting tests could exceed the time of a session, and a cache folder that others can write into was accepted.
-- New command `metareferee guess` (in preparation): a trained network guesses the crushing curve of a square plane cell in a moment. The program is ready, and the network will follow when its training data is complete.
+- New command `metareferee guess`: trained networks guess the crushing curve of a square plane cell of hard plastic in half a second, or more exactly in eight seconds, and say how sure they are. The [model card](training/fast_guesser) tells how good the guesses are and where they fail.
 - Submissions can arrive as a pull request. An automatic check reads the files, but never runs anything from them. See [submissions](submissions).
 - New command `metareferee export`: writes the crushing test of a plane cell as an input file for CalculiX, Abaqus or LS-DYNA. See the guide [Repeat a test in your own solver](docs/guides/other-solvers.md).
 - Version 0.1.0.dev3: a mesh must show every wall and every gap of the design. If it does not, it becomes finer. Before, a thin wall could get lost without a message. No published result is affected, see [ERRORS.md](project/ERRORS.md).
@@ -44,6 +44,7 @@ The newest changes come first. Recipe versions are independent of the version of
 - New on the website: visitors draw a wanted curve, and the page finds the cell of our data set that comes closest.
 - New on the website: a lattice in space that visitors can turn and squeeze, with walls or struts. The browser draws it from one official test, without any outside program.
 - A notebook with the [first steps for the data set](examples/first_steps_mr_2d.ipynb): look at some patterns, find the best ones for their weight, and train a small program that foresees curves.
+- A second notebook [designs a cell for a wanted curve](examples/design_a_cell.ipynb) within five minutes: it tries random patterns, improves them step by step with the help of the fast guesser, and checks the best ones with a rough test.
 - Track P has its first set of cells (`predict-2d-dev`), and Track T its first set of wanted curves (`mr-2d-dev`). Both come from the tuning part of MR-2D and were tested by the official rules. A new guide shows how to [predict a curve](docs/guides/predict-a-curve.md), and the automatic check of a pull request now also reads predicted curves.
 - New on the website: visitors draw a cell, and the crushing engine runs inside their browser. A second page is a guessing game about stiffness and energy.
 - The crushing engine works without Warp if a C compiler or a ready-made program is there. Before, Warp was always needed.

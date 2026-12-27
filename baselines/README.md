@@ -37,13 +37,26 @@ The set `predict-2d-dev` with 80 cells:
 
 | Baseline | Average error (95% range) | Median error | Best tenth found | Curves inside the stated range | Time per cell |
 | --- | --- | --- | --- | --- | --- |
-| Boosted trees | **0.147** (0.123 to 0.175) | 0.118 | 88% | none | 0.85 s |
-| Weighted mixture | **0.151** (0.124 to 0.183) | 0.119 | 75% | none | 0.85 s |
+| Fast guesser, rough level | **0.091** (0.075 to 0.108) | 0.067 | 100% | 91% (promised: 90%) | 8.1 s |
+| Fast guesser, instant level | **0.117** (0.101 to 0.136) | 0.097 | 88% | 91% (promised: 90%) | 0.56 s |
+| Boosted trees | **0.147** (0.123 to 0.175) | 0.118 | 88% | none | 0.68 s |
+| Weighted mixture | **0.151** (0.124 to 0.183) | 0.119 | 75% | none | 0.56 s |
 | Nearest neighbour | **0.268** (0.219 to 0.320) | 0.186 | 62% | none | less than 0.1 s |
 | Average of equal weight | **0.404** (0.352 to 0.459) | 0.356 | 25% | none | less than 0.1 s |
+
+The set `predict-2d-test` with 160 cells:
+
+| Baseline | Average error (95% range) | Median error | Best tenth found | Curves inside the stated range | Time per cell |
+| --- | --- | --- | --- | --- | --- |
+| Fast guesser, rough level | **0.077** (0.067 to 0.088) | 0.060 | 88% | 96% (promised: 90%) | 8.1 s |
+| Fast guesser, instant level | **0.104** (0.093 to 0.115) | 0.079 | 94% | 94% (promised: 90%) | 0.56 s |
+| Weighted mixture | **0.135** (0.119 to 0.151) | 0.102 | 88% | none | 0.56 s |
+| Boosted trees | **0.152** (0.133 to 0.173) | 0.118 | 94% | none | 0.59 s |
+| Nearest neighbour | **0.244** (0.211 to 0.280) | 0.173 | 81% | none | less than 0.1 s |
+| Average of equal weight | **0.412** (0.377 to 0.450) | 0.349 | 50% | none | less than 0.1 s |
 <!-- end -->
 
-All of them learned only from the training part of MR-2D. None of them saw a cell that resembles a cell of the test. The program is [predict.py](predict.py).
+All of them learned only from the training part of MR-2D. None of them saw a cell that resembles a cell of the test. The ranges of the fast guesser were adjusted with the first set, so only the second table shows whether they are right. The program is [predict.py](predict.py).
 
 ## Repeat them
 

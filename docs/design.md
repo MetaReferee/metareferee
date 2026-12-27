@@ -384,6 +384,7 @@ The command `metareferee guess` expects the curve of a square plane cell in a mo
 - **Learning from cheap and from good examples.** One good example costs about three minutes of computing, and a rough one eight seconds. So the network learns from 19,367 rough examples and from 3,852 good ones at the same time. One input tells it which kind it sees. In the finished guesser, this input always says "good".
 - **Correcting instead of guessing.** The second level first crushes the cell very roughly. The network then only has to learn how such a curve must be changed.
 - **Knowing its own doubts.** Five networks each leave out another fifth of the examples. Their errors on these cells show honestly how good they are, and a tiny extra network learns from them which kinds of cells are difficult. In the end, the width of the ranges is set so that nine in ten complete curves of the tuning cells lie inside.
+- **Making the ranges right for the official test.** The examples come from a coarser test than the official one. So we compared the guesses with the official curves of the 80 cells in `predict-2d-dev` and made all ranges wider by one common factor, until nine in ten of these curves lay inside.
 
 ## 16. Measurements
 

@@ -185,7 +185,9 @@ def shapes_of(raw, film, widest, at):
     node, triangles = take("<u2", m), take("<u2", corners).reshape(-1, 3)
     cell, colour = take("i1", 3 * m).reshape(m, 3), take("u1", m * frames).reshape(frames, m)
     at += -at % 4
-    share = start * 2 / 65535 - 0.5 + np.cumsum(steps.astype(int), 0) * widest / 32767  # share of the block
+    share = (
+        start.astype(float) * 2 / 65535 - 0.5 + np.cumsum(steps.astype(int), 0) * widest / 32767
+    )  # share of the block
     places = (share[:, :, node].transpose(0, 2, 1) + cell) * np.array(film["size"])[:, None]
     return places, triangles, colour, at
 

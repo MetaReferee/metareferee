@@ -46,7 +46,8 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track S: how many cells a real block needs before the result of an endless pattern holds | Works, experimental |
 | Track F: at which compression the solid could begin to crack | Works as a warning, experimental. It does not simulate the cracks themselves. |
 | Track G: does a part whose layers have different densities take in more energy than an even part of the same weight? | Works, experimental |
-| Track P: how well a program predicts crushing curves from pictures | Works, experimental. The first [80 cells](src/metareferee/data/predictions) are ready, and four [simple methods](baselines) have been scored. |
+| Track P: how well a program predicts crushing curves from pictures | Works, experimental. Two sets with [80 and 160 cells](src/metareferee/data/predictions) are ready, and [six methods of our own](baselines/README.md#track-p-predict-the-curve-of-a-cell) have been scored. |
+| [Fast guesser](training/fast_guesser): what would the crushing test say? | Works for square plane cells of one hard plastic, experimental. The guess takes half a second and is typically wrong by 8%. With eight seconds, it is typically wrong by 6%. Each guess says how sure it is. For kinds of cells that it does not know, its errors are larger. |
 | Track W: frequencies that cannot travel through a lattice | Works, experimental |
 | [Data set MR-2D](datasets/mr_2d): 5,000 plane cells with their crushing curves, all by the same rules | Ready. Everybody may use it. |
 | Files of the same test for Abaqus, LS-DYNA and CalculiX | Works. We could try only CalculiX. |
@@ -144,6 +145,7 @@ Below this part, the card lists how certain the result is, all checks, all calcu
 | [Turn a measured test into energy figures](docs/guides/measured-curve.md) | People with a testing machine |
 | [Compare methods that create designs](docs/guides/compare-methods.md) | People who train computer models |
 | [First steps with the data set](examples/first_steps_mr_2d.ipynb) (a notebook) | People who look for good patterns, or who want to train a program |
+| [Design a cell for a wanted curve](examples/design_a_cell.ipynb) (a notebook) | People who know which behaviour they want and look for a pattern that has it |
 | [Predict a curve](docs/guides/predict-a-curve.md) | People whose program says how a cell will behave |
 | [Submit a method](docs/guides/submit-a-method.md) | People whose program designs cells for a wanted curve |
 | [Let an AI assistant ask the referee](docs/guides/ask-with-an-assistant.md) | People who design with an AI assistant |

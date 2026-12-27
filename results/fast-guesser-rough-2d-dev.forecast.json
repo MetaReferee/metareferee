@@ -1,0 +1,50 @@
+{
+ "schema": "metareferee/prediction-score/1",
+ "track": "P",
+ "method": {
+  "name": "Fast guesser, rough level",
+  "summary": "A very rough crushing test, corrected by five small networks.",
+  "code": "https://github.com/MetaReferee/metareferee/blob/main/baselines/predict.py"
+ },
+ "submitted_by": "MetaReferee",
+ "training": {
+  "data": "MR-2D 0.1, training part",
+  "simulations": 3852
+ },
+ "set": "predict-2d-dev",
+ "recipe": "crush-cell-2d 0.9",
+ "material": "house-plastic-1",
+ "metareferee": "0.1.0.dev5",
+ "capped_error": 0.0910174684772292,
+ "capped_error_range": [
+  0.07545967826139142,
+  0.10789406375691148
+ ],
+ "median_error": 0.06688228833922642,
+ "share_below_10_percent": 0.6625,
+ "cells": 80,
+ "cells_without_prediction": 0,
+ "median_error_by_family": {
+  "honeycomb": 0.06690625306324416,
+  "noise": 0.10000637185401513,
+  "re-entrant": 0.08212116596267839,
+  "symmetric": 0.04699544070678842,
+  "voronoi": 0.04102222130201216
+ },
+ "seconds_per_cell": 8.08,
+ "order_of_energy": 0.9907407407407408,
+ "best_tenth_found": 1.0,
+ "ranges": {
+  "stated_share": 0.9,
+  "found_share": 0.9125,
+  "found_share_by_family": {
+   "honeycomb": 0.9333333333333333,
+   "noise": 0.75,
+   "re-entrant": 0.8823529411764706,
+   "symmetric": 1.0,
+   "voronoi": 1.0
+  },
+  "cells_with_range": 80,
+  "typical_width": 0.6484304807930557
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "schema": "metareferee/prediction-score/1",
+ "track": "P",
+ "method": {
+  "name": "Boosted trees",
+  "summary": "Boosted decision trees with 38 quick numbers of each cell. Each curve is a mixture of eight typical shapes.",
+  "code": "https://github.com/MetaReferee/metareferee/blob/main/baselines/predict.py"
+ },
+ "submitted_by": "MetaReferee",
+ "training": {
+  "data": "MR-2D 0.1, training part",
+  "simulations": 3852
+ },
+ "set": "predict-2d-test",
+ "recipe": "crush-cell-2d 0.9",
+ "material": "house-plastic-1",
+ "metareferee": "0.1.0.dev5",
+ "capped_error": 0.15237006896336833,
+ "capped_error_range": [
+  0.13306352139688954,
+  0.17301182514193536
+ ],
+ "median_error": 0.11788921498818852,
+ "share_below_10_percent": 0.425,
+ "cells": 160,
+ "cells_without_prediction": 0,
+ "median_error_by_family": {
+  "honeycomb": 0.06451529028515976,
+  "noise": 0.14568836625672266,
+  "re-entrant": 0.1291882105038944,
+  "symmetric": 0.17344588602074687,
+  "voronoi": 0.0822471397568111
+ },
+ "seconds_per_cell": 0.592,
+ "order_of_energy": 0.9767403023555608,
+ "best_tenth_found": 0.9375
+}

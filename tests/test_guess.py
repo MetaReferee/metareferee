@@ -1,6 +1,7 @@
 """The fast guesser. Its accuracy is measured in training/fast_guesser, and these tests check that it is used rightly."""
 
 import json
+import pathlib
 
 import numpy as np
 import pytest
@@ -15,8 +16,10 @@ from metareferee.geometry.trusses import truss_cell
 from metareferee.guess import LEVELS, about, guess
 from metareferee.guess.network import bend, filtered, network, smaller
 from metareferee.guess.numbers import LOAD, SHAPE, load_numbers, shape_numbers
+from metareferee.prediction import PredictionSet
 
 PLASTIC = Material.load("house-plastic-1")
+ROOT = pathlib.Path(__file__).parents[1]
 
 
 def picture(packed):
@@ -169,7 +172,7 @@ def test_every_model_says_how_good_it_is():
         except UnsupportedError:
             continue
         assert facts["level"] == level and facts["training_cells"] > 0 and not facts["shuffled"]
-        assert 0 < facts["test"]["median_error"] < 1 and 0 < facts["test"]["inside_range"] <= 1
+        assert 0 < facts["test"]["median_error"] < 1 and facts["range"]["official"]["cells"] >= 80
 
 
 def test_the_command(tmp_path, capsys, cells):
@@ -179,3 +182,26 @@ def test_the_command(tmp_path, capsys, cells):
     assert "This is a guess and not a score" in said
     data = json.loads((tmp_path / "g.json").read_text())
     assert len(data["guesses"]) == 1 and len(data["guesses"][0]["stress_MPa"]) == len(data["strain"])
+
+
+# ------------------------------------------------------------------------------------------- what we say about it is right
+@pytest.mark.parametrize("level", LEVELS)
+def test_the_scored_guesses_came_from_these_networks(level):
+    """The results in Track P belong to the networks that a user gets, and not to an older version of them."""
+    cells = PredictionSet.load("predict-2d-test")
+    name = next(n for n, family in cells.families.items() if family == "honeycomb")
+    g = guess(square_cell(cells.pictures[name]), level)
+    stored = json.loads((ROOT / f"submissions/fast-guesser-{level}-2d-test/predictions.json").read_text())["curves"]
+    for column in ("stress_MPa", "low_MPa", "high_MPa"):
+        kept = np.array(stored[name][column])
+        np.testing.assert_allclose(np.interp(cells.strain, g.strain, getattr(g, column)), kept, atol=0.02 * kept.max())
+
+
+def test_the_tables_of_the_model_card_are_up_to_date(monkeypatch):
+    """`python training/fast_guesser/report.py` writes them."""
+    monkeypatch.syspath_prepend(str(ROOT / "training/fast_guesser"))
+    import report
+
+    text = report.PAGE.read_text(encoding="utf-8")
+    assert report.filled(text) == text
+    assert "**No.**" in report.requirements(), "the card also says what was not reached"
