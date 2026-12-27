@@ -8,7 +8,7 @@ A referee must be right, so its engines are compared with numbers that were foun
 | --- | --- |
 | `reference_checks.py` | A separate script that calculates 111 reference values with its own formulas. It needs only NumPy and SciPy. |
 | `reference_values.json` | The same values with their allowed differences, for use by other programs |
-| `compare_truss_catalogue.py` | Compares the beam method with 17,000 published trusses. See [the study](../studies/truss_catalogue). |
+| `compare_truss_catalogue.py` | Compares the beam method with a published catalogue of trusses, for people who have their own copy of it. Our result will appear here when its authors have seen it. |
 | `crushing_trial/` | The small C program of the first trial, with its curves |
 | `third_solver.py` | Lets the free solver CalculiX calculate the beginning of the crushing test. [The guide](../docs/guides/other-solvers.md#what-we-found-with-calculix) shows the results. |
 | `third_solver_lines.txt` | The curves of this comparison for plane cells |

@@ -18,7 +18,6 @@ Each folder answers one question. It holds a page with the answer, the program a
 | [Do the two crushing engines agree when everything is included?](engine_comparison) | Outdated, replaced by the study of 20 plane cells |
 | [Do three separate programs give the same crushing curves?](crushing_comparison) | Within 0.1% to 2.7% for four cells |
 | [How well can beams describe a lattice of struts when it is crushed?](strut_joints) | Well enough for a quick look: the curves lie 6% to 25% from a much finer calculation. Struts shorter than four diameters must not be treated as beams. |
-| [Does the beam method agree with a published catalogue?](truss_catalogue) | Within 1% for 95 in 100 trusses |
 | [How many cubes does the stiffness calculation need?](stiffness_resolution) | With 10 across the thinnest strut, the error stays below about 5% |
 
 None of these studies replaces a test with a real print.

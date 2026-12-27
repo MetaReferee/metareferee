@@ -246,8 +246,9 @@ def home(film: dict[str, Any], boards: dict[tuple, list[dict]]) -> str:
         )
     scored = sum(len(v) for v in boards.values())
     news = (
-        f"<p>{scored} results of methods stand on the <a href='scoreboards.html'>scoreboards</a>. Each one comes with its "
-        "uncertainty, and methods that cannot be told apart share a rank.</p>"
+        f"<p>{'The first method has its result' if scored == 1 else f'{scored} methods have their results'} on the "
+        "<a href='scoreboards.html'>scoreboards</a>. Each result comes with its uncertainty, and methods that cannot be told "
+        "apart share a rank.</p>"
         if scored
         else "<p>No method that designs cells has been scored yet. The <a href='scoreboards.html'>scoreboard</a> will open "
         "with simple methods of our own, so that every new method has something to beat.</p>"
