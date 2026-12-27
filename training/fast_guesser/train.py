@@ -41,7 +41,8 @@ PARTS = 10
 """A curve is described by the strength of so many typical shapes."""
 FLOOR = 0.05
 """MPa. It is added to every stress before the logarithm, so that tiny stresses do not dominate."""
-WIDTH = 24
+WIDTH, STEPS = {"instant": 40, "rough": 24}, {"instant": 10000, "rough": 6000}
+"""Number of filters in the first layer, and steps of the training. They were chosen with the tuning cells."""
 BATCH = 64
 PIXELS = 96
 
@@ -232,9 +233,9 @@ def main() -> None:
     p.add_argument("out", type=pathlib.Path)
     p.add_argument("--level", choices=("instant", "rough"), default="instant")
     p.add_argument("--copies", type=int, default=5)
-    p.add_argument("--steps", type=int, default=6000)
+    p.add_argument("--steps", type=int, help="default: 10,000 for the instant level and 6,000 for the rough one")
     p.add_argument("--rate", type=float, default=1e-3)
-    p.add_argument("--width", type=int, default=WIDTH, help="number of filters in the first layer")
+    p.add_argument("--width", type=int, help="number of filters in the first layer")
     p.add_argument("--share", type=float, default=1.0)
     p.add_argument("--shuffle", action="store_true")
     p.add_argument("--without")
@@ -244,6 +245,7 @@ def main() -> None:
         "--keep", type=pathlib.Path, help="also write the guess for each tuning and test cell into this file"
     )
     a = p.parse_args()
+    a.steps, a.width = a.steps or STEPS[a.level], a.width or WIDTH[a.level]
     began = time.time()
 
     split = json.loads((a.folder / "split.json").read_text())

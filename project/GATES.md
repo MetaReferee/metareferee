@@ -67,7 +67,8 @@ The work of Stage 2 itself:
 | Other data sets of the plan | Not started. The plane cells come first, because every track for crushing needs them. | |
 | Baselines and the fast guesser | The programs are ready and wait for the data | [baselines/](../baselines), [training/](../training) |
 | Tracks D and P | Done, as experimental tracks | [design.md](../docs/design.md) |
-| How much does "best of N" flatter a method? (S7) | Waits for the data | |
+| How much does "best of N" flatter a method? (S7) | Done | [best_of_many](../studies/best_of_many) |
+| Does stiffness predict crushing performance? (S5, planned for Stage 6) | Done for plane cells. Lattices of struts will follow. | [stiffness_and_crushing](../studies/stiffness_and_crushing) |
 | **Gate:** training with shuffled answers fails, the stated ranges are right, one command trains everything again | **Open** | |
 
 ## Stage 5: three dimensions and more tracks

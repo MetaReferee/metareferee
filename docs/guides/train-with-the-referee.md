@@ -31,14 +31,14 @@ The reward is 1 if the curve is exactly the wanted one, and 0 if it is useless. 
 
 ## A small program that learns
 
-This one changes a cell at random and keeps every change that brings a higher reward. After some hundred steps, it is usually much better than at the start.
+This one changes a cell at random and keeps every change that brings a higher reward. After some hundred steps, the cell is usually much better than at the start.
 
 ```python
 from scipy import ndimage
 
 rng = np.random.default_rng(1)
 best = teacher.judge(name, cell)
-for step in range(300):
+for step in range(20):  # a real search needs some hundred steps
     push = ndimage.gaussian_filter(rng.normal(size=cell.shape), 6, mode="wrap")  # a smooth random field
     depth = ndimage.gaussian_filter(cell.astype(float), 1.5, mode="wrap")  # the outline becomes a slope
     changed = depth + 0.15 * push / push.std() > 0.5
