@@ -39,7 +39,7 @@ The work of Stage 2 itself:
 | Plug-in for the second engine fedoo | Done |
 | Own crushing engine on an ordinary processor | Done, also for graphics cards in principle, but never tried on one |
 | Replica R1 (VideoMetamaterials) | Done for the 50 designs that the plan asks for, and for 100 further designs, which were not used to correct the recipe. The authors get the result first, and it appears here at least 30 days later. |
-| Replica R4 (stretched rubber sheets) | Begun. The program that stretches and shears a sheet at the same time agrees with our crushing engine within 1% for a first sheet, and the rules of the comparison were written before any result. The comparison runs in a private repository of the organisation. The authors get the result first, and it appears here at least 30 days later. |
+| Replica R4 (stretched rubber sheets) | The comparison was finished on 27 December 2026. Its rules were written before any result, and the program that stretches and shears a sheet at the same time agrees with our crushing engine within 1% for a first sheet. The authors get the result first, and it appears here at least 30 days later. |
 | Ten designs with small flaws, a finer mesh and other rules | Done, with 12 to 20 designs each: [imperfect_crushing](../studies/imperfect_crushing), [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) and [rules_matter](../studies/rules_matter) |
 | A first comparison with a measured test (not asked for by the plan) | [holes_in_rubber](../studies/holes_in_rubber): rubber sheets with holes |
 
