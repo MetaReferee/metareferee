@@ -4,7 +4,7 @@ Updated on 27 December 2026.
 
 **Done.** Stages 1 and 2 of the plan, most of Stage 3, and large parts of Stages 4, 5 and 6: twelve kinds of test (all of them still experimental), crushing engines for plane cells, for struts, thin walls and thick parts in space, blocks between two plates, files for three other solvers, a fast guesser with its model card, scores of six simple methods, a website that crushes a cell inside the browser, access for assistants on the user's own computer, a path for submissions, and two prepared rounds for other groups: one for simulation programs and one with printed parts. Two separate programs agree for 57 of 60 designs in three materials. [GATES.md](GATES.md) lists every requirement and its evidence.
 
-**Running on GitHub's computers.** The official tests of our own simple methods for designs, two searches for good designs, the data set MR-Truss with 5,000 lattices of struts in space, experiments with the fast guesser, the textbook lattices with recipe 0.9, a comparison of [two programs in space](../studies/two_engines_in_space), a comparison with CalculiX in space, and a study of [winners with small flaws](../studies/fragile_winners).
+**Running on GitHub's computers.** The official tests of our own simple methods for designs, two searches for good designs, the data set MR-Truss with 5,000 lattices of struts in space, experiments with the fast guesser, the textbook lattices with recipe 0.9, a comparison of [two programs in space](../studies/two_engines_in_space), a comparison with CalculiX for struts and thick walls in space, and a study of [winners with small flaws](../studies/fragile_winners).
 
 **Next.** The results of these calculations, and a guesser for lattices of struts. Then the replicas of published curves of shells (R2) and of rubber sheets (R4). Their results stay private until the authors have seen them.
 
@@ -13,7 +13,7 @@ Updated on 27 December 2026.
 **Known weak points.**
 
 - Only one kind of measured test was compared so far, with rubber sheets from the literature. No printed plastic or metal part has been compared with a measurement.
-- In space, the second engine can only check single cells that are filled with small bricks, because a block would take days. Struts as beams and thin walls still have one engine of our own each. So no result there is more than experimental.
+- In space, the second engine can only check single cells that are filled with small bricks, because a block would take days. Struts as beams and thin walls still have one engine of our own each. For thin walls, CalculiX has confirmed single cells of four lattices up to 25% compression. So no result there is more than experimental.
 - Struts are chains of beams. Where they are short and thick, a joint is stiffer or softer than the solid part. [strut_joints](../studies/strut_joints) measures how much.
 - The official block of 2 × 2 cells is too small for some cells. The card warns about it, but it cannot correct the number.
 - Some cells can fold in several ways. For two of 60 designs, the two engines end up 17% and 20% apart.

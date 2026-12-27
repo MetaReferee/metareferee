@@ -11,7 +11,9 @@ A referee must be right, so its engines are compared with numbers that were foun
 | `compare_truss_catalogue.py` | Compares the beam method with 17,000 published trusses. See [the study](../studies/truss_catalogue). |
 | `crushing_trial/` | The small C program of the first trial, with its curves |
 | `third_solver.py` | Lets the free solver CalculiX calculate the beginning of the crushing test. [The guide](../docs/guides/other-solvers.md#what-we-found-with-calculix) shows the results. |
-| `third_solver_lines.txt` | The curves of this comparison |
+| `third_solver_lines.txt` | The curves of this comparison for plane cells |
+| `third_solver_space_lines.txt` | The same for thin walls in space |
+| `thin_wall_mesh.py`, `thin_wall_mesh.jsonl` | How the curve of a thin wall depends on the size of the triangles |
 
 ```bash
 python verification/reference_checks.py            # a few seconds

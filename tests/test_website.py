@@ -88,7 +88,7 @@ def test_every_page_is_complete(site, state, name):
         assert not re.match(r"\w+:|//", load) and (site / state / load).is_file()
     for link in p.links:
         if link.startswith(build.FILES):
-            assert (ROOT / link.removeprefix(build.FILES + "/")).exists(), link
+            assert (ROOT / link.removeprefix(build.FILES + "/").split("#")[0]).exists(), link
         elif not link.startswith("https://"):
             assert (site / state / link).is_file(), link
 

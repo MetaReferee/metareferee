@@ -40,7 +40,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track T: how close a method comes to wanted stress-strain curves | Works, experimental. The first set of [100 wanted curves](src/metareferee/data/targets) is ready, and our own [simple methods](baselines) are being tested with it. |
 | Access for AI assistants on your own computer | Works |
 | Track C for lattices of struts in space, calculated with beams | Works, experimental. A test takes a few minutes. No second engine confirms it yet. |
-| Track C for thin smooth walls in space, such as gyroids, calculated with triangles | Works, experimental. A test takes some minutes. No second engine confirms it yet. |
+| Track C for thin smooth walls in space, such as gyroids, calculated with triangles | Works, experimental. A test takes one to two hours. For single cells of four lattices, the separate program CalculiX finds [curves](docs/guides/other-solvers.md#a-lattice-in-space) that lie 2.8% to 5.4% away from ours, up to a compression of 25%. |
 | Track C for thick lattices and voxels in space, calculated with small bricks | Works, experimental. A test takes from minutes to many hours. The [second engine](plugins/metareferee-engine-fedoo) can check single cells, and a [comparison of 20 designs](studies/two_engines_in_space/PLAN.md) is running. |
 | Track R: how much height and strength a plane cell keeps when it is squeezed again and again | Works, experimental |
 | Track S: how many cells a real block needs before the result of an endless pattern holds | Works, experimental |

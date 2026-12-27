@@ -692,9 +692,9 @@ much energy as the {escape(KINDS[least][0].lower())}.</p>
 <h2>How certain is this?</h2>
 <p>Less certain than for the plane cells on the other pages. To save time, the program describes struts as beams and walls as
 thin sheets. In <a href="{FILES}/studies/strut_joints/README.md">our study with struts</a>, such curves were up to 25% away from a much
-finer calculation. For walls, we have not measured this yet. A
-<a href="{FILES}/plugins/metareferee-engine-fedoo/README.md">second, separate program</a> can only check single cells in space so
-far. And all of this is calculated: nobody has crushed these blocks in a laboratory.</p>
+finer calculation. For walls, a separate program called CalculiX pressed single cells together by a quarter, and
+<a href="{FILES}/docs/guides/other-solvers.md#a-lattice-in-space">its curves</a> were 2.8% to 5.4% away from ours. To keep this page
+fast, the gyroid is shown with the coarser one of our two official meshes. And all of this is calculated: nobody has crushed these blocks in a laboratory.</p>
 """
 
 

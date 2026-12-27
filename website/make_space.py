@@ -4,7 +4,8 @@
     python website/make_space.py join lines.txt gyroid.npz               the same from GitHub's computers
     python website/make_space.py pack gyroid.npz octet.npz website/space.bin
 
-Every film is one run of the official recipe with its standard mesh: a block of 2 x 2 x 2 cells of hard plastic.
+Every film is one run of the official recipe: a block of 2 x 2 x 2 cells of hard plastic. Thin walls use the coarser one of
+the two official meshes, because the finer one would make the page slow.
 """
 
 from __future__ import annotations
@@ -51,7 +52,8 @@ def run(a: argparse.Namespace) -> None:
             shapes.append((strain, crush._shape()))
 
     StrutCrush._look = look  # type: ignore[method-assign]
-    r, slower = run_slow_enough(engine, design, recipe, solid)
+    size = {} if struts or a.quick else {"coarseness": recipe.settings["triangle_over_thickness"][0]}
+    r, slower = run_slow_enough(engine, design, recipe, solid, **size)
     x, y = curve(r)
     first = shapes[0][1]
     kept = {"nodes_at_start": first["nodes_at_start_mm"], "size_at_start": first["size_at_start_mm"]}

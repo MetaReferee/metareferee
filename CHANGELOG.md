@@ -5,6 +5,7 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - **Data set [MR-2D](datasets/mr_2d) 0.1:** 5,000 plane cells of a hard plastic with the curve of a crushing test, all by the same rules, and 24,536 further cells with a rougher test. Everybody may use it (CC BY 4.0).
+- Recipe `crush-shells-3d` 0.4: the triangles of thin walls are now as large as the wall is thick, and no longer twice as large. A comparison with CalculiX had shown that the old mesh smeared out the folds. The energy of four test lattices rose by 3% to 11%, and a test takes much longer now. See [ERRORS.md](project/ERRORS.md).
 - A [round with printed parts](rounds/printed_1) is prepared: a laboratory crushes four printed parts and seals its curves, everybody else predicts them, and only then the file is opened. It needs a laboratory.
 - A [round for other solvers](rounds/solvers_1) is prepared: four parts, one task, and a program that compares all answers. It is not open yet.
 - New draft of a [paper about the data set MR-2D](papers/dataset/paper.md).
@@ -33,7 +34,7 @@ The newest changes come first. Recipe versions are independent of the version of
 - Version 0.1.0.dev2 of the software: the own crushing engine has a second version, written in C. On an ordinary processor it is about nine times as fast with one core, and it can use all cores. The C compiler of the computer translates it at the first use. Without a compiler, and on graphics cards, the version in Warp does the same work. Both versions agree in every single time step up to rounding.
 - The check of the load path refuses a cell that consists only of slanted bands, because they tilt to the side instead of carrying the load.
 - New engine `strut-crush` for lattices of struts in space, and the recipe `crush-struts-3d` (experimental): every strut is a chain of beams that bends, yields, buckles and touches other struts with friction. A block of 2 × 2 × 2 cells takes a few minutes.
-- New engine `shell-crush` for lattices of thin smooth walls in space, such as gyroids, and the recipe `crush-shells-3d` (experimental). A block of 2 × 2 × 2 cells takes some minutes. `metareferee score` picks this recipe by itself.
+- New engine `shell-crush` for lattices of thin smooth walls in space, such as gyroids, and the recipe `crush-shells-3d` (experimental). `metareferee score` picks this recipe by itself.
 - The strut engine looks for new contacts more often while the whole block becomes shorter. Before, it could notice a contact a little too late. Its tests give the same results.
 - New Track R (experimental): a plane cell is squeezed by 40% and relieved, up to ten times. The card says how much height comes back and how much energy is lost.
 - A first [security review](project/SECURITY_REVIEW.md) closed three small gaps: an assistant could name a file instead of a material, waiting tests could exceed the time of a session, and a cache folder that others can write into was accepted.

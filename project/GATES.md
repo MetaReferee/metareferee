@@ -77,7 +77,7 @@ The work of Stage 2 itself:
 | Requirement | State | Evidence |
 | --- | --- | --- |
 | Crushing of lattices of slender struts in space | Done with one engine of our own, experimental | `tests/test_strut_engine.py`, [strut_joints](../studies/strut_joints) |
-| Crushing of smooth surfaces in space | Done for thin walls with one engine of our own, experimental | `tests/test_shell_engine.py`, [design.md](../docs/design.md) |
+| Crushing of smooth surfaces in space | Done for thin walls with one engine of our own, experimental. In four lattices, CalculiX agrees with it within 5.4% up to 25% compression. | `tests/test_shell_engine.py`, [other-solvers.md](../docs/guides/other-solvers.md#a-lattice-in-space) |
 | Replica R2 (published curves of shells, DiffuMeta) | Begun. The engine has two plates and walls with open edges now. The publication does not state the complete law of the plastic, so it must be found from some of the published curves and then tested with others. The authors see the result first. | [validation/](../validation) |
 | Replica R3 (published curves of struts, GraphMetaMat) | **Waiting.** We could not find out under which licence the data may be used. | [validation/](../validation) |
 | Tracks W, R, S and G, and an experimental Track F | Done, as experimental tracks | `src/metareferee/tracks` |

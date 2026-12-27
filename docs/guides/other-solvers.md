@@ -76,3 +76,22 @@ With these bricks, we compared 14 cases of hard plastic. The curves are 0.2% to 
 **Random cell 108 was far off at first.** As a block of 2 × 2 cells, it buckles slowly and softly, and our own test was too fast for that: its first peak was twice as high as in CalculiX, and the curves were 34% apart. This finding led to a new rule: [a test that is too fast is repeated more slowly](../design.md#when-the-normal-speed-is-too-high). For this block, the program now takes 20 times as long, and the distance is 2.1%.
 
 The comparison ends when the first walls touch, because the file does not know that walls can touch each other. All curves are in [verification/third_solver_lines.txt](../../verification/third_solver_lines.txt).
+
+### A lattice in space
+
+**Thin smooth walls.** A gyroid and its relatives consist of one thin wall. Our engine covers this wall with flat triangles. CalculiX fills it with small wedges that know how thick the wall is. Both programs pressed one cell of four such lattices together by 25%. No walls touch each other up to there.
+
+| Lattice | Distance between the curves | The same with our old mesh | Highest stress, CalculiX and own engine |
+| --- | --- | --- | --- |
+| Schwarz P surface, 10% solid | 3.1% | 4.4% | 1.83 and 1.78 MPa |
+| Gyroid, 10% solid | 2.8% | 12.5% | 2.7 and 2.67 MPa |
+| Diamond surface, 10% solid | 5.3% | 11.3% | 3.05 and 3.11 MPa |
+| Gyroid, 20% solid | 5.4% | 6.8% | 6.75 and 6.38 MPa |
+
+**This comparison showed a weak point of our own engine.** The official triangles were twice as large as the wall is thick. Such large triangles cannot show the sharp folds of a crushed wall. They smear them out, and then the stress behind the first peak is too low. With smaller triangles, our curves rise towards those of CalculiX:
+
+![Four small diagrams, one for each lattice: stress over the share of the height that is gone. Our curves rise when the triangles become smaller. With triangles as large as the wall is thick, they lie close to the dashed curve of CalculiX.](../pictures/thin_wall_mesh.png)
+
+So the triangles are now as large as the wall is thick (recipe `crush-shells-3d` 0.4). CalculiX depends much less on its mesh: with twice as many wedges, its curves for the Schwarz P surface and for the denser gyroid changed by 0.5% and 1.1%. The program of this test is [thin_wall_mesh.py](../../verification/thin_wall_mesh.py), and all curves are in [third_solver_space_lines.txt](../../verification/third_solver_space_lines.txt).
+
+**Struts and thick walls in space** are being compared at the moment. Their table will follow here.
