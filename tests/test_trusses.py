@@ -15,6 +15,7 @@ from metareferee.engines.beams import lattice_stiffness
 from metareferee.errors import UnsupportedError
 from metareferee.geometry.struts import crossings, degrees, relative_density
 from metareferee.geometry.trusses import DENSITY, SHARPEST, SHORTEST, pattern, sharpest_angle, truss_cell
+from metareferee.guess.struts import STRUT_LOAD, STRUT_SHAPE
 
 spec = importlib.util.spec_from_file_location(
     "mr_truss", pathlib.Path(__file__).parents[1] / "datasets/mr_truss/generate.py"
@@ -99,3 +100,4 @@ def test_a_line_of_the_data_set(tmp_path, capsys, monkeypatch):
         assert np.array_equal(struts, np.column_stack([d.shape.start, d.shape.end, d.shape.shift]))
         assert np.isfinite(f["stress_MPa"][0, :20]).all() and np.isnan(f["stress_MPa"][0, 30:]).all()
         assert f["stress_MPa"][0, 1] > 0 and f["stiffness_MPa"].shape == (1, 21)
+        assert f["numbers"].shape == (1, len(STRUT_SHAPE) + len(STRUT_LOAD)) and np.isfinite(f["numbers"]).all()

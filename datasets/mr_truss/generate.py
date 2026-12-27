@@ -24,6 +24,7 @@ from metareferee.core.cards_in import Material, Recipe
 from metareferee.engines.beams import lattice_stiffness
 from metareferee.engines.interface import get_engine
 from metareferee.geometry.trusses import TRUSS_FAMILIES, truss_cell
+from metareferee.guess.struts import strut_numbers
 from metareferee.tracks.crushing import curve, jumps, lost_by_speed, run_slow_enough
 
 STRAIN = np.linspace(0, 0.5, 101)
@@ -66,7 +67,8 @@ def crush(family: str, number: int, material: str, fine: bool) -> dict:
     row = {"family": family, "number": number, "material": material, "kind": "fine" if fine else "normal",
            "recipe": f"{recipe.name} {recipe.version}", "pattern": design.origin["pattern"],
            "joints": pack(s.nodes_fraction), "struts": pack(np.column_stack([s.start, s.end, s.shift]), "i"),
-           "diameter": float(2 * s.radius_mm[0] / size), "stiffness_MPa": pack(stiff[np.triu_indices(6)])}  # fmt: skip
+           "diameter": float(2 * s.radius_mm[0] / size), "stiffness_MPa": pack(stiff[np.triu_indices(6)]),
+           "numbers": pack(strut_numbers(design, solid))}  # fmt: skip
     r, slower = run_slow_enough(get_engine("strut-crush"), design, recipe, solid)
     row |= {"engine": r.engine_version, "outcome": r.outcome, "reason": r.reason,
             "seconds": round(time.perf_counter() - began, 1)}  # fmt: skip
@@ -113,7 +115,7 @@ def collect(a: argparse.Namespace) -> None:
             continue
         r = json.loads(line[7:])
         try:  # GitHub puts stars where a log seems to hold a password
-            for name in ("joints", "struts", "stiffness_MPa", "stress_MPa", "side_strain", "side_strain_2"):
+            for name in ("joints", "struts", "stiffness_MPa", "numbers", "stress_MPa", "side_strain", "side_strain_2"):
                 if name in r:
                     r[name] = unpack(r[name], "i" if name == "struts" else "f")
         except (ValueError, zlib.error):
@@ -142,7 +144,7 @@ def collect(a: argparse.Namespace) -> None:
             pattern=np.array([r["pattern"] for r in some]), strain=STRAIN,
             joints=np.concatenate(joints), first_joint=np.cumsum([0, *map(len, joints)]),
             struts=np.concatenate(struts), first_strut=np.cumsum([0, *map(len, struts)]),
-            stiffness_MPa=np.array([r["stiffness_MPa"] for r in some]),
+            stiffness_MPa=np.array([r["stiffness_MPa"] for r in some]), numbers=np.array([r["numbers"] for r in some]),
             stress_MPa=np.array([r["stress_MPa"] for r in some]),
             side_strain=np.array([np.stack([r["side_strain"], r["side_strain_2"]]) for r in some]),
             jumps=np.array([r["jumps"] for r in some]), **numbers,

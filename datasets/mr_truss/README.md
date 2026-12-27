@@ -37,6 +37,7 @@ print(len(joints), "joints,", len(struts), "struts, diameter", data["diameter"][
 | `struts`, `first_strut` | Each row holds five whole numbers: the first joint, the second joint, and how many cells further on the second joint lies in the three directions |
 | `diameter` | Thickness of all struts, as a share of the width of the cell |
 | `stiffness_MPa` | The 21 numbers of the stiffness matrix, row by row from the diagonal on. They come from beams that do not yield. |
+| `numbers` | 30 quick numbers that a computer finds in less than a second, such as the stiffness along the load, the stress in the struts and the stress at which the lattice buckles. [struts.py](../../src/metareferee/guess/struts.py) lists them. |
 | `strain`, `stress_MPa` | 101 values from 0 to 50% compression, and force divided by the full area of the cell |
 | `side_strain` | How much the block became wider (positive) or narrower (negative) in the two other directions |
 | `buckling_strain`, `buckling_MPa` | When a perfect elastic lattice would begin to buckle |
