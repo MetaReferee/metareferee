@@ -111,4 +111,13 @@ The comparison ends when the first struts touch each other. In the octet and the
 
 **This comparison showed another weak point of our own engine.** The old bricks filled the sharp corners between the struts with a little extra material. This made each strut shorter, and a short strut bends much less. The first stiffness of a body-centred lattice was 12% too high with four bricks across a strut, and even eight bricks did not cure it. The bricks now follow the true surface ([how](../design.md#thick-lattices-and-voxels-in-space)). With four bricks across, the distances in the table are 0.7% to 3.7%, and with three bricks up to 9.0%. The program is [exact_struts.py](../../verification/exact_struts.py), and all curves are in [exact_struts_lines.txt](../../verification/exact_struts_lines.txt).
 
-**Thick smooth walls,** such as a gyroid with 30% solid, are being compared again at the moment. Their table will follow here.
+**Thick smooth walls.** If a smooth wall is thick, our engine fills it with small bricks, just like thick struts. CalculiX got its own bricks. They are fewer, but each one has twenty nodes and can bend. Both programs pressed one cell by 25%, and no walls touch each other up to there.
+
+| Lattice | Bricks of CalculiX across the wall | Compared until | Distance between the curves | Highest stress up to there, CalculiX and own engine |
+| --- | --- | --- | --- | --- |
+| Schwarz P surface, 30% solid | 3 | 25% strain | 2.9% | 9.21 and 9.47 MPa |
+| Schwarz P surface, 30% solid | 4 | 25% strain | 2.3% | 9.26 and 9.47 MPa |
+| Gyroid, 30% solid | 3 | 25% strain | 1.5% | 10.70 and 10.85 MPa |
+| Gyroid, 30% solid | 4 | 4.5% strain | 1.3% | 8.19 and 8.29 MPa |
+
+The last calculation reached its time limit after five hours. With more bricks, CalculiX comes a little closer to our curve. All curves are in [third_solver_space_lines.txt](../../verification/third_solver_space_lines.txt).

@@ -85,3 +85,11 @@ The table of candidates becomes:
 | Beams along the shortest strut | 4, 6, 9 and 12 |
 
 We choose one setting after the other, by the rule above: first `fold`, then `corner`, and then the number of beams.
+
+## Third addition, 27 December 2026, 21:35 UTC, after twelve lattices of set A were opened
+
+**How exact is the fine calculation itself?** For well-known lattices, six bricks across each strut give up to 5% more stress behind the peak than nine bricks. The error of small bricks falls with the square of their size, so five bricks may be wrong by about 5% there. This is as large as the differences that this study has to judge. In the twelve lattices of set A that are ready, the beams with the better rules take in typically 7% less energy than the five bricks, and nobody can say yet how much of this belongs to the bricks.
+
+So all lattices whose fine calculation took less than 45 minutes, in both sets, are calculated again with **eight bricks across each strut** and nothing else changed. From both curves, we estimate where ever smaller bricks would end: the curve of eight bricks, plus 25/39 of the step from five to eight bricks. This is the usual rule for an error that falls with the square of the size. For the other lattices, the middle correction at each strain is used.
+
+The choice in set A and the final numbers of set B are then given against this estimate, and also against the five bricks, as the plan said.

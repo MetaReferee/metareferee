@@ -74,13 +74,14 @@ def crush(a: argparse.Namespace) -> None:
     part, parts = map(int, a.part.split("/"))
     solid, recipe = Material.load("house-plastic-1"), Recipe.load("crush-struts-3d")
     rules, flaw, moved_like = recipe.settings, recipe.settings["flaw"], older("strut_joints").moved_like
-    for which, family, number, share in chosen()[part - 1 :: parts]:
+    some = [c for c in chosen()[part - 1 :: parts] if not a.lattices or f"{c[0]}:{c[1]}:{c[2]}" in a.lattices]
+    for which, family, number, share in some:
         design = truss_cell(family, number, cell_mm=1.0)
         about = {"set": which, "family": family, "number": number, "true_solid_share": share}
         slow = (0.0, 0.0)
-        for along in ALONG:
-            began = time.perf_counter()
-            r = get_engine("strut-crush").run(design, recipe, solid, cells=[1, 1, 1], strain=0.5, along=along)
+        for along in ALONG[:1] if a.only_bricks else ALONG:
+            began, end = time.perf_counter(), 0.05 if a.only_bricks else 0.5
+            r = get_engine("strut-crush").run(design, recipe, solid, cells=[1, 1, 1], strain=end, along=along)
             row = about | {"method": f"{along} beams", "outcome": r.outcome, "reason": r.reason}
             if len(r.history.get("strain", ())) > 2:
                 x, y, h = r.history["strain"], r.history["stress_MPa"], r.health
@@ -91,7 +92,8 @@ def crush(a: argparse.Namespace) -> None:
                         "length_over_diameter": round(h["length_over_diameter"], 3),
                         "touch": round(float(x[np.argmax(touch)]), 4) if touch.any() else 1.0,
                         "stress_MPa": np.interp(STRAIN[STRAIN <= x[-1] + 1e-4], x, y).round(6).tolist()}  # fmt: skip
-            show(row)
+            if not a.only_bricks:
+                show(row)
         # the bricks get the same flaw as the beams: every point moves like the closest strut
         began, along, shape = time.perf_counter(), rules["elements_along_strut"][-1], normalise(design.shape)
         settings = StrutSettings(
@@ -241,6 +243,8 @@ def main() -> None:
     c.set_defaults(act=lambda a: print("\n".join(" ".join(map(str, r)) for r in chosen())))
     c = sub.add_parser("crush")
     c.add_argument("--part", default="1/1")
+    c.add_argument("--lattices", nargs="*", help="only these, for example A:cubic:130")
+    c.add_argument("--only-bricks", action="store_true", help="no quick test")
     c.add_argument("--across", type=float, nargs="+", default=[ACROSS], help="bricks across each strut")
     c.add_argument("--speed", type=float, default=2e-3, help="as in crush-solids-3d")
     c.add_argument("--threads", type=int, default=4)
