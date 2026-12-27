@@ -8,7 +8,7 @@
 How it works: take the picture of a cell and add noise, until nothing but noise is left. A network learns to take away a
 little of this noise, and it also sees the curve of the cell. Afterwards, it begins with pure noise and with a wanted
 curve, and takes the noise away in 50 steps. What remains is a new cell that should have this curve. The usual name of
-this method is "conditional diffusion model". It is the most common way to generate metamaterials today.
+this method is "conditional diffusion model". Several published programs generate metamaterials in this way.
 
 For each wanted curve, the network draws many cells. The fast guesser looks at all of them, and a very rough crushing
 test checks the best ones, exactly as for the baseline "evolution" in search.py. So a comparison of both tells what the
