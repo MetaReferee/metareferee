@@ -51,12 +51,12 @@ The work of Stage 2 itself:
 | --- | --- | --- |
 | Own engine for plane solids, for struts and for thin walls in space | Done for ordinary processors. The plane engine could also use a graphics card, but nobody has tried it. | [design.md](../docs/design.md), `tests/test_fast_engine.py`, `tests/test_strut_engine.py` |
 | Tracks B, C, T and E, the library of textbook lattices and the defect in wall thickness | Done, as experimental tracks, with yardsticks from textbook lattices for buckling and for energy. | `src/metareferee/tracks` |
-| Do two engines agree on 60 designs in three materials? (S2) | Part of it: 20 designs in one material | [plane_calibration](../studies/plane_calibration) |
+| Do two engines agree on 60 designs in three materials? (S2) | Done. The typical distance is 2.9% (limit 3%). In the first round, 56 of 60 designs stayed below 8%, one too few. After the correction of a fault in our mesh, it is 57 of 60. | [two_engines_three_materials](../studies/two_engines_three_materials), [plane_calibration](../studies/plane_calibration) |
 | Which settings are safe? (S3) | Part of it: 20 designs, three meshes, two speeds, and different contact settings | [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) |
 | How much do the rules matter? (S8) | Done with 20 designs | [rules_matter](../studies/rules_matter) |
 | A public table with a simple baseline and one published method | The pages and the programs are ready, but the table is still empty. The baselines need the data set. A published method needs the approval of the owner and a reply period of 30 days. | [website/](../website), [submissions/](../submissions) |
 | Three tutorials and a version in 200 lines | Done, there are ten guides | [docs/guides](../docs/guides), [referee_in_200_lines.py](../examples/referee_in_200_lines.py) |
-| **Gate:** both engines agree on the 60 designs | **Open** | |
+| **Gate:** both engines agree on the 60 designs | **Met in the second round**, with no design to spare. Both rounds are published. | [two_engines_three_materials](../studies/two_engines_three_materials) |
 | **Gate:** a new user gets a first score within ten minutes | The commands take about a minute on a clean computer. No new user has tried it yet. | [first-score.md](../docs/guides/first-score.md) |
 
 ## Stage 4: data, baselines and the fast guesser
@@ -91,7 +91,7 @@ The work of Stage 2 itself:
 | A service on the web | A quick crushing test runs inside the browser of the visitor, so it needs no server. A full test still needs an installation. | [website/](../website) |
 | Access for AI assistants | Works on the user's own computer | [ask-with-an-assistant.md](../docs/guides/ask-with-an-assistant.md) |
 | Security review | Our own review is done. An independent one is missing. | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) |
-| Files for Abaqus, LS-DYNA and CalculiX | Done. The comparison with CalculiX is being repeated with better elements. | [other-solvers.md](../docs/guides/other-solvers.md) |
+| Files for Abaqus, LS-DYNA and CalculiX | Done. The files for CalculiX were compared with our own engine in 14 cases. | [other-solvers.md](../docs/guides/other-solvers.md) |
 | Drafts of the papers | One short paper on the software, and a plan for the paper on the benchmark | [papers/](../papers) |
 | Freeze Tracks L, C, T, E and D | Not yet. Only Track L is close to it. | |
 | **Gate:** the replies of the authors are published beside the results, and a stranger has repeated ten cards | **Open** | [INDEPENDENT_CHECK.md](INDEPENDENT_CHECK.md) |

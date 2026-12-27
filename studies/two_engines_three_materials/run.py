@@ -99,8 +99,17 @@ def closer(a: argparse.Namespace) -> None:
             raise SystemExit("At least one run ended with an error.")
 
 
+def write(path: pathlib.Path, rows: list[dict]) -> None:
+    with path.open("w", newline="") as f:
+        table = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
+        table.writeheader()
+        table.writerows(rows)
+
+
 def report(a: argparse.Namespace) -> None:
     found: dict[tuple[str, str], RawResult] = {}
+    slowed: dict[str, tuple[dict, RawResult]] = {}
+    closer_look: dict[tuple[str, str, int, float], RawResult] = {}
     for line in pathlib.Path(a.lines).read_text().splitlines():
         if "RESULT {" in line:
             d = json.loads(line[line.index("{") :])
@@ -109,8 +118,14 @@ def report(a: argparse.Namespace) -> None:
                 "", "", d["engine"], "", d["outcome"], reason=d["reason"], seconds=d["seconds"], health=d["health"]
             )
             r.history = {"strain": base.AT[: len(y)], "stress_MPa": y}
-            found[d["cell"], d["engine"]] = r
-    ratio, rows, curves = Recipe.load("crush-cell-2d").settings["compare_until"], [], []
+            if "lost" in d["changes"]:
+                slowed[d["cell"]] = d["changes"], r
+            elif "speed" in d["changes"]:
+                closer_look[d["cell"], d["engine"], d["across"], d["changes"]["speed"]] = r
+            else:
+                found[d["cell"], d["engine"]] = r
+    rules, rows, curves = Recipe.load("crush-cell-2d").settings, [], []
+    ratio, normal = rules["compare_until"], rules["speed"]
     for cell in CELLS + AGAIN * any(c in AGAIN for c, _ in found):
         own, other = (found.get((cell, e)) for e in ENGINES)
         ends = [float(curve(r)[0][-1]) if r else 0.0 for r in (own, other)]
@@ -126,10 +141,31 @@ def report(a: argparse.Namespace) -> None:
         for name, r in zip(("own", "fedoo"), (own, other)):
             curves += [[cell, name, round(float(e), 4), float(s)] for e, s in zip(*curve(r))] if r else []
     a.out.mkdir(parents=True, exist_ok=True)
-    with (a.out / "summary.csv").open("w", newline="") as f:
-        table = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
-        table.writeheader()
-        table.writerows(rows)
+    write(a.out / "summary.csv", rows)
+    if slowed:  # the extra with recipe 0.9
+        extra, new = [], {}
+        for cell, (how, r) in slowed.items():
+            other = found[cell, ENGINES[1]]
+            new[cell] = distance(other, r, ratio)
+            before = distance(other, found[cell, ENGINES[0]], ratio)
+            extra.append({
+                "cell": cell, "times_slower": round(normal / how["speed"], 2),
+                "lost_before": how["lost_at_normal_speed"], "lost_after": how["lost"],
+                "distance_before": round(before, 4), "distance_after": round(new[cell], 4), "seconds": round(r.seconds),
+            })  # fmt: skip
+            curves += [[cell, "own, recipe 0.9", round(float(e), 4), float(s)] for e, s in zip(*curve(r))]
+        write(a.out / "recipe_0_9.csv", sorted(extra, key=lambda r: -r["distance_before"]))
+    if closer_look:
+        extra = []
+        for (cell, engine, across, speed), r in closer_look.items():
+            other = closer_look[cell, ENGINES[1], across, normal]
+            extra.append({
+                "cell": cell, "program": engine, "elements_across_wall": across,
+                "times_slower": round(normal / speed, 2),
+                "strain_reached": round(float(curve(r)[0][-1]), 3),
+                "distance_to_fedoo_same_mesh": round(distance(other, r, ratio), 4),
+            })  # fmt: skip
+        write(a.out / "smaller_and_slower.csv", extra)
     with (a.out / "curves.csv").open("w", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows([["cell", "program", "strain", "stress_MPa"], *curves])
     with (HERE.parent / "plane_calibration/results/round_3.csv").open() as f:
@@ -140,6 +176,10 @@ def report(a: argparse.Namespace) -> None:
     if of["plastic"]:
         groups["hard plastic, second round"] = of["plastic"]
         groups["all 60, second round"] = of["plastic"] + of["rubber"] + of["steel"]
+    if slowed:
+        after = [new.get(f"{r['material']}:{r['cell']}", r["distance"]) for r in rows]
+        groups["steel with recipe 0.9"] = [v for v, r in zip(after, rows) if r["material"] == "steel"]
+        groups["all with recipe 0.9"] = after
     for name, values in groups.items():
         v = np.array([float(d) if d != "" else np.inf for d in values])
         print(f"{name}: {len(v)} designs, median {np.median(v):.4f}, {(v < LIMITS['single']).sum()} below 8%, "
