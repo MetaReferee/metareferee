@@ -570,8 +570,8 @@ shows the cell that comes closest, out of thousands that our program has crushed
 <section id="draw" class="own" hidden aria-label="Draw a curve and find a cell">
 <div class="half">
 <h2>Your wish</h2>
-<svg id="wish" class="curve wish" viewBox="0 0 560 376" role="group" aria-label="Wanted stress over the squeezed share of the height">{grid}
-{marks}<text x="54" y="33">Stress in MPa</text>{ticks}<text x="548" y="371" text-anchor="end">Squeezed share of the height</text>
+<svg id="wish" class="curve wish" viewBox="0 0 560 386" role="group" aria-label="Wanted stress over the squeezed share of the height">{grid}
+{marks}<text x="54" y="33">Stress in MPa</text>{ticks}<text x="548" y="378" text-anchor="end">Squeezed share of the height</text>
 <polyline id="found"/><polyline id="wanted" class="wanted"/></svg>
 <p class="keys"><span class="key wanted">Your wish</span><span class="key found">The cell</span></p>
 <div class="buttons" id="wishes" role="group" aria-label="Start from a line"></div>
