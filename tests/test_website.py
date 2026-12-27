@@ -1,5 +1,7 @@
 """The website: it is built from files of the project, works without other servers, and has no dead links."""
 
+import base64
+import gzip
 import json
 import pathlib
 import re
@@ -74,7 +76,9 @@ def site(tmp_path_factory):
     return folder
 
 
-@pytest.mark.parametrize("name", ["index.html", "scoreboards.html", "lattices.html", "guess.html", "own.html"])
+@pytest.mark.parametrize(
+    "name", ["index.html", "scoreboards.html", "lattices.html", "guess.html", "own.html", "find.html"]
+)
 @pytest.mark.parametrize("state", ["full", "empty"])
 def test_every_page_is_complete(site, state, name):
     text = (site / state / name).read_text(encoding="utf-8")
@@ -127,3 +131,41 @@ def test_the_first_state_of_the_lattice_needs_no_script(site):
 def test_lattices_are_drawn_from_the_tables(site):
     text = (site / "empty/lattices.html").read_text(encoding="utf-8")
     assert "Strength" in text and "octet" in text and text.count("<polyline") > 10
+
+
+@pytest.fixture(scope="module")
+def collection():
+    """The file behind the page "Find a cell", read in the same way as in find.js."""
+    raw = gzip.decompress((ROOT / "website/cells.bin").read_bytes())
+    size = int.from_bytes(raw[:4], "little")
+    head, start = json.loads(raw[4 : 4 + size]), 4 + size
+    count = len(head["number"])
+    pictures = np.frombuffer(raw, np.uint8, count * 1152, start).reshape(count, 1152)
+    stress = np.frombuffer(raw, "<u2", count * 40, start + count * 1152).reshape(count, 40) / 1000
+    assert start % 4 == 0 and len(raw) == start + count * (1152 + 80)
+    return head, pictures, stress
+
+
+def test_the_collection_of_cells_is_the_data_set(collection):
+    head, pictures, stress = collection
+    with np.load(ROOT / "datasets/mr_2d/house-plastic-1.npz", allow_pickle=False) as f:
+        assert len(pictures) == len(f["number"]) and head["number"] == f["number"].tolist()
+        for k in (0, 1234, 4000):
+            assert head["families"][head["family"][k]] == f["family"][k]
+            solid = np.unpackbits(f["picture"][k]).reshape(96, 96).astype(bool)
+            assert base64.urlsafe_b64encode(pictures[k].tobytes()).decode() == build._packed(solid)  # as in own.html
+            assert stress[k, 19] == pytest.approx(np.interp(0.2, f["strain"], f["stress_MPa"][k]), abs=6e-4)
+
+
+def test_which_wishes_the_collection_can_fulfil(collection):
+    """The page says: level lines from 2 MPa on are easy, and two clear steps are hard."""
+    stress, percent = collection[2], np.arange(1, 41)
+
+    def closest(wish):
+        return np.sqrt(((stress - wish) ** 2).sum(1) / (wish**2).sum()).min()
+
+    level = np.minimum(percent / 4, 1)
+    assert all(closest(top * level) < 0.08 for top in (2, 4, 6, 8, 10, 12, 15, 20, 30))
+    steps = level * (1 + np.clip((percent - 20) / 4, 0, 1))
+    found = [closest(top * steps) for top in (2, 4, 6, 8, 10)]
+    assert 0.135 < min(found) and max(found) < 0.225

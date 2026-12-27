@@ -48,8 +48,8 @@ GRAPH = {"wide": 560, "high": 442, "x0": 52, "y0": 384}
 
 
 def page(name: str, title: str, about: str, body: str, *, plain: bool = True) -> str:
-    links = (("own.html", "Crush your own"), ("guess.html", "Guess the winner"), ("scoreboards.html", "Scoreboards"),
-             ("lattices.html", "Lattices to beat"), (CODE, "Code"))  # fmt: skip
+    links = (("own.html", "Crush your own"), ("find.html", "Find a cell"), ("guess.html", "Guess the winner"),
+             ("scoreboards.html", "Scoreboards"), ("lattices.html", "Lattices to beat"), (CODE, "Code"))  # fmt: skip
     menu = "".join(f'<a href="{to}"{" aria-current=page" if to == name else ""}>{text}</a>' for to, text in links)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -257,7 +257,8 @@ certain the answer is.</p>
 <p class="lead">Papers on new lattices often use their own test, their own plastic and their own idea of a good result.
 Their numbers cannot be compared. Here, every design gets the same test.</p>
 <p class="lead"><a href="own.html">Draw your own lattice and crush it</a> without installing anything. Or play a round:
-<a href="guess.html">which of two lattices takes in more energy?</a> It is not always the stiffer one.</p>
+<a href="guess.html">which of two lattices takes in more energy?</a> It is not always the stiffer one. Or
+<a href="find.html">draw a curve and find a cell</a> that behaves like it.</p>
 <h2>What the referee can answer</h2>
 {table(["Test", "Question", "Designs", "State"], rows, stack=True)}
 <h2>Test your own design</h2>
@@ -549,6 +550,63 @@ the full test, save your cell as a file, <a href="{FILES}/docs/guides/crush-a-ce
 """
 
 
+def finder() -> str:
+    """Visitors draw a curve, and the page looks for the cell of the data set that comes closest."""
+    grid = "".join(f'<line class="grid" x1="46" x2="548" y1="{y}" y2="{y}"/>' for y in (16, 173, 330))
+    marks = "".join(
+        f'<text id="mark{k}" x="40" y="{y}" text-anchor="end"></text>' for k, y in enumerate((21, 178, 334))
+    )
+    ticks = "".join(
+        f'<text x="{46 + 502 * s / 40:.0f}" y="352" text-anchor="{"end" if s == 40 else "middle"}">{s}{"%" if s else ""}</text>'
+        for s in (0, 10, 20, 30, 40)
+    )
+    tops = "".join(
+        f'<label><input type="radio" name="top" value="{v}"{" checked" if v == 15 else ""}>{text}</label>'
+        for v, text in ((5, "5 MPa"), (15, "15 MPa"), (40, "40 MPa"))
+    )
+    return f"""<h1>Draw a curve, find a cell</h1>
+<p class="lead">How should a lattice push back while it is squeezed? Draw the line with your finger or your mouse. The page
+shows the cell that comes closest, out of thousands that our program has crushed.</p>
+<section id="draw" class="own" hidden aria-label="Draw a curve and find a cell">
+<div class="half">
+<h2>Your wish</h2>
+<svg id="wish" class="curve wish" viewBox="0 0 560 376" role="group" aria-label="Wanted stress over the squeezed share of the height">{grid}
+{marks}<text x="54" y="33">Stress in MPa</text>{ticks}<text x="548" y="371" text-anchor="end">Squeezed share of the height</text>
+<polyline id="found"/><polyline id="wanted" class="wanted"/></svg>
+<p class="keys"><span class="key wanted">Your wish</span><span class="key found">The cell</span></p>
+<div class="buttons" id="wishes" role="group" aria-label="Start from a line"></div>
+<fieldset class="tools"><legend>The axis ends at</legend>{tops}</fieldset>
+</div>
+<div class="half">
+<h2>The cell</h2>
+<p id="answer" class="lead" aria-live="polite">The cells are being loaded.</p>
+<div id="result" hidden>
+<canvas id="cell" class="tile" role="img" aria-labelledby="name"></canvas>
+<p id="name" class="soft"></p>
+<p class="buttons"><a id="crush" class="next" href="own.html">Crush this cell</a></p>
+<h3>The five closest cells</h3>
+<div id="others" class="starts others"></div>
+</div></div>
+</section>
+<noscript><p>This page needs JavaScript, because the search runs in your browser.</p></noscript>
+<script src="find.js"></script>
+<h2>This is the simplest way to design a lattice</h2>
+<p>The page invents nothing. It compares your line with the calculated curve of every cell in
+<a href="{CODE}/tree/main/datasets/mr_2d">our data set MR-2D</a> and shows the best one. We call this method "Lookup". Many research groups train programs that
+draw a new cell for a wanted curve. Such a program is only worth its effort if it comes closer than this page does, so
+Lookup stands on our <a href="scoreboards.html">scoreboards</a> as a yardstick.</p>
+<h2>Some wishes are hard to fulfil</h2>
+<p>A level line is the dream of everybody who builds a bumper: the lattice pushes back with the same force all the way. From
+2 MPa on, the collection has a cell for nearly every level, and its curve lies less than 8% away. Very soft cells are rare.
+The hardest wish has two clear steps: first a level line, and later another one that is twice as high. Even the best cell is
+then 14% to 22% away. Try it.</p>
+<h2>What the numbers mean</h2>
+<p>The cells are plane patterns of a hard plastic that repeat in all directions. All curves are calculated and not measured. The distance between two lines is their
+typical gap, divided by the typical height of your line. If you crush the cell in your browser, a quicker and rougher
+version of the test runs there, so its curve can differ a little.</p>
+"""
+
+
 ICON = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#0d2b36"/>'
     '<path d="M5 6h22" stroke="#7d929b" stroke-width="4"/><path d="M8 11l8 5 8-5M8 21l8-5 8 5M8 26v-5M24 26v-5" fill="none" '
@@ -590,6 +648,8 @@ def build(out: pathlib.Path, results: pathlib.Path) -> None:
         "guess.html": page("guess.html", "Which lattice takes in more energy?",
                            "A game: two cells of equal weight are crushed. Which one takes in more energy?",
                            game(json.loads((HERE / "game.json").read_text(encoding="utf-8")))),
+        "find.html": page("find.html", "Draw a curve, find a cell: MetaReferee",
+                          "Draw how a lattice should push back, and find the cell that comes closest.", finder()),
         "own.html": page("own.html", "Draw a lattice and crush it: MetaReferee",
                          "Draw a cell, and the program of the referee crushes the lattice inside your browser.",
                          own(json.loads((HERE / "collection.json").read_text(encoding="utf-8")), size)),
@@ -603,6 +663,8 @@ def build(out: pathlib.Path, results: pathlib.Path) -> None:
         "press.js",
         "own.js",
         "own-worker.js",
+        "find.js",
+        "cells.bin",
         "archivo.woff2",
         "archivo-licence.txt",
     ):
