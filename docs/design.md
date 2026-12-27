@@ -153,7 +153,7 @@ A testing machine moves slowly. Our own engine needs some speed, because an endl
 
 For most cells, the loss is far below 2%. Light cells of steel are different. Sound runs fast in steel, so the test is fast too, although steel yields at a very small strain. In a light re-entrant honeycomb of steel, the loss was 14%, and our curve lay 17% away from that of the second engine. No limit on the card noticed this. The study [two_engines_three_materials](../studies/two_engines_three_materials) found the reason.
 
-Since version 0.9 of the recipe, the whole test is repeated more slowly if the loss exceeds 2%, or if the cell moves fast during a tenth of the test or more. The new speed follows from the loss, because half the speed loses about half as much. The slowest test runs at a twentieth of the normal speed. If the loss is still above 5% then, the card says "unresolved".
+Since version 0.9 of the recipe, the whole test is repeated more slowly if the loss exceeds 2%, or if the cell moves fast during a tenth of the test or more. The new speed follows from the loss, because half the speed loses about half as much. The slowest test runs at a twentieth of the normal speed. If the loss is still above 5% then, the card says "unresolved". The recipes for lattices in space follow the same rule. There, it hardly ever applies: a very light octet lattice of steel (3% solid) loses 4%, but a body-centred lattice with 10% solid only 0.5%.
 
 ### How many cells are enough?
 

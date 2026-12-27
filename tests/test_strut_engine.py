@@ -25,6 +25,7 @@ from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.library import textbook
 from metareferee.geometry.struts import cut_block, normalise, share_inside_others
 from metareferee.tracks import run_track
+from metareferee.tracks.crushing import lost_by_speed, slow_enough
 
 pytestmark = pytest.mark.skipif(struts.library() is None, reason="there is no C compiler here")
 PLASTIC, RUBBER = Material.load("house-plastic-1"), Material.load("house-rubber-1")
@@ -392,3 +393,12 @@ def test_a_run_can_be_stopped_early():
     d = textbook("octet", density=0.05, cell_mm=1.0)
     r = StrutCrush(d.shape, np.ones(3), PLASTIC, StrutSettings(speed=1e-5)).run(seconds=0.2)
     assert r.outcome == "stopped_early" and len(r.history["strain"]) > 0
+
+
+def test_only_very_light_lattices_lose_much_work_to_the_speed():
+    """The recipe repeats a test more slowly if this loss exceeds 2%."""
+    recipe, steel = Recipe.load("crush-struts-3d"), Material.load("house-steel-1")
+    for name, density, low, high in (("octet", 0.03, 0.03, 0.05), ("body-centred", 0.1, 0.004, 0.007)):
+        r = StrutCrushing().run(textbook(name, density=density, cell_mm=10.0), recipe, steel, cells=[1, 1, 1])
+        assert low < lost_by_speed(r, recipe) < high
+        assert (slow_enough(r, recipe, recipe.settings["speed"]) is None) == (name == "body-centred")

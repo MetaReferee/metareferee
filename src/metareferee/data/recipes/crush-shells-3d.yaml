@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: crush-shells-3d
 track: C
-version: "0.1"
+version: "0.2"
 status: experimental
 test: crushing
 summary: A lattice of thin smooth walls, such as a gyroid, is squeezed slowly by up to 50%, with permanent bending or rubber, self-contact and friction.
@@ -18,10 +18,13 @@ settings:
   triangle_over_thickness: [2.6, 2.0]  # check mesh and standard mesh: size of the triangles divided by the thickness of the wall
   triangles_along_cell: [12, 24]       # at least and at most, whatever the thickness
   speed: 2.0e-3                 # highest loading speed divided by the speed of sound in a thin bar
+  lost_by_speed: 0.02           # if the weak resistance against movement takes a larger share of the work, except during jumps, the test is repeated so much more slowly that this share is reached
+  slowest: 0.05                 # but never more slowly than this share of the normal speed
   damping: 0.1                  # weak resistance against fast movement, times the speed of sound divided by the block height
   compare_until: 2              # behind the second plateau end, curves are compared until the stress exceeds this many times that same average
 quality_limits:
   motion_energy_share: 0.01
+  lost_by_speed: 0.05           # in the end, the stress may be too high by at most this share because the test has a speed
   jump_share: 0.1               # a lattice that snaps to a new shape may exceed this limit during less than a tenth of the tested strain
   energy_account_error: 0.02
   engine_difference: 0.10
