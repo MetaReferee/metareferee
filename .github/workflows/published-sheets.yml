@@ -1,15 +1,23 @@
 # Replica R4 in validation/: rubber sheets with holes, stretched in twelve ways each (licence CC BY 4.0, 46 GB at
-# Zenodo). This step only shows what the files hold. It reads a small part of them, and it never starts by itself.
+# Zenodo). "look" shows what the files hold, and "take" prints every tenth sheet with three of its paths in packed lines.
+# Only published numbers appear in the log, and no comparison is made here. It never starts by itself.
 name: published sheets
 
 on:
   workflow_dispatch:
+    inputs:
+      step:
+        description: What to do
+        type: choice
+        options: [look, take]
+        default: look
 
 permissions:
   contents: read
 
 jobs:
   look:
+    if: inputs.step == 'look'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -18,5 +26,20 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: python -m pip install numpy
+      - run: python -m pip install numpy scipy -c constraints.txt
       - run: python validation/perforated_sheets.py look
+  take:
+    if: inputs.step == 'take'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install numpy scipy -c constraints.txt
+      - run: python validation/perforated_sheets.py take --part ${{ matrix.part }}/4

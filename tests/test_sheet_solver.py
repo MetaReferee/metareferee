@@ -138,3 +138,56 @@ def test_the_comparison_finds_its_own_curves_again(holes, tmp_path):
     right, wrong = (line.split(",") for line in (tmp_path / "out.csv").read_text().splitlines()[1:])
     assert right[:3] == ["right", "3", "2"] and float(right[3]) < 1e-5 and right[4] == "True" and float(right[5]) < 1e-9
     assert float(wrong[3]) == pytest.approx(0.2 / 1.2, abs=1e-3)
+
+
+def test_the_published_files_become_small_ones(holes, tmp_path, monkeypatch, capsys):
+    """A made-up archive with the names of the published one. Of each sheet, three paths of different kinds remain."""
+    import argparse
+    import pickle
+    import zipfile
+
+    import perforated_sheets as r4
+
+    rng, count = np.random.default_rng(1), len(holes.points)
+    lengths = [3] * 12
+    lengths[0], lengths[5] = 1, 0  # a path with a single step, and one that is missing
+    step_of = np.repeat(np.arange(12), lengths)
+    n = len(step_of)
+    steps = {"trajectory": step_of, "F": rng.normal(size=(n, 2, 2)), "P": rng.normal(size=(n, 2, 2)),
+             "W": rng.normal(size=(n, 1)), "is_bifurcation_point": rng.random(n) < 0.5,
+             "microfluctuation": rng.normal(size=(n, count, 2))}  # fmt: skip
+    paths = {"J_final": np.r_[[0.55] * 4, [1.5] * 4, [0.9] * 4], "t_final": np.r_[[0.2] * 8, [0.5] * 4]}
+    data = {"mesh": {"RVE": {"p": holes.points, "t": holes.triangles, "source_nodes": holes.pairs[:, 0],
+                             "image_nodes": holes.pairs[:, 1]}},
+            "geometry": {"unit_cell": {"lattice_vectors": np.eye(2)}},
+            "simulations": {"time_steps": steps, "trajectories": paths}}  # fmt: skip
+    with zipfile.ZipFile(tmp_path / "data.zip", "w") as z:
+        for k in range(21):
+            z.writestr(f"data/sheet_{k:02d}.pkl", pickle.dumps(data) if k % 10 == 0 else b"never read")
+    monkeypatch.setattr(r4, "archive", lambda: zipfile.ZipFile(tmp_path / "data.zip"))
+    r4.take(argparse.Namespace(part="1/1"))
+    (tmp_path / "lines.txt").write_text(capsys.readouterr().out)
+    r4.collect(argparse.Namespace(lines=tmp_path / "lines.txt", folder=tmp_path / "small"))
+    assert sorted(p.name for p in (tmp_path / "small").iterdir()) == [f"sheet_{k}0.npz" for k in range(3)]
+    kinds = []
+    for k in range(3):
+        with np.load(tmp_path / f"small/sheet_{k}0.npz", allow_pickle=False) as f:
+            assert (f["points"] == holes.points).all() and f["area"] == pytest.approx(4)
+            kinds.append(np.unique(f["path"]).tolist())
+            assert (f["stress"] == steps["P"][np.isin(step_of, kinds[-1])]).all()
+    assert kinds == [[1, 4, 8], [1, 6, 9], [2, 6, 10]]
+
+
+def test_a_harmful_file_starts_nothing(tmp_path):
+    import os
+    import pickle
+
+    import perforated_sheets as r4
+
+    class Harmful:
+        def __reduce__(self):
+            return os.system, (f"touch {tmp_path}/started",)
+
+    found = r4.read(pickle.dumps({"good": np.arange(3), "bad": Harmful()}))
+    assert (found["good"] == [0, 1, 2]).all() and type(found["bad"]).__mro__[1] is r4.Unknown
+    assert not (tmp_path / "started").exists()

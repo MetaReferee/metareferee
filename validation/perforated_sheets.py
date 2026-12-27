@@ -1,6 +1,8 @@
 """Replica R4: rubber sheets with holes that are stretched, squeezed and sheared in twelve ways each.
 
     python validation/perforated_sheets.py look                       what the published files hold
+    python validation/perforated_sheets.py take --part 1/4            print every tenth sheet with three of its paths
+    python validation/perforated_sheets.py collect lines.txt FOLDER   put the printed lines together again
     python validation/perforated_sheets.py compare FOLDER out.csv     find the shapes ourselves and compare the stresses
 
 The data come from F. Hendriks and others, "Wallpaper Group-Based Mechanical Metamaterials: Dataset Including
@@ -15,6 +17,7 @@ value.
 from __future__ import annotations
 
 import argparse
+import base64
 import io
 import json
 import pathlib
@@ -32,6 +35,8 @@ from published_archive import RemoteFile, describe
 from sheet_solver import Sheet
 
 RECORD = "https://zenodo.org/api/records/15849549"
+EVERY = 10
+"""Every tenth sheet is compared, see the rules in README.md."""
 LAW = (550.0, 300.0, 55000.0)
 """The constants of the rubber as the original program uses them. The paper calls them 0.55, 0.3 and 55 MPa."""
 ALLOWED = {
@@ -118,6 +123,71 @@ def look(_: argparse.Namespace) -> None:
         tree(read(z.read(f)), name="file")
 
 
+def three_paths(area: np.ndarray, shear: np.ndarray, step_of: np.ndarray, turn: int) -> list[int]:
+    """One path that ends with the smallest area, one with the largest area and one with the strongest shear."""
+    kind, chosen = np.where(np.isclose(shear, 0.5), 2, np.where(np.isclose(area, 1.5), 1, 0)), []
+    for k in range(3):
+        own = np.flatnonzero(kind == k)
+        for path in np.roll(own, -turn):
+            if (step_of == path).sum() >= 2:
+                chosen.append(int(path))
+                break
+    return chosen
+
+
+def small(data: dict[str, Any], turn: int) -> dict[str, np.ndarray]:
+    """The part of a published file that the comparison needs."""
+    mesh, steps, paths = data["mesh"]["RVE"], data["simulations"]["time_steps"], data["simulations"]["trajectories"]
+    step_of = np.asarray(steps["trajectory"]).ravel()
+    chosen = three_paths(np.ravel(paths["J_final"]), np.ravel(paths["t_final"]), step_of, turn)
+    keep = np.flatnonzero(np.isin(step_of, chosen))
+    last = [int(np.flatnonzero(step_of == p)[-1]) for p in chosen[:1]]
+    return {
+        "points": np.asarray(mesh["p"], float), "triangles": np.asarray(mesh["t"], np.int32),
+        "pairs": np.column_stack([np.ravel(mesh[n]) for n in ("source_nodes", "image_nodes")]).astype(np.int32),
+        "area": np.array(4 * abs(np.linalg.det(np.asarray(data["geometry"]["unit_cell"]["lattice_vectors"], float)))),
+        "path": step_of[keep].astype(np.int32), "stretch": np.asarray(steps["F"], float)[keep],
+        "stress": np.asarray(steps["P"], float)[keep], "energy": np.ravel(steps["W"])[keep],
+        "jump": np.ravel(steps["is_bifurcation_point"])[keep].astype(bool),
+        "last_stretch": np.asarray(steps["F"], float)[last], "last_stress": np.asarray(steps["P"], float)[last],
+        "last_move": np.asarray(steps["microfluctuation"], np.float32)[last],
+    }  # fmt: skip
+
+
+def take(a: argparse.Namespace) -> None:
+    part, parts = map(int, a.part.split("/"))
+    z = archive()
+    names = sorted(f.filename for f in z.infolist() if f.filename.endswith(".pkl"))[::EVERY]
+    print(f"{len(names)} sheets are chosen.")
+    for k, name in list(enumerate(names))[part - 1 :: parts]:
+        packed, data = io.BytesIO(), read(z.read(name))
+        if not isinstance(data, dict) or "simulations" not in data:
+            print(f"{name} holds no sheet and is left out.")
+            continue
+        np.savez_compressed(packed, **small(data, turn=k % 4))
+        text = base64.b64encode(packed.getvalue()).decode()
+        lines = [text[i : i + 4000] for i in range(0, len(text), 4000)]
+        for i, line in enumerate(lines):
+            print(f"SHEET {pathlib.PurePosixPath(name).stem} {i + 1} {len(lines)} {line}", flush=True)
+
+
+def collect(a: argparse.Namespace) -> None:
+    parts: dict[str, dict[int, str]] = {}
+    for line in a.lines.read_text(encoding="utf-8").splitlines():
+        if line.startswith("SHEET "):
+            _, name, i, count, text = line.split(" ")
+            parts.setdefault(f"{name}/{count}", {})[int(i)] = text
+    a.folder.mkdir(parents=True, exist_ok=True)
+    for key, lines in parts.items():
+        name, _, count = key.rpartition("/")
+        if len(lines) != int(count) or pathlib.PurePath(name).name != name:
+            print(f"{name}: {len(lines)} of {count} lines, left out")
+            continue
+        text = "".join(lines[i] for i in sorted(lines))
+        (a.folder / f"{name}.npz").write_bytes(base64.b64decode(text, validate=True))
+    print(f"{len(list(a.folder.glob('*.npz')))} sheets in {a.folder}")
+
+
 def distance(found: np.ndarray, published: np.ndarray) -> float:
     """Typical distance of all four parts of the stress over a path, as a share of the published stress."""
     return float(np.sqrt(((found - published) ** 2).sum() / (published**2).sum()))
@@ -172,6 +242,13 @@ def main() -> None:
     sub = p.add_subparsers(required=True)
     c = sub.add_parser("look")
     c.set_defaults(act=look)
+    c = sub.add_parser("take")
+    c.add_argument("--part", default="1/1")
+    c.set_defaults(act=take)
+    c = sub.add_parser("collect")
+    c.add_argument("lines", type=pathlib.Path)
+    c.add_argument("folder", type=pathlib.Path)
+    c.set_defaults(act=collect)
     c = sub.add_parser("compare")
     c.add_argument("folder", type=pathlib.Path)
     c.add_argument("out", type=pathlib.Path)
