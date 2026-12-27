@@ -4,8 +4,8 @@
     python website/make_space.py join lines.txt gyroid.npz               the same from GitHub's computers
     python website/make_space.py pack gyroid.npz octet.npz website/space.bin
 
-Every film is one run of the official recipe: a block of 2 x 2 x 2 cells of hard plastic. Thin walls use the coarser one of
-the two official meshes, because the finer one would make the page slow.
+Every film is one run of the official recipe: a block of 2 x 2 x 2 cells of hard plastic. Thin walls use the coarser one
+of the two official meshes, because the finer one would make the page slow.
 """
 
 from __future__ import annotations
