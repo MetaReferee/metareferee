@@ -1,0 +1,50 @@
+"""The programs of some studies, tested with made-up data whose answer is known."""
+
+import importlib.util
+import pathlib
+
+import numpy as np
+from scipy.stats import kendalltau
+
+HOME = pathlib.Path(__file__).parents[1]
+
+
+def program(folder):
+    spec = importlib.util.spec_from_file_location(folder, HOME / "studies" / folder / "run.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_pairs_and_the_best_tenth():
+    run, rng = program("stiffness_and_crushing"), np.random.default_rng(0)
+    a, noise = rng.normal(size=300), rng.normal(size=300)
+    assert run.pairs(a, 3 * a + 1) == 1 and run.pairs(a, -a) == 0 and run.pairs(a, np.zeros(300)) == 0.5
+    assert np.isclose(run.pairs(a, a + noise), (1 + kendalltau(a, a + noise).statistic) / 2)
+    assert run.best_tenth(a, a) == 1 and run.best_tenth(a, -a) == 0
+
+
+def test_weight_does_not_count_inside_the_groups():
+    """Energy depends on the weight and on luck. Then the weight is a perfect guide overall and none inside a group."""
+    run, rng = program("stiffness_and_crushing"), np.random.default_rng(0)
+    weight = np.repeat(np.arange(20.0), 250) + rng.uniform(0, 1e-3, 5000)
+    real, guess = np.floor(weight) * 10 + rng.normal(size=5000), np.floor(weight) + rng.normal(0, 1e-3, 5000)
+    inside, overall = run.compare(guess, real, weight, 20, 50), run.pairs(guess, real)
+    assert abs(inside["pairs"] - 0.5) < 0.01 and overall > 0.97
+    assert inside["pairs_low"] < inside["pairs"] < inside["pairs_high"]
+    assert 0.05 < inside["best_tenth"] < 0.15
+
+
+def test_the_best_of_some_draws():
+    """The exact average of the best draw equals the average over many real draws, and over all draws by hand."""
+    run, rng = program("best_of_many"), np.random.default_rng(0)
+    e = np.sort(rng.uniform(size=(3, 40)), axis=1)
+    assert np.allclose(run.best_of(e, 1), e.mean(1)) and np.allclose(run.best_of(e, 40), e[:, 0])
+    assert np.allclose(run.best_of(np.array([[1.0, 2.0, 3.0]]), 2), (1 + 1 + 2) / 3)  # pairs 12, 13 and 23
+    drawn = np.array([e[:, rng.choice(40, 5, replace=False)].min(1) for _ in range(20000)])
+    assert np.allclose(run.best_of(e, 5), drawn.mean(0), atol=0.003)
+
+
+def test_errors_between_curves():
+    run, y = program("best_of_many"), np.linspace(1, 2, 41)
+    assert np.allclose(run.errors(np.array([y]), np.array([1.1 * y, y, 0.7 * y])), [[0, 0.1, 0.3]], atol=1e-6)

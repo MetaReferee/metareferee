@@ -1,0 +1,63 @@
+# Trains the network that draws cells (baselines/generator.py), or lets a finished one draw cells for a set of targets.
+# The model and the cells are printed, so that they can be copied from the log.
+name: generator baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Length of the training. 0: use the model baselines/generator.npz from the repository"
+        default: "325"
+      targets:
+        description: "Set of targets. Empty: only train"
+        default: ""
+      strength:
+        description: "How much the wanted curve counts"
+        default: "2"
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    if: ${{ inputs.minutes != '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . "jax==0.12.2" "optax==0.2.9" -c constraints.txt
+      - name: Train
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: python baselines/generator.py train datasets/mr_2d generator.npz --minutes "$MINUTES" --show
+  draw:
+    if: ${{ inputs.minutes == '0' && inputs.targets != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . "jax==0.12.2" "optax==0.2.9" -c constraints.txt
+      - name: Draw cells, two targets at a time
+        env:
+          OMP_NUM_THREADS: 2
+          TARGETS: ${{ inputs.targets }}
+          STRENGTH: ${{ inputs.strength }}
+        run: |
+          for k in 1 2; do
+            number=$((2 * (${{ matrix.part }} - 1) + k))
+            python baselines/generator.py draw baselines/generator.npz --targets "$TARGETS" --tries 10 \
+              --strength "$STRENGTH" --part "$number/20" > "out$k.txt" &
+          done
+          wait
+          cat out?.txt

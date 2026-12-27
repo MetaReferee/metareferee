@@ -17,6 +17,8 @@ You can use it to train a program that predicts curves or proposes patterns, to 
 | --- | --- |
 | `house-plastic-1.npz` | 4,999 cells with the "coarse" test, which is close to the official one. One cell has no curve, because its mesh was faulty. |
 | `house-plastic-1-rough.npz` | The same cells with a very rough and quick test. It feeds the [fast guesser](../../training/fast_guesser). |
+| `house-plastic-1-more.npz` | MORECELLS further cells of the same families with the very rough test only. A program can learn from them before it learns from the better curves. Their quick numbers are in the column `numbers`. |
+| `numbers.npz` | 38 quick numbers for each of the 5,000 cells, such as its stiffness and the thickness of its walls. [numbers.py](../../src/metareferee/guess/numbers.py) explains them. |
 | `split.json` | Which cells may be used for training, for tuning and for testing |
 | `target_cells.json` | The cells whose curves serve as wanted curves in Track T. They belong to the tuning and testing parts. |
 
@@ -78,6 +80,8 @@ Two honeycombs with nearly the same angles behave nearly the same. If one of the
 | `test` | 504 | Look at the result once, at the very end |
 | `out` | 96 | Left out, because they are too close to a cell for tuning or testing |
 | `refused` | 52 | Left out, because the referee refuses them: they consist of slanted bands only and carry no load |
+
+The further cells in `house-plastic-1-more.npz` are not divided. Before you train with them, leave out those that resemble a cell for tuning or testing. The function `more_cells` in [train.py](../../training/fast_guesser/train.py) does this.
 
 To see how a program copes with something new, leave out one whole family in the training and test with this family.
 
