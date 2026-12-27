@@ -107,9 +107,9 @@ SETS: dict[str, dict] = {
         "missing": "Two of 5,000 cells have no curve, because their test failed or took too long. 461 of 25,000 "
         "further cells are missing, because some jobs stopped early. This does not depend on the behaviour of these "
         "cells.",
-        "biases": "The cells are random, so really good designs are rare. There is one material only, and with rubber or "
-        "metal other cells win. Each of the five families has the same number of cells, which says nothing about how "
-        "common they are in practice.",
+        "biases": "The cells are random, so really good designs are rare. There is one material only, and with rubber "
+        "or metal other cells win. Each of the five families has the same number of cells, which says nothing about "
+        "how common they are in practice.",
         "limitations": "These are calculations and not measurements. The mesh is coarser than in the official test: "
         "the curves typically lie 4% apart. The plastic is a simple law without the influence of speed, layers of a "
         "print or damage. Dense cells can fold in several ways, and a tiny change then gives another curve.",
