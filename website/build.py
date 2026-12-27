@@ -593,8 +593,8 @@ shows the cell that comes closest, out of thousands that our program has crushed
 <h2>This is the simplest way to design a lattice</h2>
 <p>The page invents nothing. It compares your line with the calculated curve of every cell in
 <a href="{CODE}/tree/main/datasets/mr_2d">our data set MR-2D</a> and shows the best one. We call this method "Lookup". Many research groups train programs that
-draw a new cell for a wanted curve. Such a program is only worth its effort if it comes closer than this page does, so
-Lookup stands on our <a href="scoreboards.html">scoreboards</a> as a yardstick.</p>
+draw a new cell for a wanted curve. Such a program is only worth its effort if it comes closer than this page does. That
+is why Lookup is a yardstick for our <a href="scoreboards.html">scoreboards</a>.</p>
 <h2>Some wishes are hard to fulfil</h2>
 <p>A level line is the dream of everybody who builds a bumper: the lattice pushes back with the same force all the way. From
 2 MPa on, the collection has a cell for nearly every level, and its curve lies less than 8% away. Very soft cells are rare.
