@@ -71,7 +71,8 @@ def pattern(places: np.ndarray, rows: Links, ways: int) -> str:
 
 def _whole(joints: np.ndarray, rows: Links, ways: int) -> Struts:
     """The eighth and all of its mirror images. For a cubic lattice, the three edges also change places."""
-    nodes, struts = [], []
+    nodes: list[np.ndarray] = []
+    struts: list[tuple[int, int, tuple[int, ...]]] = []
     for order in list(itertools.permutations(range(3)))[:ways]:
         for sign in itertools.product((1, -1), repeat=3):
             struts += [(i + len(nodes), j + len(nodes), (0, 0, 0)) for i, j in rows]
