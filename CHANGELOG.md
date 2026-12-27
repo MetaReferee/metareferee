@@ -5,16 +5,17 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - **Data set [MR-2D](datasets/mr_2d) 0.1:** 5,000 plane cells of a hard plastic with the curve of a crushing test, all by the same rules, and 24,536 further cells with a rougher test. Everybody may use it (CC BY 4.0).
+- New draft of a [paper about the data set MR-2D](papers/dataset/paper.md).
 - New guide: [Add a new kind of test](docs/guides/add-a-track.md), with a small example that runs.
 - MR-2D also comes as a plain table for spreadsheets (`cells.csv`), and with a description for machines in the format Croissant (`croissant.json`).
 - New data set [MR-Truss](datasets/mr_truss) in preparation: random lattices of struts in space with their stiffness and their crushing curves. The function `truss_cell` draws such a lattice.
 - New module `metareferee.teacher`: a program that learns by trial and error proposes a cell and gets a reward. See the guide [Let a program learn from the referee](docs/guides/train-with-the-referee.md).
 - New baseline: a [network that draws cells](baselines/generator.py) for a wanted curve, trained with MR-2D.
 - **The second engine can crush lattices in space.** The plug-in for fedoo fills any solid with small bricks and finds the balance of forces step by step, with permanent bending or rubber, contact and friction. For a first lattice, both programs agree within 0.2% up to 45% strain. A [study with 20 designs](studies/two_engines_in_space) is running.
+- `metareferee export` also writes lattices in space for CalculiX, up to the point where walls begin to touch. See [other-solvers.md](docs/guides/other-solvers.md).
 - Version 0.1.0.dev5: the next three corrections change some results. In the plane, only a few cells with narrow gaps are affected.
 - Two runs on the same mesh no longer count as a check of the mesh. Recipes `crush-shells-3d` 0.3 and `crush-solids-3d` 0.3 keep the coarser mesh coarser. See [ERRORS.md](project/ERRORS.md).
 - Narrow gaps between two parts of a lattice in space now close correctly in our own engine. The second engine found this error in its first test. See [ERRORS.md](project/ERRORS.md).
-- `metareferee export` also writes lattices in space for CalculiX, up to the point where walls begin to touch. See [other-solvers.md](docs/guides/other-solvers.md).
 - Coarse meshes of bricks in space always hold the right amount of solid. See [ERRORS.md](project/ERRORS.md).
 - The plane engine gives a clear reason if a block of cells falls into parts that can slide past each other.
 - Recipe `crush-cell-2d` 0.9: the program measures how much work a cell loses because the test has a speed. If it is more than 2%, the whole test is repeated more slowly. This matters for light cells of steel, whose stress was up to 17% too high, and for blocks that buckle in a long, slow pattern. All other results stay the same. Recipe `energy-cell-2d` 0.4 uses this test. The recipes for lattices in space follow the same rule (`crush-struts-3d` 0.3, `crush-shells-3d` 0.2, `crush-solids-3d` 0.2). See [ERRORS.md](project/ERRORS.md).
