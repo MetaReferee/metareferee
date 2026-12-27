@@ -22,14 +22,15 @@ from metareferee.geometry.raster import to_grid
 
 
 def thinnest_part(design: Design) -> float:
-    """Diameter of the thinnest strut, or thickness of the thinnest wall, in millimetres."""
+    """Diameter of the thinnest strut, or thickness of the thinnest wall, in millimetres. A full block counts as a cell."""
     s = design.shape
     if isinstance(s, Struts):
         return 2 * float(s.radius_mm.min())
     if isinstance(s, Surface):
         return s.wall_mm
     solid = to_grid(design, 64).solid if not isinstance(s, Grid) else s.solid
-    return thinnest(solid, np.diag(design.cell_mm) / solid.shape, (True, True, True))
+    edges = np.diag(design.cell_mm)
+    return min(thinnest(solid, edges / solid.shape, (True, True, True)), float(edges.min()))
 
 
 def body_mesh(design: Design, across: float, rules: dict[str, Any]) -> BrickMesh:

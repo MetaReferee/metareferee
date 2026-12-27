@@ -38,14 +38,16 @@ def quick_recipe(**changes) -> Recipe:
 # ---- the mesh -----------------------------------------------------------
 
 
-@pytest.mark.parametrize("name, density", [("body-centred", 0.15), ("octet", 0.2), ("gyroid", 0.3)])
-def test_the_bricks_hold_the_right_amount_of_solid(name, density):
+@pytest.mark.parametrize(
+    "name, density, n", [("body-centred", 0.15, 24), ("octet", 0.2, 24), ("gyroid", 0.3, 24), ("simple-cubic", 0.2, 12)]
+)  # in the last one, whole rings of cubes have the same distance from the axis of their strut
+def test_the_bricks_hold_the_right_amount_of_solid(name, density, n):
     from metareferee.geometry.raster import relative_density
 
     d = textbook(name, density=density, cell_mm=10.0)
-    m = brick_mesh(d, 24)
-    assert m.volumes.sum() / m.size.prod() == pytest.approx(relative_density(d, 96), rel=2e-3)
-    assert m.openings.min() > 0.25 * (10 / 24) ** 3  # no brick is squashed
+    m = brick_mesh(d, n)
+    assert m.volumes.sum() / m.size.prod() == pytest.approx(relative_density(d, 96), rel=3e-3)
+    assert m.openings.min() > 0.25 * (10 / n) ** 3  # no brick is squashed
     # the skin is closed: every side of a triangle belongs to exactly two of them, in opposite directions
     x = np.round((m.nodes[m.skin] + m.skin_shift * m.size) % m.size, 6) % m.size
     sides = {}

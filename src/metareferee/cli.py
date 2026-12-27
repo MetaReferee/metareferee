@@ -261,17 +261,33 @@ def do_guess(a: argparse.Namespace) -> int:
 
 def do_export(a: argparse.Namespace) -> int:
     from metareferee.core.cards_in import Material
-    from metareferee.exchange import model_of, write
 
-    options: dict[str, Any] = {"cells": [a.cells, a.cells], "support": a.support}
-    if a.support == "plates":
-        options |= {"cells": [1, 1], "copies": False, "side": "fixed"}
-    if a.across:
-        options["across"] = a.across
-    model = model_of(_read(a.file, a), Material.load(a.material), strain=a.strain, **options)
+    design, solid, kind = _read(a.file, a), Material.load(a.material), "elements"
+    options: dict[str, Any] = {"cells": [a.cells] * design.dim, "support": a.support}
+    if design.dim == 3:
+        from metareferee.exchange_space import calculix_space, space_model
+
+        if a.to != "calculix":
+            raise RefereeError(
+                "A lattice in space can only be written for CalculiX so far.",
+                advice="Abaqus reads most of these words.",
+            )
+        if a.across:
+            options["bricks"] = a.across
+        block = space_model(design, solid, strain=a.strain, **options)
+        text, count, kind = calculix_space(block), len(block.bricks), "bricks"
+    else:
+        from metareferee.exchange import model_of, write
+
+        if a.support == "plates":
+            options |= {"cells": [1, 1], "copies": False, "side": "fixed"}
+        if a.across:
+            options["across"] = a.across
+        model = model_of(design, solid, strain=a.strain, **options)
+        text, count = write(model, a.to), len(model.quads)
     out = pathlib.Path(a.out or pathlib.Path(a.file).with_suffix(".k" if a.to == "lsdyna" else ".inp").name)
-    out.write_text(write(model, a.to), encoding="ascii")
-    print(f"Saved {len(model.quads)} elements for {a.to} as {out}")
+    out.write_text(text, encoding="ascii")
+    print(f"Saved {count} {kind} for {a.to} as {out}")
     return 0
 
 
@@ -446,7 +462,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--out", help="file for the curves (.json)")
     _add_reading(c)
 
-    c = command("export", do_export, "Write the crushing test of a plane cell as a file for another solver.")
+    c = command("export", do_export, "Write the crushing test of a cell as a file for another solver.")
     c.add_argument("file")
     c.add_argument("--to", required=True, choices=("calculix", "abaqus", "lsdyna"), help="format of the solver")
     c.add_argument("--material", default="house-plastic-1")

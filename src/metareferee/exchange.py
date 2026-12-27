@@ -109,20 +109,26 @@ def _free_edges(quads: np.ndarray, own: int, ties: np.ndarray) -> np.ndarray:
     return np.argwhere(single) + np.array([0, 1])
 
 
-def _numbers(values: Any, per_line: int = 12) -> str:
+def numbers(values: Any, per_line: int = 12) -> str:
+    """A long list of whole numbers in short lines."""
     text = [str(int(v)) for v in values]
     return ",\n".join(", ".join(text[k : k + per_line]) for k in range(0, len(text), per_line))
 
 
+def title_of(name: str, kind: str) -> str:
+    """One line without special characters."""
+    return f"{re.sub('[^A-Za-z0-9 .,_-]', ' ', name)}: {kind}. MetaReferee"
+
+
 def _title(m: Model) -> str:
     kind = "between two plates" if m.plates else "that repeats in both directions"
-    return f"{re.sub('[^A-Za-z0-9 .,_-]', ' ', m.name)}: a plane cell {kind}, squeezed by {m.strain:.0%}. MetaReferee"
+    return title_of(m.name, f"a plane cell {kind}, squeezed by {m.strain:.0%}")
 
 
-def _material(m: Model) -> list[str]:
-    rows = [f"{s:.6g}, {p:.8g}" for s, p in m.material.hardening]
-    return ["*MATERIAL, NAME=SOLID", "*ELASTIC", f"{m.material.youngs_MPa:.8g}, {m.material.poisson:.6g}",
-            "*PLASTIC", *rows]  # fmt: skip
+def plastic_words(solid: Material) -> list[str]:
+    """The law of a plastic in the words of Abaqus, which CalculiX reads too."""
+    rows = [f"{s:.6g}, {p:.8g}" for s, p in solid.hardening]
+    return ["*MATERIAL, NAME=SOLID", "*ELASTIC", f"{solid.youngs_MPa:.8g}, {solid.poisson:.6g}", "*PLASTIC", *rows]
 
 
 def abaqus(m: Model) -> str:
@@ -136,7 +142,7 @@ def abaqus(m: Model) -> str:
     out += [f"{side}, {1.5 * m.size[0]:.6g}, 0.", f"{load}, 0., {1.2 * m.size[1]:.6g}"]
     out += ["*ELEMENT, TYPE=CPE4R, ELSET=CELL"]
     out += [f"{e + 1}, " + ", ".join(str(n + 1) for n in q) for e, q in enumerate(m.quads)]
-    out += ["*SOLID SECTION, ELSET=CELL, MATERIAL=SOLID", "1.,", *_material(m)]
+    out += ["*SOLID SECTION, ELSET=CELL, MATERIAL=SOLID", "1.,", *plastic_words(m.material)]
     out += _equations(m, side, load)
     out += [f"*NSET, NSET=LOAD\n{load}", f"*NSET, NSET=SIDE\n{side}"]
     if m.plates:
@@ -239,7 +245,7 @@ def calculix(m: Model, *, first: float = 0.002, largest: float = 0.005, bricks: 
             ", ".join(words[:16]) + ("," if len(words) > 16 else ""),
             *([", ".join(words[16:])] if words[16:] else []),
         ]
-    out += [*_material(m), "*SOLID SECTION, ELSET=CELL, MATERIAL=SOLID"]
+    out += [*plastic_words(m.material), "*SOLID SECTION, ELSET=CELL, MATERIAL=SOLID"]
     between = m.ties[(m.ties[:, :2] < corners).all(1)] + np.array([2 * count, 2 * count, 0, 0])
     ties = [m.ties, m.ties + np.array([count, count, 0, 0])] + ([between] if middle is not None else [])
 
@@ -257,7 +263,7 @@ def calculix(m: Model, *, first: float = 0.002, largest: float = 0.005, bricks: 
     # CalculiX gives no force for a point without elements, so the forces on the upper border are added up
     up = np.flatnonzero(both.top) if m.plates else both.ties[both.ties[:, 3] > 0, 0]
     step = out.index("*STEP, NLGEOM, INC=20000")
-    out[step:step] = ["*NSET, NSET=UP", _numbers(np.unique(up) + 1)]
+    out[step:step] = ["*NSET, NSET=UP", numbers(np.unique(up) + 1)]
     out += ["*NODE PRINT, NSET=LOAD, FREQUENCY=1", "U", "*NODE PRINT, NSET=UP, FREQUENCY=1, TOTALS=ONLY", "RF"]
     out += ["*NODE PRINT, NSET=SIDE, FREQUENCY=1", "U", "*END STEP"]
     return f"** The layer is {thick:.10g} mm thick.\n" + "\n".join(out) + "\n"
@@ -311,10 +317,8 @@ def write(m: Model, solver: str) -> str:
     return {"calculix": calculix, "abaqus": abaqus, "lsdyna": lsdyna}[solver](m)
 
 
-def run_calculix(m: Model, *, program: str = "ccx", seconds: float = 3600, **steps: Any) -> dict[str, np.ndarray]:
-    """Calculate the model with CalculiX, if it is installed. Returns strain, stress and the change of the width."""
-    text = calculix(m, **steps)
-    thick = float(text.split("thick")[0].split("is ")[-1].split(" mm")[0]) if "thick" in text else 1.0
+def solve(text: str, program: str, seconds: float) -> tuple[str, str]:
+    """Let CalculiX calculate an input file. Returns its table of results, which may be empty, and its last words."""
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / "cell.inp"
         path.write_text(text, encoding="ascii")
@@ -326,7 +330,15 @@ def run_calculix(m: Model, *, program: str = "ccx", seconds: float = 3600, **ste
         except subprocess.TimeoutExpired:
             message = "The time limit was reached."
         result = path.with_suffix(".dat")
-        table = _read_dat(result.read_text(encoding="ascii", errors="replace")) if result.exists() else {}
+        return result.read_text(encoding="ascii", errors="replace") if result.exists() else "", message
+
+
+def run_calculix(m: Model, *, program: str = "ccx", seconds: float = 3600, **steps: Any) -> dict[str, np.ndarray]:
+    """Calculate the model with CalculiX, if it is installed. Returns strain, stress and the change of the width."""
+    text = calculix(m, **steps)
+    thick = float(text.split("thick")[0].split("is ")[-1].split(" mm")[0]) if "thick" in text else 1.0
+    result, message = solve(text, program, seconds)
+    table = _read_dat(result)
     if not table:
         raise RefereeError(f"CalculiX gave no result. {message[-400:]}", source=m.name)
     move, force, wide = (np.array(table[k]) for k in ("move", "force", "wide"))

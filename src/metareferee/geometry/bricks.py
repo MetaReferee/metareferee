@@ -117,7 +117,11 @@ def brick_mesh(
     if isinstance(design.shape, (Struts, Surface)):
         wanted = relative_density(design, max(96, n))
         level = float(np.quantile(field, wanted))
-        solid = field < level
+        # in a symmetric lattice, many cubes have the same distance. Take all or none of them, whichever is closer
+        tie = 1e-6 * float(edge.min())
+        solid, more = field < level - tie, field <= level + tie
+        if not solid.any() or more.mean() / wanted < wanted / solid.mean():
+            solid = more
     else:
         solid, level = field < 0, 0.0
         wanted = float(solid.mean())

@@ -8,6 +8,8 @@ The newest changes come first. Recipe versions are independent of the version of
 - New data set [MR-Truss](datasets/mr_truss) in preparation: random lattices of struts in space with their stiffness and their crushing curves. The function `truss_cell` draws such a lattice.
 - New module `metareferee.teacher`: a program that learns by trial and error proposes a cell and gets a reward. See the guide [Let a program learn from the referee](docs/guides/train-with-the-referee.md).
 - New baseline: a [network that draws cells](baselines/generator.py) for a wanted curve, trained with MR-2D.
+- `metareferee export` also writes lattices in space for CalculiX. So a separate program can check the engine for bricks in space for the first time, see [other-solvers.md](docs/guides/other-solvers.md).
+- Coarse meshes of bricks in space always hold the right amount of solid. See [ERRORS.md](project/ERRORS.md).
 - The plane engine gives a clear reason if a block of cells falls into parts that can slide past each other.
 - Recipe `crush-cell-2d` 0.9: the program measures how much work a cell loses because the test has a speed. If it is more than 2%, the whole test is repeated more slowly. This matters for light cells of steel, whose stress was up to 17% too high, and for blocks that buckle in a long, slow pattern. All other results stay the same. Recipe `energy-cell-2d` 0.4 uses this test. The recipes for lattices in space follow the same rule (`crush-struts-3d` 0.3, `crush-shells-3d` 0.2, `crush-solids-3d` 0.2). See [ERRORS.md](project/ERRORS.md).
 - New engine `solid-crush` for thick lattices and voxels in space, and the recipe `crush-solids-3d` (experimental): the solid is filled with small bricks. `metareferee score` picks this recipe for voxel designs by itself.

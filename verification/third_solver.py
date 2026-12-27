@@ -1,6 +1,7 @@
 """Let a third, completely separate program calculate the beginning of the crushing test.
 
     python verification/third_solver.py run out.txt --cells honeycomb-30 random-101       needs the program ccx
+    python verification/third_solver.py run out.txt --cells octet-10 --bricks 3           a lattice in space
     python verification/third_solver.py report out.txt                                    a table for the README
 
 CalculiX is a free solver that many engineers use. It knows nothing of this project. It gets the same cell, material and
@@ -20,9 +21,11 @@ import numpy as np
 
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design
+from metareferee.engines.native.bodies import SolidCrushing
 from metareferee.engines.native.engine import NativeCrush
 from metareferee.errors import RefereeError
 from metareferee.exchange import model_of, run_calculix
+from metareferee.exchange_space import crush_with_calculix, space_model
 from metareferee.geometry.library import random_cell, textbook
 from metareferee.metrics.curves import curve_error
 from metareferee.tracks.crushing import run_slow_enough
@@ -34,18 +37,26 @@ def design(name: str) -> Design:
 
 
 def one(name: str, cells: int, across: int, bricks: int, strain: float, hours: float) -> dict:
-    recipe, solid = Recipe.load("crush-cell-2d"), Material.load("house-plastic-1")
-    options = {"cells": [cells, cells], "strain": strain}
-    began, d = time.perf_counter(), design(name)
-    own, slower = run_slow_enough(NativeCrush(), d, recipe, solid, across=across, **options)
-    row = {"cell": name, "cells": cells, "across": across, "bricks_across": bricks, "elements": own.health["elements"],
+    began, d, solid = time.perf_counter(), design(name), Material.load("house-plastic-1")
+    flat = d.dim == 2
+    recipe, size = Recipe.load("crush-cell-2d" if flat else "crush-solids-3d"), "across" if flat else "bricks"
+    options = {"cells": [cells] * d.dim, "strain": strain}
+    engine = NativeCrush() if flat else SolidCrushing()
+    own, slower = run_slow_enough(engine, d, recipe, solid, **options, **{size: across})
+    row = {"cell": name, "dim": d.dim, "cells": cells, "across": across, "bricks_across": bricks,
+           "elements": own.health["elements" if flat else "bricks"],
            "seconds_own": round(time.perf_counter() - began), "recipe": recipe.version,
            "times_slower": round(recipe.settings["speed"] / slower["speed"], 2) if slower else 1}  # fmt: skip
     began, (x, y) = time.perf_counter(), (own.history["strain"], own.history["stress_MPa"])
     touch = own.history["contact"] > 1e-6 * own.history["work"].max()
     free = float(x[np.argmax(touch)]) if touch.any() else float(x[-1])
     try:
-        other = run_calculix(model_of(d, solid, recipe, across=bricks, **options), seconds=3600 * hours)
+        if flat:
+            other = run_calculix(model_of(d, solid, recipe, across=bricks, **options), seconds=3600 * hours)
+        else:
+            model = space_model(d, solid, recipe, bricks=bricks, **options)
+            row["elements_calculix"] = len(model.bricks)
+            other = crush_with_calculix(model, seconds=3600 * hours)
     except RefereeError as problem:
         return row | {"problem": str(problem)[:300]}
     end = min(free, float(other["strain"][-1]), float(x[-1]))
@@ -75,7 +86,7 @@ def report(a: argparse.Namespace) -> None:
     print("| Cell | Block | Compared until | Distance between the curves | Highest stress, CalculiX and own engine |")
     print("| --- | --- | --- | --- | --- |")
     for r in sorted(rows, key=lambda r: (r["cells"], r["cell"], r["across"])):
-        block = f"{r['cells']} × {r['cells']}"
+        block = " × ".join([str(r["cells"])] * r.get("dim", 2))
         if "error" not in r:
             print(f"| {r['cell']} | {block} | no result | {r['problem'][:80]} | |")
             continue
