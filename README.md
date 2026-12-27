@@ -48,6 +48,8 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track G: does a part whose layers have different densities take in more energy than an even part of the same weight? | Works, experimental |
 | Track P: how well a program predicts crushing curves from pictures | The scoring works. The cells and their curves are being calculated. |
 | Track W: frequencies that cannot travel through a lattice | Works, experimental |
+| [Data set MR-2D](datasets/mr_2d): 5,000 plane cells with their crushing curves, all by the same rules | Ready. Everybody may use it. |
+| Files of the same test for Abaqus, LS-DYNA and CalculiX | Works. We could try only CalculiX. |
 | Public leaderboard and web service | In preparation |
 
 [project/STATE.md](project/STATE.md) lists what comes next, and [project/GATES.md](project/GATES.md) shows which requirements are met, with the evidence for each.
@@ -107,6 +109,14 @@ The two engines still differed a little after this repair. We asked why, and thi
 Later, both engines crushed [60 designs of plastic, rubber and steel](studies/two_engines_three_materials). In 57 of them, the curves differ by less than 8%. A light honeycomb of steel was 17% apart, and again our own test was too fast: steel yields at such a small strain that the normal speed is too high for it. Now the program measures in every test how much work is lost because of the speed, and it repeats the test more slowly if needed. The difference in this honeycomb fell to 2.6%.
 
 In each run, our own engine also keeps an energy account: all the work that is put into a cell must be found again as stored, moving or lost energy. One card said "unresolved", because this account did not close, although the curve looked normal. The reason was one more [fault in our own engine](examples/cards), which is now repaired. [ERRORS.md](project/ERRORS.md) lists every error that we found in our own work. [All studies](studies) are listed on one page.
+
+## A fourth finding: the stiffest lattice is rarely the best bumper
+
+The stiffness of a lattice takes a second to calculate, and a crushing test takes much longer. So many people search for a stiff lattice and hope that it also takes in much energy. We crushed 5,000 random plane cells by the same rules and compared cells of about the same weight. In 72% of all pairs, the stiffer cell also took in more energy. But the stiffest tenth holds only about a third of the cells that are really best.
+
+![Left: 247 cells of about the same weight. The energy grows with the stiffness, but the points scatter widely, and many of the best cells are not among the stiffest. Right: how well six quick guesses find the right order and the best tenth. The very rough crushing test is far ahead of all others.](studies/stiffness_and_crushing/guesses.png)
+
+A very rough crushing test, which takes about ten seconds, is a much better guide. It puts 94% of the pairs into the right order. [The study](studies/stiffness_and_crushing) explains why. All 5,000 cells and their curves are [free to use](datasets/mr_2d).
 
 ## Try it
 
