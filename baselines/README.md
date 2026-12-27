@@ -24,6 +24,7 @@ The set `mr-2d-dev` with 100 targets:
 | Baseline | Tries for each target | Average error (95% range) | Median error | Errors below 0.1 |
 | --- | --- | --- | --- | --- |
 | Lookup | 1 | **0.089** (0.080 to 0.099) | 0.077 | 61% |
+| Textbook | 1 | **0.190** (0.165 to 0.216) | 0.141 | 32% |
 <!-- end -->
 
 ## Track P: predict the curve of a cell

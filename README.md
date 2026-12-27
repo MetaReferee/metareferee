@@ -2,6 +2,8 @@
 
 **MetaReferee is a free, open and independent referee for mechanical metamaterials.** It takes a design from anyone, checks that the design makes sense, tests it in a virtual test with fixed rules, and returns a small report called a card. The rules are the same for every design and every method, so that results from different groups can finally be compared.
 
+**[Try it in your browser](https://metareferee.github.io/metareferee/)**, without installing anything: [draw a lattice and crush it](https://metareferee.github.io/metareferee/own.html), [squeeze a lattice in space](https://metareferee.github.io/metareferee/space.html), [draw a curve and find a cell](https://metareferee.github.io/metareferee/find.html), or [guess which of two lattices wins](https://metareferee.github.io/metareferee/guess.html).
+
 *New to the topic?* A mechanical metamaterial, also called an architected material, is a material with a designed inner structure, such as a lattice of thin struts. Its stiffness, strength and energy absorption come mostly from that structure and not from the base material alone. Computers can now propose thousands of such structures. Somebody has to check them, and that is the job of this project.
 
 ![An animation of the virtual crushing test. Left: a honeycomb is pressed together until 60% of its height is gone. Its rows fold one after the other, and the bent corners turn orange. Right: the stress rises to a first peak, falls, and stays at a lower level.](docs/pictures/crushing.gif)
@@ -51,7 +53,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track W: frequencies that cannot travel through a lattice | Works, experimental |
 | [Data set MR-2D](datasets/mr_2d): 5,000 plane cells with their crushing curves, all by the same rules | Ready. Everybody may use it. |
 | Files of the same test for Abaqus, LS-DYNA and CalculiX | Works. We could try only CalculiX. |
-| Public leaderboard and web service | In preparation |
+| [Website](https://metareferee.github.io/metareferee/) with [scoreboards](https://metareferee.github.io/metareferee/scoreboards.html) | Online since 27 December 2026. A quick version of the crushing test runs inside the browser. Our own simple methods stand on the scoreboards, and published methods follow when their authors have agreed. |
 
 [project/STATE.md](project/STATE.md) lists what comes next, and [project/GATES.md](project/GATES.md) shows which requirements are met, with the evidence for each.
 

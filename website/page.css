@@ -29,6 +29,7 @@ p{margin:.7rem 0}
 .machine{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(1rem,3vw,2.4rem);align-items:end;
 margin:0}
 .machine svg{display:block;width:100%;height:auto;overflow:hidden}
+.machine svg.graph{overflow:visible}
 .cell{touch-action:none;cursor:ns-resize}
 .solid{fill:var(--solid)}.hole{fill:var(--hole,var(--enamel))}.bent{fill:none;stroke:var(--yield);stroke-linecap:round}
 .cell .start{stroke:var(--plate);stroke-width:2;stroke-dasharray:3 7}

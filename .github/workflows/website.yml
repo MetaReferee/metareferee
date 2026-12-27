@@ -1,7 +1,7 @@
-# Builds the website and publishes it with GitHub Pages.
+# Builds the website and publishes it with GitHub Pages, at https://metareferee.github.io/metareferee/
 #
-# The owner of the project has to switch this on once: Settings, Pages, Source: GitHub Actions. Until then, this workflow
-# is only started by hand, and it fails in its last step. Afterwards, the two lines below "on" can be used.
+# The owner of the project switched this on in December 2026: Settings, Pages, Source: GitHub Actions. If the program is
+# copied to another place, this has to be done there as well.
 name: website
 
 on:
@@ -11,8 +11,9 @@ on:
         description: Publish the pages, or only build and try them
         type: boolean
         default: true
-  # push:
-  #   branches: [main]
+  push:
+    branches: [main]
+    paths: ["website/**", "results/**", "src/**", "training/fast_guesser/*.json", ".github/workflows/website.yml"]
 
 permissions:
   contents: read
@@ -48,7 +49,7 @@ jobs:
 
   publish:
     needs: build
-    if: inputs.publish
+    if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

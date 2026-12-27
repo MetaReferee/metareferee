@@ -1,0 +1,641 @@
+{
+ "schema": "metareferee/score/1",
+ "method": {
+  "name": "Textbook",
+  "summary": "The textbook lattice whose curve lies closest, at the best weight.",
+  "code": "https://github.com/MetaReferee/metareferee/blob/main/baselines/textbook.py"
+ },
+ "submitted_by": "MetaReferee",
+ "training": {
+  "data": "The textbook lattices of the referee",
+  "simulations": 49
+ },
+ "track": "T",
+ "targets": "mr-2d-dev",
+ "tries": 1,
+ "recipe": "crush-cell-2d 0.9",
+ "recipe_fingerprint": "sha256:c8e2fb868a26b22f204990c286cd685ac33b0d4933615007e3c548adfc417207",
+ "material": "house-plastic-1",
+ "quick": false,
+ "metareferee": "0.1.0.dev5",
+ "capped_error": 0.18956622742753867,
+ "capped_error_range": [
+  0.16476614632570583,
+  0.21595364220369603
+ ],
+ "median_error": 0.14124826550740405,
+ "share_below_10_percent": 0.32,
+ "capped_error_by_kind": {
+  "cell": 0.20511010263684923,
+  "wish": 0.12739072659029665
+ },
+ "targets_without_result": 0,
+ "designs": {
+  "scored": 100,
+  "unresolved": 0,
+  "rejected": 0,
+  "failed": 0
+ },
+ "best": {
+  "cell-001": {
+   "error": 0.1397449330904792,
+   "shape_error": 0.12681195496068265,
+   "design": "sha256:f01b5fffb924c1f2406534a5ca0006313eb464a27492da2338fcbadd15ec2af5",
+   "verdict": "scored"
+  },
+  "cell-002": {
+   "error": 0.19471079430339272,
+   "shape_error": 0.1874402897454688,
+   "design": "sha256:d724cc562d729b2a0fae8460018fa42a70298fa8729765b9591c03317475543b",
+   "verdict": "scored"
+  },
+  "cell-003": {
+   "error": 0.30520053162820593,
+   "shape_error": 0.2662486624690068,
+   "design": "sha256:f128772c824e4cfd149f21658683c140b2577b95e56e380c2fb0e27b9f174786",
+   "verdict": "scored"
+  },
+  "cell-004": {
+   "error": 0.06258307122463863,
+   "shape_error": 0.054758641019906,
+   "design": "sha256:a6d6c18ec4c707b08a0dd3d37b2d4a27ec6eaf080ca611f6d5a2ffb8995729ad",
+   "verdict": "scored"
+  },
+  "cell-005": {
+   "error": 0.2614317627638936,
+   "shape_error": 0.17005361488004378,
+   "design": "sha256:bb9aa961672831d809ef738d6ad943fda104589ce7dc05f52bfe33856564d664",
+   "verdict": "scored"
+  },
+  "cell-006": {
+   "error": 0.17592360993433878,
+   "shape_error": 0.17464258426214044,
+   "design": "sha256:690cc19474e0acd60ec2923c0d8c8fccaa42a89f51c1ad2daa794d33487eb5f3",
+   "verdict": "scored"
+  },
+  "cell-007": {
+   "error": 0.3591946199630518,
+   "shape_error": 0.20744408374804715,
+   "design": "sha256:92b9b7efddad9c7ff588471f375d69ed2efbaa4238170f5cbf3867e175216068",
+   "verdict": "scored"
+  },
+  "cell-008": {
+   "error": 0.17774632757098788,
+   "shape_error": 0.16298418491445815,
+   "design": "sha256:0947b2eee437a3ebed6c7eefffe2c9ea261a0d9d1592f62c3a84baf88d330526",
+   "verdict": "scored"
+  },
+  "cell-009": {
+   "error": 0.37612596483802385,
+   "shape_error": 0.3700229218788787,
+   "design": "sha256:194442fb0a731de0ef4f67bbdbefa1f99290ffdd91c9429ead05d3379aee35b7",
+   "verdict": "scored"
+  },
+  "cell-010": {
+   "error": 0.312128691449738,
+   "shape_error": 0.12150614610664322,
+   "design": "sha256:fd9fc7148c68db5f221936869e511cac02126ef3d5b088b277f0438dd4e19475",
+   "verdict": "scored"
+  },
+  "cell-011": {
+   "error": 0.18504346101862354,
+   "shape_error": 0.08114326056034278,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-012": {
+   "error": 0.25413524364983153,
+   "shape_error": 0.22543979950531973,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-013": {
+   "error": 0.3123719661989343,
+   "shape_error": 0.18880038272131927,
+   "design": "sha256:92b9b7efddad9c7ff588471f375d69ed2efbaa4238170f5cbf3867e175216068",
+   "verdict": "scored"
+  },
+  "cell-014": {
+   "error": 0.19470699838454286,
+   "shape_error": 0.185949370332896,
+   "design": "sha256:fd4d11c1e0b8b6f137f2c3e887df5c9b80f14e33f1694a4364fe3d6580ecb35c",
+   "verdict": "scored"
+  },
+  "cell-015": {
+   "error": 0.09542661493969086,
+   "shape_error": 0.07104065963753867,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-016": {
+   "error": 0.648083086918984,
+   "shape_error": 0.6472308486506061,
+   "design": "sha256:fa08ab8bc5307b948bb762ca17ea664f95844087ecf8528cbf4d1d59c6538e2d",
+   "verdict": "scored"
+  },
+  "cell-017": {
+   "error": 0.10517890320420699,
+   "shape_error": 0.10495397999783611,
+   "design": "sha256:63ccf37828102b643f92e250cb1ca70d6462d144e3d2ab8f704154857a2b4348",
+   "verdict": "scored"
+  },
+  "cell-018": {
+   "error": 0.09916670778655608,
+   "shape_error": 0.09865462158367908,
+   "design": "sha256:fd5eaf55ee8f6e017323b631d577f2192e06e1816eba0e3634795abbd79eda2c",
+   "verdict": "scored"
+  },
+  "cell-019": {
+   "error": 0.13936579595197743,
+   "shape_error": 0.1393220555752342,
+   "design": "sha256:abc617e3d7f3995a516a3b467aba285363c27c25b4a90a8c8675edcd96e70d0a",
+   "verdict": "scored"
+  },
+  "cell-020": {
+   "error": 0.18861855911055117,
+   "shape_error": 0.1634178794934978,
+   "design": "sha256:d724cc562d729b2a0fae8460018fa42a70298fa8729765b9591c03317475543b",
+   "verdict": "scored"
+  },
+  "cell-021": {
+   "error": 0.3676998521367425,
+   "shape_error": 0.16284384128166435,
+   "design": "sha256:ea6941cc739417ee99b3ee61460e5eb632afc37795b0eb7587e726fd3a08fc8c",
+   "verdict": "scored"
+  },
+  "cell-022": {
+   "error": 0.1277861206505887,
+   "shape_error": 0.12772995012939375,
+   "design": "sha256:dfb777a18ac2bbd8acf3bc4eac34a1adc113c63e7eaf28228a63bbf9dc07050a",
+   "verdict": "scored"
+  },
+  "cell-023": {
+   "error": 0.2302146778263046,
+   "shape_error": 0.11061000536415085,
+   "design": "sha256:bb9aa961672831d809ef738d6ad943fda104589ce7dc05f52bfe33856564d664",
+   "verdict": "scored"
+  },
+  "cell-024": {
+   "error": 0.09433978672465315,
+   "shape_error": 0.09238684392633773,
+   "design": "sha256:d3693db01febe502ae13dda1ca64c5b5afaf2d20aa6c1e4156bf3568f3531aeb",
+   "verdict": "scored"
+  },
+  "cell-025": {
+   "error": 0.22864324304670477,
+   "shape_error": 0.1690415899520002,
+   "design": "sha256:bb9aa961672831d809ef738d6ad943fda104589ce7dc05f52bfe33856564d664",
+   "verdict": "scored"
+  },
+  "cell-026": {
+   "error": 0.09092080771716891,
+   "shape_error": 0.08959996985918352,
+   "design": "sha256:7412e0c8e8d170d8f87020c727db0e3a2846683382971fdd011cb04db8c8b235",
+   "verdict": "scored"
+  },
+  "cell-027": {
+   "error": 0.13086997014708696,
+   "shape_error": 0.12654070422718652,
+   "design": "sha256:074af5903de6734a75350a5131662d1a19a6d41c8abc7dedc59d12acbd778331",
+   "verdict": "scored"
+  },
+  "cell-028": {
+   "error": 0.08698249417454076,
+   "shape_error": 0.08339028468475197,
+   "design": "sha256:a6d6c18ec4c707b08a0dd3d37b2d4a27ec6eaf080ca611f6d5a2ffb8995729ad",
+   "verdict": "scored"
+  },
+  "cell-029": {
+   "error": 0.14451608872794874,
+   "shape_error": 0.14365022756992415,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-030": {
+   "error": 0.13637652416309773,
+   "shape_error": 0.1346205628284772,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-031": {
+   "error": 0.47610591873993935,
+   "shape_error": 0.47490406992686085,
+   "design": "sha256:bb10807afb941385f94e1269e9d2cb2561473900739b18544d9b2de6c9717e46",
+   "verdict": "scored"
+  },
+  "cell-032": {
+   "error": 0.13444455801303792,
+   "shape_error": 0.13409629789558572,
+   "design": "sha256:7412e0c8e8d170d8f87020c727db0e3a2846683382971fdd011cb04db8c8b235",
+   "verdict": "scored"
+  },
+  "cell-033": {
+   "error": 0.07973427705009332,
+   "shape_error": 0.07973211742057948,
+   "design": "sha256:5adeff2644c14fe03d959508f8ef9243288ceb2abbc2e6641b7c1337ee1d7f2b",
+   "verdict": "scored"
+  },
+  "cell-034": {
+   "error": 0.06403628916294808,
+   "shape_error": 0.06309022571318032,
+   "design": "sha256:20355cdd9e83603d752dcd6d9cb17f6f0b43ad2c98f23b025be76b501efce9dd",
+   "verdict": "scored"
+  },
+  "cell-035": {
+   "error": 0.5614084024696927,
+   "shape_error": 0.5481812365480745,
+   "design": "sha256:194442fb0a731de0ef4f67bbdbefa1f99290ffdd91c9429ead05d3379aee35b7",
+   "verdict": "scored"
+  },
+  "cell-036": {
+   "error": 0.20372991006518087,
+   "shape_error": 0.1302809073669229,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-037": {
+   "error": 0.39002595379939703,
+   "shape_error": 0.34132736730345,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-038": {
+   "error": 0.10846469402407292,
+   "shape_error": 0.10496645306531069,
+   "design": "sha256:d719cbe8fab819e2294f309d7569e18bd39c9ea4f8cede14f8487bd2b164571d",
+   "verdict": "scored"
+  },
+  "cell-039": {
+   "error": 0.22387034247572174,
+   "shape_error": 0.21843882681643678,
+   "design": "sha256:cb4879d60b0837f560293d9cd2c111894b2b2cf66d2d119268016bca2bd51cc7",
+   "verdict": "scored"
+  },
+  "cell-040": {
+   "error": 0.3808339456585195,
+   "shape_error": 0.1485827976238985,
+   "design": "sha256:397658b6a93a152dcd07bbc7d497a97cd40c66e703c76392c219557035b21793",
+   "verdict": "scored"
+  },
+  "cell-041": {
+   "error": 0.13519068432748096,
+   "shape_error": 0.11272715331193868,
+   "design": "sha256:671b5900628d795b7e394cf31dd06119743073bccfee4b8e8abd682a7e98d079",
+   "verdict": "scored"
+  },
+  "cell-042": {
+   "error": 0.40550472948904576,
+   "shape_error": 0.40530433194475707,
+   "design": "sha256:afa9ee8cb57fd42446c1516895b71ec528e470ed5dfbff9869e9badd045f5dd2",
+   "verdict": "scored"
+  },
+  "cell-043": {
+   "error": 0.07389963185643521,
+   "shape_error": 0.05940931761764184,
+   "design": "sha256:032258e5da0e49afa0db8b8baaa036b562dc26b9913ac7fea17256fd06d3b856",
+   "verdict": "scored"
+  },
+  "cell-044": {
+   "error": 0.06009425987518283,
+   "shape_error": 0.058843900401326005,
+   "design": "sha256:fa08ab8bc5307b948bb762ca17ea664f95844087ecf8528cbf4d1d59c6538e2d",
+   "verdict": "scored"
+  },
+  "cell-045": {
+   "error": 0.37927299632819733,
+   "shape_error": 0.3619136760250537,
+   "design": "sha256:2f25529de0c179553fdaa30fbd5aafb6749e34f5ff1e4839e31562323f60b28e",
+   "verdict": "scored"
+  },
+  "cell-046": {
+   "error": 0.1647232788697874,
+   "shape_error": 0.14419367419599918,
+   "design": "sha256:0947b2eee437a3ebed6c7eefffe2c9ea261a0d9d1592f62c3a84baf88d330526",
+   "verdict": "scored"
+  },
+  "cell-047": {
+   "error": 0.18499403909568587,
+   "shape_error": 0.18239802873153718,
+   "design": "sha256:ea38d8ed31b2b1bbc57fdb9f73d9a8edd9d562865e8e7ff6bee1a1120c3a0e52",
+   "verdict": "scored"
+  },
+  "cell-048": {
+   "error": 0.10031606903593818,
+   "shape_error": 0.09993536193229735,
+   "design": "sha256:9dbd56ad64fa0e1fbbefbfa6617e10d9f7110329c672f03d5df6fb2ac79ec58f",
+   "verdict": "scored"
+  },
+  "cell-049": {
+   "error": 0.4786320160850078,
+   "shape_error": 0.466650401887095,
+   "design": "sha256:9dcfb95c7fc6ea341121cf6280bc5c7806ab3f7706700b23af00cb97cfcc04c5",
+   "verdict": "scored"
+  },
+  "cell-050": {
+   "error": 0.11898404358483086,
+   "shape_error": 0.11765752069297591,
+   "design": "sha256:b89d5ac064670a4f7fc2aa39826fb4a0c21b0a5331481460ceddc6265813190f",
+   "verdict": "scored"
+  },
+  "cell-051": {
+   "error": 0.14275159792432893,
+   "shape_error": 0.1416121536658415,
+   "design": "sha256:4bc7138474e01d352133bcd4f86dd44afed1364e6db80e1c030d8dbad66545e7",
+   "verdict": "scored"
+  },
+  "cell-052": {
+   "error": 0.04719658396582697,
+   "shape_error": 0.04675221139335137,
+   "design": "sha256:4eed0c265e9933821acae5d9ab493ec4d9580ec2039431eae7bb19c44cbcd4f6",
+   "verdict": "scored"
+  },
+  "cell-053": {
+   "error": 0.228096967941136,
+   "shape_error": 0.1943562246828106,
+   "design": "sha256:20355cdd9e83603d752dcd6d9cb17f6f0b43ad2c98f23b025be76b501efce9dd",
+   "verdict": "scored"
+  },
+  "cell-054": {
+   "error": 0.11590626545439905,
+   "shape_error": 0.10910383364372163,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-055": {
+   "error": 0.22247880287276098,
+   "shape_error": 0.10096800589929586,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-056": {
+   "error": 0.08690206727351092,
+   "shape_error": 0.07005601027983085,
+   "design": "sha256:6e97ccb820f691cbd5898296856e7491e3ed5c72fa7280e9fc8ffb109bc8f763",
+   "verdict": "scored"
+  },
+  "cell-057": {
+   "error": 0.14494065150836632,
+   "shape_error": 0.14402070302967077,
+   "design": "sha256:a9ebca5642f50034c459da0cdb6cdd3514a7c944f94398775f9593c4d5ba087f",
+   "verdict": "scored"
+  },
+  "cell-058": {
+   "error": 0.29901716050868493,
+   "shape_error": 0.29493711180344945,
+   "design": "sha256:cb4879d60b0837f560293d9cd2c111894b2b2cf66d2d119268016bca2bd51cc7",
+   "verdict": "scored"
+  },
+  "cell-059": {
+   "error": 0.09759763387357154,
+   "shape_error": 0.06293021617260125,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-060": {
+   "error": 0.062113610196085856,
+   "shape_error": 0.06109475645987912,
+   "design": "sha256:5adeff2644c14fe03d959508f8ef9243288ceb2abbc2e6641b7c1337ee1d7f2b",
+   "verdict": "scored"
+  },
+  "cell-061": {
+   "error": 0.43851174176122587,
+   "shape_error": 0.35107450268140933,
+   "design": "sha256:397658b6a93a152dcd07bbc7d497a97cd40c66e703c76392c219557035b21793",
+   "verdict": "scored"
+  },
+  "cell-062": {
+   "error": 0.08330955518820146,
+   "shape_error": 0.05539495920695084,
+   "design": "sha256:394ebf91a4fa0e0bdff3cba7c322ac262c2fd5004304b14b381afb98acb3d8ca",
+   "verdict": "scored"
+  },
+  "cell-063": {
+   "error": 0.08475455582466053,
+   "shape_error": 0.08470307043253324,
+   "design": "sha256:3cf18044ebed58de6bc01dcc14c9b4ae3b72e0f6172ebcf99e321e6a1b8c14b8",
+   "verdict": "scored"
+  },
+  "cell-064": {
+   "error": 0.3521784639253365,
+   "shape_error": 0.18504953061809704,
+   "design": "sha256:397658b6a93a152dcd07bbc7d497a97cd40c66e703c76392c219557035b21793",
+   "verdict": "scored"
+  },
+  "cell-065": {
+   "error": 0.033650697213395385,
+   "shape_error": 0.03290739290599506,
+   "design": "sha256:930a14b3acd0041b2890aca58107e7b65f60681c89aad0fbacb0ff056b0f5469",
+   "verdict": "scored"
+  },
+  "cell-066": {
+   "error": 0.5065903202513494,
+   "shape_error": 0.49714724103461266,
+   "design": "sha256:3e5c63b3ddf31079e9fc76c12e750f719712021a5c61ffeb84af500fe8b1455e",
+   "verdict": "scored"
+  },
+  "cell-067": {
+   "error": 0.08318240150168398,
+   "shape_error": 0.07590956086574796,
+   "design": "sha256:af14f2b8a7a986882b0d1b3b991629184f86b0bb85eec3e7e55e6eac637a48b9",
+   "verdict": "scored"
+  },
+  "cell-068": {
+   "error": 0.16770492019198055,
+   "shape_error": 0.15154745270527997,
+   "design": "sha256:d724cc562d729b2a0fae8460018fa42a70298fa8729765b9591c03317475543b",
+   "verdict": "scored"
+  },
+  "cell-069": {
+   "error": 0.15944958965539563,
+   "shape_error": 0.12924932507993253,
+   "design": "sha256:d724cc562d729b2a0fae8460018fa42a70298fa8729765b9591c03317475543b",
+   "verdict": "scored"
+  },
+  "cell-070": {
+   "error": 0.08882938907465636,
+   "shape_error": 0.08817198116945346,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "cell-071": {
+   "error": 0.1621591669708092,
+   "shape_error": 0.16021455609628574,
+   "design": "sha256:bb10807afb941385f94e1269e9d2cb2561473900739b18544d9b2de6c9717e46",
+   "verdict": "scored"
+  },
+  "cell-072": {
+   "error": 0.07531245064983222,
+   "shape_error": 0.07513456594673568,
+   "design": "sha256:394ebf91a4fa0e0bdff3cba7c322ac262c2fd5004304b14b381afb98acb3d8ca",
+   "verdict": "scored"
+  },
+  "cell-073": {
+   "error": 0.29328526428572294,
+   "shape_error": 0.275576431713091,
+   "design": "sha256:cb4879d60b0837f560293d9cd2c111894b2b2cf66d2d119268016bca2bd51cc7",
+   "verdict": "scored"
+  },
+  "cell-074": {
+   "error": 0.4048051160139723,
+   "shape_error": 0.16918608562136644,
+   "design": "sha256:397658b6a93a152dcd07bbc7d497a97cd40c66e703c76392c219557035b21793",
+   "verdict": "scored"
+  },
+  "cell-075": {
+   "error": 0.04977987528906692,
+   "shape_error": 0.0386098576188206,
+   "design": "sha256:aa05b263f9777b10a41c1f0bb0af24c0ee7ea4a1e0bde9761e531ade49f58614",
+   "verdict": "scored"
+  },
+  "cell-076": {
+   "error": 0.0717275584884063,
+   "shape_error": 0.061555353602497816,
+   "design": "sha256:032258e5da0e49afa0db8b8baaa036b562dc26b9913ac7fea17256fd06d3b856",
+   "verdict": "scored"
+  },
+  "cell-077": {
+   "error": 0.13301841843407303,
+   "shape_error": 0.09650223780710018,
+   "design": "sha256:032258e5da0e49afa0db8b8baaa036b562dc26b9913ac7fea17256fd06d3b856",
+   "verdict": "scored"
+  },
+  "cell-078": {
+   "error": 0.3343561929389476,
+   "shape_error": 0.208294161312079,
+   "design": "sha256:92b9b7efddad9c7ff588471f375d69ed2efbaa4238170f5cbf3867e175216068",
+   "verdict": "scored"
+  },
+  "cell-079": {
+   "error": 0.4041700073094904,
+   "shape_error": 0.37335343917743635,
+   "design": "sha256:3122bfaf747dc6ee2cc3bb79894b9a3b3ec6ede82beffd739783be31ee44cc33",
+   "verdict": "scored"
+  },
+  "cell-080": {
+   "error": 0.08552793520937939,
+   "shape_error": 0.08549098280922907,
+   "design": "sha256:fd5eaf55ee8f6e017323b631d577f2192e06e1816eba0e3634795abbd79eda2c",
+   "verdict": "scored"
+  },
+  "wish-01": {
+   "error": 0.06631146948998201,
+   "shape_error": 0.06560322312960612,
+   "design": "sha256:af14f2b8a7a986882b0d1b3b991629184f86b0bb85eec3e7e55e6eac637a48b9",
+   "verdict": "scored"
+  },
+  "wish-02": {
+   "error": 0.09768239633143389,
+   "shape_error": 0.0945500862514268,
+   "design": "sha256:5326f030eee69b4df713d6491c505ba2d98f4547dce637ae23bf2829b9b41a6e",
+   "verdict": "scored"
+  },
+  "wish-03": {
+   "error": 0.057522214975670956,
+   "shape_error": 0.05677164393405016,
+   "design": "sha256:2fe9fdf3cdfd545495a015092ad96dc60f85d5e3556e91f3c10e27da152f75e7",
+   "verdict": "scored"
+  },
+  "wish-04": {
+   "error": 0.13543532433876176,
+   "shape_error": 0.13524903168278038,
+   "design": "sha256:d3693db01febe502ae13dda1ca64c5b5afaf2d20aa6c1e4156bf3568f3531aeb",
+   "verdict": "scored"
+  },
+  "wish-05": {
+   "error": 0.06982033553687647,
+   "shape_error": 0.06981861975521382,
+   "design": "sha256:f01b5fffb924c1f2406534a5ca0006313eb464a27492da2338fcbadd15ec2af5",
+   "verdict": "scored"
+  },
+  "wish-06": {
+   "error": 0.24140050760659934,
+   "shape_error": 0.16844648526221528,
+   "design": "sha256:bb9aa961672831d809ef738d6ad943fda104589ce7dc05f52bfe33856564d664",
+   "verdict": "scored"
+  },
+  "wish-07": {
+   "error": 0.07201470355392375,
+   "shape_error": 0.07195668865912194,
+   "design": "sha256:2d5ecab4263776c819f754867e7f9a866309d29324d3efbc6fefd809a8d45eb6",
+   "verdict": "scored"
+  },
+  "wish-08": {
+   "error": 0.38873363863530713,
+   "shape_error": 0.19700248984311344,
+   "design": "sha256:92b9b7efddad9c7ff588471f375d69ed2efbaa4238170f5cbf3867e175216068",
+   "verdict": "scored"
+  },
+  "wish-09": {
+   "error": 0.09003440411139382,
+   "shape_error": 0.0865673656089161,
+   "design": "sha256:beeb6b7906da6df47c52ee720a5f72493c4ec9410d4dbc0e1dba9a806fe8b8dd",
+   "verdict": "scored"
+  },
+  "wish-10": {
+   "error": 0.11071022158281695,
+   "shape_error": 0.09728453073332191,
+   "design": "sha256:abfd4990706a83973d78562b9eaebe2124a9d48e3242e31b0185098482ca36be",
+   "verdict": "scored"
+  },
+  "wish-11": {
+   "error": 0.0622610803401822,
+   "shape_error": 0.062047145682690326,
+   "design": "sha256:51c62249ba09ac575ee833638202dbdaf6aa1ebba4e96f3187e98c4308923fe9",
+   "verdict": "scored"
+  },
+  "wish-12": {
+   "error": 0.1543566524514954,
+   "shape_error": 0.15366690015663076,
+   "design": "sha256:5326f030eee69b4df713d6491c505ba2d98f4547dce637ae23bf2829b9b41a6e",
+   "verdict": "scored"
+  },
+  "wish-13": {
+   "error": 0.08182151240766855,
+   "shape_error": 0.03485893264941896,
+   "design": "sha256:b6e6da98756d32e3bb1c1ed52dfd50b4621bfc7c431164b9d6af30d3382ed705",
+   "verdict": "scored"
+  },
+  "wish-14": {
+   "error": 0.11790095436902898,
+   "shape_error": 0.11687731376417361,
+   "design": "sha256:4eed0c265e9933821acae5d9ab493ec4d9580ec2039431eae7bb19c44cbcd4f6",
+   "verdict": "scored"
+  },
+  "wish-15": {
+   "error": 0.11005848460721085,
+   "shape_error": 0.09617185632208122,
+   "design": "sha256:eeea8da2c85db6f18ae17a426bccebd7016ff7a7ebdd1ce68440ad28b9cee03d",
+   "verdict": "scored"
+  },
+  "wish-16": {
+   "error": 0.15595169408841278,
+   "shape_error": 0.1551570388201634,
+   "design": "sha256:af14f2b8a7a986882b0d1b3b991629184f86b0bb85eec3e7e55e6eac637a48b9",
+   "verdict": "scored"
+  },
+  "wish-17": {
+   "error": 0.08004803294229176,
+   "shape_error": 0.0800396723240262,
+   "design": "sha256:80314200dcdafc870c9c8f508ce03ff86c9ee7f07cf0472e5e914aceb0d2b51c",
+   "verdict": "scored"
+  },
+  "wish-18": {
+   "error": 0.15257469622183029,
+   "shape_error": 0.15100024717339616,
+   "design": "sha256:4eed0c265e9933821acae5d9ab493ec4d9580ec2039431eae7bb19c44cbcd4f6",
+   "verdict": "scored"
+  },
+  "wish-19": {
+   "error": 0.11856255987525494,
+   "shape_error": 0.11813906237618893,
+   "design": "sha256:1e42c6d7683aebc480c914975b38ce2d85eae10483efd0121debe81dd7b05032",
+   "verdict": "scored"
+  },
+  "wish-20": {
+   "error": 0.18461364833979135,
+   "shape_error": 0.17912885988404956,
+   "design": "sha256:af14f2b8a7a986882b0d1b3b991629184f86b0bb85eec3e7e55e6eac637a48b9",
+   "verdict": "scored"
+  }
+ }
+}

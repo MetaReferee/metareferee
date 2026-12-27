@@ -15,7 +15,8 @@ GitHub shows a page of its own at the top of [github.com/MetaReferee](https://gi
 | | |
 | --- | --- |
 | The program, its documentation and all studies | [metareferee](https://github.com/MetaReferee/metareferee) |
-| Try it in ten minutes | [Your first score](https://github.com/MetaReferee/metareferee/blob/main/docs/guides/first-score.md) |
+| Try it in your browser, without installing anything | [metareferee.github.io/metareferee](https://metareferee.github.io/metareferee/) |
+| Test your own design in ten minutes | [Your first score](https://github.com/MetaReferee/metareferee/blob/main/docs/guides/first-score.md) |
 | What works, and what does not work yet | [The table on the front page](https://github.com/MetaReferee/metareferee#what-works-today) |
 | Our own errors, listed openly | [ERRORS.md](https://github.com/MetaReferee/metareferee/blob/main/project/ERRORS.md) |
 

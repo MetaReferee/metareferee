@@ -19,6 +19,6 @@ Open `_site/index.html` in a browser to look at them. The page `own.html` needs 
 - The lattice on the start page is one real calculation. `python website/make_film.py honeycomb 0.15 website/film.json` makes it again. The films of the game come from `make_game.py`, the collection of cells for comparison from `make_collection.py`, the cells of the page `find.html` from `make_cells.py`, and the lattices in space from `make_space.py`.
 - The page `own.html` runs the same Python and C code as the command line. [in_browser.py](in_browser.py) holds the part that belongs to this page. The workflow opens the page in a real browser and crushes two cells before it publishes anything.
 - Score reports of tested methods belong into the folder `results/`, with names that end in `.score.json`. A report about the method of another group is only added after the group has seen it for at least 30 days, see [GOVERNANCE.md](../GOVERNANCE.md).
-- The workflow [website.yml](../.github/workflows/website.yml) publishes the pages with GitHub Pages. The owner of the project has to allow this once in the settings of the repository.
+- The workflow [website.yml](../.github/workflows/website.yml) publishes the pages at https://metareferee.github.io/metareferee/. It starts by itself when a file of the website, a score or the program changes on the main branch, and it can be started by hand.
 
 The typeface is Archivo by Omnibus-Type, under the [SIL Open Font Licence](archivo-licence.txt).

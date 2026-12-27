@@ -6,7 +6,7 @@ These are drafts for the owner of the project. Nobody has sent them. Please chan
 
 | Step | Why |
 | --- | --- |
-| Switch on the website: [settings](https://github.com/MetaReferee/metareferee/settings/pages), "Build and deployment", "Source", "GitHub Actions" | Each text below leads people to pages on which they can try something without installing it. |
+| ~~Switch on the website~~ Done on 27 December 2026: https://metareferee.github.io/metareferee/ | Each text below leads people to pages on which they can try something without installing it. |
 | Open the four pages for visitors yourself: crush your own cell, squeeze a lattice in space, find a cell, guess the winner | You will be the first one who gets questions. |
 | Wait until both first scoreboards hold our own simple methods. The one for predicted curves is ready. The one for designed cells waits for its official tests. | Otherwise, visitors find an empty table. |
 | Send the private letters first | The groups whose results we repeated must hear about it from you, and not from a public post. |
@@ -15,7 +15,7 @@ These are drafts for the owner of the project. Nobody has sent them. Please chan
 
 > Which lattice takes in more energy when it is crushed? The stiffer one, most people would say. We crushed 5,000 random plane cells on the computer, all by the same rules. In pairs of the same weight, the stiffer cell won only 72 times out of 100.
 >
-> MetaReferee is a free and open referee for such designs. You can draw a lattice, let a small network guess what will happen, and then crush it in your browser. Or draw a wanted curve and find a cell that behaves like it: [link to the website]
+> MetaReferee is a free and open referee for such designs. You can draw a lattice, let a small network guess what will happen, and then crush it in your browser. Or draw a wanted curve and find a cell that behaves like it: https://metareferee.github.io/metareferee/
 >
 > Everything is open: the program, the data, the studies, and a list of our own errors. All results are simulations. If you find something wrong, please tell us.
 
