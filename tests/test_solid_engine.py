@@ -203,29 +203,34 @@ def test_two_blocks_push_along_the_slope_of_an_energy():
         assert (there[1] - there[0]) / (2 * tiny) == pytest.approx(force[k], rel=1e-3)
 
 
-def test_a_gap_closes_and_then_carries_load():
-    """A slit through the whole block closes after 25% strain."""
-    filled = np.ones((3, 3, 8), bool)
-    filled[:, :, 3:5] = False
-    m = blocks(filled, (3, 3, 8))
-    r = crush_solid(m, 0.1, ELASTIC, strain=0.29, side="fixed", flaw=0.0, speed=2e-3)
+@pytest.mark.parametrize("layers", [1, 2])
+def test_a_gap_closes_and_then_carries_load(layers):
+    """A slit through the whole block closes after 25% strain. It is one or two bricks wide."""
+    height = 4 * layers
+    filled = np.ones((3, 3, height), bool)
+    filled[:, :, height // 2 - 1 : height // 2 - 1 + layers] = False
+    r = crush_solid(blocks(filled, (3, 3, height)), 0.1, ELASTIC, strain=0.29, side="fixed", flaw=0.0, speed=2e-3)
     h = r.history
     assert abs(np.interp(0.2, h["strain"], h["stress_MPa"])) < 0.05
     # each node of both surfaces pushes with k (d - gap) d / gap, and the solid is as strong as its strain says
     stiff, d = ELASTIC.side_restrained_MPa, 0.1
-    solid = lambda gap: stiff * np.log(6 / (0.72 * 8 - gap))  # noqa: E731
+    solid = lambda gap: stiff * np.log(0.75 * height / (0.72 * height - gap))  # noqa: E731
     gap = brentq(lambda g: 2 * stiff * (d - g) * d / g - solid(g), 0.03, 0.0999)
     assert np.interp(0.28, h["strain"], h["stress_MPa"]) == pytest.approx(solid(gap), rel=0.01)
     assert r.health["energy_account_error"] < 0.01 and 0 < r.health["smallest_gap"] < 1
 
 
 def test_solid_inside_of_solid_is_found():
-    m = blocks(np.pad(np.ones((4, 4, 4), bool), 3), (10, 10, 10))
-    c = SolidCrush(m, 0.1, ELASTIC, SolidSettings(flaw=0.0))
+    """Two cubes of three layers each. The upper one sinks by the gap of one layer, and then by one layer more."""
+    filled = np.zeros((5, 5, 9), bool)
+    filled[1:4, 1:4, 1:4] = filled[1:4, 1:4, 5:8] = True
+    c = SolidCrush(blocks(filled, (5, 5, 9)), 0.1, ELASTIC, SolidSettings(flaw=0.0))
     s = c._shape()
     assert share_inside_bricks(s) == 0
-    s["nodes_mm"] = np.where(s["nodes_mm"][:, 2:] > 6.5, s["nodes_mm"] - [0, 0, 2.6], s["nodes_mm"])
-    assert share_inside_bricks({**s, "nodes_at_start_mm": s["nodes_at_start_mm"] * 1.0}) >= 0
+    upper = s["nodes_mm"][:, 2:] > 4.5
+    assert share_inside_bricks(s | {"nodes_mm": s["nodes_mm"] - upper * [0, 0, 0.99]}) == 0
+    # now the lowest layer of the upper cube fills the same space as the highest layer of the lower one
+    assert share_inside_bricks(s | {"nodes_mm": s["nodes_mm"] - upper * [0.01, 0, 1.99]}) == pytest.approx(1 / 3)
 
 
 # ---- whole tests --------------------------------------------------------

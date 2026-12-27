@@ -297,7 +297,8 @@ def test_no_step_turns_an_element_inside_out(folded_square):
 
 def test_jobs_that_are_not_possible_are_refused_with_a_reason():
     engine = FedooCrush()
-    assert "plane" in engine.supports(textbook("octet", density=0.1), RECIPE).reason
+    assert "bricks" in engine.supports(textbook("octet", density=0.1), RECIPE).reason
+    assert "plane" in engine.supports(textbook("square", density=0.2), Recipe.load("crush-solids-3d")).reason
     assert engine.supports(random_cell(0, 8), Recipe.load("replica-r1")).ok
     assert "crushes" in engine.supports(random_cell(0, 8), Recipe.load("stiffness")).reason
     r = engine.run(random_cell(0, 8), RECIPE, Material.load("unit-elastic"))

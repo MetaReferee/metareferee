@@ -15,7 +15,10 @@ def main(folder: str) -> None:
     with np.load(here / "job.npz", allow_pickle=False) as f:
         job = {k: (v.item() if v.ndim == 0 else v) for k, v in f.items()}
     limit = job.pop("limit_seconds", 0) or None
-    from solver import crush  # fedoo is loaded only here, never in the main program
+    if "bricks" in job:  # fedoo is loaded only here, never in the main program
+        from solver3d import crush_block as crush
+    else:
+        from solver import crush
 
     out = crush(job, limit)
     arrays = {k: v for k, v in out.items() if isinstance(v, np.ndarray)}

@@ -22,8 +22,12 @@ from metareferee.core.cards_in import Material, Recipe
 from metareferee.core.design import Design
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget, CaseResult, Support
+from metareferee.engines.native.bodies import body_mesh, thinnest_part
 from metareferee.engines.native.engine import cell_mesh, upright
+from metareferee.engines.native.shells import waviness
+from metareferee.engines.native.walls import between_plates
 from metareferee.errors import DesignError, UnsupportedError
+from metareferee.geometry.bricks import BrickMesh
 from metareferee.geometry.quads import QuadMesh, pixel_mesh
 
 __version__ = "0.1.0.dev0"
@@ -50,12 +54,16 @@ TOLERANCE = 5e-4
 """Largest accepted imbalance of the forces, as a share of the forces."""
 
 
+CURVES = ("strain", "stress_MPa", "side_strain", "side_strain_2", "side_stress_MPa", "gap", "damped", "guard")
+"""What fedoo reports after each step. The second side strain only exists in space, and the last ones in the plane."""
+
+
 def python() -> str:
     return os.environ.get("METAREFEREE_FEDOO_PYTHON", sys.executable)
 
 
-def make_job(mesh: QuadMesh, material: Material, rules: dict[str, Any]) -> dict[str, Any]:
-    edges, shift = mesh.edges()
+def _common(material: Material, rules: dict[str, Any], element: float, height: float) -> dict[str, Any]:
+    """The material, the rules of the test and the numerical settings, which are the same in the plane and in space."""
     if material.law == "rubber":
         youngs, poisson = material.small_strain
         law = {"c1": material.c1_MPa, "c2": material.c2_MPa, "bulk": material.bulk_MPa}
@@ -63,29 +71,50 @@ def make_job(mesh: QuadMesh, material: Material, rules: dict[str, Any]) -> dict[
         youngs, poisson, table = material.youngs_MPa, material.poisson, np.array(material.hardening, float)
         law = {"table_stress": table[:, 0], "table_plastic": table[:, 1]}
     return law | {
-        "nodes": mesh.nodes,
-        "quads": mesh.quads,
-        "shift": mesh.shift,
-        "size": mesh.size,
-        "edges": edges.reshape(-1, 2),
-        "edge_shift": shift.reshape(-1, 2, 2),
         "copies": rules["copies"],
-        "plates": mesh.plates,
         "strain": rules["strain"],
         "friction": rules["friction"],
         "side": rules["side"],
-        "stop_ratio": rules["stop_ratio"],
+        "stop_ratio": rules.get("stop_ratio", 10),
         "stop_filled": rules.get("stop_filled", 0.9),
-        "solid_share": mesh.solid_share,
-        "contact_distance": CONTACT_DISTANCE * float(np.sqrt(np.mean(mesh.areas))),
-        "slip": SLIP * float(mesh.size[1]),
+        "contact_distance": CONTACT_DISTANCE * element,
+        "slip": SLIP * height,
         "youngs": youngs,
         "poisson": poisson,
         "first_step": STEPS[0],
         "largest_step": STEPS[1],
         "tolerance": TOLERANCE,
         "damping": 0.0,
+    }
+
+
+def make_job(mesh: QuadMesh, material: Material, rules: dict[str, Any]) -> dict[str, Any]:
+    """The task for a plane cell."""
+    edges, shift = mesh.edges()
+    return _common(material, rules, float(np.sqrt(np.mean(mesh.areas))), float(mesh.size[1])) | {
+        "nodes": mesh.nodes,
+        "quads": mesh.quads,
+        "shift": mesh.shift,
+        "size": mesh.size,
+        "edges": edges.reshape(-1, 2),
+        "edge_shift": shift.reshape(-1, 2, 2),
+        "plates": mesh.plates,
+        "solid_share": mesh.solid_share,
         "guard": GUARD,
+    }
+
+
+def make_block(mesh: BrickMesh, nodes: np.ndarray, material: Material, rules: dict[str, Any]) -> dict[str, Any]:
+    """The task for a block in space. nodes: their places with the starting flaw."""
+    volumes = mesh.volumes
+    return _common(material, rules, float(np.cbrt(np.median(volumes))), float(mesh.size[2])) | {
+        "nodes": nodes,
+        "bricks": mesh.bricks,
+        "shift": mesh.shift,
+        "size": mesh.size,
+        "skin": mesh.skin,
+        "skin_shift": mesh.skin_shift,
+        "solid_share": float(volumes.sum() / mesh.size.prod()),
     }
 
 
@@ -120,7 +149,7 @@ def joined(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any] | No
     later = second["strain"] > stop
     out = dict(second) | {"joint_strain": stop, "joint_jump": jump}
     before = float(first["damped"][-1] - np.interp(stop, second["strain"], second["damped"]))
-    for name in ("strain", "stress_MPa", "side_strain", "side_stress_MPa", "gap", "damped", "guard"):
+    for name in (n for n in CURVES if n in first):
         rest = second[name][later] + (before if name == "damped" else 0)
         out[name] = np.concatenate([first[name], rest])
     out["steps"] = int(first["steps"]) + int(later.sum())
@@ -128,7 +157,7 @@ def joined(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any] | No
 
 
 class FedooCrush:
-    """Track C for plane cells, solved by finding the balance of forces step by step."""
+    """Track C, solved by finding the balance of forces step by step: plane cells, and small bricks in space."""
 
     name = "fedoo-crush"
     version = __version__
@@ -136,10 +165,14 @@ class FedooCrush:
     def supports(self, design: Design, recipe: Recipe) -> Support:
         if recipe.test != "crushing":
             return Support(False, "This engine only crushes cells.")
-        if design.dim != 2:
-            return Support(False, "This engine can only crush plane cells so far.")
         if not all(design.periodic):
             return Support(False, "This engine needs a cell that repeats in every direction.")
+        if design.dim == 2 and "elements_across_wall" not in recipe.settings:
+            return Support(False, "This recipe is not made for plane cells.")
+        if design.dim == 3 and "bricks_across_wall" not in recipe.settings:
+            return Support(False, "In space, this engine needs a recipe that fills the solid with small bricks.")
+        if design.dim == 3 and between_plates(recipe.settings):
+            return Support(False, "In space, this engine only knows a block that repeats in every direction.")
         if not np.allclose(design.cell_mm, np.diag(np.diag(design.cell_mm))):
             return Support(False, "This engine needs a cell with right angles.")
         return Support(True)
@@ -155,13 +188,9 @@ class FedooCrush:
         if not support.ok or material.law not in ("plastic", "rubber"):
             result.reason = support.reason or f"This engine does not know the material law '{material.law}'."
             return result
-        rules = {**recipe.settings, **options}
-        across = rules.pop("across", rules["elements_across_wall"][0])
-        names = ("strain", "friction", "copies", "side", "stop_ratio", "cells", "flaw", "outline")
-        result.settings = {k: rules[k] for k in names} | {"across": across}
+        rules, limit = {**recipe.settings, **options}, budget.seconds if budget else None
         try:
-            mesh, facts = cell_mesh(upright(design), rules, across, material)
-            job, limit = make_job(mesh, material, rules), budget.seconds if budget else None
+            job, facts, shape = self._prepare(design, rules, material, result)
             r = run_job(job, limit)
             if r["outcome"] != "completed" and "balance" in r["reason"]:
                 both = joined(r, run_job(job | {"damping": DAMPING}, limit))
@@ -175,16 +204,36 @@ class FedooCrush:
             result.outcome, result.reason = "failed", problem.problem
             return result
         result.outcome, result.reason, result.steps = r["outcome"], r["reason"], int(r["steps"])
-        names = ("strain", "stress_MPa", "side_strain", "side_stress_MPa", "gap", "damped", "guard")
-        result.history = {k: r[k] for k in names}
-        result.final_shape = {"nodes_mm": r["nodes"], "quads": mesh.quads, "shift": mesh.shift, "size_mm": r["size"]}
+        result.history = {k: r[k] for k in CURVES if k in r}
+        result.final_shape = {"nodes_mm": r["nodes"], "size_mm": r["size"]} | shape
         result.health = {**facts, "smallest_gap": float(r["gap"].min()), "fedoo": r["version"]}
         work = float(np.trapezoid(r["stress_MPa"], r["strain"]))
-        for name, energy in (("damping_share", r["damped"]), ("guard_energy_share", r["guard"])):
-            result.health[name] = float(energy[-1]) / work if work > 0 else 0.0
+        for name, curve in (("damping_share", "damped"), ("guard_energy_share", "guard")):
+            if curve in r:
+                result.health[name] = float(r[curve][-1]) / work if work > 0 else 0.0
         result.health |= {k: r[k] for k in ("joint_strain", "joint_jump") if k in r}
         result.seconds = time.perf_counter() - began
         return result
+
+    def _prepare(
+        self, design: Design, rules: dict[str, Any], material: Material, result: RawResult
+    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, np.ndarray]]:
+        """The task for fedoo, facts about the mesh, and what is needed to look at the shape later."""
+        if design.dim == 2:
+            across = rules.pop("across", rules["elements_across_wall"][0])
+            names = ("strain", "friction", "copies", "side", "stop_ratio", "cells", "flaw", "outline")
+            result.settings = {k: rules[k] for k in names} | {"across": across}
+            flat, facts = cell_mesh(upright(design), rules, across, material)
+            return make_job(flat, material, rules), facts, {"quads": flat.quads, "shift": flat.shift}
+        bricks, flaw = rules.pop("bricks", rules["bricks_across_wall"][0]), rules["flaw"]
+        names = ("strain", "friction", "copies", "side", "cells", "flaw", "bricks_along_cell")
+        result.settings = {k: rules[k] for k in names} | {"bricks": bricks}
+        mesh, thick = body_mesh(design, bricks, rules), thinnest_part(design)
+        nodes = mesh.nodes + flaw["share_of_wall"] * thick * waviness(mesh.nodes, mesh.size, flaw["seed"])
+        shape = {"bricks": mesh.bricks, "brick_shift": mesh.shift, "nodes_at_start_mm": nodes,
+                 "size_at_start_mm": mesh.size, "ends": np.zeros(3, bool)}  # fmt: skip
+        job = make_block(mesh, nodes, material, rules)
+        return job, {"solid_share": job["solid_share"], "bricks": len(mesh.bricks)}, shape
 
     def self_test(self) -> list[CaseResult]:
         """A solid block with free sides, for which the exact answer is known: once of plastic and once of rubber."""

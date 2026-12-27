@@ -225,7 +225,7 @@ First, the program divides the cell into equal cubes and keeps those inside of t
 | The thinnest part is three and then four bricks thick, with at least 12 and at most 48 bricks along the cell. | Two meshes show how far the result depends on their size. |
 | The stress is known at eight points of each brick. Most of the volume change is taken from the average of the brick. | A plastic solid keeps its volume. Without this rule, the bricks would lock and become far too stiff. |
 | The solid is a little wavy from the start, by 5% of its thinnest part. | A perfect lattice would buckle too late. |
-| Surfaces touch with a friction of 0.4. Two places of the surface that lie side by side from the start never touch. | They belong to the same piece of surface. |
+| Surfaces touch with a friction of 0.4. Two places of the surface never touch if they lie side by side from the start and share a brick. | They belong to the same piece of surface. |
 
 **What this engine does not know:** small steps remain on the surface, and a sharp corner between two struts is filled a little. With few bricks, a lattice is therefore too stiff. For a body-centred lattice with 10% solid, the first stiffness is 17% too high with 6.5 bricks across a strut, and 10% too high with 8.7 bricks, compared with the limit of ever smaller cubes. This is why slender struts and thin walls get their own engines. The solid does not break.
 

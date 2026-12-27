@@ -159,9 +159,25 @@ class SolidCrush(StrutCrush):
         self.first_length = float(self.lib.solid_measure(ctypes.byref(c)))
         c.dt = self._time_step()
 
+    def _code(self, place: np.ndarray, node: np.ndarray, cell: np.ndarray) -> np.ndarray:
+        """One number for a node of the surface, a second node, and the copy of the block in which this one lies."""
+        return np.asarray((place * len(self.x0) + node) * 27 + (cell + 1) @ np.array([9, 3, 1]))
+
+    def _neighbours(self) -> np.ndarray:
+        """All pairs of nodes on the surface that share a brick, as sorted numbers."""
+        b, place, found = self.mesh, np.full(len(self.x0), -1), [np.zeros(0, int)]
+        place[self.surface] = np.arange(len(self.surface))
+        for one in range(8):
+            for two in range(8):
+                ok = (place[b.bricks[:, one]] >= 0) & (place[b.bricks[:, two]] >= 0)
+                step = b.shift[ok, two] - b.shift[ok, one]
+                found.append(np.unique(self._code(place[b.bricks[ok, one]], b.bricks[ok, two], step)))
+        return np.unique(np.concatenate(found))
+
     def _contact(self, c: Any, n: int) -> None:
         s, b, ends = self.s, self.mesh, self.mesh.cut[:, 2]
         self.surface = np.unique(b.skin)
+        self.beside = self._neighbours()
         c.skin = len(self.surface)
         self._own("skin_node", self.surface, np.int32)
         self._own("triangle", b.skin, np.int32)
@@ -195,8 +211,9 @@ class SolidCrush(StrutCrush):
     def _pairs(self) -> None:
         """For every node of the surface, the triangles that it could touch before the next search.
 
-        A triangle that lies beside the node from the start is no partner, because both belong to the same piece of
-        surface.
+        A triangle is no partner if it lies close to the node from the start and one of its corners shares a brick with
+        it, because both then belong to the same piece of surface. The distance alone would not be enough: a gap may be
+        as narrow as a single brick.
         """
         c, b = self.c, self.mesh
         size = np.array([c.new_x, c.new_y, c.new_z])
@@ -212,7 +229,13 @@ class SolidCrush(StrutCrush):
         ok = to_triangles(p[node], corners[triangle] + shift[:, None] * size) < self.near
         node, triangle, shift = node[ok], triangle[ok], shift[ok]
         start = (self.x0[b.skin] + b.skin_shift * self.size0)[triangle] + shift[:, None] * self.size0
-        ok = to_triangles(self.x0[self.surface][node], start) > 1.3 * self.edge
+        near, last = to_triangles(self.x0[self.surface][node], start) <= 1.3 * self.edge, len(self.beside) - 1
+        ok = np.ones(len(node), bool)
+        for k in range(3):
+            cell = b.skin_shift[triangle, k] + np.rint(shift).astype(int)
+            code = self._code(node, b.skin[triangle, k], cell)
+            same = self.beside[np.minimum(np.searchsorted(self.beside, code), last)] == code
+            ok &= ~(near & same & (np.abs(cell) <= 1).all(1))
         node, triangle, shift = node[ok], triangle[ok], shift[ok]
         order = np.argsort(node, kind="stable")
         c.pairs = len(node)

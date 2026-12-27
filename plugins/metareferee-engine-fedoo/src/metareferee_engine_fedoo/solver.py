@@ -145,6 +145,8 @@ class LocalDamping(fd.weakform.ArtificialDamping):
         super().__init__(c_stab=strength, energy_fraction=False)
         self._share, self._right, self._up = points / size, right, up
 
+    dim = 2
+
     def local(self, move: np.ndarray) -> np.ndarray:
         """Movement of all nodes (one row per direction) without the even part, which the control nodes hold."""
         even = np.stack([self._share[:, 0] * move[0, self._right], self._share[:, 1] * move[1, self._up]])
@@ -158,8 +160,8 @@ class LocalDamping(fd.weakform.ArtificialDamping):
         tangent = sum(v.virtual * v * (self._c_stab / pb.dtime) for v in names if v != 0)
         if np.array_equal(step, 0):
             return tangent
-        n, step = len(self._share), np.array(step, float)
-        step[: 2 * n] = self.local(step[: 2 * n].reshape(2, n)).ravel()
+        n, d, step = len(self._share), self.dim, np.array(step, float)
+        step[: d * n] = self.local(step[: d * n].reshape(d, n)).ravel()
         return tangent + assembly.operator_apply(tangent, step)
 
 
@@ -170,32 +172,44 @@ class CellContact(IPCSelfContact):
     movement from one cell to the next, so a copy moves like its original plus the movement of the control nodes.
     """
 
+    dim = 2
+
     def __init__(self, mesh: fd.Mesh, job: dict, edges: np.ndarray, edge_shift: np.ndarray, **options: Any) -> None:
         super().__init__(mesh, **options)
         self._job, self._edge_nodes, self._edge_shift = job, edges, edge_shift
 
+    def _outline(self) -> tuple[np.ndarray, np.ndarray, Any]:
+        """Node and cell of every point, and the surface that they form."""
+        copies, plates = bool(self._job["copies"]), bool(self._job.get("plates", False))
+        node, cell, edges = outline_points(self._edge_nodes, self._edge_shift, copies, plates)
+        rest = np.asfortranarray(self.mesh.nodes[node] + cell * self._job["size"])
+        return node, cell, _import_ipctk().CollisionMesh(rest, edges, np.empty((0, 3), int))
+
+    def _carriers(self, d: int, cell: np.ndarray) -> list[tuple[int, np.ndarray]]:
+        """Control nodes that move a copy along direction d, and how often they count for each point."""
+        n = self.mesh.n_nodes
+        return [(n - 2, cell[:, 0]), (n - 1, cell[:, 1])]
+
     def initialize(self, pb: Any) -> None:
         ipctk = _import_ipctk()
         job, self._pb, self._n_global_dof = self._job, pb, pb.n_global_dof
-        plates = bool(job.get("plates", False))
-        node, cell, edges = outline_points(self._edge_nodes, self._edge_shift, bool(job["copies"]), plates)
+        node, cell, self._collision_mesh = self._outline()
         self._surface_node_indices = node
         self._rest_positions = np.asfortranarray(self.mesh.nodes[node] + cell * job["size"])
         n, points = self.mesh.n_nodes, len(node)
         ranks = np.array(self.space.get_rank_vector("Disp"))
         rows, cols, data = [], [], []
-        for d in range(2):
-            column = 2 * np.arange(points) + d
-            for which, factor in ((node, np.ones(points)), (n - 2, cell[:, 0]), (n - 1, cell[:, 1])):
+        for d in range(self.dim):
+            column = self.dim * np.arange(points) + d
+            for which, factor in ((node, np.ones(points)), *self._carriers(d, cell)):
                 rows.append(ranks[d] * n + np.broadcast_to(which, points))
                 cols.append(column)
                 data.append(factor)
-        shape = (self.space.nvar * n + self._n_global_dof, 2 * points)
+        shape = (self.space.nvar * n + self._n_global_dof, self.dim * points)
         self._scatter_matrix = sparse.csc_matrix(
             (np.concatenate(data), (np.concatenate(rows), np.concatenate(cols))), shape=shape
         )
         self._broad_phase = self._create_broad_phase()
-        self._collision_mesh = ipctk.CollisionMesh(self._rest_positions, edges, np.empty((0, 3), int))
         self._bbox_diag = float(np.linalg.norm(job["size"]))
         self._actual_dhat = self._dhat
         self._barrier_potential = ipctk.BarrierPotential(self._actual_dhat, 1.0)
@@ -220,14 +234,14 @@ class CellContact(IPCSelfContact):
 
     def _moved(self, full: np.ndarray) -> np.ndarray:
         """Movement of all points for a vector with the movement of all nodes."""
-        return np.asarray(self._scatter_matrix.T @ full[: self._scatter_matrix.shape[0]]).reshape(-1, 2)
+        return np.asarray(self._scatter_matrix.T @ full[: self._scatter_matrix.shape[0]]).reshape(-1, self.dim)
 
     def _get_current_vertices(self, pb: Any) -> np.ndarray:
         disp = pb.get_disp()
         if np.isscalar(disp):
             return self._rest_positions.copy()
         full = np.zeros(self._scatter_matrix.shape[0])
-        full[: 2 * self.mesh.n_nodes] = np.asarray(disp)[:2].reshape(-1)
+        full[: self.dim * self.mesh.n_nodes] = np.asarray(disp)[: self.dim].reshape(-1)
         return np.asfortranarray(self._rest_positions + self._moved(full))
 
     def _ccd_line_search(self, pb: Any, step: np.ndarray) -> float:

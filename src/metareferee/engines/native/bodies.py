@@ -61,24 +61,23 @@ def body_mesh(design: Design, across: float, rules: dict[str, Any]) -> BrickMesh
 def share_inside_bricks(shape: dict[str, np.ndarray]) -> float:
     """Share of the solid that lies inside of another part at the end of a test.
 
-    A brick counts if its centre lies inside of another brick that was not its neighbour from the start.
+    A brick counts if its centre lies inside of another brick with which it shares no corner.
     """
-    x, size = shape["nodes_mm"], shape["size_mm"]
-    corners = x[shape["bricks"]] + shape["brick_shift"] * size
+    x, size, bricks, cell = shape["nodes_mm"], shape["size_mm"], shape["bricks"], shape["brick_shift"]
+    corners = x[bricks] + cell * size
     centre = corners.mean(1)
-    first = (shape["nodes_at_start_mm"][shape["bricks"]] + shape["brick_shift"] * shape["size_at_start_mm"]).mean(1)
     faces = np.array([[0, 4, 7, 3], [1, 2, 6, 5], [0, 1, 5, 4], [3, 7, 6, 2], [0, 3, 2, 1], [4, 5, 6, 7]])
     quad = corners[:, faces]
     middle, out = quad.mean(2), np.cross(quad[:, :, 2] - quad[:, :, 0], quad[:, :, 3] - quad[:, :, 1])
     volume = np.einsum("efi,efi->e", middle - centre[:, None], out) / 6
     far = float(np.linalg.norm(corners - centre[:, None], axis=2).max())
     a, b, step = _close(centre, centre, size, far, shape["ends"])
-    apart = np.linalg.norm(first[a] - first[b] - step * shape["size_at_start_mm"], axis=1)
-    ok = apart > 2 * float(np.cbrt(np.median(volume)))
-    a, b, step = a[ok], b[ok], step[ok]
     p = centre[a] - step * size
     inside = (np.einsum("nfi,nfi->nf", p[:, None] - middle[b], out[b]) < 0).all(1)
-    return float(volume[np.unique(a[inside])].sum() / volume.sum())
+    a, b, step = a[inside], b[inside], np.rint(step[inside]).astype(int)
+    same = bricks[a][:, :, None] == bricks[b][:, None]
+    same &= (cell[a][:, :, None] == cell[b][:, None] + step[:, None, None]).all(-1)
+    return float(volume[np.unique(a[~same.any((1, 2))])].sum() / volume.sum())
 
 
 class SolidCrushing:

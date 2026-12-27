@@ -1,0 +1,47 @@
+# The study in studies/two_engines_in_space: both crushing programs on 20 lattices in space.
+# It only runs on request.
+name: study of two programs in space
+
+on:
+  workflow_dispatch:
+    inputs:
+      cells:
+        description: The designs, as a list. Each entry is one job.
+        default: >-
+          ["plastic:simple-cubic-10 plastic:simple-cubic-20", "plastic:body-centred-10", "plastic:body-centred-20",
+          "plastic:octet-10", "plastic:octet-20", "plastic:kelvin-10", "plastic:kelvin-20", "plastic:diamond-struts-10",
+          "plastic:diamond-struts-20", "plastic:gyroid-20", "plastic:gyroid-30", "plastic:primitive-20",
+          "plastic:primitive-30", "rubber:body-centred-20", "rubber:octet-20", "rubber:gyroid-30",
+          "steel:body-centred-20", "steel:octet-20", "steel:gyroid-30"]
+      hours:
+        description: Time limit for one run of the second program
+        default: "5.2"
+
+permissions:
+  contents: read
+
+jobs:
+  lattices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    strategy:
+      fail-fast: false
+      matrix:
+        cells: ${{ fromJSON(inputs.cells) }}
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install MetaReferee, the plug-in and fedoo
+        run: |
+          python -m pip install -e .
+          python -m pip install -e "./plugins/metareferee-engine-fedoo[solver]"
+      - name: Crush the same lattices with both programs
+        env:
+          CELLS: ${{ matrix.cells }}
+          HOURS: ${{ inputs.hours }}
+          OMP_NUM_THREADS: "4"
+          MKL_NUM_THREADS: "4"
+        run: python studies/two_engines_in_space/run.py run --hours "$HOURS" --cells $CELLS
