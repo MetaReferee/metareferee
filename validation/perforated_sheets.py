@@ -6,8 +6,9 @@ The data come from F. Hendriks and others, "Wallpaper Group-Based Mechanical Met
 Mechanical Responses" (https://arxiv.org/abs/2507.11195). They lie at https://zenodo.org/records/15849549, licence
 CC BY 4.0. The main file has 46 GB, and this program reads only the parts that it needs.
 
-The files are pickles. Such a file can start programs when it is opened. So this reader allows nothing but plain numbers,
-texts and tables, and everything else becomes an empty mark. Run it only on a computer that holds nothing of value.
+The files are pickles. Such a file can start programs when it is opened. So this reader allows nothing but plain
+numbers, texts and tables, and everything else becomes an empty mark. Run it only on a computer that holds nothing of
+value.
 """
 
 from __future__ import annotations
