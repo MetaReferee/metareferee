@@ -82,7 +82,7 @@ class StrutCrushing:
             strain=rules["strain"], speed=rules["speed"], friction=rules["friction"], damping=rules["damping"],
             plates=rules.get("plates", "glued"), side="fixed" if plates else rules.get("side", "free"), seed=flaw["seed"], bow=flaw["share_of_wall"], rigid=rules["rigid_joints"],
             pattern=flaw.get("buckling_share_of_wall", 0.0), fewest=along, most=4 * along, longest=7.5 / along,
-            corner=rules.get("corner", 0.0), root=rules.get("root", 0.0), twist=rules.get("twist", False),
+            corner=rules.get("corner", 0.0), root=rules.get("root", 0.0), firm=rules.get("firm", 0.8), fold=rules.get("fold", np.inf), twist=rules.get("twist", False),
         )  # fmt: skip
         kept = (
             "cells",
@@ -94,6 +94,8 @@ class StrutCrushing:
             "flaw",
             "rigid_joints",
             "root",
+            "firm",
+            "fold",
             "corner",
             "twist",
             "swings_before_buckling",

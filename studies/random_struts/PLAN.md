@@ -65,3 +65,23 @@ So the quick test is calculated again on our own computer, with these candidates
 | Beams along the shortest strut | 4, 6, 9 and 12 |
 
 **How we choose.** Only set A counts. We take the combination with the smallest middle distance. If others are at most half a percentage point worse, we take the one of them with the smaller value that nine of ten lattices stay below, and if this is no clear answer either, the faster one. For the chosen combination, we also switch off each of the three better rules alone, to see what each one brings. Then set B is calculated once with the rules of recipe 0.4 and once with the chosen ones, and both numbers are published. The fine calculations do not change.
+
+## Second addition, 27 December 2026, 19:30 UTC, after the first two lattices of set A were opened
+
+In one of the first two lattices, the beams were 20% too stiff from the start with the rule `root` = 0.6. Its struts meet at small angles, and no well-known lattice of our table has such joints. So we looked at the first stiffness alone, which needs no crushing test. We took 20 random lattices from the training part of MR-Truss, so none of them belongs to this study, and calculated their first stiffness with five small bricks across each strut. Together with the twelve lattices that were drawn exactly, they gave a better rule:
+
+- A strut gives way as if it began 0.7 radii inside of the surface of the joint (`root` = 0.7), but **never more than 0.8 radii next to the middle of a joint count as rigid** (`firm` = 0.8).
+- With this rule, the first stiffness of the 20 random lattices is right within 14%, and typically within 2%. With the rule of recipe 0.4, it was up to 47% too high, and typically 6%.
+
+One question stays open, and set A decides it: **how far from the middle of a joint does a strut fold, if two struts meet at a small angle?** They lie inside of each other for a long way there, and this part is not as strong as a thick joint. The setting `fold` limits this distance. The candidates are 1.75 radii, which is just enough for all well-known lattices, and no limit.
+
+The table of candidates becomes:
+
+| Setting | Candidates |
+| --- | --- |
+| `root`, `firm` and `twist` | 0.7, 0.8 and on |
+| `fold` | 1.75 radii, and no limit |
+| `corner` | 0.5, 0.7 and 0.85. The value 0 is left out, because the mesh would decide when struts touch. |
+| Beams along the shortest strut | 4, 6, 9 and 12 |
+
+We choose one setting after the other, by the rule above: first `fold`, then `corner`, and then the number of beams.

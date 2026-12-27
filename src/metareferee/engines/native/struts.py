@@ -67,7 +67,9 @@ class StrutSettings:
     pattern: float = 0.05  # second flaw in the shape of the first buckling pattern, as a share of the thinnest diameter
     rigid: float = 0.55  # part of each joint that counts as rigid, times the length on which its struts overlap
     root: float = 0.0  # newer rule instead of `rigid`: a strut gives way as if it began this many radii inside of the
-    # surface of the joint, but it yields only outside of the joint. 0: the older rule
+    # surface of the joint. 0: the older rule
+    firm: float = 0.8  # with the newer rule, at most this many radii next to the middle of a joint count as rigid
+    fold: float = np.inf  # and the strut yields where it leaves the joint, or this many radii away from its middle
     seed: int = 20260101
     side: str = "free"
     side_mass: float = 0.01
@@ -105,6 +107,20 @@ def flat_section() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     y = (np.arange(FIBRES) + 0.5) * 2 / FIBRES - 1
     y *= np.sqrt((1 / 3) / np.mean(y**2))
     return y, np.zeros(FIBRES), np.full(FIBRES, 1 / FIBRES)
+
+
+def _softer(count: int, more: np.ndarray) -> np.ndarray:
+    """How much more easily the first and the last element of a strut give way: against stretch and twist, and against
+    bending. The arms at its ends reach further than the rigid part of the joints, namely to the place where the strut
+    folds. more: this extra length at both ends, as a share of the length of all elements.
+
+    So a strut stretches and twists as if it were longer by the extra length. It also bends in this way if its ends move
+    sideways against each other: then the moment is highest at the ends, and zero in the middle.
+    """
+    soft = np.ones((count, 2))
+    ends = 1 / (1 + ((0.5 + more) ** 3 - 0.5**3) / (0.5**3 - (0.5 - 1 / count) ** 3))
+    soft[[0, -1]] = np.column_stack([1 / (1 + more * count), ends])
+    return soft
 
 
 def highest_frequency(
@@ -207,6 +223,8 @@ class StrutCrush:
         """Length at both ends of every strut that counts as rigid: for the first stiffness, and for yielding.
 
         Two struts with the radius r that meet at an angle a overlap up to the distance r / tan(a / 2) from the joint.
+        A thin strut leaves a thick one at its side or, if both lie almost in line, at its round end. A thin neighbour
+        hardly holds a thick strut, so it counts as if both were thin.
         A joint gives way a little, so less than this length is rigid at first. But the thick joint does not yield, so
         the strut folds only where it leaves the joint.
         """
@@ -219,13 +237,19 @@ class StrutCrush:
             others = np.flatnonzero(joint == joint[k])
             others = others[others != k]
             c = np.clip(way[others] @ way[k], -1, 1)
-            overlap = radius[others] * (1 + c) / np.sqrt(np.maximum(1 - c**2, 1e-12))
+            wide, across = radius[others], np.sqrt(np.maximum(1 - c**2, 1e-12))
+            overlap = wide * (1 + c) / across
+            if self.s.root:
+                thin = np.minimum(radius[k], wide)
+                end = np.sqrt(np.maximum(wide**2 - radius[k] ** 2, 0))
+                overlap = np.where(radius[k] + wide * c > 0, (wide + thin * c) / across, end)
             arm[k] = overlap.max(initial=0.0)
         arm = arm.reshape(2, -1)
         if not self.s.root:
             return np.tile(np.minimum(self.s.rigid * arm, 0.25 * length), (2, 1, 1))
-        surface = np.minimum(arm, 0.25 * length)
-        stiff = np.maximum(surface - self.s.root * shape.radius_mm, 0)
+        r = shape.radius_mm
+        surface = np.minimum(np.minimum(arm, self.s.fold * r), 0.25 * length)
+        stiff = np.minimum(np.clip(arm - self.s.root * r, 0, self.s.firm * r), surface)
         return np.stack([stiff, surface if len(self.material.hardening) else stiff])
 
     def _build(self, joints: np.ndarray, shape: Struts, moved: np.ndarray, pattern: Pattern | None) -> None:
@@ -259,20 +283,14 @@ class StrutCrush:
             strut += [k] * count
             arm += [np.zeros((2, 3)) for _ in range(count)]
             arm[-count][0], arm[-1][1] = first * vector, (last - 1) * vector
-            # If the arms reach further than the rigid part, the elements behind them bend more easily, so that a strut
-            # whose ends move sideways against each other gives way as much as before (its middle carries no moment).
-            half, more = (last - first) * length / 2, (reach - stiff)[:, k]
-            soft += [1.0] * count
-            soft[-count], soft[-1] = 1 / (
-                1 + ((half + more) ** 3 - half**3) / (half**3 - (half - 2 * half / count) ** 3)
-            )
+            soft += [_softer(count, (reach - stiff)[:, k] / ((last - first) * length))]
         self.x0, self.a, self.b = np.array(x), np.array(a), np.array(b)
         self.shift, self.radius, self.strut, self.arm, self.soft = (
             np.array(shift),
             np.array(radius),
             np.array(strut),
             np.array(arm),
-            np.array(soft),
+            np.concatenate(soft),
         )
         self.vector = self.x0[self.b] - self.x0[self.a] + self.shift * self.size0 + self.arm[:, 1] - self.arm[:, 0]
 
@@ -325,7 +343,7 @@ class StrutCrush:
         c.side_mass = s.side_mass * self.total_mass if s.side == "free" else 0.0
         c.side_damping, c.gap, c.shortest = 0.5 * self.sound / self.size0[0], 1.0, 1.0
         polar = 2 * inertia if not self.plane else inertia
-        resist = np.column_stack([young * area, young * inertia, c.shear * polar]) * self.soft[:, None]
+        resist = np.column_stack([young * area, young * inertia, c.shear * polar]) * self.soft[:, [0, 1, 0]]
         nodes = np.column_stack([self.a, self.b])
         self.dt = s.step * 2 / highest_frequency(nodes, self.vector, self.arm, resist, heavy, spin)
         if c.side_mass:

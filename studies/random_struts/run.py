@@ -39,7 +39,7 @@ SEED, GROUPS, SETS = 20261228, 12, ("A", "B")
 ALONG = (4, 6, 9, 12)
 """Beams along the shortest strut."""
 ACROSS, STRAIN = 5, np.linspace(0, 0.5, 101)
-CORNERS = (0.5, 0.7, 0.85, 0.0)
+CORNERS = (0.5, 0.7, 0.85)
 """Candidates for the moment at which two struts of the same joint touch (PLAN.md, addition)."""
 
 
@@ -123,15 +123,14 @@ def candidates(a: argparse.Namespace) -> None:
     part, parts = map(int, a.part.split("/"))
     solid, recipe = Material.load("house-plastic-1"), Recipe.load("crush-struts-3d")
     some = [c for c in chosen() if c[0] == a.set][part - 1 :: parts]
-    for root, twist, corner in itertools.product(a.root, a.twist, a.corner):
+    for fold, corner in itertools.product(a.fold, a.corner):
         for which, family, number, _ in some:
             design = truss_cell(family, number, cell_mm=1.0)
             for along in a.along:
                 began = time.perf_counter()
-                rules = {"along": along, "root": root, "twist": bool(twist), "corner": corner}
+                rules = {"root": a.root, "twist": bool(a.twist), "fold": fold, "corner": corner, "along": along}
                 r = get_engine("strut-crush").run(design, recipe, solid, cells=[1, 1, 1], strain=0.5, **rules)
-                row = {"set": which, "family": family, "number": number, "root": root, "twist": twist, "corner": corner,
-                       "along": along, "outcome": r.outcome}  # fmt: skip
+                row = {"set": which, "family": family, "number": number, **rules, "outcome": r.outcome}
                 if len(r.history.get("strain", ())) > 2:
                     x, y = r.history["strain"], r.history["stress_MPa"]
                     row |= {"seconds": round(time.perf_counter() - began, 1),
@@ -150,9 +149,11 @@ def lines(path: str) -> list[dict]:
 def choose(a: argparse.Namespace) -> None:
     """The distance of every combination from the bricks, for the lattices of one set."""
     truth = {
-        (r["family"], r["number"]): r for r in lines(a.lines) if r["set"] == a.set and r["method"] == f"{ACROSS} bricks"
+        (r["family"], r["number"]): r
+        for r in lines(a.lines)
+        if r["set"] == a.set and r["method"] == f"{ACROSS} bricks" and r["strain_reached"] >= 0.2
     }
-    truth = {k: r for k, r in truth.items() if r["strain_reached"] >= 0.2}
+    names = ("root", "twist", "fold", "corner", "along")
     rows, table = [], collections.defaultdict(list)
     for r in lines(a.candidates):
         fine = truth.get((r["family"], r["number"]))
@@ -164,10 +165,10 @@ def choose(a: argparse.Namespace) -> None:
         distance = curve_error(z[:n], y[:n]) if whole else 1.0
         at = STRAIN[:n] <= 0.4 + 1e-9
         energy = np.trapezoid(z[:n][at]) / np.trapezoid(y[:n][at]) if whole else np.nan
-        key = {k: r[k] for k in ("root", "twist", "corner", "along")}
-        rows.append({"family": r["family"], "number": r["number"], **key, "distance": round(distance, 4),
-                     "energy": round(float(energy), 4), "seconds": r.get("seconds", "")})  # fmt: skip
-        table[tuple(key.values())].append((distance, energy, r.get("seconds", np.nan)))
+        rows.append({"family": r["family"], "number": r["number"], **{k: r[k] for k in names},
+                     "distance": round(distance, 4), "energy": round(float(energy), 4),
+                     "seconds": r.get("seconds", "")})  # fmt: skip
+        table[tuple(r[k] for k in names)].append((distance, energy, r.get("seconds", np.nan)))
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     with (out / f"candidates_{a.set}.csv").open("w", newline="", encoding="utf-8") as f:
@@ -176,13 +177,14 @@ def choose(a: argparse.Namespace) -> None:
         w.writerows(rows)
     print(len(truth), "lattices of set", a.set, "with a fine calculation")
     print(
-        "root twist corner beams | lattices, distance: middle, nine of ten, largest | energy: middle, range | seconds"
+        " ".join(f"{k:>6}" for k in names),
+        "| lattices | distance: middle, nine in ten, largest | energy: middle, range | time",
     )
     for key, values in sorted(table.items(), key=lambda item: np.median([v[0] for v in item[1]])):
         d, e, s = np.array(values, float).T
-        print(f"{key[0]:4} {key[1]:4} {key[2]:6} {key[3]:5} | {len(d):3}", end=" ")
+        print(" ".join(f"{float(k):6.4g}" for k in key), f"| {len(d):3}", end=" | ")
         print(f"{np.median(d):6.1%} {np.quantile(d, 0.9):6.1%} {d.max():6.1%}", end=" | ")
-        print(f"{np.nanmedian(e):.2f} {np.nanmin(e):.2f} to {np.nanmax(e):.2f} | {np.nanmedian(s):.0f}")
+        print(f"{np.nanmedian(e):.2f}, {np.nanmin(e):.2f} to {np.nanmax(e):.2f} | {np.nanmedian(s):.0f} s")
 
 
 def report(a: argparse.Namespace) -> None:
@@ -252,8 +254,9 @@ def main() -> None:
     c = sub.add_parser("candidates")
     c.add_argument("--set", choices=SETS, default="A")
     c.add_argument("--part", default="1/1")
-    c.add_argument("--root", type=float, nargs="+", default=[0.6])
-    c.add_argument("--twist", type=int, nargs="+", default=[1])
+    c.add_argument("--root", type=float, default=0.7)
+    c.add_argument("--twist", type=int, default=1)
+    c.add_argument("--fold", type=float, nargs="+", default=[1.75, 99.0])
     c.add_argument("--corner", type=float, nargs="+", default=CORNERS)
     c.add_argument("--along", type=int, nargs="+", default=ALONG)
     c.set_defaults(act=candidates)

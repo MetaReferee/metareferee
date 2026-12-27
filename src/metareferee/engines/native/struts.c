@@ -8,7 +8,8 @@ along the strut and yields by itself, so a strut can yield on one side first and
 Struts touch each other at their true surface. The lattice moves in tiny time steps, as in the engine for plane cells.
 Near a joint, the struts lie inside of each other. This part counts as rigid: the first element of a strut begins at the
 end of a stiff arm that turns with the joint. Real joints still give way a little before they yield, so this first
-element may be softer than the others while it is springy. Shear of the cross-section is left out, so struts should be longer than
+element may be softer than the others while it is springy: by one share for stretch and twist, and another one for
+bending. Shear of the cross-section is left out, so struts should be longer than
 about five diameters.
 
 All forces on nodes are the exact slope of the energy in the fibres. Units: the mass density is 1. */
@@ -71,9 +72,10 @@ static inline double section(Lattice *c, int64_t s, int64_t e, double e0, double
     double *restrict stress = c->stress + FIBRES * s, *restrict plastic = c->plastic + FIBRES * s, *before = c->before + 4 * s;
     double *restrict side = c->side + FIBRES * s;
     const double *restrict y = c->fibre_y, *restrict z = c->fibre_z, *restrict da = c->fibre_area;
-    const double r = c->radius[e], p0 = before[0], p2 = before[1], p3 = before[2], young = c->youngs * c->soft[e];
+    const double r = c->radius[e], p0 = before[0], p2 = before[1], p3 = before[2];
+    const double pull = c->youngs * c->soft[2 * e], bend = c->youngs * c->soft[2 * e + 1], rest = pull - bend, middle = 2 * (e0 - p0) / (2 + e0 + p0);
     const double *restrict ts = c->table_stress, *restrict th = c->table_slope, inverse = 1 / c->table_step, step = c->table_step;
-    const double shear = c->twists ? c->shear * c->soft[e] : 0, slide = r * (twist - before[3]);
+    const double shear = c->twists ? c->shear * c->soft[2 * e] : 0, slide = r * (twist - before[3]);
     double sum = 0, sum2 = 0, sum3 = 0, sum4 = 0, work = 0, shortest = 1;
     if (c->rubber) {
         const double c1 = c->c1, c2 = c->c2;
@@ -92,7 +94,9 @@ static inline double section(Lattice *c, int64_t s, int64_t e, double e0, double
             const double now = 1 + e0 - r * (y[i] * k2 + z[i] * k3), old = 1 + p0 - r * (y[i] * p2 + z[i] * p3);
             shortest = MIN(shortest, now);
             const double far = sqrt(y[i] * y[i] + z[i] * z[i]);
-            const double grow = 2 * (now - old) / (now + old), trial = stress[i] + young * grow; /* true stress */
+            const double grow = 2 * (now - old) / (now + old), change = bend * grow + rest * middle;
+            const double trial = stress[i] + change; /* true stress */
+            const double young = MIN(MAX(change * grow / (grow * grow + 1e-300), MIN(pull, bend)), MAX(pull, bend));
             const double push = side[i] + shear * far * slide, size = sqrt(trial * trial + 3 * push * push);
             const double at = plastic[i] * inverse;
             const int32_t row = (int32_t)MIN(at, TABLE - 1);
@@ -154,7 +158,7 @@ static void elements(Lattice *c) {
         sa2 += pull * l0 * (4 * pa2 - pb2) / 30, sa3 += pull * l0 * (4 * pa3 - pb3) / 30;
         sb2 += pull * l0 * (4 * pb2 - pa2) / 30, sb3 += pull * l0 * (4 * pb3 - pa3) / 30;
         if (!c->twists) { /* rubber, walls and the older rule: the twist stays elastic */
-            torque = c->shear * c->soft[e] * c->polar[e] / l0 * psi;
+            torque = c->shear * c->soft[2 * e] * c->polar[e] / l0 * psi;
             stored += 0.5 * torque * psi - c->twisted[e];
             c->twisted[e] = 0.5 * torque * psi;
         }

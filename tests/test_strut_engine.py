@@ -206,7 +206,7 @@ def test_the_mesh_does_not_decide_when_struts_of_a_joint_touch():
 
 
 def test_a_strut_bends_inside_of_a_joint_but_folds_outside_of_it():
-    """With the newer rule for the root of a strut, one number fits lattices with different joints: the first stiffness
+    """With the newer rule for the root of a strut, two numbers fit lattices with different joints: the first stiffness
     comes from an exact drawing (studies/strut_joints), and the later stress from nine small bricks across each strut."""
     recipe, solid = Recipe.load("crush-struts-3d"), Material.load("house-plastic-1")
     young = solid.small_strain[0]
@@ -216,19 +216,41 @@ def test_a_strut_bends_inside_of_a_joint_but_folds_outside_of_it():
         return StrutCrushing().run(design, recipe, solid, cells=[1, 1, 1], along=6, corner=0.5, **options).history
 
     slow = {"strain": 1e-3, "speed": 2e-4, "swings_before_buckling": 0}
-    for name, exact in (("kelvin", 0.0075613), ("body-centred", 0.0013365), ("octet", 0.013038)):
-        h = squeeze(name, 0.1, root=0.6, **slow)
-        assert (h["strain"] @ h["stress_MPa"]) / (h["strain"] @ h["strain"]) / young == pytest.approx(exact, rel=0.09)
+    for name, exact in (("kelvin", 0.0075613), ("octet", 0.013038), ("simple-cubic", 0.035455)):
+        h = squeeze(name, 0.1, root=0.7, **slow)
+        assert (h["strain"] @ h["stress_MPa"]) / (h["strain"] @ h["strain"]) / young == pytest.approx(exact, rel=0.04)
     old = squeeze("kelvin", 0.1, **slow)
     assert (old["strain"] @ old["stress_MPa"]) / (old["strain"] @ old["strain"]) / young > 1.25 * 0.0075613
 
     at, bricks = np.array([0.01, 0.05, 0.1, 0.2, 0.3, 0.4]), np.array([0.1421, 0.6671, 1.0747, 1.3541, 1.4416, 1.5051])
-    new, old = (squeeze("body-centred", 0.2, root=root, twist=True, strain=0.41) for root in (0.6, 0.0))
-    assert np.interp(at, new["strain"], new["stress_MPa"]) == pytest.approx(bricks, rel=0.07)
+    new, old = (squeeze("body-centred", 0.2, root=root, twist=True, strain=0.41) for root in (0.7, 0.0))
+    assert np.interp(at, new["strain"], new["stress_MPa"]) == pytest.approx(bricks, rel=0.05)
     assert np.interp(0.4, old["strain"], old["stress_MPa"]) < 0.85 * bricks[-1]
-    octet = squeeze("octet", 0.1, root=0.6, twist=True, strain=0.36)  # here the struts also twist while they fold
+    octet = squeeze("octet", 0.1, root=0.7, twist=True, strain=0.36)  # here the struts also twist while they fold
     bricks = np.array([0.2965, 1.2271, 0.8801, 0.6238, 0.5267])
     assert np.interp(at[:5], octet["strain"], octet["stress_MPa"]) == pytest.approx(bricks, rel=0.06)
+
+
+def test_where_a_strut_leaves_the_other_struts_of_its_joint():
+    thick, thin = 0.02, 0.012
+    joints = [[0.5, 0.5, 0.5], [0.9, 0.5, 0.5], [0.5, 0.5, 0.9], [0.1, 0.5, 0.5], [0.7, 0.5, 0.5 + 0.2 * np.sqrt(3)]]
+    solid = Material.load("house-plastic-1")
+
+    def arm(other: int, own: float, wide: float) -> float:
+        """Stiff length at the lower end of the upright strut 0-2, if only one other strut meets it there."""
+        links = [(0, 2, (0, 0, 0)), (0, other, (0, 0, 0))]
+        crush = StrutCrush(struts_from_list(joints, links, [own, wide]), np.ones(3), solid, StrutSettings(root=0.7))
+        return float(np.linalg.norm(crush.arm[0, 0]))
+
+    assert arm(1, thin, thick) == pytest.approx(thick)  # a right angle
+    assert arm(1, thick, thin) == pytest.approx(thin)
+    assert arm(4, thick, thick) == pytest.approx(thick / np.tan(np.pi / 12))  # 30 degrees
+    assert arm(4, thin, thick) == pytest.approx((thick + thin * np.sqrt(3) / 2) / 0.5)
+    in_line = struts_from_list([[0.5, 0.5, 0.1], [0.5, 0.5, 0.5], [0.5, 0.5, 0.9]],
+                               [(1, 2, (0, 0, 0)), (1, 0, (0, 0, 0))], [thin, thick])  # fmt: skip
+    crush = StrutCrush(in_line, np.ones(3), solid, StrutSettings(root=0.7))
+    assert np.linalg.norm(crush.arm, axis=2).max() == pytest.approx(np.sqrt(thick**2 - thin**2))
+    assert crush.soft.min() < 1 == crush.soft.max()
 
 
 def test_a_bar_yields_under_pull_and_twist_together():
