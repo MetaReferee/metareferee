@@ -92,3 +92,13 @@ def test_the_engine_gives_the_same_answer_without_warp(told):
     )
     assert run.returncode == 0, run.stderr[-500:]
     assert json.loads(run.stdout)["result"]["stress"] == told[0]["stress"]
+
+
+def test_the_quick_guess_comes_without_a_test(told):
+    """The guess for the drawn cell lies near the curve of the quick test, and bad drawings get the same answers."""
+    guess = json.loads(in_browser.guess_from_page(as_text(squares())))["guess"]
+    low, middle, high = (np.array(guess[k]) for k in ("low", "stress", "high"))
+    assert len(middle) == 41 and (low <= middle).all() and (middle <= high).all() and guess["strain"] == 0.4
+    assert guess["energy"][1] == pytest.approx(np.trapezoid(middle, np.linspace(0, 0.4, 41)), abs=1e-3)
+    assert guess["energy"][1] == pytest.approx(told[0]["energy"], rel=0.5)
+    assert "empty" in json.loads(in_browser.guess_from_page("0" * N * N))["refused"]

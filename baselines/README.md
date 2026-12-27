@@ -8,6 +8,7 @@ The task: here is a wanted curve of stress against compression, propose a cell t
 
 | Baseline | Idea | Program |
 | --- | --- | --- |
+| Textbook | Take the triangle, re-entrant, honeycomb or square lattice whose curve comes closest, pressed along the better direction and with the best weight. This is what a person with a catalogue would do. | [textbook.py](textbook.py) |
 | Lookup | Search the 3,852 training cells of [MR-2D](../datasets/mr_2d) for the curve that lies closest to the wanted one, and propose this cell again | [lookup.py](lookup.py) |
 | Random search | Draw 8,000 new random cells, let the [fast guesser](../training/fast_guesser) look at all of them, and propose the best one | [search.py](search.py) |
 | Evolution | Begin with good random cells and change their outline a little, again and again. A change stays if the fast guesser likes it. At the end, a rough crushing test checks the best candidates. | [search.py](search.py) |

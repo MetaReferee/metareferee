@@ -42,6 +42,14 @@ for (const name of names) {
   if (!answer) bad += 1;
   console.log("ANSWER", name, "|", answer, "|", await text("facts"));
 }
+/* the quick guess, which needs no test */
+await page.click("#foresee");
+await page.evaluate((n) => [...document.querySelectorAll("#starts button")].find((b) => b.textContent === n).click(), names[0]);
+const asked = Date.now();
+while (!(await text("guessed")).startsWith("Quick guess") && Date.now() - asked < 60000) await new Promise((done) => setTimeout(done, 200));
+const band = await page.evaluate(() => document.getElementById("band").getAttribute("points"));
+if (!band) bad += 1;
+console.log("GUESS", names[0], ((Date.now() - asked) / 1000).toFixed(1), "s |", await text("guessed"));
 await page.screenshot({ path: picture, type: "jpeg", quality: 60 });
 await browser.close();
 server.close();

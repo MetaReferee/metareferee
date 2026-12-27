@@ -138,6 +138,8 @@
 
   function changed() {
     if (busy) return;
+    forget();
+    later();
     if (film) {
       old = { list: points, top: Math.max(...points.map((p) => p[1])) };
       grey();
@@ -159,22 +161,67 @@
       stop("The test was stopped.");
       return;
     }
-    if (!worker) {
-      try { worker = new Worker("own-worker.js", { type: "module" }); }
-      catch { return stop("This page only works on a website, not from a file on your computer."); }
-      worker.onmessage = hear;
-      worker.onerror = () => { worker = null; stop("The program could not be loaded. This copy of the website may not contain it."); };
-    }
+    if (!open()) return;
     if (film && word() === tested) return play(film.curve.strain);
+    const seen = guess;
     changed();
+    clearTimeout(pause);
+    if (seen) expected(seen);
     busy = true;
     tested = word();
     go.textContent = "Stop";
-    worker.postMessage(tested);
+    worker.postMessage({ job: "crush", cell: tested });
+  });
+
+  function open() {
+    if (worker) return true;
+    try { worker = new Worker("own-worker.js", { type: "module" }); }
+    catch { stop("This page only works on a website, not from a file on your computer."); return false; }
+    worker.onmessage = hear;
+    worker.onerror = () => { worker = null; stop("The program could not be loaded. This copy of the website may not contain it."); };
+    return true;
+  }
+
+  /* ---- the quick guess, which needs no test ---- */
+  const wish = find("foresee"), guessed = find("guessed");
+  let guess = null, asked = "", pause = 0;
+  const later = () => { clearTimeout(pause); pause = setTimeout(ask, 250); };
+  function ask() {
+    if (!wish.checked || busy || asked || !open()) return;  // the answer to an earlier question comes first
+    asked = word();
+    if (!guessed.textContent) guessed.textContent = "The guess is on its way.";
+    worker.postMessage({ job: "guess", cell: asked });
+  }
+  function forget() {
+    guess = null;
+    for (const id of ["band", "guess"]) find(id).setAttribute("points", "");
+  }
+  function expected(g) {
+    guess = g;
+    const step = g.strain / (g.stress.length - 1), line = (y) => y.map((s, k) => [k * step, s]);
+    draw(points, points[points.length - 1][0]);
+    const text = (list) => list.map(([e, s]) => `${px(e).toFixed(1)},${py(s).toFixed(1)}`).join(" ");
+    find("band").setAttribute("points", `${text(line(g.high))} ${text(line(g.low).reverse())}`);
+    find("guess").setAttribute("points", text(line(g.stress)));
+  }
+  function hearGuess(what) {
+    const about = asked;
+    asked = "";
+    if (about !== word()) return later();  // the visitor went on drawing
+    if (what.refused) { guessed.textContent = what.refused; return; }
+    const [low, middle, high] = what.guess.energy.map((v) => v.toPrecision(2));
+    guessed.textContent = [`Quick guess: it will take in about ${middle} joules per cubic centimetre (${low} to ${high}).`, ...what.guess.notes].join(" ");
+    if (!film) expected(what.guess);
+  }
+  wish.addEventListener("change", () => {
+    guessed.textContent = "";
+    if (wish.checked) ask();
+    else forget();
   });
 
   function stop(text) {
     busy = false;
+    asked = "";
     go.textContent = "Crush it";
     say(text);
   }
@@ -196,6 +243,7 @@
     }
     if (kind === "broken") { worker.terminate(); worker = null; stop(`The program stopped with an error: ${what}`); }
     if (kind === "end") what.refused ? stop(what.refused) : finish(what.result);
+    if (kind === "guess") hearGuess(what);
   }
 
   function finish(result) {
@@ -221,6 +269,11 @@
       } else text.push("Our collection has too few cells of this weight for a comparison.");
     }
     if (result.loose) text.push("Loose pieces of your drawing were left out, because nothing holds them.");
+    if (guess && result.strain > STRAIN - 0.005) {
+      const at = guess.stress.map((_, k) => result.stress[Math.round((k * (result.stress.length - 1)) / (guess.stress.length - 1))]);
+      const off = Math.sqrt(at.reduce((a, s, k) => a + (s - guess.stress[k]) ** 2, 0) / at.reduce((a, s) => a + s * s, 0));
+      text.push(`The quick guess lies ${Math.round(100 * off)}% away from this curve.`);
+    }
     answer.textContent = text.join(" ");
     find("facts").replaceChildren(...[
       ["Solid", `${(100 * result.density).toFixed(1)}%`],
@@ -254,9 +307,12 @@
   const py = (stress) => graph.low - (Math.max(stress, 0) / most) * (graph.low - graph.top);
   function draw(list, now) {
     points = list;
-    const before = most, highest = Math.max(...list.map((p) => p[1]), old.top, 1e-6), power = 10 ** Math.floor(Math.log10(highest));
+    const before = most, highest = Math.max(...list.map((p) => p[1]), old.top, ...(guess ? guess.high : []), 1e-6), power = 10 ** Math.floor(Math.log10(highest));
     most = [1, 2, 5, 10].map((v) => v * power).find((v) => v >= highest);
-    if (before !== most) grey();
+    if (before !== most) {
+      grey();
+      if (guess) setTimeout(() => guess && expected(guess));  // the axis has changed, so draw it again
+    }
     find("top").textContent = most >= 1 ? most : most.toPrecision(1);
     find("line").setAttribute("points", list.map(([e, s]) => `${px(e).toFixed(1)},${py(s).toFixed(1)}`).join(" "));
     mark(now);

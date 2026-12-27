@@ -116,6 +116,11 @@ a.next{text-decoration:none;display:inline-block}
 #kinds button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--enamel)}
 #space .lead{min-height:4.6em;margin-top:0}
 
+/* the quick guess */
+.band{fill:var(--yield);opacity:.28}
+.curve .guess{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:5 4}
+#guessed:empty{display:none}
+
 /* tables */
 .scroll{overflow-x:auto;margin:1.1rem 0}
 table{border-collapse:collapse;width:100%;background:var(--sheet);font-size:1rem}

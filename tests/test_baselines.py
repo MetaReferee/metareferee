@@ -12,8 +12,9 @@ import pytest
 
 from metareferee.geometry.families import FAMILIES, _usable, family_cell
 
-sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "baselines"))
-import generator
+ROOT = pathlib.Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / "baselines"))
+import generator  # noqa: E402
 
 
 @pytest.mark.parametrize("family", FAMILIES)
@@ -78,3 +79,21 @@ def test_the_tables_of_the_baselines_are_up_to_date():
     text = tables.PAGE.read_text(encoding="utf-8")
     assert tables.filled(text) == text
     assert "Boosted trees" in tables.predictions()
+
+
+def test_the_catalogue_finds_a_textbook_lattice_again():
+    """A wanted curve that belongs to a textbook lattice leads back to this lattice, its direction and its weight."""
+    import textbook as shelf
+
+    data = json.loads((ROOT / "src/metareferee/data/references/crush-cell-2d.json").read_text())
+    rows = [r for r in data["rows"] if r["plane"] and r["material"] == "house-plastic-1"]
+    strain = np.linspace(0, 0.4, 41)
+    known = shelf.catalogue(rows, strain)
+    for r in rows[::9]:
+        wanted = np.interp(strain, r["strain"], r["stress_MPa"])
+        name, weight, error = shelf.choose(known, wanted, 1)[0]
+        assert name == r["lattice"] and weight == pytest.approx(r["density"], rel=0.02) and error < 0.05
+    several = shelf.choose(known, wanted, 10)
+    assert len(several) == 10 and [e for _, _, e in several] == sorted(e for _, _, e in several)
+    d = shelf.design("honeycomb, sideways", 0.2)
+    assert d.load_direction == (1.0, 0.0) and shelf.design("square", 0.3).load_direction == (0.0, 1.0)

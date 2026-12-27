@@ -23,6 +23,7 @@ from metareferee.engines.native.crush import CrushSettings
 from metareferee.engines.native.engine import cell_mesh, pace, slow_start
 from metareferee.errors import RefereeError
 from metareferee.geometry.grids import grid_pieces
+from metareferee.guess import guess
 
 PIXELS, STRAIN, FRAMES, CELL_MM = 96, 0.4, 33, 10.0
 RECIPE, MATERIAL = "crush-cell-2d-rough", "house-plastic-1"
@@ -105,12 +106,38 @@ def crush(solid: np.ndarray, tell: Tell) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def from_page(rows: str, tell: Callable[[str, str], None]) -> str:
-    """The page writes the cell as one long word of 0 and 1, row by row from the top. All answers are JSON texts."""
-    say = lambda kind, what: tell(kind, json.dumps(what))  # noqa: E731
-    picture = np.array(list(rows), int).reshape(PIXELS, PIXELS) == 1
+def expect(solid: np.ndarray) -> dict[str, Any]:
+    """What the fast guesser thinks of a picture, without any crushing test."""
+    kept, _ = connected(np.asarray(solid, bool))
     try:
-        return json.dumps({"result": crush(picture[::-1].T, say)}, allow_nan=False)
+        g = guess(Design("your cell", Grid(kept), np.eye(2) * CELL_MM, (True, True), (0.0, 1.0)))
+    except RefereeError as problem:
+        raise Refused(f"{problem.problem} {problem.advice}".strip()) from problem
+    at = np.linspace(0, STRAIN, 41)
+    parts = {"stress": g.stress_MPa, "low": g.low_MPa, "high": g.high_MPa}
+    curves = {k: [round(float(v), 4) for v in np.interp(at, g.strain, y)] for k, y in parts.items()}
+    energy = [round(float(np.trapezoid(curves[k], at)), 4) for k in ("low", "stress", "high")]
+    return {**curves, "strain": STRAIN, "energy": energy, "notes": g.notes, "seconds": round(g.seconds, 2)}
+
+
+def _picture(rows: str) -> np.ndarray:
+    """The page writes the cell as one long word of 0 and 1, row by row from the top."""
+    return (np.array(list(rows), int).reshape(PIXELS, PIXELS) == 1)[::-1].T
+
+
+def from_page(rows: str, tell: Callable[[str, str], None]) -> str:
+    """The crushing test. All answers are JSON texts."""
+    say = lambda kind, what: tell(kind, json.dumps(what))  # noqa: E731
+    try:
+        return json.dumps({"result": crush(_picture(rows), say)}, allow_nan=False)
+    except Refused as why:
+        return json.dumps({"refused": str(why)})
+
+
+def guess_from_page(rows: str) -> str:
+    """The quick guess."""
+    try:
+        return json.dumps({"guess": expect(_picture(rows))}, allow_nan=False)
     except Refused as why:
         return json.dumps({"refused": str(why)})
 

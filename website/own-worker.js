@@ -20,16 +20,18 @@ os.environ["METAREFEREE_FAST_FILES"] = "/engines"
 sys.path.insert(0, "/referee")
 import in_browser
 `);
-  return python.runPython("in_browser.from_page");
+  return python.runPython("in_browser");
 }
 
 let ready = null;
-onmessage = async ({ data }) => {
+/* The page sends a cell as one long word, together with the name of the job: "crush" or "guess". */
+onmessage = async ({ data: { job, cell } }) => {
   try {
     ready ??= start();
-    const crush = await ready;
+    const referee = await ready;
+    if (job === "guess") return say("guess", JSON.parse(referee.guess_from_page(cell)));
     say("started", null);
-    say("end", JSON.parse(crush(data, (kind, what) => say(kind, JSON.parse(what)))));
+    say("end", JSON.parse(referee.from_page(cell, (kind, what) => say(kind, JSON.parse(what)))));
   } catch (problem) {
     ready = null;
     say("broken", String(problem.message || problem).trim().split("\n").pop().slice(0, 300));

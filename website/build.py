@@ -520,11 +520,13 @@ referee crushes the lattice inside your browser. Your drawing never leaves your 
 <h2>The test</h2>
 <p class="buttons"><button type="button" id="go" class="next">Crush it</button><span id="stage" class="soft" role="status">The first
 time, your browser loads {load}.</span></p>
+<label class="mirror"><input type="checkbox" id="foresee"> Guess the curve while I draw</label>
+<p id="guessed" class="soft" role="status"></p>
 <svg id="press" class="press" viewBox="0 -30 440 470" role="img" aria-label="The lattice between two plates"></svg>
 <svg id="curve" class="curve" viewBox="0 0 440 202" role="img" aria-label="Stress over the squeezed share of the height">{grid}
 <text x="38" y="19" text-anchor="end" id="top"></text><text x="38" y="162" text-anchor="end">0</text>
 <text x="52" y="30">Stress in MPa</text>{ticks}<text x="430" y="196" text-anchor="end">Squeezed share of the height</text>
-<polyline id="old" class="old"/><polygon id="area" class="area"/><polyline id="line"/><circle id="dot" class="dot" r="5" visibility="hidden"/></svg>
+<polygon id="band" class="band"/><polyline id="old" class="old"/><polygon id="area" class="area"/><polyline id="guess" class="guess"/><polyline id="line"/><circle id="dot" class="dot" r="5" visibility="hidden"/></svg>
 <p id="answer" class="lead" aria-live="polite"></p>
 <div id="after" hidden>
 <label class="pull"><span>Squeeze it by hand</span><input type="range" id="strain" min="0" max="0.4" step="0.002"></label>
@@ -542,6 +544,11 @@ time, your browser loads {load}.</span></p>
 the plate divided by its area. The area under the curve is the energy that the lattice takes in, counted in joules for
 each cubic centimetre of the lattice. A good bumper takes in much of it. Heavier lattices nearly always take in more, so your cell is only compared with cells of about the same weight:
 {len(collection["density"])} cells of <a href="{FILES}/docs/datasets.md">our data set MR-2D</a>, which went through the same test.</p>
+<h2>The quick guess</h2>
+<p>If you wish, five small networks guess the curve while you draw, without any test. They learned from thousands of crushed
+cells. The dashed line is their guess. The pale band shows how sure they are: in nine of ten cells, the whole real curve
+should lie inside. Then crush your cell and see who is right. <a href="{FILES}/training/fast_guesser/README.md">This page</a> tells how
+good the networks are. They foresee our official test, and this page runs its quick version, so small differences are normal.</p>
 <h2>This is the quick version of our test</h2>
 <p>It uses the same program as our official test, but a much rougher mesh, and it squeezes the lattice faster. So it takes
 seconds and not hours. It is good for playing and for a first idea. It gives no score and no place on a scoreboard. For
