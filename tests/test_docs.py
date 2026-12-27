@@ -7,6 +7,7 @@ import re
 import pytest
 import yaml
 
+import metareferee
 from metareferee.core.cards_in import Material, Printer, Recipe, Target, TargetSet
 from metareferee.core.design import Design
 from metareferee.core.schema import check_schema
@@ -49,6 +50,14 @@ def test_the_example_recipe_works_with_the_example_design():
             continue
         card, _ = run_track("L", Design.from_dict(json.loads(text)), recipe=recipe)
         assert card.results["highest_MPa"] > 0
+
+
+def test_the_file_for_citations_names_the_current_version():
+    # Zenodo copies this file into its entry, which nobody can change later (project/RELEASE.md)
+    citation = yaml.safe_load((ROOT / "CITATION.cff").read_text())
+    assert citation["version"] == metareferee.__version__
+    assert citation["license"] == "Apache-2.0"
+    assert citation["authors"]
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: str(p.relative_to(ROOT)))

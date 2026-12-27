@@ -8,7 +8,7 @@ Updated on 27 December 2026.
 
 **Next.** The official tests of our three other methods for designs, and a new sample of planted errors. A better quick test for lattices of struts, see the weak points.
 
-**Waiting for people.** The owner has answered all questions, and all settings of GitHub and Zenodo are done. Four things remain that only a person can do, see [QUESTIONS.md](QUESTIONS.md). Also needed are the interest of outside groups, the first scores of published methods with a reply period for their authors, laboratories that crush printed parts, and an [independent check](INDEPENDENT_CHECK.md).
+**Waiting for people.** The owner has answered all questions, and all settings of GitHub and Zenodo are done. Five things remain that only a person can do, see [QUESTIONS.md](QUESTIONS.md). Also needed are the interest of outside groups, the first scores of published methods with a reply period for their authors, laboratories that crush printed parts, and an [independent check](INDEPENDENT_CHECK.md).
 
 **Known weak points.**
 

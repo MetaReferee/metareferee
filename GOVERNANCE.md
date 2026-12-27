@@ -27,4 +27,4 @@ This page describes how the project should be run. Several roles are still open,
 
 ## If the maintainers stop
 
-Everything needed to continue is in this repository. Releases and frozen tracks will be archived at a public archive with a permanent identifier, once the first of them exists.
+Everything needed to continue is in this repository. Releases and frozen tracks will be archived at the public archive Zenodo with a permanent identifier, once the first of them exists. [How to make a release](project/RELEASE.md) lists the steps.

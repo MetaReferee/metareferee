@@ -8,6 +8,7 @@ Each question has a suggested answer. Work continues with the suggestion until t
 2. **The letters.** The owner agreed to send them after reading and changing them. The first one goes to the authors of the truss catalogue. When it is sent, the 30 days begin after which our comparison may be shown.
 3. **Which published methods are compared first, and who asks their authors?** The owner agreed to ask the authors of all methods with public programs in one letter, to begin with those who agree, and to show each group its result at least 30 days before anybody else. The letter still has to be sent.
 4. **When does the first round for other solvers open?** [Everything is prepared](../rounds/solvers_1). The owner agreed to open it when the website is online and the first letters are answered. The [round with printed parts](../rounds/printed_1) is prepared too. It can begin as soon as one laboratory with a printer and a testing machine agrees.
+5. **Who are the authors, and may version 0.1.0 be released?** Zenodo is connected, so the first release on GitHub creates an entry that nobody can take back. It needs the real names of the authors, if possible with their ORCID numbers. Suggested answer: send the names now, and release after the data set MR-Truss is calculated again. [How to make a release](RELEASE.md) lists the steps.
 
 ## Setup verified on 27 December 2026
 
