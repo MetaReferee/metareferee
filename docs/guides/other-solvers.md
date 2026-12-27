@@ -94,4 +94,21 @@ The comparison ends when the first walls touch, because the file does not know t
 
 So the triangles are now as large as the wall is thick (recipe `crush-shells-3d` 0.4). CalculiX depends much less on its mesh: with twice as many wedges, its curves for the Schwarz P surface and for the denser gyroid changed by 0.5% and 1.1%. The program of this test is [thin_wall_mesh.py](../../verification/thin_wall_mesh.py), and all curves are in [third_solver_space_lines.txt](../../verification/third_solver_space_lines.txt).
 
-**Struts and thick walls in space** are being compared at the moment. Their table will follow here.
+**Struts in space.** Here we went one step further, because two programs can share the same weakness if they use the same mesh. A separate program, Gmsh, drew eight lattices exactly: round struts with sharp corners where they meet. It filled them with curved tetrahedra, and CalculiX crushed this model by 25%. Our own engine filled the same lattices with small bricks, five across each strut, as in the official test.
+
+| Lattice, solid counted without overlaps | Compared until | Distance between the curves | Energy of our bricks, compared with the exact struts |
+| --- | --- | --- | --- |
+| Body-centred, 10% | 25.0% strain | 0.2% | 0.0% |
+| Body-centred, 20% | 25.0% strain | 0.4% | 0.0% |
+| Kelvin, 10% | 24.1% strain | 2.1% | +1.8% |
+| Kelvin, 20% | 21.6% strain | 4.0% | +3.3% |
+| Octet, 10% | 3.2% strain | 0.4% | +0.4% |
+| Octet, 20% | 6.3% strain | 0.3% | −0.2% |
+| Simple cubic, 10% | 6.3% strain | 0.6% | +0.6% |
+| Simple cubic, 20% | 12.6% strain | 0.6% | +0.6% |
+
+The comparison ends when the first struts touch each other. In the octet and the simple cubic lattice, it ends earlier. Their struts can buckle, and the exact model cannot show this: it is only an eighth of a cell with mirrors around it, and a mirror keeps an upright strut straight. So these lattices are compared up to 60% of the strain at which they would buckle.
+
+**This comparison showed another weak point of our own engine.** The old bricks filled the sharp corners between the struts with a little extra material. This made each strut shorter, and a short strut bends much less. The first stiffness of a body-centred lattice was 12% too high with four bricks across a strut, and even eight bricks did not cure it. The bricks now follow the true surface ([how](../design.md#thick-lattices-and-voxels-in-space)). With four bricks across, the distances in the table are 0.7% to 3.7%, and with three bricks up to 9.0%. The program is [exact_struts.py](../../verification/exact_struts.py), and all curves are in [exact_struts_lines.txt](../../verification/exact_struts_lines.txt).
+
+**Thick smooth walls,** such as a gyroid with 30% solid, are being compared again at the moment. Their table will follow here.
