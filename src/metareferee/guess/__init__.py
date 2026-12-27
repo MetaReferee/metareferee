@@ -8,7 +8,8 @@ A program that looks for good cells can sort thousands of them with the first le
 second level, and give only the winners to the referee. The guesser was trained with the data set MR-2D. It knows square
 plane cells of one hard plastic. `training/fast_guesser/README.md` tells how good it is, and where it fails.
 
-A second network, trained with the data set MR-Truss, knows lattices of slender struts in space. It has only one level.
+For lattices of slender struts in space, the guess is a mixture of similar lattices from the data set MR-Truss. There is
+only one level.
 """
 
 from __future__ import annotations
@@ -32,11 +33,11 @@ from metareferee.geometry.raster import to_grid
 from metareferee.geometry.trusses import DENSITY
 from metareferee.guess.network import difficulty, network, smaller
 from metareferee.guess.numbers import for_network, load_numbers, shape_numbers
-from metareferee.guess.struts import for_strut_network, strut_numbers
+from metareferee.guess.struts import for_strut_network, likeness, strut_numbers
 
 LEVELS = ("instant", "rough")
 IN_SPACE = "struts"
-"""The name of the network for lattices of struts in space."""
+"""The name of the guesser for lattices of struts in space."""
 MATERIAL = "house-plastic-1"
 PIXELS = 96
 VIEWS = ((0, 0, 1), (1, 1, 1), (3, 2, -1), (2, 3, -1))
@@ -137,7 +138,10 @@ def guess(design: Design, level: str = "instant") -> Guess:
 
 
 def _in_space(design: Design, level: str, began: float) -> Guess:
-    """Guess the curve of a lattice of struts in space from its quick numbers alone."""
+    """Guess the curve of a lattice of struts in space from its quick numbers alone.
+
+    The guess is a mixture of the curves of all known lattices. Those with similar numbers count more.
+    """
     m = _model(IN_SPACE)
     if level != "instant":
         raise UnsupportedError("For lattices in space, there is only the level 'instant'.", source=design.name)
@@ -146,15 +150,11 @@ def _in_space(design: Design, level: str, began: float) -> Guess:
         raise UnsupportedError("For lattices in space, the guesser only knows cubic cells.", source=design.name)
     numbers = strut_numbers(design, Material.load(MATERIAL))
     x = np.clip((for_strut_network(numbers) - m["mean"]) / m["spread"], -5, 5)
-    copies = sorted({k.split(".")[0] for k in m if k[0].isdigit()})
-    each = np.zeros((len(copies), len(m["strain"])))
-    for i, name in enumerate(copies):
-        w = {k.split(".")[1]: v.astype(float) for k, v in m.items() if k.startswith(name + ".")}
-        each[i] = network(w, np.zeros((1, 1)), x) @ m["basis"]
+    each = np.array([likeness(x[None], m["known"], float(m["scale"]))[0] @ w @ m["basis"] for w in m["weights"]])
     share, notes = float(numbers[0]), []
     if not DENSITY[0] <= share <= DENSITY[1]:
         notes.append(f"The lattice is {share:.0%} solid. The guesser only knows lattices between 3% and 12%.")
-    return _finish(m, x, each * float(m["size"]) + m["centre"], level, began, share, notes)
+    return _finish(m, x, each + m["centre"], level, began, share, notes)
 
 
 def _finish(
@@ -167,7 +167,7 @@ def _finish(
     hard = np.exp(difficulty(m, x) * reach["hard_size"] + reach["hard_middle"])
     width = reach["width"] * hard * doubt ** reach["power"] * m["typical"]
     if doubt > 2:
-        notes.append("The copies of the network disagree more than usual, so do not rely on this guess.")
+        notes.append("The copies of the guesser disagree more than usual, so do not rely on this guess.")
 
     def stress(logarithm: np.ndarray) -> np.ndarray:
         return np.concatenate([[0.0], np.maximum(np.exp(logarithm) - floor, 0)])

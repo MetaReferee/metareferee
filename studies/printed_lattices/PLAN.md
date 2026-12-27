@@ -68,3 +68,13 @@ A typical distance of about 20%. We expect that the calculated stress is too hig
 - One plastic, one steel, and one printer for each of them.
 - The law of the plastic is a rough guess behind the yield stress. Real PLA first gets a little weaker and later stronger again.
 - The programs do not know cracks.
+
+## Details added on 27 December 2026, before any measured curve was opened
+
+The program for the comparison, [evaluate.py](evaluate.py), was written and tested with made-up curves. While writing it, we had to fix some details that the plan leaves open:
+
+- If a measured curve has no first peak, the steepest piece is looked for in the first 15% of strain.
+- A peak only counts as the first one if it is at least a tenth as high as the highest stress up to 30% strain. Otherwise, the noise of the sensors at the start could be taken for a peak.
+- If one of the three samples ends early, the average curve ends there.
+- The scatter of the samples is the average distance of each single sample from the average curve.
+- If a lattice was calculated with several meshes, the finest one counts.

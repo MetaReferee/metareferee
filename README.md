@@ -50,6 +50,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track G: does a part whose layers have different densities take in more energy than an even part of the same weight? | Works, experimental |
 | Track P: how well a program predicts crushing curves from pictures | Works, experimental. Two sets with [80 and 160 cells](src/metareferee/data/predictions) are ready, and [six methods of our own](baselines/README.md#track-p-predict-the-curve-of-a-cell) have been scored. |
 | [Fast guesser](training/fast_guesser): what would the crushing test say? | Works for square plane cells of one hard plastic, experimental. The guess takes half a second and is typically wrong by 8%. With eight seconds, it is typically wrong by 6%. Each guess says how sure it is. For kinds of cells that it does not know, its errors are larger. |
+| [Guesser for lattices of struts in space](training/strut_guesser) | Works, experimental. It is typically wrong by 15%, and it finds the better one of two lattices with a similar weight in 91% of all pairs. |
 | Track W: frequencies that cannot travel through a lattice | Works, experimental |
 | [Data set MR-2D](datasets/mr_2d): 5,000 plane cells with their crushing curves, all by the same rules | Ready. Everybody may use it. |
 | [Data set MR-Truss](datasets/mr_truss): 4,766 lattices of struts in space with their stiffness and the curve of a quick crushing test | Ready. Everybody may use it. |

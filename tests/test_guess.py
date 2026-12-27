@@ -132,7 +132,7 @@ def test_a_guess_has_a_range(cells):
 
 
 def test_lattices_of_struts_in_space():
-    """The finished network gives the answers of the training program, which used another library."""
+    """The package gives the answers of the program that made the guesser."""
     try:
         m = module._model("struts")
     except UnsupportedError:
@@ -140,7 +140,7 @@ def test_lattices_of_struts_in_space():
     for family, number, want in zip(m["check_family"], m["check_number"], m["check_answers"]):
         g = guess(truss_cell(str(family), int(number)))
         assert g.stress_MPa[1:] == pytest.approx(np.maximum(np.exp(want) - float(m["floor"]), 0), rel=5e-3, abs=1e-4)
-        assert (g.low_MPa <= g.stress_MPa).all() and (g.high_MPa >= g.stress_MPa).all() and not g.notes
+        assert (g.low_MPa <= g.stress_MPa).all() and (g.high_MPa >= g.stress_MPa).all()
     with pytest.raises(UnsupportedError, match="only the level 'instant'"):
         guess(textbook("octet", density=0.1), level="rough")
     with pytest.raises(UnsupportedError, match="cubic cells"):

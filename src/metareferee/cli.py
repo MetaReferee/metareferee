@@ -236,9 +236,9 @@ def do_prediction(a: argparse.Namespace) -> int:
 
 
 def do_guess(a: argparse.Namespace) -> int:
-    from metareferee.guess import about, guess
+    from metareferee.guess import IN_SPACE, about, guess
 
-    facts, rows, strain = about(a.level), [], None
+    facts, rows, strain = {}, [], None  # what is known about each guesser that was used
     for path in a.files:
         design = _read(path, a)
         try:
@@ -246,7 +246,8 @@ def do_guess(a: argparse.Namespace) -> int:
         except RefereeError as problem:
             print(f"{design.name}: {problem}", file=sys.stderr)
             continue
-        strain = g.strain
+        strain, kind = g.strain, "lattices in space" if design.dim == 3 else "plane cells"
+        facts[kind] = about(IN_SPACE if design.dim == 3 else a.level)
         inside = (g.strain >= 0.2) & (g.strain <= 0.4)
         low, high = float(g.low_MPa[inside].mean()), float(g.high_MPa[inside].mean())
         print(f"{design.name}: about {g.level_MPa:.3g} MPa between 20% and 40% strain (range {low:.3g} to {high:.3g})")
@@ -256,7 +257,9 @@ def do_guess(a: argparse.Namespace) -> int:
         rows.append({"name": design.name, "file": str(path), "stress_MPa": g.stress_MPa.round(5).tolist(),
                      "low_MPa": g.low_MPa.round(5).tolist(), "high_MPa": g.high_MPa.round(5).tolist(),
                      "notes": g.notes})  # fmt: skip
-    print(f"This is a guess and not a score. For new cells, its typical error was {facts['test']['median_error']:.0%}.")
+    said = " and ".join(f"{v['test']['median_error']:.0%} for {kind}" for kind, v in facts.items())
+    if said:
+        print(f"This is a guess and not a score. For designs that it had never seen, its typical error was {said}.")
     if a.out and strain is not None:
         out = {"level": a.level, "strain": strain.round(5).tolist(), "guesses": rows, "about": facts}
         pathlib.Path(a.out).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")

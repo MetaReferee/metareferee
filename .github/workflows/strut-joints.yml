@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
+      max-parallel: 15 # GitHub runs 20 jobs at once, and short runs should not have to wait
       matrix:
         lattice: [simple-cubic, body-centred, kelvin, octet]
         density: ["0.05", "0.1", "0.2"]
@@ -60,6 +61,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
+      max-parallel: 15 # GitHub runs 20 jobs at once, and short runs should not have to wait
       matrix:
         case: ["square 0.1", "honeycomb 0.1", "honeycomb 0.15", "triangle 0.1", "triangle 0.15", "re-entrant 0.1"]
     steps:

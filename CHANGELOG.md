@@ -5,11 +5,14 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - **Data set [MR-2D](datasets/mr_2d) 0.1:** 5,000 plane cells of a hard plastic with the curve of a crushing test, all by the same rules, and 24,536 further cells with a rougher test. Everybody may use it (CC BY 4.0).
+- **Data set [MR-Truss](datasets/mr_truss) 0.1:** 4,766 random lattices of struts in space with their stiffness and the curve of a quick crushing test (CC BY 4.0). The function `truss_cell` draws such a lattice.
+- **`metareferee guess` also knows lattices of struts in space.** The [guesser](training/strut_guesser) mixes the curves of similar known lattices. It is typically wrong by 15%.
 - **Better bricks for thick struts and walls in space** (recipe `crush-solids-3d` 0.5; version 0.4 was never used). The bricks now follow the true surface closely and no longer fill the sharp corners between struts. Rubber no longer locks. The thinnest part is now four and then five bricks thick, and no longer three and four. For eight lattices, the stiffness lies within 3% of an exact drawing with four bricks and within 2% with five. Before, it was up to 12% off with four bricks. Rubber lattices in space were about 30% too stiff before. A lattice whose struts can buckle now begins with a small flaw in this shape, and more slowly. See [ERRORS.md](project/ERRORS.md) and [design.md](docs/design.md).
 - **The [website](https://metareferee.github.io/metareferee/) is online.**
 - A card no longer says "walls passed through each other" because of tiny spots, thinner than half an element of the mesh, where two walls press against each other. No curve and no score changes.
 - New kind of design: a lattice that fills one side of a surface equation, which papers call a solid network, a skeletal or a strut-based lattice. Such lattices are printed more often than thin walls. See [file formats](docs/formats.md). The textbook lattices `gyroid-filled`, `diamond-filled`, `iwp-filled` and `primitive-filled` are built in.
 - New check `verification/exact_struts.py`: it compares our bricks with an exact drawing of the same struts, made and filled with another program.
+- New study: [Do two separate programs agree for lattices in space?](studies/two_engines_in_space) In a typical one of 20 designs, both curves are 1.1% apart. 18 designs stay below 8%, one fewer than planned.
 - New study: [Are the best cells fragile?](studies/fragile_winners) We see no sign of it.
 - Recipe `crush-shells-3d` 0.4: the triangles of thin walls are now as large as the wall is thick, and no longer twice as large. A comparison with CalculiX had shown that the old mesh smeared out the folds. The energy of four test lattices rose by 3% to 11%, and a test takes much longer now. See [ERRORS.md](project/ERRORS.md).
 - A [round with printed parts](rounds/printed_1) is prepared: a laboratory crushes four printed parts and seals its curves, everybody else predicts them, and only then the file is opened. It needs a laboratory.
@@ -17,7 +20,6 @@ The newest changes come first. Recipe versions are independent of the version of
 - New draft of a [paper about the data set MR-2D](papers/dataset/paper.md).
 - New guide: [Add a new kind of test](docs/guides/add-a-track.md), with a small example that runs.
 - MR-2D also comes as a plain table for spreadsheets (`cells.csv`), and with a description for machines in the format Croissant (`croissant.json`).
-- New data set [MR-Truss](datasets/mr_truss): 4,766 random lattices of struts in space with their stiffness and their crushing curves. The function `truss_cell` draws such a lattice.
 - New module `metareferee.teacher`: a program that learns by trial and error proposes a cell and gets a reward. See the guide [Let a program learn from the referee](docs/guides/train-with-the-referee.md).
 - New baseline: a [network that draws cells](baselines/generator.py) for a wanted curve, trained with MR-2D.
 - **The second engine can crush lattices in space.** The plug-in for fedoo fills any solid with small bricks and finds the balance of forces step by step, with permanent bending or rubber, contact and friction. For a first lattice, both programs agree within 0.2% up to 45% strain. A [study with 20 designs](studies/two_engines_in_space) is running.

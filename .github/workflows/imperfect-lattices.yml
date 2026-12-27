@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
+      max-parallel: 15 # GitHub runs 20 jobs at once, and short runs should not have to wait
       matrix:
         part: [1, 2, 3, 4, 5, 6]
     steps:

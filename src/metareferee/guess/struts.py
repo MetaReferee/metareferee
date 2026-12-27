@@ -90,3 +90,10 @@ def for_strut_network(numbers: np.ndarray) -> np.ndarray:
     many = [any(w in n for w in ("struts in", "length over", "stiffness", "stress")) for n in names]
     out[..., many] = np.log(np.clip(out[..., many], 1e-4, 1e6))
     return out
+
+
+def likeness(a: np.ndarray, b: np.ndarray, scale: float) -> np.ndarray:
+    """How similar each lattice of a is to each one of b: 1 if all their numbers are equal, and nearly 0 far away."""
+    a, b = a.astype(float), b.astype(float)
+    apart = (a**2).sum(1)[:, None] + (b**2).sum(1) - 2 * a @ b.T
+    return np.asarray(np.exp(-np.sqrt(np.maximum(apart, 0)) / scale))

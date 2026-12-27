@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
+      max-parallel: 15 # GitHub runs 20 jobs at once, and short runs should not have to wait
       matrix:
         cell: ${{ fromJSON(inputs.closer) }}
     steps:
@@ -47,6 +48,7 @@ jobs:
     timeout-minutes: 240
     strategy:
       fail-fast: false
+      max-parallel: 15 # GitHub runs 20 jobs at once, and short runs should not have to wait
       matrix:
         material: ${{ fromJSON(inputs.materials) }}
         pair: ["01 02", "03 04", "05 06", "07 08", "09 10", "11 12", "honeycomb-15 honeycomb-30", "square-15 square-30", "triangle-15 triangle-30", "re-entrant-15 re-entrant-30"]
