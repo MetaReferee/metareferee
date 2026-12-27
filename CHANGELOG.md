@@ -5,6 +5,9 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - **Data set [MR-2D](datasets/mr_2d) 0.1:** 5,000 plane cells of a hard plastic with the curve of a crushing test, all by the same rules, and 24,536 further cells with a rougher test. Everybody may use it (CC BY 4.0).
+- **Better bricks for thick struts and walls in space** (recipe `crush-solids-3d` 0.4). The bricks now follow the true surface closely and no longer fill the sharp corners between struts. Rubber no longer locks. The thinnest part is now four and then five bricks thick, and no longer three and four. For eight lattices, the stiffness lies within 4% of an exact drawing, and before it was up to 12% off with the same number of bricks. Rubber lattices in space were about 30% too stiff before. See [ERRORS.md](project/ERRORS.md) and [design.md](docs/design.md).
+- New check `verification/exact_struts.py`: it compares our bricks with an exact drawing of the same struts, made and filled with another program.
+- New study: [Are the best cells fragile?](studies/fragile_winners) We see no sign of it.
 - Recipe `crush-shells-3d` 0.4: the triangles of thin walls are now as large as the wall is thick, and no longer twice as large. A comparison with CalculiX had shown that the old mesh smeared out the folds. The energy of four test lattices rose by 3% to 11%, and a test takes much longer now. See [ERRORS.md](project/ERRORS.md).
 - A [round with printed parts](rounds/printed_1) is prepared: a laboratory crushes four printed parts and seals its curves, everybody else predicts them, and only then the file is opened. It needs a laboratory.
 - A [round for other solvers](rounds/solvers_1) is prepared: four parts, one task, and a program that compares all answers. It is not open yet.

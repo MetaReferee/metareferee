@@ -219,16 +219,31 @@ The engine passes exact tests for stretching, bending, buckling and yielding of 
 
 Thick struts and thick walls are neither beams nor thin sheets. The recipe `crush-solids-3d` fills them with small **bricks**. It also accepts designs that are given as voxels, which are small cubes that are either full or empty. The test squeezes 2 × 2 × 2 cells by up to 50%. It takes from minutes to many hours, because such a block can have several hundred thousand bricks.
 
-First, the program divides the cell into equal cubes and keeps those inside of the solid. Such a body has steps like a staircase. Then every node of the surface slides towards the true surface, as far as the bricks keep a good shape. The share of solid stays close to the one of the design: within about 2% in ten lattices that we checked.
+First, the program divides the cell into equal cubes and keeps those inside of the solid. Such a body has steps like a staircase. Then all nodes move together until the outer sides of the bricks lie as close as possible to the true surface. A force that grows without limit keeps every brick in a healthy shape. Nodes that are close to the sharp line between two struts are pulled onto this line. In the end, the share of solid is right to about 0.4%.
 
 | Rule | Reason |
 | --- | --- |
-| The thinnest part is three and then four bricks thick. In the finer mesh, there are at least 12 and at most 48 bricks along the cell, and in the coarser one three quarters of that. | Two meshes show how far the result depends on their size. |
-| The stress is known at eight points of each brick. Most of the volume change is taken from the average of the brick. | A plastic solid keeps its volume. Without this rule, the bricks would lock and become far too stiff. |
+| The thinnest part is four and then five bricks thick. In the finer mesh, there are at least 12 and at most 72 bricks along the cell, and in the coarser one four fifths of that. | Two meshes show how far the result depends on their size. Three bricks are too few, as the next table shows. |
+| The stress is known at eight points of each brick. Most of the volume change is taken from the average of the brick, for plastic and for rubber. | A plastic solid and a rubber keep their volume. Without this rule, the bricks would lock and become far too stiff. |
 | The solid is a little wavy from the start, by 5% of its thinnest part. | A perfect lattice would buckle too late. |
-| Surfaces touch with a friction of 0.4. Two places of the surface never touch if they lie side by side from the start and share a brick. | They belong to the same piece of surface. |
+| Surfaces touch with a friction of 0.4. Two places of the surface never touch if they lie side by side from the start and share a brick, or if they lie in the same sharp corner. | They belong to the same piece of surface. |
 
-**What this engine does not know:** small steps remain on the surface, and a sharp corner between two struts is filled a little. With few bricks, a lattice is therefore too stiff. For a body-centred lattice with 10% solid, the first stiffness is 17% too high with 6.5 bricks across a strut, and 10% too high with 8.7 bricks, compared with the limit of ever smaller cubes. This is why slender struts and thin walls get their own engines. The solid does not break.
+**How right are the bricks?** A separate program, Gmsh, drew eight strut lattices exactly and filled them with curved tetrahedra. From this mesh, we calculated the stiffness at the start of the test. The table shows how far our bricks are away from it.
+
+| Lattice, solid counted without overlaps | 3 bricks across a strut | 4 bricks | 5 bricks | 6 bricks |
+| --- | --- | --- | --- | --- |
+| Body-centred, 10% | +10.3% | +1.1% | +1.3% | +1.0% |
+| Body-centred, 20% | +18.4% | −1.6% | −0.4% | +3.4% |
+| Kelvin, 10% | −17.7% | −2.6% | +1.4% | +1.4% |
+| Kelvin, 20% | −0.8% | −1.0% | +1.1% | +1.6% |
+| Octet, 10% | +1.8% | +1.4% | +0.6% | +0.5% |
+| Octet, 20% | +1.6% | +1.2% | +0.7% | +0.7% |
+| Simple cubic, 10% | −0.7% | 0.0% | +0.4% | +0.5% |
+| Simple cubic, 20% | −1.1% | −0.1% | +0.7% | +0.7% |
+
+Three bricks are too few for lattices whose struts bend. With four or more, the error stays below 4%. The program for this check is [verification/exact_struts.py](../verification/exact_struts.py).
+
+**What this engine does not know:** the solid does not break, and heat and time play no role.
 
 The engine passes exact tests for stretching, yielding, rubber, turning, buckling and touching (`tests/test_solid_engine.py`).
 
@@ -250,6 +265,8 @@ The plates change the result a lot, and the change is different for every lattic
 | Octet struts | 1.17 MPa | 1.53 MPa (+31%) | 0.306 MJ/m³ | 0.449 MJ/m³ (+47%) |
 | Kelvin struts | 0.95 MPa | 1.00 MPa (+5%) | 0.492 MJ/m³ | 0.557 MJ/m³ (+13%) |
 | Gyroid walls | 2.55 MPa | 1.83 MPa (−28%) | 0.776 MJ/m³ | 0.644 MJ/m³ (−17%) |
+
+*The row of the gyroid walls was calculated with the mesh of an older recipe (`crush-shells-3d` 0.3), whose triangles were twice as large. For a single cell of this lattice, the present mesh gives 9% more energy. So the comparison between both tests stays useful, but its last digits do not.*
 
 So a measured curve of a small printed block and a calculated curve of an endless lattice must not be compared as if they were the same test. Set the plates and the sides as in the laboratory first.
 

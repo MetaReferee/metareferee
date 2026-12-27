@@ -24,8 +24,6 @@ INSIDE = np.array([[2 / 3, 1 / 6, 1 / 6], [1 / 6, 2 / 3, 1 / 6], [1 / 6, 1 / 6, 
 """The three points of each triangle where the stress is calculated, as shares of its corners."""
 SHORTEST = 1e-3
 """Shortest step of a path, as a share of the way between two wanted stretches."""
-FEW = 6
-"""With more unstable directions than this, the search first makes the sheet stiffer."""
 
 
 def _slopes(points: np.ndarray, triangles: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -122,24 +120,16 @@ class Sheet:
         return lu, int((lu.U.diagonal() < 0).sum())
 
     def _downhill(self, k: sp.csc_matrix, push: np.ndarray) -> tuple[np.ndarray, int]:
-        """The step to the bottom of the energy valley. In a direction in which the energy bends downwards, the usual
-        step would lead uphill, so its sign is changed there."""
+        """The step to the bottom of the energy valley. If the energy bends downwards in some direction, the usual step
+        could lead uphill. Then the matrix is made stiffer until no such direction is left."""
         lu, down = self._solver(k)
         extra, count = 0.0, down
-        while count > FEW:  # far from any valley: make the matrix stiffer until few such directions are left
-            extra = max(4 * extra, 1e-4 * float(np.abs(k.diagonal()).mean()))
+        while count:
+            extra = max(2.5 * extra, 1e-5 * float(np.abs(k.diagonal()).mean()))
             lu, count = self._solver(k + extra * sp.eye(2 * self.free, format="csc"))
-        step = lu.solve(-push[2:])
-        if count:
-            near = spl.LinearOperator(lu.shape, lu.solve)
-            begin = np.random.default_rng(1).normal(size=lu.shape[0])
-            values, ways = spl.eigsh(near, count, which="SA", v0=begin, ncv=min(4 * count + 20, lu.shape[0]))
-            for value, way in zip(values, ways.T):
-                if value < 0:
-                    step -= 2 * (way @ step) * way
-        return np.concatenate([[0, 0], step]).reshape(-1, 2), down
+        return np.concatenate([[0, 0], lu.solve(-push[2:])]).reshape(-1, 2), down
 
-    def rest(self, stretch: np.ndarray, move: np.ndarray, *, limit: int = 60, exact: float = 1e-9) -> Shape:
+    def rest(self, stretch: np.ndarray, move: np.ndarray, *, limit: int = 150, exact: float = 1e-9) -> Shape:
         """Go downhill in energy from the given shape until no force is left. stretch: 2 x 2 table F."""
         move, size = move.copy(), 2 * self.law[0]
         for _ in range(limit):

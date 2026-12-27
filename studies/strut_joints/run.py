@@ -1,6 +1,7 @@
 """How stiff are the joints of a lattice? This study compares beams with much finer methods.
 
     python run.py stiffness --lattice kelvin --density 0.1      beams against small cubes, before anything yields
+    python run.py exact                                         the same stiffness from an exact drawing of the struts
     python run.py crush --lattice honeycomb --density 0.1       beams against small elements in a whole crushing test
     python run.py space --lattice octet --density 0.1           beams against small bricks for a lattice in space
     python run.py report out --lines saved.txt                  makes the tables from the printed lines
@@ -15,6 +16,7 @@ import csv
 import itertools
 import json
 import pathlib
+import sys
 import time
 from dataclasses import replace
 
@@ -69,6 +71,21 @@ def stiffness(a: argparse.Namespace) -> None:
         x, y = r.history["strain"], r.history["stress_MPa"]
         row[f"share {share}"] = float((x @ y) / (x @ x)) / young
     print("RESULT " + json.dumps(row), flush=True)
+
+
+def exact(a: argparse.Namespace) -> None:
+    """The stiffness of all lattices from an exact drawing that is filled with curved tetrahedra. It needs gmsh."""
+    sys.path.insert(0, str(pathlib.Path(__file__).parents[2] / "verification"))
+    import exact_struts
+
+    exact_struts.POISSON = Material.load("house-plastic-1").small_strain[1]
+    for lattice, density in itertools.product(("body-centred", "kelvin", "octet", "simple-cubic"), (0.03, 0.06, 0.1)):
+        lines, radius = exact_struts.eighth(textbook(lattice, density=density, cell_mm=1.0))
+        row = {"part": "exact", "lattice": lattice, "density": density}
+        for size in a.sizes:
+            x, elements, _ = exact_struts.tetrahedra(lines, radius, size)
+            row["exact"], row["tetrahedra"] = exact_struts.stiffness_of_tetrahedra(x, elements), len(elements)
+            print("RESULT " + json.dumps(row | {"size": size}), flush=True)
 
 
 def crush(a: argparse.Namespace) -> None:
@@ -147,13 +164,20 @@ def report(a: argparse.Namespace) -> None:
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     first = sorted((r for r in rows if r["part"] == "stiffness"), key=lambda r: (r["lattice"], r["density"]))
+    fine = {
+        (r["lattice"], r["density"]): r["exact"] for r in rows if r["part"] == "exact"
+    }  # the last one is the finest
+    if fine and not first:  # the exact drawings can be added to a table that exists
+        with (out / "stiffness.csv").open(newline="") as f:
+            first = [{k: v if k == "lattice" else float(v) for k, v in r.items()} for r in csv.DictReader(f)]
     if first:
+        first = [r | {"exact": fine[r["lattice"], r["density"]]} if fine else r for r in first]
         with (out / "stiffness.csv").open("w", newline="") as f:
             table = csv.DictWriter(f, [k for k in first[0] if k != "part"], extrasaction="ignore")
             table.writeheader()
             table.writerows({k: f"{v:.5g}" if isinstance(v, float) else v for k, v in r.items()} for r in first)
         for r in first:
-            shares = [r[f"share {s}"] / r["limit"] - 1 for s in SHARES]
+            shares = [r[f"share {s}"] / r.get("exact", r["limit"]) - 1 for s in SHARES]
             best = np.interp(0, shares, SHARES)
             print(f"{r['lattice']:14s} {r['density']:.2f} L/D {r['slenderness']:5.1f} best share {best:.2f} "
                   + " ".join(f"{e:+.1%}" for e in shares)
@@ -216,6 +240,9 @@ def main() -> None:
         c.add_argument("--density", type=float, required=True)
         c.add_argument("--material", default="house-plastic-1")
         c.set_defaults(act=act)
+    c = sub.add_parser("exact")
+    c.add_argument("--sizes", nargs="+", type=float, default=[0.5, 0.3], help="tetrahedra, over the radius of a strut")
+    c.set_defaults(act=exact)
     c = sub.add_parser("report")
     c.add_argument("out")
     c.add_argument("--lines", required=True)

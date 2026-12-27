@@ -15,7 +15,7 @@ settings:
   friction: 0.4
   copies: true                  # the block also touches its own copies
   flaw: {share_of_wall: 0.05, seed: 20260101}  # the solid is a little wavy from the start, by this share of its thinnest part
-  bricks_across_wall: [3, 4]    # check mesh and standard mesh: bricks across the thinnest strut or wall
+  bricks_across_wall: [4, 5]    # check mesh and standard mesh: bricks across the thinnest strut or wall
   bricks_along_cell: [12, 72]   # at least and at most in the standard mesh, whatever the thickness; in the check mesh in proportion
   speed: 2.0e-3                 # highest loading speed divided by the speed of sound in a thin bar
   lost_by_speed: 0.02           # if the weak resistance against movement takes a larger share of the work, except during jumps, the test is repeated so much more slowly that this share is reached

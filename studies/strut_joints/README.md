@@ -8,24 +8,26 @@
 
 ## 1. The first stiffness
 
-At the start of a test, nothing yields. So the stiffness of a lattice can be calculated very precisely with small cubes, and beams must give the same number. The struts lie inside of each other near a joint. We let a share of this piece be rigid, and tried which share fits best.
+At the start of a test, nothing yields. So the stiffness of a lattice can be calculated very precisely, and beams must give the same number. A separate program, Gmsh, drew the struts exactly and filled them with curved tetrahedra, and we calculated the stiffness from this mesh. The struts lie inside of each other near a joint. We let a share of this piece be rigid, and tried which share fits best.
 
 | Lattice | Solid (counted without overlaps) | Length of a strut, in diameters | Best rigid share | Error of the stiffness with a rigid share of 55% |
 | --- | --- | --- | --- | --- |
-| Body-centred | 3% | 11.7 | 20% | +14% |
-| Body-centred | 6% | 8.2 | 57% | −1% |
-| Body-centred | 10% | 6.4 | 56% | 0% |
-| Octet | 3% | 14.9 | 68% | −2% |
-| Octet | 6% | 10.5 | 67% | −2% |
-| Octet | 10% | 8.2 | 50% | +1% |
-| Simple cubic | 3% | 8.9 | 13% | +5% |
-| Simple cubic | 6% | 6.3 | 26% | +5% |
-| Simple cubic | 10% | 4.9 | 28% | +6% |
-| Kelvin | 3% | 5.3 | 48% | +5% |
-| Kelvin | 6% | 3.7 | 36% | +18% |
-| Kelvin | 10% | 2.9 | 31% | +31% |
+| Body-centred | 3% | 11.7 | 52% | +1% |
+| Body-centred | 6% | 8.2 | 54% | +1% |
+| Body-centred | 10% | 6.4 | 54% | +1% |
+| Octet | 3% | 14.9 | 54% | 0% |
+| Octet | 6% | 10.5 | 55% | 0% |
+| Octet | 10% | 8.2 | 55% | 0% |
+| Simple cubic | 3% | 8.9 | 32% | +3% |
+| Simple cubic | 6% | 6.3 | 31% | +4% |
+| Simple cubic | 10% | 4.9 | 30% | +6% |
+| Kelvin | 3% | 5.3 | 36% | +12% |
+| Kelvin | 6% | 3.7 | 33% | +21% |
+| Kelvin | 10% | 2.9 | 30% | +32% |
 
-No single share fits all lattices. The recipe uses 55%, which is right for lattices whose struts meet at a slant. The limit of the small cubes is itself uncertain by some percent for the thinnest struts.
+**The best share belongs to the lattice, and not to its weight.** In the body-centred and the octet lattice, whose struts meet at a slant, it is about 54% for thin and for thick struts. The recipe uses 55%, and there the stiffness is right to 1.3%. In the simple cubic and the Kelvin lattice, a share between 30% and 36% would be better.
+
+*This table was corrected on 27 December 2026. The first version used small cubes in place of the exact drawing. For the thinnest struts, their result was up to 11% off, and so the best share seemed to jump from lattice to lattice.*
 
 ## 2. A whole crushing test in the plane
 
