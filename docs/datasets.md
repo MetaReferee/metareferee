@@ -1,6 +1,17 @@
-# Published datasets, and what their licences allow
+# Data sets
 
-This page is the licence audit of the project. "Read" means that the licence was read on the source page or in the repository on 24 December 2026. A dataset without a clear licence is not used.
+## Our own
+
+Other collections use different test rules, so their curves cannot be compared with each other. Each of our collections follows one set of rules, and everybody may use them.
+
+| Data set | Contents | Licence |
+| --- | --- | --- |
+| [MR-2D](../datasets/mr_2d) | 5,000 plane cells of a hard plastic with the curve of a crushing test, and 25,000 further cells with a rougher test | CC BY 4.0 |
+| [MR-Truss](../datasets/mr_truss) | 5,000 lattices of struts in space with their stiffness and the curve of a quick crushing test | CC BY 4.0 |
+
+## Published data sets of other groups, and what their licences allow
+
+This part is the licence audit of the project. "Read" means that the licence was read on the source page or in the repository on 24 December 2026. A dataset without a clear licence is not used.
 
 | Dataset | Contents | Size | Licence | Audit |
 | --- | --- | --- | --- | --- |
@@ -14,7 +25,7 @@ This page is the licence audit of the project. "Read" means that the licence was
 | [Compression tests of tensegrity-inspired lattices](https://doi.org/10.17632/9ng522f6wf.1) | Measured force and displacement for four designs with five samples each | Not checked | CC BY 4.0 | Licence read. Files not opened yet. A candidate for the comparison with real tests. |
 | [Paper on rubber sheets with holes](https://doi.org/10.1016/j.jmps.2008.03.006) by K. Bertoldi and others, 2008 | Sizes, material law and measured results of five pressed rubber samples | A few numbers | Article of a publisher, all rights reserved | We use only single numbers from its text and name the source. No picture and no curve was copied. See [the study](../studies/holes_in_rubber). |
 
-## Traps that were found in the published files
+### Traps that were found in the published files
 
 1. Several datasets are Python pickle files, which can run code when they are opened. MetaReferee never opens them. Convert such a file once, in a container without network access, to `.npz`.
 2. Strut graphs often hold no strut thickness. It must be worked out from the stated density, and there are two ways to count the density: with or without correcting for the overlap of struts at their joints. MetaReferee counts without correction and says so.

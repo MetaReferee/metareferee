@@ -38,3 +38,7 @@ The range of 95% comes from drawing the cells of each group again, with repetiti
 ## What we expect
 
 Stiffness puts about three quarters of the pairs into the right order, and it finds less than half of the best tenth. The smaller one of buckling stress and yield stress does better, because walls that buckle early take in little energy.
+
+## Added on 27 December 2026, before the second data set existed
+
+The same question for lattices of struts in space, with the 5,000 lattices of [MR-Truss](../../datasets/mr_truss). Stiffness means the resistance against pressing along the load while the sides are free, from the stiffness matrix of the data set. Everything else stays the same: 20 groups of equal weight, energy up to 40% strain, both main numbers, and the two families one by one. The other quick guess is the stress at which the lattice begins to buckle. We expect the same answer as for the plane cells.
