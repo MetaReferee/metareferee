@@ -15,6 +15,9 @@ on:
       extra:
         description: "--fine for the finer mesh of the official recipe, --first N for further lattices"
         default: ""
+      parts:
+        description: "Parts to calculate, for example only a part that was lost"
+        default: "[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]"
 
 permissions:
   contents: read
@@ -26,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        part: ${{ fromJSON(inputs.parts) }}
     steps:
       # the long codes fix the exact version of each building block
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
