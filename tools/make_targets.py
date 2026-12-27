@@ -114,7 +114,9 @@ def collect(a: argparse.Namespace) -> None:
     for name, cells in json.loads(a.cells.read_text()).items():
         _, wanted, drawn = SETS[name]
         found = [rows[name, n, k] for n, k in cells if (name, n, k) in rows and (n, k) not in UNSURE]
-        good = [r for r in found if r["verdict"] == "scored" and r.get("reached", 0) >= STRAIN[-1] - 1e-6][:wanted]
+        # a mesh difference of exactly zero means that both runs used the same mesh, so nobody checked the curve
+        good = [r for r in found if r["verdict"] == "scored" and r["uncertainty"]]
+        good = [r for r in good if r.get("reached", 0) >= STRAIN[-1] - 1e-6][:wanted]
         targets = [
             {"name": f"cell-{k + 1:03d}", "kind": "cell", "stress_MPa": r["stress_MPa"]} for k, r in enumerate(good)
         ]

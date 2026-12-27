@@ -6,14 +6,14 @@ Updated on 27 December 2026.
 
 **Running on GitHub's computers.** The textbook lattices with recipe 0.9, and a part of the target curves.
 
-**Next.** The first public tables with our own simple baselines. Then the replica of published curves of shells, and a second engine for lattices in space.
+**Next.** The first public tables with our own simple baselines, and the study of [two programs in space](../studies/two_engines_in_space). Then the replica of published curves of shells.
 
 **Waiting for people.** The questions to the owner are answered, see [QUESTIONS.md](QUESTIONS.md). Still needed are the interest of outside groups, the first scores of published methods with a reply period for their authors, laboratories that crush printed parts, and an [independent check](INDEPENDENT_CHECK.md).
 
 **Known weak points.**
 
 - Only one kind of measured test was compared so far, with rubber sheets from the literature. No printed plastic or metal part has been compared with a measurement.
-- Lattices in space have only one crushing engine for each kind. The bricks can check the struts, but both share parts of the code. A second, independent engine is missing, so no result there is more than experimental.
+- In space, the second engine can only check single cells that are filled with small bricks, because a block would take days. Struts as beams and thin walls still have one engine of our own each. So no result there is more than experimental.
 - Struts are chains of beams. Where they are short and thick, a joint is stiffer or softer than the solid part. [strut_joints](../studies/strut_joints) measures how much.
 - The official block of 2 × 2 cells is too small for some cells. The card warns about it, but it cannot correct the number.
 - Some cells can fold in several ways. For two of 60 designs, the two engines end up 17% and 20% apart.

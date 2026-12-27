@@ -207,7 +207,7 @@ The engine covers the middle of the wall with **triangles**. Each triangle compa
 | A mesh must have the right surface and the right holes. If the wall is too fine for the grid, the grid moves or becomes finer. | A hole that the mesh closes would change the lattice. |
 | The bending is a mixture of two rules: 40% from a smooth curve through the neighbours, and 60% from the angles at the three edges. | The first rule alone makes free walls 7% to 10% too soft. The second one alone makes them up to 11% too stiff. The mixture stays within about 4% of the theory on even and uneven meshes. |
 | The wall is a little wavy from the start, by 5% of its thickness. | A perfect lattice would buckle too late. |
-| The triangles are 2.6 and 2.0 times as large as the wall is thick, with 12 to 24 triangles along a cell. | Two sizes show how far the result depends on the mesh. |
+| The triangles are 2.6 and 2.0 times as large as the wall is thick. In the finer mesh, there are 12 to 24 triangles along a cell, and in the coarser one in proportion. | Two sizes show how far the result depends on the mesh. |
 | Walls touch each other at their true surface, with a friction of 0.4. | A crushed gyroid ends as a pile of folds. |
 
 **What this engine does not know:** the wall must be thin. If it is thicker than 60% of the smallest radius in which it is bent, the engine refuses the lattice. For a gyroid, this happens at about 25% solid. The faces of a wall cannot slide against each other, and the solid does not break. No second engine confirms the result on the card, and every card says so. Only the first stiffness is compared with a calculation with small cubes: 0.0308 against 0.0311 for a gyroid with 10% solid.
@@ -222,7 +222,7 @@ First, the program divides the cell into equal cubes and keeps those inside of t
 
 | Rule | Reason |
 | --- | --- |
-| The thinnest part is three and then four bricks thick, with at least 12 and at most 48 bricks along the cell. | Two meshes show how far the result depends on their size. |
+| The thinnest part is three and then four bricks thick. In the finer mesh, there are at least 12 and at most 48 bricks along the cell, and in the coarser one three quarters of that. | Two meshes show how far the result depends on their size. |
 | The stress is known at eight points of each brick. Most of the volume change is taken from the average of the brick. | A plastic solid keeps its volume. Without this rule, the bricks would lock and become far too stiff. |
 | The solid is a little wavy from the start, by 5% of its thinnest part. | A perfect lattice would buckle too late. |
 | Surfaces touch with a friction of 0.4. Two places of the surface never touch if they lie side by side from the start and share a brick. | They belong to the same piece of surface. |

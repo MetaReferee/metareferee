@@ -20,7 +20,7 @@ While the new part of the second program was written, one lattice served as a tr
 
 ## What is calculated
 
-Each design is crushed once with each program, on the same mesh and with the same small flaw. The recipe is `crush-solids-3d`, version 0.2, with one cell instead of a block of 2 × 2 × 2 cells, because the second program would need days for a block. The mesh has three bricks across each strut and two across each wall. The test goes up to 50% strain. Each run may take five and a half hours. A run that is stopped counts up to the strain that it reached.
+Each design is crushed once with each program, on the same mesh and with the same small flaw. The recipe is `crush-solids-3d`, version 0.3, with one cell instead of a block of 2 × 2 × 2 cells, because the second program would need days for a block. The mesh has three bricks across each strut and two across each wall. The test goes up to 50% strain. Each run may take five and a half hours. A run that is stopped counts up to the strain that it reached.
 
 ## Main result
 

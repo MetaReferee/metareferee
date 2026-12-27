@@ -11,6 +11,8 @@ The newest changes come first. Recipe versions are independent of the version of
 - New module `metareferee.teacher`: a program that learns by trial and error proposes a cell and gets a reward. See the guide [Let a program learn from the referee](docs/guides/train-with-the-referee.md).
 - New baseline: a [network that draws cells](baselines/generator.py) for a wanted curve, trained with MR-2D.
 - **The second engine can crush lattices in space.** The plug-in for fedoo fills any solid with small bricks and finds the balance of forces step by step, with permanent bending or rubber, contact and friction. For a first lattice, both programs agree within 0.2% up to 45% strain. A [study with 20 designs](studies/two_engines_in_space) is running.
+- Version 0.1.0.dev5: the next three corrections change some results. In the plane, only a few cells with narrow gaps are affected.
+- Two runs on the same mesh no longer count as a check of the mesh. Recipes `crush-shells-3d` 0.3 and `crush-solids-3d` 0.3 keep the coarser mesh coarser. See [ERRORS.md](project/ERRORS.md).
 - Narrow gaps between two parts of a lattice in space now close correctly in our own engine. The second engine found this error in its first test. See [ERRORS.md](project/ERRORS.md).
 - `metareferee export` also writes lattices in space for CalculiX, up to the point where walls begin to touch. See [other-solvers.md](docs/guides/other-solvers.md).
 - Coarse meshes of bricks in space always hold the right amount of solid. See [ERRORS.md](project/ERRORS.md).

@@ -196,9 +196,18 @@ def _has_curve(r: RawResult) -> bool:
     return len(r.history.get("strain", ())) > 2
 
 
+def same_mesh(a: RawResult, b: RawResult) -> bool:
+    """Do two runs of one engine use the same mesh? Then their agreement says nothing about the influence of the mesh.
+
+    This can happen although the recipe asks for two sizes. In a cell with a narrow gap, for example, the coarser mesh
+    becomes finer until it shows the gap, and then it can be as fine as the other one.
+    """
+    return a.engine == b.engine and a.health.get("elements", -1) == b.health.get("elements", -2)
+
+
 def mesh_matters(raw: list[RawResult], recipe: Recipe) -> bool:
-    """Does the finest curve still differ from the one before by more than the recipe allows?"""
-    if not _has_curve(raw[0]) or not _has_curve(raw[1]):
+    """Is a still finer mesh needed? The finest curve must stay close to the one before, which needs another mesh."""
+    if not _has_curve(raw[0]) or not _has_curve(raw[1]) or same_mesh(raw[0], raw[1]):
         return True
     return distance(raw[1], raw[0], recipe.settings["compare_until"]) > recipe.quality_limits["mesh_difference"]
 
@@ -343,7 +352,7 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
         kind = "mesh_difference" if r.engine == main.engine else "engine_difference"
         if not _has_curve(r):
             card.notes.append(f"The engine {r.engine} gave no curve: {r.reason}")
-        elif kind not in doubt:  # the next coarser mesh counts, not the coarsest one
+        elif kind not in doubt and not same_mesh(r, main):  # the next coarser mesh counts, not the coarsest one
             doubt[kind] = distance(r, main, recipe.settings["compare_until"])
             reached = curve(r)[0][-1]
             if kind == "engine_difference":
@@ -355,6 +364,8 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
                 )
     if doubt:
         card.uncertainty = {**doubt, "numerical": max(doubt.values()), **figure_doubt}
+    if "mesh_difference" not in doubt:
+        card.notes.append("Only one mesh was calculated, so nobody knows how much the result depends on the mesh.")
     card.notes += dict.fromkeys(f"Remark of the engine {r.engine}: {text}" for r in raw for text in r.log)
     peak, theory = figures["first_peak_MPa"], main.health.get("buckling_MPa", float("inf"))
     if peak is not None and peak > 1.25 * theory:

@@ -36,14 +36,16 @@ def thinnest_part(design: Design) -> float:
 def body_mesh(design: Design, across: float, rules: dict[str, Any]) -> BrickMesh:
     """Bricks for all cells of the test, turned so that the load runs along the third direction.
 
-    across: bricks across the thinnest part. The recipe also limits their number along the cell. It can put the block
-    between two plates (support: plates), and let it end at the sides, like a printed sample (sides: open).
+    across: bricks across the thinnest part. The recipe also limits their number along the cell. These limits are meant
+    for the standard mesh, the last one of the recipe, and other meshes get them in proportion. The recipe can also put
+    the block between two plates (support: plates), and let it end at the sides, like a printed sample (sides: open).
     """
     load = np.abs(np.asarray(design.load_direction, float))
     axis = int(np.argmax(load))
     if np.delete(load, axis).max() > 1e-9 * load[axis]:
         raise UnsupportedError("The load must run along an edge of the cell.", source=design.name)
-    fewest, most = rules["bricks_along_cell"]
+    share = across / rules["bricks_across_wall"][-1]
+    fewest, most = (max(1, round(share * k)) for k in rules["bricks_along_cell"])
     side = float(np.diag(design.cell_mm).min())
     n = int(np.clip(np.ceil(across * side / thinnest_part(design) - 1e-9), fewest, most))
     order = np.roll(np.arange(3), 2 - axis)  # a turn, not a mirror image

@@ -225,7 +225,7 @@ class FedooCrush:
             result.settings = {k: rules[k] for k in names} | {"across": across}
             flat, facts = cell_mesh(upright(design), rules, across, material)
             return make_job(flat, material, rules), facts, {"quads": flat.quads, "shift": flat.shift}
-        bricks, flaw = rules.pop("bricks", rules["bricks_across_wall"][0]), rules["flaw"]
+        bricks, flaw = rules.pop("bricks", rules["bricks_across_wall"][-1]), rules["flaw"]
         names = ("strain", "friction", "copies", "side", "cells", "flaw", "bricks_along_cell")
         result.settings = {k: rules[k] for k in names} | {"bricks": bricks}
         mesh, thick = body_mesh(design, bricks, rules), thinnest_part(design)

@@ -23,16 +23,18 @@ THICKEST = 0.6
 def wall_mesh(design: Design, coarseness: float, rules: dict[str, Any]) -> ShellMesh:
     """The middle surface of all cells of the test, turned so that the load runs along the third direction.
 
-    coarseness: size of the triangles divided by the thickness of the wall. The recipe also limits their number. It can
-    also put the block between two plates (support: plates), and let it end at the sides, like a printed sample
-    (sides: open).
+    coarseness: size of the triangles divided by the thickness of the wall. The recipe also limits their number along the
+    cell. These limits are meant for the standard mesh, the last one of the recipe, and other meshes get them in
+    proportion. The recipe can also put the block between two plates (support: plates), and let it end at the sides, like
+    a printed sample (sides: open).
     """
     assert isinstance(design.shape, Surface)
     size, load = np.diag(design.cell_mm), np.abs(np.asarray(design.load_direction, float))
     axis, thick = int(np.argmax(load)), design.shape.wall_mm
     if np.delete(load, axis).max() > 1e-9 * load[axis]:
         raise UnsupportedError("The load must run along an edge of the cell.", source=design.name)
-    fewest, most = rules["triangles_along_cell"]
+    share = rules["triangle_over_thickness"][-1] / coarseness
+    fewest, most = (share * k for k in rules["triangles_along_cell"])
     side = float(size.min())
     element = float(np.clip(coarseness * thick, side / most, side / fewest))
     order = np.roll(np.arange(3), 2 - axis)  # a turn, not a mirror image

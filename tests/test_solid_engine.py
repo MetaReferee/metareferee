@@ -251,7 +251,7 @@ def test_the_load_direction_turns_the_cell():
         order = np.roll(np.arange(3), -(2 - axis) % 3)
         turned = Design("turned", Grid(np.moveaxis(filled, (0, 1, 2), tuple(np.argsort(order)))), cube(1.0, 3),
                         load_direction=tuple(np.eye(3)[axis]))  # fmt: skip
-        m = body_mesh(turned, 1, quick_recipe().settings | {"bricks_along_cell": [8, 8]})
+        m = body_mesh(turned, 4, quick_recipe().settings | {"bricks_along_cell": [8, 8]})
         curves.append(np.sort(m.nodes[:, 2]).sum())
         assert m.volumes.min() > 0
     assert curves[0] == pytest.approx(curves[1], rel=0.05)
@@ -281,3 +281,18 @@ def test_the_engine_refuses_what_it_cannot_do():
     assert not engine.supports(d, quick_recipe(support="plates", plates="hinged")).ok
     r = engine.run(d, quick_recipe(strain=0.03, support="plates", sides="open", speed=8e-3), PLASTIC)
     assert r.outcome == "completed" and r.history["stress_MPa"][-1] > 0 and not r.final_shape["brick_shift"].any()
+
+
+@pytest.mark.parametrize("name, density", [("gyroid", 0.03), ("gyroid", 0.2), ("simple-cubic", 0.4), ("octet", 0.05)])
+def test_the_check_mesh_is_always_coarser_than_the_standard_mesh(name, density):
+    """The limits for the number of elements along a cell must not make both meshes the same."""
+    from metareferee.engines.native.walls import wall_mesh
+
+    design = textbook(name, density=density, cell_mm=1.0)
+    if name == "gyroid":
+        rules = Recipe.load("crush-shells-3d").settings
+        coarse, fine = (len(wall_mesh(design, c, rules).triangles) for c in rules["triangle_over_thickness"])
+    else:
+        rules = Recipe.load("crush-solids-3d").settings
+        coarse, fine = (len(body_mesh(design, b, rules).bricks) for b in rules["bricks_across_wall"])
+    assert fine > 1.3 * coarse

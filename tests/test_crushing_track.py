@@ -110,6 +110,30 @@ def test_a_third_mesh_is_only_used_when_the_first_two_differ(monkeypatch, error,
     assert quick.verdict == "scored"  # the wall is exactly as many elements thick as the recipe asks for
 
 
+@pytest.mark.parametrize(
+    "sizes, meshes", [({4: 500, 6: 500, 9: 900}, [9, 6, 4]), ({4: 500, 6: 500, 9: 500}, [9, 6, 4])]
+)
+def test_two_runs_on_the_same_mesh_do_not_confirm_each_other(monkeypatch, sizes, meshes):
+    """A narrow gap can force the coarser mesh to the size of the finer one. An older version then saw no doubt at all."""
+
+    class Forced(MadeUp):
+        def run(self, design, recipe, material, budget=None, **options):
+            r = super().run(design, recipe, material, budget, **options)
+            r.health["elements"] = sizes[options["across"]]
+            return r
+
+    monkeypatch.setattr("metareferee.tracks.crushing._second_engine", lambda: None)
+    monkeypatch.setattr("metareferee.tracks.crushing.get_engine", lambda name: Forced())
+    monkeypatch.setattr(MadeUp, "error", 0.05)
+    card, raw = run_track("C", textbook("square", density=0.2, cell_mm=1.0))
+    assert [r.settings["across"] for r in raw] == meshes
+    warned = any("Only one mesh" in note for note in card.notes)
+    if sizes[9] == 900:  # the finest mesh is compared with the one before it
+        assert 0.005 < card.uncertainty["mesh_difference"] < 0.02 and not warned
+    else:
+        assert "mesh_difference" not in card.uncertainty and warned
+
+
 def test_the_page_draws_the_curve_and_names_every_figure(monkeypatch):
     """The points of the curve once filled a row of the table, which pushed all other numbers out of sight."""
     monkeypatch.setattr("metareferee.tracks.crushing._second_engine", MadeUp)
