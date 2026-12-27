@@ -79,10 +79,10 @@ def more_cells(path: pathlib.Path, others: np.ndarray, without: str | None, shar
     return {k: v[good] for k, v in found.items()}
 
 
-def start(key, inputs: int, outputs: int, sees: bool) -> dict:
+def start(key, inputs: int, outputs: int, sees: bool, width: int) -> dict:
     keys, p = jax.random.split(key, 8), {}
     if sees:
-        channels = [1, WIDTH, 2 * WIDTH, 3 * WIDTH, 4 * WIDTH]
+        channels = [1, width, 2 * width, 3 * width, 4 * width]
         for k in range(4):
             a, b, n = channels[k], channels[k + 1], 5 if k == 0 else 3
             p[f"w{k}"] = jax.random.normal(keys[k], (n, n, a, b)) * np.sqrt(2 / (n * n * a))
@@ -118,9 +118,9 @@ def answer(p: dict, a, z, key=None):
     return h @ p["d2"] + p["e2"]
 
 
-def train(seed: int, sources: list[tuple], basis, steps: int, rate: float, sees: bool) -> dict:
+def train(seed: int, sources: list[tuple], basis, steps: int, rate: float, sees: bool, width: int) -> dict:
     """sources: pictures, numbers and wanted curves of some cells, and how many of them each step looks at."""
-    p = start(jax.random.PRNGKey(seed), sources[0][1].shape[1], len(basis), sees)
+    p = start(jax.random.PRNGKey(seed), sources[0][1].shape[1], len(basis), sees, width)
     plan = optax.adamw(optax.cosine_onecycle_schedule(steps, rate, 0.1), weight_decay=0.03)
     state, rng, basis = plan.init(p), np.random.default_rng(seed), jnp.array(basis, jnp.float32)
 
@@ -234,6 +234,7 @@ def main() -> None:
     p.add_argument("--copies", type=int, default=5)
     p.add_argument("--steps", type=int, default=6000)
     p.add_argument("--rate", type=float, default=1e-3)
+    p.add_argument("--width", type=int, default=WIDTH, help="number of filters in the first layer")
     p.add_argument("--share", type=float, default=1.0)
     p.add_argument("--shuffle", action="store_true")
     p.add_argument("--without")
@@ -300,14 +301,17 @@ def main() -> None:
     for s in range(a.copies):
         k = training[left_out != s]
         if more is None:
-            copies.append(train(s, [(cells[k], x[k], wanted[k], BATCH)], basis, a.steps, a.rate, sees))
+            copies.append(train(s, [(cells[k], x[k], wanted[k], BATCH)], basis, a.steps, a.rate, sees, a.width))
             continue
         # one more input says whether a curve comes from the rough test. It is 0 in the finished guesser.
         scaled = np.clip((np.where(blind, 0, more["numbers"]) - mean) / spread, -5, 5).astype(np.float32)
         flag = lambda z, v: np.concatenate([z, np.full((len(z), 1), v, np.float32)], 1)  # noqa: E731
         curves_too = ((goal_level(more["curves"]) - centre) / size).astype(np.float32)
-        w = train(s, [(cells[k], flag(x[k], 0), wanted[k], BATCH // 2),
-                      (more["cells"], flag(scaled, 1), curves_too, BATCH)], basis, a.steps, a.rate, sees)  # fmt: skip
+        sources = [
+            (cells[k], flag(x[k], 0), wanted[k], BATCH // 2),
+            (more["cells"], flag(scaled, 1), curves_too, BATCH),
+        ]
+        w = train(s, sources, basis, a.steps, a.rate, sees, a.width)
         copies.append(w | {"d0": w["d0"][:-1]})
 
     def guess(chosen: np.ndarray, of=None) -> np.ndarray:
@@ -364,7 +368,8 @@ def main() -> None:
                 "inside_range_by_family": {n: float(ok[of == n].mean()) for n in sorted(set(of.tolist()))},
                 "typical_factor_by_family": {n: float(np.median(factor[of == n])) for n in sorted(set(of.tolist()))},
             }  # fmt: skip
-    about = {"level": a.level, "copies": a.copies, "steps": a.steps, "rate": a.rate, "share": a.share,
+    about = {"level": a.level, "copies": a.copies, "steps": a.steps, "rate": a.rate, "width": a.width,
+             "share": a.share,
              "more_cells": 0 if more is None else len(more["cells"]), "shuffled": a.shuffle, "without": a.without,
              "blind": a.blind, "training_cells": len(training),
              "minutes": round((time.time() - began) / 60, 1), **rows}  # fmt: skip
