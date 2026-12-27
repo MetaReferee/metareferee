@@ -22,7 +22,7 @@ import scipy.sparse.linalg as spl
 
 INSIDE = np.array([[2 / 3, 1 / 6, 1 / 6], [1 / 6, 2 / 3, 1 / 6], [1 / 6, 1 / 6, 2 / 3]])
 """The three points of each triangle where the stress is calculated, as shares of its corners."""
-SHORTEST = 1e-3
+SHORTEST = 1 / 64
 """Shortest step of a path, as a share of the way between two wanted stretches."""
 
 
@@ -121,24 +121,35 @@ class Sheet:
         return lu, int((lu.U.diagonal() < 0).sum())
 
     def _downhill(self, k: sp.csc_matrix, push: np.ndarray) -> tuple[np.ndarray, int]:
-        """The step to the bottom of the energy valley. If the energy bends downwards in some direction, the usual step
-        could lead uphill. Then the matrix is made stiffer until no such direction is left."""
+        """The step to the bottom of the energy valley. In a direction in which the energy bends downwards, the usual
+        step would lead uphill, so it is turned around there. If there are many such directions, the matrix is made
+        stiffer instead, until none is left."""
         lu, down = self._solver(k)
-        extra, count = 0.0, down
+        extra, count = 0.0, down if down > 4 else 0
         while count:
             extra = max(2.5 * extra, 1e-5 * float(np.abs(k.diagonal()).mean()))
             lu, count = self._solver(k + extra * sp.eye(2 * self.free, format="csc"))
-        return np.concatenate([[0, 0], lu.solve(-push[2:])]).reshape(-1, 2), down
+        step = lu.solve(-push[2:])
+        if 0 < down <= 4:
+            begin, solve = np.random.default_rng(1).normal(size=lu.shape[0]), spl.LinearOperator(lu.shape, lu.solve)
+            inverse, ways = spl.eigsh(solve, down, which="SA", v0=begin, tol=1e-8)
+            step += 2 * ways @ (inverse * (ways.T @ push[2:]))
+        return np.concatenate([[0, 0], step]).reshape(-1, 2), down
 
-    def rest(self, stretch: np.ndarray, move: np.ndarray, *, limit: int = 150, exact: float = 1e-9) -> Shape:
-        """Go downhill in energy from the given shape until no force is left. stretch: 2 x 2 table F."""
+    def rest(self, stretch: np.ndarray, move: np.ndarray, *, limit: int = 150, exact: float = 1e-9,
+             summit: float = 0.0) -> Shape:  # fmt: skip
+        """Go downhill in energy from the given shape until no force is left. stretch: 2 x 2 table F.
+
+        A sheet can also be balanced on the top of a hill. Such a shape counts as found when the largest force is below
+        `summit`, because the search would roll down from there by itself, to a side that depends on tiny errors.
+        """
         move, size = move.copy(), 2 * self.law[0]
         for _ in range(limit):
             energy, stress, push, k = self.look(stretch, move)
             step, down = self._downhill(k, push)
             if self.tell:
                 print(f"      energy {energy:.8f}, force {np.abs(push).max() / size:.1e}, {down} ways down", flush=True)
-            if np.abs(push).max() < exact * size:
+            if np.abs(push).max() < (max(exact, summit) if down else exact) * size:
                 return Shape(stretch, move, energy, stress, down == 0)
             step *= min(1.0, 0.03 * self.length / np.abs(step).max())
             slope, share = float((step.ravel() * push).sum()), 1.0
@@ -169,7 +180,7 @@ class Sheet:
         push = self.look(shape.stretch + tiny * change, shape.move, matrix=False)[2] / tiny
         lu, _ = self._solver(self.look(shape.stretch, shape.move)[3])
         step = np.concatenate([[0, 0], lu.solve(-push[2:])]).reshape(-1, 2)
-        return shape.move + step if np.abs(step).max() < 0.02 * self.length else None
+        return shape.move + step if np.abs(step).max() < 0.05 * self.length else None
 
     def follow(self, stretches: np.ndarray, *, longest: float = 0.05, side: int = 1) -> list[Shape]:
         """The shapes at rest along a path that begins with the undeformed sheet.
@@ -189,7 +200,7 @@ class Sheet:
                 if guess is None and part > SHORTEST:
                     part /= 2
                     continue
-                new = self.rest(now, shape.move if guess is None else guess)
+                new = self.rest(now, shape.move if guess is None else guess, summit=1e-6)
                 if not new.stable:
                     pushed = new.move + side * 1e-3 * self.length * self.weakest(new)
                     new, jumped = self.rest(now, pushed), True

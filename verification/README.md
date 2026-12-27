@@ -14,6 +14,8 @@ A referee must be right, so its engines are compared with numbers that were foun
 | `third_solver_lines.txt` | The curves of this comparison for plane cells |
 | `third_solver_space_lines.txt` | The same for thin walls in space |
 | `thin_wall_mesh.py`, `thin_wall_mesh.jsonl` | How the curve of a thin wall depends on the size of the triangles |
+| `exact_struts.py`, `exact_struts.json`, `exact_struts_lines.txt` | Eight lattices of struts, drawn exactly and filled with curved tetrahedra by the program Gmsh. They show how far our small bricks are from the truth: for the stiffness, and for a crushing test in CalculiX. |
+| `thick_part_mesh.py` | How the curve of a thick part in space depends on the size of the bricks |
 
 ```bash
 python verification/reference_checks.py            # a few seconds

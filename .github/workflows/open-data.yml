@@ -1,0 +1,35 @@
+# Fetches small files of an open data set at Zenodo and prints them as lines of letters, for studies that compare our
+# calculations with published measurements. The program refuses records whose licence does not allow passing files on.
+# It never starts by itself.
+name: open data
+
+on:
+  workflow_dispatch:
+    inputs:
+      record:
+        description: Number of the record at Zenodo
+        required: true
+      names:
+        description: Names of the files, separated by blanks. Without names, only the list of files is printed.
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RECORD: ${{ inputs.record }}
+      NAMES: ${{ inputs.names }}
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          if [ -z "$NAMES" ]; then
+            python3 tools/fetch_open_data.py list "$RECORD"
+          else
+            # each name is one argument, and names with blanks are not supported
+            python3 tools/fetch_open_data.py print "$RECORD" $NAMES
+          fi

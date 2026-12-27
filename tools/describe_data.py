@@ -84,6 +84,45 @@ def mr_2d(folder: pathlib.Path) -> tuple[str, list[Column], int]:
     return "cells.csv", columns + curve_columns(f["strain"], f["stress_MPa"], 60), len(names)
 
 
+def mr_truss(folder: pathlib.Path) -> tuple[str, list[Column], int]:
+    from metareferee.guess.struts import STRUT_LOAD, STRUT_SHAPE
+
+    f = {k: v for k, v in np.load(folder / "house-plastic-1.npz", allow_pickle=False).items()}
+    names = [(str(a), int(b)) for a, b in zip(f["family"], f["number"])]
+    part, quick = part_of(json.loads((folder / "split.json").read_text())), (*STRUT_SHAPE, *STRUT_LOAD)
+    x, y = f["strain"].astype(float), f["stress_MPa"].astype(float)
+    until = (x <= 0.4 + 1e-9) & (x >= 0)
+    taken = np.array([np.trapezoid(row[until], x[until]) for row in y])  # it stays empty if the test ended earlier
+    level = (x >= 0.2 - 1e-9) & until
+    plain = {
+        "solid_share": "Share of the cell that is solid, with overlaps at the joints counted once",
+        "diameter": "Diameter of all struts, as a share of the width of the cell",
+        "buckling_strain": "Compression at which a perfect elastic lattice would begin to buckle",
+        "buckling_MPa": "Stress at which a perfect elastic lattice would begin to buckle, in MPa",
+        "strain_reached": "Compression at which the test ended",
+        "jump_share": "Share of the test during which the lattice snapped into another shape",
+    }
+    columns: list[Column] = [
+        ("family", "mirrored: an eighth of the cell and its mirror images. cubic: the edges also change places.",
+         lambda i: names[i][0]),
+        ("number", "Number of the lattice in its family", lambda i: names[i][1]),
+        ("pattern", "Which joints are linked. Lattices with the same pattern belong together.",
+         lambda i: str(f["pattern"][i])),
+        ("part", "train, tune or test", lambda i: part[names[i]]),
+        ("joints", "Joints in one cell", lambda i: int(f["first_joint"][i + 1] - f["first_joint"][i])),
+        ("struts", "Struts in one cell", lambda i: int(f["first_strut"][i + 1] - f["first_strut"][i])),
+        ("stiffness_MPa", "Stiffness along the load, in MPa",
+         lambda i: rounded(float(f["numbers"][i, quick.index("stiffness along the load")]))),
+        ("energy_40_MJ_per_m3", "Energy taken in up to 40% compression, in megajoules for each cubic metre",
+         lambda i: rounded(taken[i])),
+        ("plateau_MPa", "Average stress between 20% and 40% compression, in MPa",
+         lambda i: rounded(float(np.mean(y[i, level])))),
+        ("jumps", "How often the lattice snapped into another shape", lambda i: int(f["jumps"][i])),
+    ]  # fmt: skip
+    columns += [(k, text, lambda i, k=k: rounded(float(f[k][i]))) for k, text in plain.items()]
+    return "lattices.csv", columns + curve_columns(x, y, 50), len(names)
+
+
 SETS: dict[str, dict] = {
     "mr_2d": {
         "table": mr_2d,
@@ -117,7 +156,35 @@ SETS: dict[str, dict] = {
         "with a wanted behaviour, and questions about shape and strength.",
         "impact": "Better light and protective structures need less material. No value proves that a real product is "
         "safe, because the calculations were not compared with printed parts of this plastic.",
-    }
+    },
+    "mr_truss": {
+        "table": mr_truss,
+        "name": "MR-Truss",
+        "description": "About 5,000 random lattices of round struts in space with their stiffness in all directions "
+        "and the curve of a virtual crushing test. All tests follow the same rules.",
+        "files": {
+            "house-plastic-1.npz": "All lattices with their stiffness and their curves, as tables for numpy",
+            "split.json": "Which lattices may be used for training, tuning and testing",
+        },
+        "keywords": ["mechanical metamaterials", "strut lattices", "trusses", "crushing", "energy absorption"],
+        "collection": "All values were calculated with the program MetaReferee and its recipe crush-struts-3d-data. "
+        "Each strut is a chain of beams. A block of 2 x 2 x 2 cells is pressed together slowly. No measurement and no "
+        "data of other groups is included.",
+        "preparation": "One eighth of a cell is drawn at random, and mirror images fill the rest. A lattice is "
+        "accepted if it is one piece that carries load in all directions, if its struts are at least 4.5 diameters "
+        "long, if neighbouring struts meet at more than 30 degrees, and if 3% to 12% of it is solid. Lattices with the "
+        "same pattern of links always belong to the same part of the split.",
+        "missing": "MISSING",
+        "biases": "The lattices are random, so really good designs are rare. There is one material only. All lattices "
+        "have three mirror planes, which leaves out many known designs.",
+        "limitations": "These are calculations and not measurements. Beams are a rough picture of real struts: "
+        "compared with a much finer calculation, their curves were wrong by up to 25%. The plastic is a simple law "
+        "without the influence of speed, layers of a print or damage.",
+        "uses": "Training programs that predict the behaviour of strut lattices or propose lattices for a wish, and "
+        "questions about shape and strength.",
+        "impact": "Better light and protective structures need less material. No value proves that a real product is "
+        "safe, because the calculations were not compared with printed parts of this plastic.",
+    },
 }
 
 
