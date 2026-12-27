@@ -1,6 +1,6 @@
 # Let a program learn from the referee
 
-A program that proposes cells can learn by trial and error: it proposes a cell, hears how good it was, and tries again. It needs thousands of such answers. The official test takes from half an hour to many hours for one cell, so it cannot be the teacher for every step.
+A program that proposes cells can learn by trial and error: it proposes a cell, hears how good it was, and tries again. It needs thousands of such answers. The official test takes from ten minutes to four hours for one cell, so it cannot be the teacher for every step.
 
 This guide shows a teacher with three levels:
 
@@ -8,7 +8,7 @@ This guide shows a teacher with three levels:
 | --- | --- | --- |
 | `instant` | The [fast guesser](../../training/fast_guesser) looks at the cell | About half a second |
 | `rough` | A very rough crushing test, corrected by the guesser | About ten seconds |
-| `official` | The real test of the referee | From half an hour to many hours |
+| `official` | The real test of the referee | From ten minutes to four hours |
 
 ## A first lesson
 

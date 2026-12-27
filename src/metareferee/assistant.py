@@ -38,7 +38,7 @@ TRACKS: dict[str, dict[str, Any]] = {
     "B": {"question": "At which stress does it buckle, and does it yield first?", "recipe": "stability",
           "designs": "plane cells, and struts in space", "main_result": "strength_MPa"},
     "C": {"question": "How does a lattice collapse when it is crushed?", "recipe": "crush-cell-2d",
-          "designs": "plane cells, and struts or thin walls in space", "main_result": "second_average_MPa"},
+          "designs": "plane cells, and struts, thin walls or voxels in space", "main_result": "second_average_MPa"},
     "D": {"question": "How much stiffness survives imperfect printing?", "recipe": "tolerance-stiffness",
           "designs": "struts", "main_result": "retention"},
     "E": {"question": "How much energy does a plane cell take in, compared with the best textbook lattice?",

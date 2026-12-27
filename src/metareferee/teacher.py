@@ -9,7 +9,7 @@
 
 A program that learns by trial and error needs thousands of answers, and the official test is far too slow for that. So
 there are three levels. "instant" asks the fast guesser and takes about half a second. "rough" crushes the cell very
-roughly and corrects the curve, in about ten seconds. "official" is the real test, which takes from half an hour to many
+roughly and corrects the curve, in about ten seconds. "official" is the real test, which takes from ten minutes to four
 hours. A reward of the first two levels is a guess and never a score. A program can also learn to please the guesser
 instead of the referee, so check its best proposals with the official test.
 """

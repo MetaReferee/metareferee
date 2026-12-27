@@ -229,14 +229,16 @@ def chart(title: str, unit: str, series: dict[str, tuple[np.ndarray, np.ndarray]
 
 STATES = {"experimental": "Works, rules may still change", "candidate": "Open for comments", "frozen": "Fixed for good"}
 SHORT = {"L": "Stiffness", "B": "Buckling", "C": "Crushing", "D": "Printing flaws", "E": "Energy", "F": "First cracks", "G": "Graded parts", "R": "Reuse", "S": "Size",
-         "T": "Target curves", "W": "Vibrations"}  # fmt: skip
+         "T": "Target curves", "W": "Vibrations", "P": "Forecasts"}  # fmt: skip
 
 
 def home(film: dict[str, Any], boards: dict[tuple, list[dict]]) -> str:
     rows = []
     asked = {**TRACKS, "T": {"question": "How close does a method come to a wanted stress curve?", "recipe": "crush-cell-2d",
-                             "designs": "plane cells"}}  # fmt: skip
-    for name in sorted(asked, key=lambda k: "LBCETDFGRSW".index(k)):
+                             "designs": "plane cells"},
+             "P": {"question": "Can a program foresee the crushing curve of a cell from its picture?",
+                   "recipe": "crush-cell-2d", "designs": "plane cells"}}  # fmt: skip
+    for name in sorted(asked, key=lambda k: "LBCETPDFGRSW".index(k)):
         t = asked[name]
         state = STATES[Recipe.load(t["recipe"]).status]
         rows.append(
@@ -247,8 +249,8 @@ def home(film: dict[str, Any], boards: dict[tuple, list[dict]]) -> str:
         f"<p>{scored} results of methods stand on the <a href='scoreboards.html'>scoreboards</a>. Each one comes with its "
         "uncertainty, and methods that cannot be told apart share a rank.</p>"
         if scored
-        else "<p>No method has been scored yet. The first <a href='scoreboards.html'>scoreboard</a> will open with "
-        "simple baselines of our own, so that every new method has something to beat.</p>"
+        else "<p>No method that designs cells has been scored yet. The <a href='scoreboards.html'>scoreboard</a> will open "
+        "with simple methods of our own, so that every new method has something to beat.</p>"
     )
     return f"""<h1 id="headline">The same crushing test for every lattice</h1>
 {machine(film)}
@@ -257,9 +259,10 @@ designed inner structure. It takes a design from anyone, tests it on the compute
 certain the answer is.</p>
 <p class="lead">Papers on new lattices often use their own test, their own plastic and their own idea of a good result.
 Their numbers cannot be compared. Here, every design gets the same test.</p>
-<p class="lead"><a href="own.html">Draw your own lattice and crush it</a> without installing anything. Or play a round:
-<a href="guess.html">which of two lattices takes in more energy?</a> It is not always the stiffer one. Or
-<a href="find.html">draw a curve and find a cell</a> that behaves like it.</p>
+<p class="lead"><a href="own.html">Draw your own lattice and crush it</a> without installing anything. Turn
+<a href="space.html">a lattice in space</a> and squeeze it. Or play a round: <a href="guess.html">which of two lattices takes in
+more energy?</a> It is not always the stiffer one. You can also <a href="find.html">draw a curve and find a cell</a> that
+behaves like it.</p>
 <h2>What the referee can answer</h2>
 {table(["Test", "Question", "Designs", "State"], rows, stack=True)}
 <h2>Test your own design</h2>
@@ -335,8 +338,9 @@ def scoreboards(boards: dict[tuple, list[dict]], sets: dict[tuple, list[dict]] |
     ]
     if not boards:
         out.append(
-            "<h2>Nothing here yet</h2><p>The first sets of targets are being calculated. Our own simple baselines come first: "
-            "a lookup in a table of known cells, and a search by trial and error. A published method appears here only after "
+            "<h2>Nothing here yet</h2><p>The first 100 wanted curves are ready, and the referee is testing the answers of our "
+            "own simple methods: a look into a table of known cells, and a search by trial and error. "
+            "A published method appears here only after "
             f"its authors have seen their result for at least 30 days. <a href='{FILES}/GOVERNANCE.md'>These are the "
             f"rules</a>. You can already <a href='{FILES}/docs/guides/submit-a-method.md'>prepare a submission</a>.</p>"
         )

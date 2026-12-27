@@ -1,6 +1,6 @@
 # The fast guesser: what would the crushing test say?
 
-A complete crushing test of one cell takes from half an hour to many hours. Whoever searches for good cells has to look at thousands of them. The fast guesser helps with the first look: it expects a whole stress curve in a moment, and it says how sure it is.
+A complete crushing test of one cell takes from ten minutes to four hours. Whoever searches for good cells has to look at thousands of them. The fast guesser helps with the first look: it expects a whole stress curve in a moment, and it says how sure it is.
 
 **A guess never gives a score.** It only tells which cells are worth a real test.
 
