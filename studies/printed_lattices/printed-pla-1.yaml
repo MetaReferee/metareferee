@@ -1,0 +1,19 @@
+schema: metareferee/material/1
+name: printed-pla-1
+law: plastic
+youngs_MPa: 1980.0
+poisson: 0.3
+# pairs of true stress in MPa and plastic strain; the stress must grow a tiny bit
+hardening:
+  - [49.0, 0.0]
+  - [49.01, 1.0]
+valid_strain: 0.02
+source: >-
+  L. Doyle, H. Terrones and C. Gonzalez, On the rigidity and mechanical behavior of triply periodic minimal
+  surfaces-based lattices: insights from extensive experiments and simulations, Advanced Engineering Materials 27 (2025)
+  2402495, https://doi.org/10.1002/adem.202402495. The two numbers were measured with printed solid cubes.
+licence: only two numbers of the paper are used, the paper itself is CC BY-NC
+notes: >-
+  A tough kind of PLA, printed line by line. The paper gives only the stiffness and the yield stress. That the plastic
+  keeps flowing at the same stress is our assumption. Real PLA gets a little weaker after it has yielded, and stronger
+  again at large strain.

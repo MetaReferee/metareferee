@@ -1,0 +1,66 @@
+# The study in studies/printed_lattices: real tests of printed lattices, rebuilt on the computer. Only calculations run
+# here. The measured curves are fetched later, when all calculations are stored in the repository.
+name: study of printed lattices
+
+on:
+  workflow_dispatch:
+    inputs:
+      lattices:
+        description: The plastic lattices, as a list. Each one is a job.
+        default: "[]"
+      steel:
+        description: The steel samples, as a list. Each entry holds a name and the name of the drawing.
+        default: "[]"
+      hours:
+        description: Time limit for one calculation
+        default: "5.4"
+
+permissions:
+  contents: read
+
+jobs:
+  plastic:
+    if: inputs.lattices != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    strategy:
+      fail-fast: false
+      matrix:
+        lattice: ${{ fromJSON(inputs.lattices) }}
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Press the lattice
+        env:
+          LATTICE: ${{ matrix.lattice }}
+          HOURS: ${{ inputs.hours }}
+          OMP_NUM_THREADS: "4"
+        run: |
+          python studies/printed_lattices/run.py endless "$LATTICE" --hours 0.4
+          python studies/printed_lattices/run.py sample "$LATTICE" --hours "$HOURS"
+  steel:
+    if: inputs.steel != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJSON(inputs.steel) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Fetch the drawing and press the sample
+        env:
+          NAME: ${{ matrix.sample.name }}
+          DRAWING: ${{ matrix.sample.drawing }}
+          OMP_NUM_THREADS: "4"
+        run: |
+          python tools/fetch_open_data.py get 21704689 drawings "$DRAWING"
+          python studies/printed_lattices/run.py steel "$NAME" "drawings/$DRAWING"
