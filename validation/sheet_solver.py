@@ -153,7 +153,8 @@ class Sheet:
                 return Shape(stretch, move, energy, stress, down == 0)
             step *= min(1.0, 0.03 * self.length / np.abs(step).max())
             slope, share = float((step.ravel() * push).sum()), 1.0
-            while slope < -1e-15:
+            # close to the rest, the gain of energy drowns in the rounding of the energy: then take the whole step
+            while slope < -1e-13 * abs(energy) - 1e-15:
                 try:
                     if self.look(stretch, move + share * step, matrix=False)[0] <= energy + 1e-4 * share * slope:
                         break

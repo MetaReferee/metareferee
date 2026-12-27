@@ -68,6 +68,21 @@ def test_forces_and_stiffness_are_the_slopes_of_the_energy(holes):
     assert np.allclose(k @ way.ravel(), (ahead[2] - back[2]) / (2 * h), rtol=1e-4, atol=1e-7)
 
 
+def test_the_search_ends_although_the_energy_is_rounded():
+    """Close to the rest, a step gains less energy than the last digit of a large energy can show. The old search
+    sometimes stopped there and found no result. Here, tiny disturbances must lead to the same place."""
+    big, f = sheet(0.3), np.diag([1.3, 1.2])
+    big.law = (550.0, 300.0, 55000.0)  # in the units of the published sheets
+    move = np.zeros((big.free, 2))
+    for share in np.linspace(0.1, 1, 10):
+        move = big.rest(np.eye(2) + share * (f - np.eye(2)), move).move
+    true = big.rest(f, move, exact=1e-12).move
+    for seed in range(40):
+        start = move + 10**-6.75 * np.random.default_rng(seed).normal(size=move.shape)
+        found = big.rest(f, start, exact=1e-12).move
+        assert np.allclose(found - found[0], true - true[0], atol=1e-9)  # the whole sheet may lie a little aside
+
+
 def test_the_stress_of_the_sheet_is_the_slope_of_its_energy(holes):
     """This holds only if the sheet is really at rest."""
     f, h = np.array([[1.03, 0.05], [0.0, 0.99]]), 1e-4

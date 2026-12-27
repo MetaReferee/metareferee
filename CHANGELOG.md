@@ -5,6 +5,7 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - **The check for printers finds very short necks.** A neck that is only one or two pixels long was missed until now, because a ball touches it from both sides. The solid is now also shaved until something breaks. In the data set MR-2D, 84 of 4,998 cells have a neck of at most 3 of 96 pixels, although no wall is that thin. No crushing curve changes.
+- The small program for stretched rubber sheets ([sheet_solver.py](validation/sheet_solver.py)) no longer gives up when the energy is rounded.
 - The steps for a release with a permanent identifier are written down in [RELEASE.md](project/RELEASE.md).
 - **Data set [MR-2D](datasets/mr_2d) 0.1:** 5,000 plane cells of a hard plastic with the curve of a crushing test, all by the same rules, and 24,536 further cells with a rougher test. Everybody may use it (CC BY 4.0).
 - **Data set [MR-Truss](datasets/mr_truss) 0.1:** 4,766 random lattices of struts in space with their stiffness and the curve of a quick crushing test (CC BY 4.0). The function `truss_cell` draws such a lattice. **It has a [known error](project/ERRORS.md) in some of its curves, and a new version will follow.**
