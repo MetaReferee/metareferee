@@ -11,6 +11,7 @@ from metareferee.core.cards_in import Material
 from metareferee.core.design import Design, Grid
 from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.library import textbook
+from metareferee.geometry.trusses import truss_cell
 from metareferee.guess import LEVELS, about, guess
 from metareferee.guess.network import bend, filtered, network, smaller
 from metareferee.guess.numbers import LOAD, SHAPE, load_numbers, shape_numbers
@@ -127,9 +128,27 @@ def test_a_guess_has_a_range(cells):
     assert g.level == "instant" and g.seconds > 0
 
 
+def test_lattices_of_struts_in_space():
+    """The finished network gives the answers of the training program, which used another library."""
+    try:
+        m = module._model("struts")
+    except UnsupportedError:
+        pytest.skip("the guesser for lattices in space is being trained")
+    for family, number, want in zip(m["check_family"], m["check_number"], m["check_answers"]):
+        g = guess(truss_cell(str(family), int(number)))
+        assert g.stress_MPa[1:] == pytest.approx(np.maximum(np.exp(want) - float(m["floor"]), 0), rel=5e-3, abs=1e-4)
+        assert (g.low_MPa <= g.stress_MPa).all() and (g.high_MPa >= g.stress_MPa).all() and not g.notes
+    with pytest.raises(UnsupportedError, match="only the level 'instant'"):
+        guess(textbook("octet", density=0.1), level="rough")
+    with pytest.raises(UnsupportedError, match="cubic cells"):
+        d = textbook("octet", density=0.1)
+        guess(Design("long", d.shape, d.cell_mm * [[1], [1], [2]]))
+    assert "only knows lattices" in guess(textbook("octet", density=0.02)).notes[0]
+
+
 def test_what_the_guesser_does_not_know(cells):
     with pytest.raises(UnsupportedError, match="plane cells"):
-        guess(textbook("octet", density=0.1))
+        guess(textbook("gyroid", density=0.1))
     with pytest.raises(UnsupportedError, match="square cells"):
         guess(textbook("honeycomb", density=0.3))
     with pytest.raises(UnsupportedError, match="no guesser of the kind"):
