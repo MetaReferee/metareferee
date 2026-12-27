@@ -375,6 +375,15 @@ A set of cells is public, with pictures and official curves. The program looks a
 
 Everybody can calculate the answers, so they are no secret. A method must not be trained with these cells or with similar ones. [datasets/mr_2d](../datasets/mr_2d) shows how similar cells are kept together.
 
+### Our own fast guesser
+
+The command `metareferee guess` expects the curve of a square plane cell in a moment. It helps to search, and it never gives a score. Its [own page](../training/fast_guesser) tells how good it is. These are the ideas behind it:
+
+- **Mechanics first.** Before the network looks at a cell, a quick calculation finds its stiffness, the stress in its walls and the stress at which they buckle. These laws hold for every shape, so they help with cells that differ from all examples.
+- **Learning from cheap and from good examples.** One good example costs GOODCOST of computing, and a rough one ROUGHCOST. So the network learns from MANY rough examples and from FEW good ones at the same time. One input tells it which kind it sees. In the finished guesser, this input always says "good".
+- **Correcting instead of guessing.** The second level first crushes the cell very roughly. The network then only has to learn how such a curve must be changed.
+- **Knowing its own doubts.** Five networks each leave out another fifth of the examples. Their errors on these cells show honestly how good they are, and a tiny extra network learns from them which kinds of cells are difficult. In the end, the width of the ranges is set so that nine in ten complete curves of the tuning cells lie inside.
+
 ## 16. Measurements
 
 ### Distance between two curves
