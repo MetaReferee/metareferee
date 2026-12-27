@@ -11,7 +11,7 @@ A strut lattice looks like a tiny scaffold: round struts meet at joints, and one
 
 **Version 0.1 has a known error. A new version will follow.** In our quick test, two struts of the same joint sometimes pushed each other too early. The mesh decided whether they did, so the error looks like noise in the curves. We repeated 47 random lattices of this data set with a better rule. The curve of a typical lattice changes by 2%, one in ten changes by more than 12%, and the largest change is 22%. The energy was up to 20% too high. The stiffness, the struts and the split are right. [ERRORS.md](../../project/ERRORS.md) explains what went wrong.
 
-**Please also read this.** The curves come from a quick test that treats each strut as a chain of beams. [Our study](../../studies/strut_joints) compared such curves with a much finer calculation: they are wrong by 6% to 25%. This is good enough to train a program and to look for promising lattices. It is not good enough to decide between two lattices that are close to each other.
+**Please also read this.** The curves come from a quick test that treats each strut as a chain of beams. [Our study](../../studies/strut_joints) compared such curves with a much finer calculation: for nine well-known lattices, they are wrong by 5% to 23%. This is good enough to train a program and to look for promising lattices. It is not good enough to decide between two lattices that are close to each other.
 
 ## The files
 

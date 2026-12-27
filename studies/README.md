@@ -19,7 +19,7 @@ Each folder answers one question. It holds a page with the answer, the program a
 | [Do the two crushing engines agree when everything is included?](engine_comparison) | Outdated, replaced by the study of 20 plane cells |
 | [Do three separate programs give the same crushing curves?](crushing_comparison) | Within 0.1% to 2.7% for four cells |
 | [How far is the quick test for lattices of struts from a much finer calculation?](random_struts/PLAN.md) | Planned on 27 December 2026 with 48 random lattices. The calculations are running. |
-| [How well can beams describe a lattice of struts when it is crushed?](strut_joints) | Well enough for a quick look: the curves lie 6% to 25% from a much finer calculation. Struts shorter than four diameters must not be treated as beams. |
+| [How well can beams describe a lattice of struts when it is crushed?](strut_joints) | Better than we thought. With the present rules, the curves lie 5% to 23% from a much finer calculation. With three better rules for the joints, it is 1% to 7% for eight of nine lattices. Struts shorter than four diameters must not be treated as beams. |
 | [How many cubes does the stiffness calculation need?](stiffness_resolution) | With 10 across the thinnest strut, the error stays below about 5% |
 
 None of these studies replaces a test with a real print.

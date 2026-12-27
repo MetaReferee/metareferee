@@ -1,0 +1,73 @@
+lattice,density,length_over_diameter,bricks_across_strut,compared_until,rules,beams,curve_error,energy
+body-centred,0.05,9.03,9.0,0.4,recipe 0.4,6,0.0489,0.958
+body-centred,0.05,9.03,9.0,0.4,recipe 0.4,9,0.0473,0.96
+body-centred,0.05,9.03,9.0,0.4,contact,6,0.0489,0.958
+body-centred,0.05,9.03,9.0,0.4,contact,9,0.0473,0.96
+body-centred,0.05,9.03,9.0,0.4,contact and fold,6,0.0104,0.989
+body-centred,0.05,9.03,9.0,0.4,contact and fold,9,0.0094,0.991
+body-centred,0.05,9.03,9.0,0.4,all three,6,0.0105,0.989
+body-centred,0.05,9.03,9.0,0.4,all three,9,0.0095,0.991
+body-centred,0.1,6.39,9.0,0.4,recipe 0.4,6,0.0774,0.931
+body-centred,0.1,6.39,9.0,0.4,recipe 0.4,9,0.0767,0.932
+body-centred,0.1,6.39,9.0,0.4,contact,6,0.0774,0.931
+body-centred,0.1,6.39,9.0,0.4,contact,9,0.0767,0.932
+body-centred,0.1,6.39,9.0,0.4,contact and fold,6,0.011,1.004
+body-centred,0.1,6.39,9.0,0.4,contact and fold,9,0.0103,1.003
+body-centred,0.1,6.39,9.0,0.4,all three,6,0.0108,1.003
+body-centred,0.1,6.39,9.0,0.4,all three,9,0.01,1.003
+body-centred,0.2,4.52,9.0,0.4,recipe 0.4,6,0.1108,0.904
+body-centred,0.2,4.52,9.0,0.4,recipe 0.4,9,0.1416,0.872
+body-centred,0.2,4.52,9.0,0.4,contact,6,0.1394,0.873
+body-centred,0.2,4.52,9.0,0.4,contact,9,0.1416,0.872
+body-centred,0.2,4.52,9.0,0.4,contact and fold,6,0.0194,1.014
+body-centred,0.2,4.52,9.0,0.4,contact and fold,9,0.0193,1.009
+body-centred,0.2,4.52,9.0,0.4,all three,6,0.0185,1.013
+body-centred,0.2,4.52,9.0,0.4,all three,9,0.0187,1.008
+kelvin,0.05,4.08,9.0,0.4,recipe 0.4,6,0.0462,0.977
+kelvin,0.05,4.08,9.0,0.4,recipe 0.4,9,0.0506,0.973
+kelvin,0.05,4.08,9.0,0.4,contact,6,0.0497,0.974
+kelvin,0.05,4.08,9.0,0.4,contact,9,0.0686,0.961
+kelvin,0.05,4.08,9.0,0.4,contact and fold,6,0.0619,1.056
+kelvin,0.05,4.08,9.0,0.4,contact and fold,9,0.0492,1.043
+kelvin,0.05,4.08,9.0,0.4,all three,6,0.06,1.055
+kelvin,0.05,4.08,9.0,0.4,all three,9,0.0485,1.042
+octet,0.05,11.54,6.0,0.4,recipe 0.4,6,0.0726,0.936
+octet,0.05,11.54,6.0,0.4,recipe 0.4,9,0.073,0.973
+octet,0.05,11.54,6.0,0.4,contact,6,0.0726,0.936
+octet,0.05,11.54,6.0,0.4,contact,9,0.0675,0.939
+octet,0.05,11.54,6.0,0.4,contact and fold,6,0.0918,0.969
+octet,0.05,11.54,6.0,0.4,contact and fold,9,0.0521,0.987
+octet,0.05,11.54,6.0,0.4,all three,6,0.0836,0.954
+octet,0.05,11.54,6.0,0.4,all three,9,0.0419,0.97
+octet,0.1,8.16,9.0,0.385,recipe 0.4,6,0.0487,0.964
+octet,0.1,8.16,9.0,0.385,recipe 0.4,9,0.1124,1.037
+octet,0.1,8.16,9.0,0.385,contact,6,0.0607,0.957
+octet,0.1,8.16,9.0,0.385,contact,9,0.0532,0.963
+octet,0.1,8.16,9.0,0.385,contact and fold,6,0.0858,1.02
+octet,0.1,8.16,9.0,0.385,contact and fold,9,0.053,1.036
+octet,0.1,8.16,9.0,0.385,all three,6,0.0383,1.001
+octet,0.1,8.16,9.0,0.385,all three,9,0.0177,0.995
+octet,0.2,5.77,9.0,0.4,recipe 0.4,6,0.1728,1.089
+octet,0.2,5.77,9.0,0.4,recipe 0.4,9,0.0767,1.059
+octet,0.2,5.77,9.0,0.4,contact,6,0.0588,0.966
+octet,0.2,5.77,9.0,0.4,contact,9,0.0677,0.959
+octet,0.2,5.77,9.0,0.4,contact and fold,6,0.0704,1.056
+octet,0.2,5.77,9.0,0.4,contact and fold,9,0.0567,1.032
+octet,0.2,5.77,9.0,0.4,all three,6,0.0406,0.975
+octet,0.2,5.77,9.0,0.4,all three,9,0.0702,0.946
+simple-cubic,0.05,6.86,9.0,0.4,recipe 0.4,6,0.2628,0.765
+simple-cubic,0.05,6.86,9.0,0.4,recipe 0.4,9,0.2284,0.787
+simple-cubic,0.05,6.86,9.0,0.4,contact,6,0.2472,0.769
+simple-cubic,0.05,6.86,9.0,0.4,contact,9,0.2284,0.787
+simple-cubic,0.05,6.86,9.0,0.4,contact and fold,6,0.2086,0.807
+simple-cubic,0.05,6.86,9.0,0.4,contact and fold,9,0.1932,0.824
+simple-cubic,0.05,6.86,9.0,0.4,all three,6,0.2083,0.807
+simple-cubic,0.05,6.86,9.0,0.4,all three,9,0.1937,0.824
+simple-cubic,0.1,4.85,9.0,0.4,recipe 0.4,6,0.365,1.325
+simple-cubic,0.1,4.85,9.0,0.4,recipe 0.4,9,0.1295,1.028
+simple-cubic,0.1,4.85,9.0,0.4,contact,6,0.2515,0.79
+simple-cubic,0.1,4.85,9.0,0.4,contact,9,0.1974,0.831
+simple-cubic,0.1,4.85,9.0,0.4,contact and fold,6,0.1423,0.894
+simple-cubic,0.1,4.85,9.0,0.4,contact and fold,9,0.0402,0.971
+simple-cubic,0.1,4.85,9.0,0.4,all three,6,0.1423,0.894
+simple-cubic,0.1,4.85,9.0,0.4,all three,9,0.0403,0.971

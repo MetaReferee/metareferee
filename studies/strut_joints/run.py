@@ -5,6 +5,7 @@
     python run.py crush --lattice honeycomb --density 0.1       beams against small elements in a whole crushing test
     python run.py space --lattice octet --density 0.1           beams against small bricks for a lattice in space
     python run.py report out --lines saved.txt                  makes the tables from the printed lines
+    python run.py rules out                                     beams with other rules against the bricks in this table
 
 Each run prints one line that begins with RESULT. README.md explains the question and the answer.
 """
@@ -159,6 +160,61 @@ def space(a: argparse.Namespace) -> None:
         }), flush=True)  # fmt: skip
 
 
+RULES: dict[str, dict] = {
+    "recipe 0.4": {},
+    "contact": {"corner": 0.5},
+    "contact and fold": {"corner": 0.5, "root": 0.7, "fold": 1.75},
+    "all three": {"corner": 0.5, "root": 0.7, "fold": 1.75, "twist": True},
+}
+"""The better rules one after the other: when struts of a joint touch, where they fold, and how twisted ones yield."""
+
+
+def rules(a: argparse.Namespace) -> None:
+    """Beams with several rules against the finest bricks of each lattice. This takes some minutes."""
+    out, fine, solid = pathlib.Path(a.out), {}, Material.load("house-plastic-1")
+    with (out / "space_curves.csv").open(newline="", encoding="utf-8") as f:
+        for row in list(csv.reader(f))[1:]:
+            if "bricks" in row[2]:
+                across, y = float(row[2].split()[0]), np.array([float(v) for v in row[3:] if v])
+                key = row[0], float(row[1])
+                if key not in fine or (across > fine[key][0] and len(y) > 0.6 * len(fine[key][1])):
+                    fine[key] = across, y
+    table, curves = [], []
+    for (lattice, density), (across, y) in sorted(fine.items()):
+        design = textbook(lattice, density=density, cell_mm=1.0)
+        if slender(design) < 4:  # the recipe refuses such short struts
+            continue
+        for name, options in RULES.items():
+            for along in (6, 9):
+                r = get_engine("strut-crush").run(design, Recipe.load("crush-struts-3d"), solid, cells=[1, 1, 1],
+                                                  strain=0.42, along=along, **options)  # fmt: skip
+                n, whole = len(y), r.outcome == "completed"
+                z = (
+                    np.interp(STRAIN, r.history["strain"], r.history["stress_MPa"])
+                    if whole
+                    else np.full(len(STRAIN), np.nan)
+                )
+                table.append({
+                    "lattice": lattice, "density": density, "length_over_diameter": round(slender(design), 2),
+                    "bricks_across_strut": across, "compared_until": float(STRAIN[n - 1]), "rules": name,
+                    "beams": along,
+                    "curve_error": round(float(curve_error(z[:n], y)), 4) if whole else "",
+                    "energy": round(float(np.trapezoid(z[:n]) / np.trapezoid(y)), 3) if whole else "",
+                })  # fmt: skip
+                curves.append([lattice, density, f"{name}, {along} beams", *z.round(5)])
+        print(
+            lattice, density, " ".join(f"{r['rules']} {r['beams']}: {r['curve_error']}" for r in table[-8:]), flush=True
+        )
+    with (out / "rules.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, list(table[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(table)
+    with (out / "rules_curves.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["lattice", "density", "method", *(f"{x:.3f}" for x in STRAIN)])
+        w.writerows(curves)
+
+
 def report(a: argparse.Namespace) -> None:
     rows = [json.loads(t[7:]) for t in pathlib.Path(a.lines).read_text().splitlines() if t.startswith("RESULT ")]
     out = pathlib.Path(a.out)
@@ -247,6 +303,9 @@ def main() -> None:
     c.add_argument("out")
     c.add_argument("--lines", required=True)
     c.set_defaults(act=report)
+    c = sub.add_parser("rules")
+    c.add_argument("out")
+    c.set_defaults(act=rules)
     c = sub.add_parser("space")
     c.add_argument("--lattice", required=True)
     c.add_argument("--density", type=float, required=True)
