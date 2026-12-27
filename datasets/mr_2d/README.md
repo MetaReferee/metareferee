@@ -27,7 +27,7 @@ import numpy as np
 
 data = np.load("datasets/mr_2d/house-plastic-1.npz", allow_pickle=False)
 cell = np.unpackbits(data["picture"][0]).reshape(96, 96).astype(bool)  # True is solid
-strain, stress = data["strain"], data["stress_MPa"][0]                 # not-a-number behind the end of a test
+strain, stress = data["strain"], data["stress_MPa"][0]  # not-a-number behind the end of a test
 print(data["family"][0], data["number"][0], cell.mean())
 ```
 

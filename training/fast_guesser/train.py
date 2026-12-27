@@ -239,6 +239,9 @@ def main() -> None:
     p.add_argument("--without")
     p.add_argument("--few", action="store_true", help="do not use the additional cells that only have a rough test")
     p.add_argument("--blind", action="append", default=[], choices=("picture", "shape", "load"))
+    p.add_argument(
+        "--keep", type=pathlib.Path, help="also write the guess for each tuning and test cell into this file"
+    )
     a = p.parse_args()
     began = time.time()
 
@@ -329,11 +332,13 @@ def main() -> None:
     typical = np.sqrt((off**2).mean(0))
     hard = learn_difficulty(x[np.concatenate(unseen)], needed_width(off, typical))
 
-    rows = {}
+    rows, kept = {}, {}
     for part in ("tune", "test"):
         chosen = np.flatnonzero((side == part) & keep)
         each = guess(chosen)
         e = errors(np.exp(each.mean(0)) - FLOOR, real[chosen])
+        kept |= {f"{part}_family": family[chosen], f"{part}_number": number[chosen], f"{part}_real": real[chosen],
+                 f"{part}_each": np.exp(each) - FLOOR, f"{part}_difficulty": difficulty(hard, x[chosen])}  # fmt: skip
         rows[part] = {
             "cells": len(chosen), "median_error": float(np.median(e)), "nine_in_ten_below": float(np.quantile(e, 0.9)),
             "by_family": {n: float(np.median(e[family[chosen] == n])) for n in sorted(set(family.tolist()))},
@@ -372,6 +377,8 @@ def main() -> None:
         size=size, basis=basis, typical=typical, names=np.array([*SHAPE, *LOAD]), **check, **model,
         **{f"hard.{k}": v.astype(np.float32) for k, v in hard["weights"].items()},
     )  # fmt: skip
+    if a.keep:
+        np.savez_compressed(a.keep, strain=GRID, **kept)
     print("TRAINED " + json.dumps(about), flush=True)
 
 

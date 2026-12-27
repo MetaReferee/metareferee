@@ -42,3 +42,25 @@ The program [verification/third_solver.py](../../verification/third_solver.py) c
 | `C3D8`, the simplest one | Too stiff when a thin wall bends and yields. In one random cell, its stress was up to 24% too high. |
 | `C3D8I`, a simple brick that can bend | Right at the beginning. When the solid is squeezed a lot, it gives way too early: in a square lattice, the stress fell to almost half of the right value. |
 | `C3D20R`, with a node in the middle of each side | In the same square lattice, it agrees with our own engine within 1% up to 18% strain. Our files ask for this one. |
+
+With these bricks, we compared 13 cases of hard plastic. The curves are 0.2% to 3.6% apart, measured with the [curve error](../design.md#16-measurements). In most cases, our own engine is slightly stiffer.
+
+| Cell | Block | Compared until this strain | Distance between the curves | Highest stress, CalculiX and own engine |
+| --- | --- | --- | --- | --- |
+| Honeycomb, 30% solid | 1 × 1 | 23.5% | 0.4% | 4.31 and 4.33 MPa |
+| Random cell 101 | 1 × 1 | 15.9% | 0.9% | 22.5 and 22.5 MPa |
+| Random cell 102 | 1 × 1 | 7.5% | 0.4% | 16.6 and 16.8 MPa |
+| Random cell 103 | 1 × 1 | 5.7% | 1.3% | 7.04 and 7.02 MPa |
+| Random cell 105 | 1 × 1 | 10.2% | 2.0% | 24.4 and 25.2 MPa |
+| Random cell 106 | 1 × 1 | 9.1% | 2.6% | 10.6 and 10.8 MPa |
+| Re-entrant honeycomb, 30% solid | 1 × 1 | 25.0% | 2.1% | 1.87 and 1.9 MPa |
+| Square lattice, 30% solid | 1 × 1 | 18.1% | 0.2% | 10.7 and 10.8 MPa |
+| Triangular lattice, 30% solid | 1 × 1 | 25.0% | 3.3% | 5.17 and 5.31 MPa |
+| Honeycomb, 30% solid | 2 × 2 | 25.0% | 0.6% | 4.45 and 4.47 MPa |
+| Random cell 101 | 2 × 2 | 11.3% | 0.4% | 18.1 and 18.3 MPa |
+| Re-entrant honeycomb, 15% solid | 2 × 2 | 20.0% | 3.6% | 0.218 and 0.225 MPa |
+| Square lattice, 30% solid | 2 × 2 | 25.0% | 0.6% | 6.48 and 6.39 MPa |
+
+A fourteenth case, random cell 108 as a block of 2 × 2 cells, was far off at first. Our own test was too fast for its slow, soft way to buckle. This finding led to a new rule: [a test that is too fast is repeated more slowly](../design.md#when-the-normal-speed-is-too-high). The case is being calculated again with this rule.
+
+The comparison ends when the first walls touch, because the file does not know that walls can touch each other. All curves are in [verification/third_solver_lines.txt](../../verification/third_solver_lines.txt).

@@ -9,6 +9,7 @@ Every claim in the texts of this project has a line here. If the evidence disapp
 | The way in which a lattice is written never changes the verdict | docs/design.md | `tests/test_checks.py::test_the_way_a_lattice_is_written_never_changes_the_verdict` |
 | No similar referee for crushing was found | docs/related_work.md | Web search on 24 December 2026. A search cannot prove absence. |
 | With a lead below 5%, printing flaws change the order of two lattices in about one of five cases. With a lead above 10%, they hardly ever do. | README | [studies/imperfect_lattices](../studies/imperfect_lattices), 7,140 pairs of 120 lattices. The size of two of the three flaws is assumed. |
+| Before walls touch, the free solver CalculiX and our own engine agree within 3.6% in 13 cases | docs/guides/other-solvers.md | `verification/third_solver_lines.txt`, made with `verification/third_solver.py` |
 | The beam method agrees with a published catalogue within 1% for 95 in 100 trusses | studies/README.md | [studies/truss_catalogue](../studies/truss_catalogue), 17,204 trusses |
 | The stated uncertainty of the stiffness covers the real error | docs/design.md | [studies/stiffness_resolution](../studies/stiffness_resolution), 48 lattices |
 | Two separate crushing engines differ by 1.4% in a typical cell of hard plastic, and by 20% in one of 20 cells | studies/README.md | [studies/plane_calibration](../studies/plane_calibration), 20 plane cells. One of them has a result only with the finer mesh. |

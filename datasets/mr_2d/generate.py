@@ -51,6 +51,16 @@ def unpack(text: str) -> np.ndarray:
     return np.frombuffer(zlib.decompress(base64.b85decode(text)), "<f4")
 
 
+def damaged(row: dict) -> bool:
+    """Whether a packed list of a printed line is broken. GitHub puts stars where a log seems to hold a password."""
+    try:
+        for name in ("stress_MPa", "side_strain", "numbers", "pixels"):
+            zlib.decompress(base64.b85decode(row.get(name, "")) or zlib.compress(b""))
+    except (ValueError, zlib.error):
+        return True
+    return False
+
+
 def shorter(a: np.ndarray, bits: int = 13) -> np.ndarray:
     """The same numbers, rounded to about four digits, so that the file becomes smaller."""
     share, power = np.frexp(a.astype(float))
@@ -156,6 +166,9 @@ def collect(a: argparse.Namespace) -> None:
     for line in pathlib.Path(a.lines).read_text().splitlines():
         if line.startswith("RESULT "):
             r = json.loads(line[7:])
+            if damaged(r):
+                print(f"  {r['family']} {r['number']}: this line is damaged; calculate the cell again")
+                continue
             r.setdefault("kind", "fine" if r.get("fine") else "coarse")  # the first runs had no third kind
             key = r["material"], r["kind"], r["family"], r["number"]
             if key not in rows or r["engine"] >= rows[key]["engine"]:  # a cell that was calculated again

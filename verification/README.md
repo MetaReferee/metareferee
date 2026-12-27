@@ -10,6 +10,8 @@ A referee must be right, so its engines are compared with numbers that were foun
 | `reference_values.json` | The same values with their allowed differences, for use by other programs |
 | `compare_truss_catalogue.py` | Compares the beam method with 17,000 published trusses. See [the study](../studies/truss_catalogue). |
 | `crushing_trial/` | The small C program of the first trial, with its curves |
+| `third_solver.py` | Lets the free solver CalculiX calculate the beginning of the crushing test. [The guide](../docs/guides/other-solvers.md#what-we-found-with-calculix) shows the results. |
+| `third_solver_lines.txt` | The curves of this comparison |
 
 ```bash
 python verification/reference_checks.py            # a few seconds
