@@ -55,7 +55,7 @@ The work of Stage 2 itself:
 | Which settings are safe? (S3) | Part of it: 20 designs, three meshes, two speeds, and different contact settings | [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) |
 | How much do the rules matter? (S8) | Done with 20 designs | [rules_matter](../studies/rules_matter) |
 | A public table with a simple baseline and one published method | The pages and the programs are ready, but the table is still empty. The baselines need the data set. A published method needs the approval of the owner and a reply period of 30 days. | [website/](../website), [submissions/](../submissions) |
-| Three tutorials and a version in 200 lines | Done, there are ten guides | [docs/guides](../docs/guides), [referee_in_200_lines.py](../examples/referee_in_200_lines.py) |
+| Three tutorials and a version in 200 lines | Done, there are twelve guides | [docs/guides](../docs/guides), [referee_in_200_lines.py](../examples/referee_in_200_lines.py) |
 | **Gate:** both engines agree on the 60 designs | **Met in the second round**, with no design to spare. Both rounds are published. | [two_engines_three_materials](../studies/two_engines_three_materials) |
 | **Gate:** a new user gets a first score within ten minutes | The commands take about a minute on a clean computer. No new user has tried it yet. | [first-score.md](../docs/guides/first-score.md) |
 

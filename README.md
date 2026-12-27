@@ -137,6 +137,7 @@ Below this part, the card lists how certain the result is, all checks, all calcu
 | [Let an AI assistant ask the referee](docs/guides/ask-with-an-assistant.md) | People who design with an AI assistant |
 | [Repeat a test in your own solver](docs/guides/other-solvers.md) | People who use Abaqus, LS-DYNA or CalculiX |
 | [Connect another solver](docs/guides/add-a-solver.md) | People who write simulation programs |
+| [Add a new kind of test](docs/guides/add-a-track.md) | People who miss a question that the referee should answer |
 | [Check a paper on lattices: nine questions](docs/guides/for-reviewers.md) | People who review papers or choose a lattice for a product |
 | [A referee in 200 lines](examples/referee_in_200_lines.py) | People who want to see the idea without the package |
 | [Make an animation of a crushing test](examples/crushing_film.py) | People who want to show how a cell folds |
