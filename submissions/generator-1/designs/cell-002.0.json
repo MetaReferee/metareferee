@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "drawn cell for cell-002",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "diffusion model",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNrNk8sRhCAMhnU4eLQESrGELUlKoxRLcG8cWLL5QxB8zLpHM+PwqZDXHyiM9DyLDa822MLOeFO467pet0bmbiYKEz/gCcf4AfO6jMq8+oHfG/ZgrEbZ/OBydshc/PtR49ocN2oOyCcpxznnjDzFvLjMtph1k+FNjzQR4SOlkiSLWiDJUPuPgkr/IY72PGGj9lnY5X5GHALyXrC0iv8zTzHzDA5nxjqtNxwr23j4HirPDVOJm3bcU8lN6rpk8wfv/ah/Soe4Tb1tbld17WoM9yz9CWdGnK3n4FYLqqx6qXau0dTrndp053lxfZ0H3KOkM7MMGKIXxugL0WF8Lw=="
+ }
+}

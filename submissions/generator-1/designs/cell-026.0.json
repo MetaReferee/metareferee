@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "drawn cell for cell-026",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "diffusion model",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNpNk82N5SAQhEEcfHQIhEJoMJoAJiWvNhFWmwDSHMYH5Jquauz33uH5E276p7oMYIZ6hBDQ8eJv4yuAXMHfw3NHq824AGN78ZFwgJyBliwZebeEEWPxaYmdN3Ql8/NDCYI4PJwvT0YuUy/FTGMJyEkcxTuG3noGnluBxgNxtiqJ863QnfPpfLIgfIpL00oBjuxs1/AX+M+eN4mBTxbLwhlZwEU6Iwt4yBGMk26C79V+ZdGCxqqZ97IJaM+duU0I2DOx5mblrKfo9X801d3LXByh2eK9mU7uLmBj6NB8l+Q61zbI/j/eTvoTmVz7JW94y+aKqgkpZx6hIM7/mE4cjc/FtITxvrjOxWabcq0Nb9ATTLBDDtCIFmictCYLsCu71lSmUoHzllMiSId63sqbb8fNEPt28IcNc9kXrHl33ddcGzfe5nKCeMfy0thmuvmwudw5Vtu4SMA6yC5m7dQnKcY5iOk/Lv/yjVFPapEX2/2IxRaXH0bEi/Mb4+Htjd2UXVzEQ4zFEX71rNROmtoyxMU15RfbqoTI5A/d8yWZmUv3xmnEoi/CjVjFjdzJCY19NedDalZZ9ChUcPEv2g4yow=="
+ }
+}

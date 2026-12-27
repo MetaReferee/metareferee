@@ -22,5 +22,5 @@ Updated on 27 December 2026.
 - The check for the thinnest wall can miss a neck that is shorter than about four pixels.
 - The plane engine is slow without a graphics card, and it has never been tried on one. A complete crushing test of a plastic cell takes from ten minutes to four hours on one processor core, and rubber or steel can take longer.
 - The solids are laws from data sheets and papers. They leave out the speed of the test, the layers of a print, and damage.
-- The fast guesser is only reliable for kinds of cells that it knows. For a kind that was left out of its training, the quick level was wrong by up to 28%, and only half of the curves lay in its stated range.
+- The fast guesser is only reliable for kinds of cells that it knows. For a kind that was left out of its training, the quick level was typically wrong by 14% to 41%, and only half to three quarters of the curves lay in its stated range.
 - One author wrote the code and the tests, with an AI model.

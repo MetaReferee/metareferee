@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "random cell for wish-09",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "random search",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNq9081txiAMBmAjDhwZgVEYjYyWTZoR6I1KCNd/BPSln9RemkPySHEswG8AcoWIdF0AkCoU9kmOzTMRxFTygYMdesERsLO5ogHW6ZO70eWQa+N05Q5skNZBXbjdNJf6rjXHZuk8lp16LNt9f/u0ditb53fOvHfflm2F+VpOD1c1P3TX+vjB8lm8lpO5L/tXy0LsIMzujWXDsqFXUz+0NWA/nE4WEo0noL6gCY4ko6MSu+irPD14mPcLisQnPSslhiKBB5WdkiTKhi8o7eT7yFmwKPEknKTGppI0bbJNpwnTSaS6HH/h8Fe3/3bYHPX/EafNZSzrhB6m47vzGrbTi6Pczl3yKi5tGa80/zRP02rmgMftiLpQdh4Qhrl0zR/Z0ficTdPThKcDL4YXR06SvZP7HXmYC16l689Eu/jCCt+gdkjm"
+ }
+}

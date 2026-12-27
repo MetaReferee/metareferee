@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "random cell for wish-10",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "random search",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNqVk7uRxCAMhmEINqQESqE0rrOjg2vB2abejIAxpweStYN9DwLPN5It/dKPq4Mz+FTDG3L5gXtQbk65OeCdGNB55vF3bsq/PfeF+1mt/JePk/PKm3I0PLeRB4aZ06ANCifgndnj9hozhkktvQAHq2ENOpY/DFfqpTYEpk9kNqclaPaYH8JXlcMao9pBcMfBTMvVeFI137Fq2xmm6VZRFM8naxg4G566IdacDAx3wGubN+5eW1ouF7yxpwsf7F2RBHgXJZGHLKGSj3EOntCFmSDmNfSIPPfwRU6lC6fuuJGqrDaXHjQBNzOLMSAgyLowJwn+1ei8uJhx5GFYEnyfb/5oa/44oojF8Zk9KcPEFqZKeD6lstxRqjDMuHYl/oK/AZj/l50="
+ }
+}

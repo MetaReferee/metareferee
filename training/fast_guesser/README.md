@@ -61,13 +61,13 @@ A network is a long chain of simple calculations whose numbers were set by examp
 | What we asked for | `instant` | `rough` |
 | --- | --- | --- |
 | The typical error is at most 8% for families that the network knows | **Yes.** 7.9% | **Yes.** 5.1% |
-| It is at most 15% for a family that the network has never seen | **No.** At worst 28% (re-entrant, 3 of 5 families are done) | **Yes.** At worst 15% (re-entrant, 4 of 5 families are done) |
+| It is at most 15% for a family that the network has never seen | **No.** At worst 41% (symmetric) | **Yes.** At worst 15% (re-entrant) |
 | 87% to 93% of all complete curves lie inside the stated range | **No.** 94% | **No.** 96% |
 <!-- end -->
 
 The answers have three consequences.
 
-- **Do not trust the instant level for a new kind of cell.** Its small errors only hold for cells that resemble the cells of the training. For a family that it has never seen, the errors are two to three times as large, and many curves then leave the stated range (see the last table under [Experiments](#experiments)). The rough level is much safer there, because it has seen a real crushing test of the cell, even if it was a very rough one.
+- **Do not trust the instant level for a new kind of cell.** Its small errors only hold for cells that resemble the cells of the training. For a family that it has never seen, the errors are two to three times as large (at worst 41%), and many curves then leave the stated range (see the last table under [Experiments](#experiments)). The rough level is much safer there, because it has seen a real crushing test of the cell, even if it was a very rough one.
 - **The stated ranges are a little too wide.** More curves lie inside than we promise. This is the safe side, but it is not exact. Part of the difference can be chance: with 160 cells, the share can easily be two or three points higher or lower.
 - **The guesser remains experimental,** like the crushing tests from which it has learned.
 
@@ -96,27 +96,28 @@ We trained the networks again and again with one change at a time. All numbers a
 | --- | --- | --- |
 | 10% | 10% | 6.1% |
 | 25% | 9.0% | 5.6% |
-| 50% | 8.9% | – |
-| 100% | – | – |
+| 50% | 8.9% | 5.2% |
+| 100% | 9.0% | 5.1% |
 
 | What is changed | `instant` | `rough` |
 | --- | --- | --- |
-| Nothing | – | – |
-| The network does not see the picture | – | – |
+| Nothing | 9.0% | 5.1% |
+| The network does not see the picture | 12% | 5.0% |
 | It does not see the numbers for the shape | 9.2% | 5.0% |
 | It does not see the stiffness, the stress and the buckling | 9.4% | 5.1% |
-| The answers are mixed up | 55% | – |
+| The answers are mixed up | 55% | 54% |
 
 | Family that is left out of the training | `instant` | `rough` |
 | --- | --- | --- |
 | honeycomb | 14%, 76% inside the range | 5.6%, 94% inside the range |
 | re-entrant | 28%, 52% inside the range | 15%, 82% inside the range |
-| noise | – | 6.4%, 87% inside the range |
-| symmetric | – | – |
+| noise | 27%, 72% inside the range | 6.4%, 87% inside the range |
+| symmetric | 41%, 57% inside the range | 7.5%, 91% inside the range |
 | voronoi | 14%, 75% inside the range | 4.4%, 98% inside the range |
 <!-- end -->
 
-- **More data helps slowly.** With ten times as many cells, the error becomes only a little smaller.
+- **More cells of the same kinds hardly help any more.** From a quarter of the training cells on, the error of the quick level stays at about 9%. The last table suggests that more *kinds* of cells would help more.
+- **The picture matters, and the quick numbers hardly do.** Without the picture, the error of the quick level rises from 9% to 12%. Without some of the numbers, it stays nearly the same. At the rough level, none of this makes a difference, because the rough crushing test already tells nearly everything.
 - **The test can fail.** In the row "The answers are mixed up", every training cell got the curve of another cell. A network cannot learn anything about shapes from such data, and indeed the errors become huge. If this row had shown small errors, our test would be worthless.
 - **A new family is hard.** In the last table, the networks had never seen a single cell of the family for which the number is given. The second number says how many of its curves lay completely inside the stated range. We promise 90%, and for a new family this promise does not hold.
 

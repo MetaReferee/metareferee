@@ -1,0 +1,56 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "square, 17.8% solid",
+ "kind": "struts",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "textbook",
+  "version": "1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "nodes_fraction": [
+  [
+   0.0,
+   0.0
+  ]
+ ],
+ "struts": [
+  {
+   "from": 0,
+   "to": 0,
+   "shift": [
+    1,
+    0
+   ],
+   "radius_mm": 0.46642059222276905
+  },
+  {
+   "from": 0,
+   "to": 0,
+   "shift": [
+    0,
+    1
+   ],
+   "radius_mm": 0.46642059222276905
+  }
+ ]
+}

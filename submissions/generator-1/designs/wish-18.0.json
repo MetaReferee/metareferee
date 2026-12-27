@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "drawn cell for wish-18",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "diffusion model",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC0-1.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNp11M3NgzAMBmBHHHJkBEZhtDBapC7Ct0FuHwcUF/s1TmhapEqPggv+a4mIVt6uD+mV1NtgZonL7mV04Cre3TM88Skuow93FEd4hg+4PD3BC3zCu3uFK5wlEe6dtSz4tBKlCHkcIi/X24nlG3ia+AjNHPBG9avzPzJkXL3Lh8MX72iSPimjSbFzmM3Sk+Au+u58N2nubEVrw1C6zQjTXB/G3dxFZm8Spvm0j8UahgmiSRFv/+XTx26jm0Yf7titjzl82laJ4P2rfW0H28rXZkn3uf6EHNrPRRuNNmCJUrWQK+lkWygLpaVPOmFYB8x/Wq6NHvW0vUnt3I8v+zFXLE2RneBFvU3tLjUfvl+ScGghzTt5PHKtC7dd01s2vWAh0ljxZibbdm1ssqbDm/v+n1nNb/CgCKs="
+ }
+}
