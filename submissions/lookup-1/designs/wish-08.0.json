@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "noise 338",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNqNlEGOwyAQBAdx8JEn+Cl+GpbykP0K+xPf9uojKyE6MMC6sWJpkRWVEoeB7ukRF0XXeopsg5MIBkMsUuMNYUFu7HGsQGMgbsBe0QDJA6GyBTKAQ8wuC3QdYsPgU1x5Bq9xcBSfS9nOpUbnVHlrnEud3Vf6AkqdAPwil41fwHcp42P58kefsJ4Gfe1uYhks7hDfd5aFOVxsn1guVmGwm8516/Zx56wvNk5V2c6xKt65OOKUjQpqVWIzflVOzRbl2OxSPiu7xkflpXH3Rbn7pdx9vPPwuvLogcJ2cJiZ35n++7T/dAY+G5+Z78J35LuzJpdWrOFNW9acvfjsF3t6ef2f3njqK+69p/7kHube5p6fsjBnhLPDmeKscQY5m3+Z5Sxzxjn7PBN4VvAMmWYLzZw3hZU9cw=="
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "noise 393",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNqllLGxxCAMRMUQEFICpVCa6eS34lIogZCbYdAXIJ3X8Sl6wfkkrXYhIteJUqFdbhBlZb/4Vp5El3JgIq7GxRlHvj034xqM0+J+OHOLPA5f3BNP45GNmefFfMY5vAfyvEuGKA+7IiPsquRuaburka/SdlenUKXtrkGhSatdk2In1qI0nHHJwxvfeQbjevGf8Yd/qmTQeUTjltvTK9ZnnlCeOd2ScGsyjrRLtyOufCzanmPIAqI536phcaqhLC/6qs553VRvkdat9UZx+UFvFxbrff1i9cDLM8D4G/wW/xN74QwwG86Mu+COuPujCWqFGqK2qDne4qcCb6Bn0EvoMfQeehK9ih5Gb6PnMQuYkXd2MFOvrGEGMZuYWcwyZhyzj28CvhX4huDb8vXMP/A/aiU="
+ }
+}

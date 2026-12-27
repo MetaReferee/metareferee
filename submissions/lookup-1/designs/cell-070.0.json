@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "noise 53",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNqNlM2NxCAMhY045JgSUgqlBWkbYzuhBI4cUDLYL8hP2p3R+GA+zRDb+C+LpHvKEAnFOVaRU/kS2ZrzPvk2mTwkgLOkSyK4zLuyg9u8W+9Htvuj/P7YccK2uUvwqT+NhLjsOJy7chc5/uMZqwbSd+f2jjW6+WY7onMJzlmcLaqZr2gRpsXDvIO7WQbDSxZNWDML4Gr/govpvLSok6VP8KU6gYfqA9xV7+CmeoOdqhwRQ1EOyI+aV9M5wLw6qBvMK8/sPZw082PxdTqjBn+Z7/i3bJN9UQwcG8fMb+E38ts5J5wryiHnlnPOteAace24plxr7gHqDe4Z7iXusW96knv4U5+vWeAZ4dnhmeJZeys8szTLPOM8+7wTeFfwDuHdkmnnvACznXad"
+ }
+}

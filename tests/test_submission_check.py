@@ -74,6 +74,25 @@ def test_a_bad_name_and_a_broken_design(folders):
     assert "must lie inside" in tool.examine(*folders)["new"][0]
 
 
+def test_predicted_curves_are_examined(folders):
+    """Track P: a folder with curves instead of designs. The check does not print the score."""
+    good = json.loads((ROOT / "submissions/average-2d-dev/predictions.json").read_text())
+    new = folders[0] / "submissions/new"
+    shutil.rmtree(new)
+    new.mkdir()
+
+    def said(data):
+        (new / "predictions.json").write_text(json.dumps(data))
+        return tool.examine(*folders)["new"]
+
+    assert said(good) == [] and "error" not in tool.text_of({"new": []})
+    first = next(iter(good["curves"]))
+    assert "without a curve: 1." in said(good | {"curves": {n: c for n, c in good["curves"].items() if n != first}})[0]
+    assert "41 ordinary numbers" in said(good | {"curves": good["curves"] | {first: {"stress_MPa": [0, 1, 2]}}})[0]
+    assert "does not belong" in said(good | {"curves": good["curves"] | {"cell-999": {"stress_MPa": [0] * 41}}})[0]
+    assert "no set of cells" in said(good | {"set": "../../secret"})[0]
+
+
 def test_a_long_list_is_cut():
     text = tool.text_of({"x": [f"problem {k}" for k in range(50)]})
     assert text.count("\n- ") == tool.SHOWN + 1 and "30 more" in text

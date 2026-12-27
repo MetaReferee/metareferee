@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "noise 371",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNrNVEEOhCAMrOHg0Sf4FJ+G/oyn+ASPHAhdBksYNjHZvdlDZ4KmpdNSWTVKsQqbJvAKXjM4YFJV8AK7g5N6FJbiTpG5wLXCieAo+uISwqhmhR2HvsnyfPrGkwtb43HaUYb6XlfeOk/4GEQgQVy6Dpfr+oTiTDeFMz2zCWywQCqDGeENXOMBkQO4QxZpvGbBQflcs9w8/8zvOJUPMTuf2h32kbt25wBntVwj53+e4jzlHe72b12syVBL15C1Zc25F9wj7h31lHvNM8CzwTPDs8Qz9j17PJOvMHuz/Jb5jfPb553Au4J3yLBbSOcP50aPCQ=="
+ }
+}

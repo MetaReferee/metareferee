@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "noise 365",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNrtVLERwyAQk4+CkhEYhdGc0RjFI1Cm8Jkg/TmRdwiFojP/NtFL1LnWuwoLsSfiyESAePDJCTTubiwE2PDi7gCKKvdVCKy2S5UdSOqqLMSmrnLzoUqAHzhUGbxrN7gqL/KdHDcXXj9swU9iFbY3sQQfxBz8IKbgnbgF5+uB4KKIdwafX1g/OpXoFv9XvSl06MGllXjmofep75bQU+epobPOucQ6sqSSiKNIQuowzyaZoWFoFOjt5mea/6XlmrhWDw1d24fmPgufkc/OZ+qzdg+4Nx6ecS+Zx9x77kn3qnvYve2e9yxYRjw7ninPmmfQs+mZ9Sx7xi37fif4XeF3iN8t1e6cD3C3eSU="
+ }
+}

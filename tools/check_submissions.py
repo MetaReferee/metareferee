@@ -15,7 +15,7 @@ import pathlib
 import re
 import sys
 
-from metareferee import submission
+from metareferee import prediction, submission
 from metareferee.errors import RefereeError
 
 ALLOWED = {".json", ".npz", ".npy", ".csv", ".md", ".txt"}
@@ -59,6 +59,10 @@ def look(folder: pathlib.Path) -> list[str]:
     if problems:
         return problems
     try:
+        if (folder / "predictions.json").is_file():  # Track P: curves instead of designs
+            data = prediction.read_predictions(folder / "predictions.json")
+            empty = prediction.score(data, prediction.PredictionSet.load(data["set"]))["cells_without_prediction"]
+            return [f"Cells without a curve: {empty}. Each of them would count as an error of 1."] if empty else []
         return submission.check(submission.read_submission(folder))
     except RefereeError as problem:
         return [str(problem)]
@@ -83,7 +87,7 @@ def text_of(found: dict[str, list[str]]) -> str:
     for name, problems in found.items():
         out.append(f"## {name}\n")
         if not problems:
-            out.append("Everything looks right. The maintainers will now test the designs.\n")
+            out.append("Everything looks right. The maintainers will now calculate the score.\n")
             continue
         out += [f"- {p}" for p in problems[:SHOWN]]
         if len(problems) > SHOWN:

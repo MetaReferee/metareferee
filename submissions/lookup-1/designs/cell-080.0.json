@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "voronoi 741",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNp907uRxCAMAFAYB4QugVIoDbILt4RrxaW4g3NIwKBDP2APbgl2ngcsZEkLAMVX01aAtm62R6eTfDYWw3Z4RHw04644qy3AhSfRBqoZfibf5LT1QbZvvhZfW6+/uwgjsvno92yXr4iffG6c0VQ9E2Zj0O6Wqe+GJI7N1RfOgVbRLqid+JKu6YYX44cFdcaQL3nAkLr1WGxa5AeHASz7B9/RC6kMeuoeSVGZTTvLYal4mEsVW00Wm+ApDW6OlZDUqDD5YHOT48bpr7PpAzU7iM3W3KJQFvMfYrFf/c/uGmGOLLfXJZMpwzj7GYbhoE44Br0aMBxAqn3AVx8ZGZM6NbNOTYZpkrCGEXqX9ciL+0gj4dplOnYHZKfvWSihDw1U1HfhK38BqsDCmg=="
+ }
+}

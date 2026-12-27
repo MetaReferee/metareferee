@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "noise 868",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNq1lDESgzAMBOVx4ZIn8BSehp/GU/wESgoG5WQBuYEhkAJVmxns6M4niUjUknSQWlHHZuOkU6vFudG509G51aXXCZBFOkXNIgFneuMFd4wStFaWZsY1tQq+xdFak+C3rpX0jZrjRkNXZGNJ2Vu2poNJMS1VDCSaRheJnqDdxeMieOKmQBe8gi7nIa4szu5PrzmYD1bQLObPkVvjafUW3/bjmZNxOXM0Hn5zMM43bD3cMrTsDI1/MZ998F8Pen6i/cq3K5/5La7ei9+U3pozwNngzHCWOGPf7HEmOauc4VeGhGeQZpNnlmeZZ5xnn3fCYVfwDuHdsu+cD2OFHZM="
+ }
+}

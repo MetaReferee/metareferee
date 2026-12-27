@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "honeycomb 346",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNrtkjESg0AMA8NQUPIEnsLT4Gk8JU+gvILBiaVLssNAkR4KRnPnkyXZEVEe/qaI2Cp+w9gNm8Rh3ArPwp3wItxH1q3CQ76rpGPyTSbV0bibMkuHMOVTBLMol+/fJ751pV+ZwWyVWV1qx+z+UdJDYQflLRw1cCrXG9IoJxg1fEtO9qIGaqNmeKFHemcmzIoZMltmjln8ZsTZHWcKR9wB7ka5SOnen3t//tqfFzmmjyg="
+ }
+}

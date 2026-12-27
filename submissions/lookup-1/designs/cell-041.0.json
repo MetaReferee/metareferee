@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "re-entrant 303",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNrV0r0NgzAQhmEjF5Q3gkdhNDMaG7ACG3BSirhAXPB9GH99msSy0FtYwj+PmWmQa5qPs3ZG2yIa77Qimlqb6JO2v+3b8eq5avu5naLSWkWH1vO1wwl51N2O6K12QAdv329B+zkWdMASdPIl6OhL0CGf4Wn+Yvx+x6V3Kr396Oix3trdU71NtN/0jPYXUHQGkNr3Y8wkR0lOVfTIWUhOYTlCcvavEa1d0SUnkxwhOU2Ry5lIzshyjOQkkhNZjpGcRHKikZzMfv5ETiA5keQkY0UbKTpIUZMzkBzpcm4ic1P0AaEaFcs="
+ }
+}

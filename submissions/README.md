@@ -1,6 +1,13 @@
 # Submissions
 
-Each folder here holds the designs that one method proposes for a set of target curves. The guide [Submit a method](../docs/guides/submit-a-method.md) explains the files.
+Each folder here holds the answers of one method to one set of questions. There are two kinds:
+
+| Kind | The folder holds | Guide |
+| --- | --- | --- |
+| **Track T:** design a cell for a wanted curve | `submission.json` and the designs | [Submit a method](../docs/guides/submit-a-method.md) |
+| **Track P:** predict the curve of a cell | `predictions.json` | [Predict a curve](../docs/guides/predict-a-curve.md) |
+
+The first folders are our own [simple methods](../baselines/README.md), which every new method should beat.
 
 ## Two ways to submit
 

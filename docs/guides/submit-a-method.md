@@ -29,7 +29,7 @@ Put your design files into a folder, together with a file named `submission.json
     "code": "https://example.org/my-method"
   },
   "submitted_by": "Your name or group",
-  "targets": "plane-dev-1",
+  "targets": "mr-2d-dev",
   "tries": 1,
   "training": {"data": "MR-2D 0.1", "simulations": 5000, "hours": 2.5, "computer": "one graphics card"},
   "designs": {
@@ -49,7 +49,7 @@ metareferee submission test my-method
 metareferee submission report my-method
 ```
 
-The first command takes seconds. It finds broken files, cells that fall apart, and targets without a design. The second command crushes every design. This takes a few minutes per design on an ordinary computer. It can be stopped at any time and then continues where it ended, and several computers can share the work with `--part 1/4`, `--part 2/4` and so on. Add `--quick` for a first look with a coarse mesh. The third command prints the score:
+The first command takes seconds. It finds broken files, cells that fall apart, and targets without a design. The second command crushes every design. This takes about 40 minutes per design on one processor core. It can be stopped at any time and then continues where it ended, and several computers can share the work with `--part 1/4`, `--part 2/4` and so on. Add `--quick` for a first look with a coarse mesh. The third command prints the score:
 
 - the **average capped error**: 0 is perfect, and 1 is as bad as no design at all. A target without a design counts as 1.
 - the range in which this average would lie for other, equally good sets of targets

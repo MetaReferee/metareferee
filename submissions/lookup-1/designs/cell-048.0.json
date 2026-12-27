@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "voronoi 712",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNqNlDuOxCAQREEOCDmCj8LR4GgcxdmmDgkQPV3VYCOtNJoJPG/tcn+KmnXi8DkvXHP5yhXXRE711+tPlTeON9m9LP84tC/sNz6ElY+OG9IejiIPn0IROQlFfuBVoQgs8keRsiqqiUSLSEkUCcVBny32FJELX3LZWEUNtZuuq6KhtwetSktcMauwIVhFqpgmpY3jZBjjbY5pXntZpwWbSSVvJsFuM2mQacDOob+sBTjLbPhwuuaMaGvMs8jVZqQ5xZgLu4ePjYPWipdlRtva7Mrx4cudbbK+lPQ7TNa2tofOletkFcrLXtauoaHt3K+h7eLYFx9953MFQr1J92I/0HYxWpkHHieInW+motgtMgMneJAHA8p85e7sKPVB5imdzE8iMxO3cb7xR2ZNuSLTcqN8tZgxs8Wio9kJPAZwL3HMfhq7kw1zR2krrD7MWjQpW/TI6FIne5m7wUiLmx3IYfvY4cTx9ZfLQ3bb/5wPP+J4MA=="
+ }
+}

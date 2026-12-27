@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "voronoi 862",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNrFk7GNxSAQRG0REFKCS6E0uzSX4hIcEiD2dpkFj+5/nXQ/+QT4CeGZYReW0BYdn83r93mVh+XhTUTAQWwcxoJxEl/EN3FRjqBcB6usGSRwMoMNv0UzyN1dJdSgr1q6K8Kkx5PJ+wiiI4+A0JucaE8kTqSjfGZnC5dv19TvRpyK+17EqherZzNuzseos+Y3Fucx+dKKoNgKhgSCQnrvnOow11jdHqERMdPsK7QTfyE0q7ELuXMqTsun4NPNU5/LlSp1qlCnmG/q2v26Lr+5uJeI30mLkrRzZWaL6G2PolzHGQMaPVm8JgG6+bmxJ3HrFQstP7e9rcS4QIfXYZ8vBf/P4mV5/8qW9M/X+uf8A+aDYJE="
+ }
+}

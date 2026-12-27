@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "re-entrant 261",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNrN0sFxhDAMhWE8PvjoElSKS/N2klbSSSiBozJhUCQ9WL8SdmfA/8FrQPPZtW2bqN+mmX2jq6cd6B59oke0oTP9D94VfUR39BmN7WYv0RLrn1+7aPPlR/2mouKLqG+8RP0FTtE44Os3jhO9D/bH+GkTecXJgtboht6jy/3AfMOJ7dmC7dkN27MLtmMCIz8U3XMA6JqDQW/x/U+Pc3U/VpfXavw+s9u+mu/zenfJ8aBbjg0tOc63nEdRtaWok6JBimwpqqSok6KxFBVbilLOrQhyoAhyUtEtJxXdch5FKWeSHCE5jeQUIzmT5AjJaSSnGMkZJKeTnMpyjOQMktNJTvlgORvJaeznIkVLTiE5jeSI/QMOm7sg"
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "voronoi 916",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNqtlL1xhTAQhKVRoJASKEWlHZlDt+QO3MIrgZBA1vpO94PG8zJM9A06dhdpAcCRGhJfBL4SDeEmPNCDgUt4Vz4Xfi0zXwsfk885lZRlaTinlbOzqFWdJ+HynGeqrHke8HMFZ031T29H571jbfJ4zLuc9db/ckFwxs3QgxSGHTYzeSH23qIo+4UokNUHUrLgEfwjDdrtJrFQs/XGQuQ+nMK7VtGz164AxdoooT6sgdLxby2s9fcw3hAj8vBwztBvwISu4KbfgAm93vI6QwsvOqt+WbguGTbOfMt/4pavkZ9G8ddN1EuEwJWdMyfwEDLgISo/SJdb8T53t+L9H26VguUHsZmxBK5qnEXPuIhPUbMq/ll/E9tctlpMCfwCS4F7Uw=="
+ }
+}

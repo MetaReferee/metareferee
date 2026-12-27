@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "noise 304",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNrVlMkNhTAMRI04cEwJKSWlQWmUQgk5ckD4ewnKsESfK0igByGLxx5zHtiuJTDPnfPUy02j4k7yjSgqr0TyTjZhIRqFbcIkvJEMsv5KSTkxbwdHm0pJH7JL1k/Kgy1zZ9l9fuLOtnIm24pirhyM9VRPbCf5w77yidfK99Hy3Con5L3yyHXUozDuPDo7Z+8KWCyDqeTxBlPPdYimqnPikgxNBZckrZ6F2fXvlbPnKPCHLjwzxgIxYuyoCWqFGqK2qDnmAnKEuWvl901ttOrqdU226rnUPHrh6pGWj1q+O7yJnr16+fA4eh97AvaKUw/B3gI95wf3LBap"
+ }
+}

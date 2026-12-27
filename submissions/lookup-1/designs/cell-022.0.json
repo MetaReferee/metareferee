@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "honeycomb 659",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNq10lEKwCAIBuBGB/EoHa2O1lF2kJFbtQdhahLTh/igkLIfsVfolQab4GsYJJ/PEqnb2sfbn7pqxrXDdKYuZhfezK69s3Ar84u4aQjTM08+Ln6TWE8FCv6eB4cUJYcU5b0UFc24l6Kq+OfkJIfkgCU5N2Y1KlA="
+ }
+}

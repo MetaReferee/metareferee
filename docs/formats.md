@@ -180,6 +180,30 @@ Track T needs many wanted curves at once. All curves of a set belong to the same
 
 A folder with designs for such a set, and the file `submission.json` inside it, are explained in the guide [Submit a method](guides/submit-a-method.md).
 
+## A set of cells for predictions (`metareferee/prediction-set/1`)
+
+Track P asks a program for the crushing curves of cells that it has never seen. A set holds the picture of each cell, packed in the same way as the pictures of [designs](#a-design-metarefereedesign1), and its official curve. All curves belong to the same strains, material and test. You do not need to unpack the pictures yourself, because `metareferee prediction pictures predict-2d-dev pictures.npz` writes them as an ordinary table.
+
+## Predicted curves (`metareferee/predictions/1`)
+
+The answer of a program for such a set. `low_MPa` and `high_MPa` are optional. They are the range in which the whole real curve should lie, and `stated_share` says how often the program expects that. The guide [Predict a curve](guides/predict-a-curve.md) explains the score. In this example, the set has only three strains:
+
+```json
+{
+  "schema": "metareferee/predictions/1",
+  "set": "two-cells",
+  "method": {"name": "My method", "summary": "A network that looks at the picture of a cell."},
+  "submitted_by": "Your name or group",
+  "training": {"data": "MR-2D 0.1, training part", "simulations": 3852, "hours": 2.5, "computer": "one graphics card"},
+  "seconds_per_cell": 0.01,
+  "stated_share": 0.9,
+  "curves": {
+    "cell-001": {"stress_MPa": [0, 5, 6], "low_MPa": [0, 4, 4], "high_MPa": [0, 6, 8]},
+    "cell-002": {"stress_MPa": [0, 2, 1], "low_MPa": [0, 1, 0.5], "high_MPa": [0, 3, 2]}
+  }
+}
+```
+
 ## A measured test
 
 `metareferee curve` and `metareferee compare` read a text table with one header line. Commas, semicolons and tabs work, and so does a decimal comma. The columns are either `strain` and `stress_MPa`, or `displacement_mm` and `force_N`. In the second case, add the original size of the sample:

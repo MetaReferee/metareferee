@@ -9,10 +9,14 @@ import yaml
 
 from metareferee.core.cards_in import Material, Printer, Recipe, Target, TargetSet
 from metareferee.core.design import Design
+from metareferee.core.schema import check_schema
 from metareferee.tracks import run_track
 
 ROOT = pathlib.Path(__file__).parents[1]
-FOLDERS = ("docs", "papers", "project", "studies", "submissions", "verification", "validation", "plugins")
+FOLDERS = (
+    *("docs", "papers", "project", "studies", "submissions", "verification", "validation", "plugins", "baselines"),
+    *("datasets", "training", "examples", "rounds", "website", "src"),
+)
 PAGES = [*sorted(ROOT.glob("*.md")), *(p for folder in FOLDERS for p in sorted((ROOT / folder).rglob("*.md")))]
 KINDS = {
     "design": Design,
@@ -32,6 +36,8 @@ def blocks(language):
 @pytest.mark.parametrize("text", blocks("json") + blocks("yaml"))
 def test_the_example_files_are_valid(text):
     data = json.loads(text) if text.startswith("{") else yaml.safe_load(text)
+    if data["schema"] == "metareferee/predictions/1":
+        return check_schema("predictions", data, source="the example")
     thing = KINDS[data["schema"].split("/")[1]].from_dict(data)
     assert thing.name == data["name"]
 

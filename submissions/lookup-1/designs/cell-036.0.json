@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "noise 907",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNrFlDsShCAQRLUIDDmCR9mjwdE8CkcgNNiyl+az9gRU7UYSwCvFmWbsYXE4ljLq4hDJa+OlDvJ6NQ7xN3aDD8vbiJks+5E3W96HttPyix8xxJucyZ4c+JJbL8vgS24FuQoKhVegiihLdDcfZJ6IvHFiWiB5TkwL5L1MVVVZSqympMQG0LI/PbKvCwUi8ig4t1tb4pNabR41jDNevUi9ZPuo1cmdvZ6ZFej1T5Z1j36rMSWXalBtqlnP8uQY/1T/tXpAvaGeUS+px9R76knj1Zmf1fPaC7N+mfXXrB9n/fv3PSB3iL1bvnfOBy4CcYc="
+ }
+}

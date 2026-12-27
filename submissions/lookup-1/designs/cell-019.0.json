@@ -1,0 +1,38 @@
+{
+ "schema": "metareferee/design/1",
+ "name": "symmetric 481",
+ "kind": "pixels",
+ "cell_mm": [
+  [
+   10.0,
+   0.0
+  ],
+  [
+   0.0,
+   10.0
+  ]
+ ],
+ "periodic": [
+  true,
+  true
+ ],
+ "load_direction": [
+  0.0,
+  1.0
+ ],
+ "origin": {
+  "method": "MR-2D",
+  "version": "0.1",
+  "target": null,
+  "tries": 1,
+  "licence": "CC-BY-4.0"
+ },
+ "solid": {
+  "type": "bits",
+  "shape": [
+   96,
+   96
+  ],
+  "zlib_base64": "eNqtlMENwyAMRVP10GNGYBRGI6MxSkbIkQPCjbEJP1HdILUcoicC2Hx/Q1SmOgLtIwv7Kydh942tvcg9Vg4kTMWnQAvjg4rbAkXmJ5V56sz7dU1m1r0Xdo33vOa2fjvzq525MidJf+WJLGnGmpSk2b8yU//qSgcn6GnxY0TlmpUzMlfW2y3HrUGNpgyr1BRj9Q4lAyjsByriBipr7Q3nat7G/SWWFRfujpqgVqghajuZLuo1suqItUYPoDfQM+Al9Bh6Dz1p+Ra97U0X9R4BBbCnsNewB2noHfjXm9BjvQGfrqt4"
+ }
+}
