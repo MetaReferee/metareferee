@@ -13,8 +13,8 @@ metareferee guess my-cell.json --level rough    # about ten seconds
 from metareferee.guess import guess
 
 g = guess(design, level="rough")
-g.strain, g.stress_MPa      # the expected curve up to 40% strain
-g.low_MPa, g.high_MPa       # the whole real curve lies in this range in about nine of ten cells
+g.strain, g.stress_MPa  # the expected curve up to 40% strain
+g.low_MPa, g.high_MPa  # the whole real curve lies in this range in about nine of ten cells
 ```
 
 ## Two levels

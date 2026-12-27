@@ -1,16 +1,18 @@
 """Train the fast guesser with the data set MR-2D.
 
     pip install jax optax
-    python training/fast_guesser/prepare.py PICTURES.npz numbers.npz
-    python training/fast_guesser/train.py DATA.npz ROUGH.npz numbers.npz SPLIT.json model.npz --level instant
-    python training/fast_guesser/train.py DATA.npz ROUGH.npz numbers.npz SPLIT.json model.npz --level rough
+    python training/fast_guesser/train.py datasets/mr_2d model.npz --level instant
+    python training/fast_guesser/train.py datasets/mr_2d model.npz --level rough
+
+The folder holds the data set, the same cells with the rough test, additional cells with the rough test only, the quick
+numbers of the cells (prepare.py makes them), and the division into cells for training, tuning and testing.
 
 There are two levels. The instant one looks at the picture and at quick numbers. The rough one also gets the curve of a
 very rough crushing test (recipe crush-cell-2d-rough), and it learns how such curves must be corrected.
 
-Options for experiments: --share 0.25 uses a quarter of the training cells, --shuffle mixes up the answers (the model
-must then fail, or the data leaks), --without voronoi leaves out a whole family, --blind picture|shape|load hides one
-input.
+Options for experiments: --share 0.25 uses a quarter of the training cells, --few leaves out the additional ones,
+--shuffle mixes up the answers (the model must then fail, or the data leaks), --without voronoi leaves out a whole
+family, --blind picture|shape|load hides one input.
 
 README.md in this folder describes the finished model, its limits and its tests.
 """
@@ -64,7 +66,7 @@ def quick_numbers(store: pathlib.Path, family: np.ndarray, number: np.ndarray) -
     return np.array([at[n, int(k)] for n, k in zip(family, number)])
 
 
-def more_cells(path: pathlib.Path, others: np.ndarray, without: str | None) -> dict[str, np.ndarray]:
+def more_cells(path: pathlib.Path, others: np.ndarray, without: str | None, share: float) -> dict[str, np.ndarray]:
     """Cells of which only the rough test is known. None of them resembles a cell for the tuning or for the test."""
     with np.load(path, allow_pickle=False) as f:
         found = {"cells": pictures(f["picture"]), "numbers": f["numbers"].astype(float), "curves": curves(f)}
@@ -72,6 +74,7 @@ def more_cells(path: pathlib.Path, others: np.ndarray, without: str | None) -> d
     a, b = waves(found["cells"] > 0.5), waves(others > 0.5)
     for some in np.array_split(np.arange(len(a)), max(1, len(a) // 500)):
         good[some] &= (distances(a[some], b) >= SIMILAR).all(1)
+    good &= np.random.default_rng(2).random(len(good)) < share
     print(f"{good.sum()} of {len(good)} more cells are used", flush=True)
     return {k: v[good] for k, v in found.items()}
 
@@ -225,8 +228,8 @@ def widths(each: np.ndarray, hard: np.ndarray, r: dict) -> np.ndarray:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("data", "rough", "numbers", "split", "out"):
-        p.add_argument(name, type=pathlib.Path)
+    p.add_argument("folder", type=pathlib.Path, help="datasets/mr_2d, or another folder with files of the same names")
+    p.add_argument("out", type=pathlib.Path)
     p.add_argument("--level", choices=("instant", "rough"), default="instant")
     p.add_argument("--copies", type=int, default=5)
     p.add_argument("--steps", type=int, default=6000)
@@ -234,35 +237,40 @@ def main() -> None:
     p.add_argument("--share", type=float, default=1.0)
     p.add_argument("--shuffle", action="store_true")
     p.add_argument("--without")
-    p.add_argument("--more", type=pathlib.Path, help="more cells with rough tests only, for the instant level")
+    p.add_argument("--few", action="store_true", help="do not use the additional cells that only have a rough test")
     p.add_argument("--blind", action="append", default=[], choices=("picture", "shape", "load"))
     a = p.parse_args()
     began = time.time()
 
-    split = json.loads(a.split.read_text())
-    with np.load(a.data, allow_pickle=False) as f:
+    split = json.loads((a.folder / "split.json").read_text())
+    with np.load(a.folder / "house-plastic-1.npz", allow_pickle=False) as f:
         family, number, packed, real = f["family"], f["number"], f["picture"], curves(f)
     side = np.full(len(family), "none", dtype="<U7")
     for part in ("train", "tune", "test"):
         for n, numbers_of in split[part].items():
             side[(family == n) & np.isin(number, numbers_of)] = part
     cells = pictures(packed)
-    quick = quick_numbers(a.numbers, family, number)
+    quick = quick_numbers(a.folder / "numbers.npz", family, number)
     keep = np.isfinite(quick).all(1)
     if a.level == "rough":
-        with np.load(a.rough, allow_pickle=False) as f:
+        with np.load(a.folder / "house-plastic-1-rough.npz", allow_pickle=False) as f:
             at = {(n, int(k)): i for i, (n, k) in enumerate(zip(f["family"], f["number"]))}
             rough_curves = curves(f)
         index = np.array([at.get((n, int(k)), -1) for n, k in zip(family, number)])
         keep &= index >= 0
         rough = rough_curves[index]
-    more = more_cells(a.more, cells[np.isin(side, ("tune", "test"))], a.without) if a.more else None
+    more = None
+    if a.level == "instant" and not a.few:
+        others = cells[np.isin(side, ("tune", "test"))]
+        more = more_cells(a.folder / "house-plastic-1-more.npz", others, a.without, a.share)
     training = np.flatnonzero((side == "train") & keep & (family != (a.without or "")))
     rng = np.random.default_rng(0)
     if a.share < 1:
         training = np.sort(rng.permutation(training)[: round(a.share * len(training))])
     if a.shuffle:
         real[training] = real[rng.permutation(training)]
+        if more is not None:
+            more["curves"] = more["curves"][rng.permutation(len(more["curves"]))]
 
     # what the network learns: the logarithm of the stress, or its distance from the rough curve
     goal = goal_level(real)

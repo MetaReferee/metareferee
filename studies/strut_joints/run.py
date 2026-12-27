@@ -30,6 +30,7 @@ from metareferee.engines.native.solids import SolidCrush, SolidSettings
 from metareferee.engines.native.struts import StrutCrush, StrutSettings
 from metareferee.geometry.bricks import brick_mesh
 from metareferee.geometry.library import textbook
+from metareferee.geometry.raster import relative_density
 from metareferee.geometry.struts import normalise
 from metareferee.metrics.curves import curve_error
 
@@ -177,6 +178,33 @@ def report(a: argparse.Namespace) -> None:
                     found = f"{curve_error(np.array(found), y):.3f} in {r[f'seconds {s}']} s"
                 words.append(f"{s}: {found}")
             print(f"{r['lattice']} {r['density']} {r['material']}: {r['seconds']} s, beams: " + ", ".join(words))
+    third = sorted((r for r in rows if r["part"] == "space"), key=lambda r: (r["lattice"], r["density"], r["across"]))
+    if third:
+        table, curves = [], []
+        for r in third:
+            beam, brick = np.array(r["beams"]), np.array(r["stress of the bricks"])
+            n = min(len(beam), len(brick))
+            exact = relative_density(textbook(r["lattice"], density=r["density"], cell_mm=1.0), 400)
+            table.append({
+                "lattice": r["lattice"], "density": r["density"], "length_over_diameter": round(r["slenderness"], 2),
+                "solid_share": round(float(exact), 4), "bricks_across_strut": r["across"], "bricks": r["bricks"],
+                "solid_share_of_bricks": r["solid share"], "seconds_bricks": r["seconds bricks"],
+                "seconds_beams": r["seconds beams"], "strain_reached": r["strain_reached"],
+                "stress_at_2_percent": round(float(beam[4] / brick[4]), 3),
+                "energy": round(float(np.trapezoid(beam[:n]) / np.trapezoid(brick[:n])), 3),
+                "curve_error": round(float(curve_error(beam[:n], brick[:n])), 4),
+            })  # fmt: skip
+            print({k: v for k, v in table[-1].items() if not k.startswith("seconds")})
+            for name, y in (("beams", beam), (f"{r['across']:g} bricks across a strut", brick)):
+                curves.append([r["lattice"], r["density"], name, *y])
+        with (out / "space.csv").open("w", newline="") as f:
+            w = csv.DictWriter(f, list(table[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(table)
+        with (out / "space_curves.csv").open("w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(["lattice", "density", "method", *(f"{x:.3f}" for x in STRAIN)])
+            w.writerows(row for k, row in enumerate(curves) if row not in curves[:k])
 
 
 def main() -> None:

@@ -1,0 +1,51 @@
+# Experiments with the fast guesser, see training/fast_guesser/README.md. It runs on request. Each job trains one variant
+# and prints one line that begins with TRAINED. The finished models of the project are trained by the same program.
+name: train the fast guesser
+
+on:
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: Options of training/fast_guesser/train.py, one entry for each job
+        default: >-
+          ["", "--share 0.1", "--share 0.25", "--share 0.5", "--shuffle", "--blind picture", "--blind shape",
+          "--blind load", "--without honeycomb", "--without noise", "--without re-entrant", "--without symmetric",
+          "--without voronoi"]
+      levels:
+        description: The levels, as a list
+        default: '["instant", "rough"]'
+      copies:
+        description: Copies of the network
+        default: "3"
+      steps:
+        description: Steps of the training
+        default: "5000"
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        level: ${{ fromJSON(inputs.levels) }}
+        variant: ${{ fromJSON(inputs.variants) }}
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . "jax==0.12.2" "optax==0.2.9" -c constraints.txt
+      - name: Train
+        env:
+          LEVEL: ${{ matrix.level }}
+          VARIANT: ${{ matrix.variant }}
+          COPIES: ${{ inputs.copies }}
+          STEPS: ${{ inputs.steps }}
+        run: |
+          python training/fast_guesser/train.py datasets/mr_2d model.npz --level "$LEVEL" \
+            --copies "$COPIES" --steps "$STEPS" $VARIANT
