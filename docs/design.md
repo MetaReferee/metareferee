@@ -229,12 +229,14 @@ First, the program divides the cell into equal cubes and keeps those inside of t
 | Before a lattice of slender struts buckles, it must have time for ten swings of this shape. | Otherwise, the test is too fast for the struts to bend sideways. |
 | Surfaces touch with a friction of 0.4. Two places of the surface never touch if they lie side by side from the start and share a brick, or if they lie in the same sharp corner. | They belong to the same piece of surface. |
 
-**How right are the bricks?** A separate program, Gmsh, drew eight strut lattices exactly and filled them with curved tetrahedra. From this mesh, we calculated the stiffness at the start of the test. The table shows how far our bricks are away from it.
+**How right are the bricks?** A separate program, Gmsh, drew ten strut lattices exactly and filled them with curved tetrahedra. From this mesh, we calculated the stiffness at the start of the test. The table shows how far our bricks are away from it.
 
 | Lattice, solid counted without overlaps | 3 bricks across a strut | 4 bricks | 5 bricks | 6 bricks |
 | --- | --- | --- | --- | --- |
 | Body-centred, 10% | +7.2% | +1.5% | +0.6% | +1.6% |
 | Body-centred, 20% | +19.9% | −1.0% | +0.7% | +4.6% |
+| **Diamond, 10%** | −7.6% | **−9.6%** | **−6.9%** | −3.7% |
+| **Diamond, 20%** | −9.7% | **−8.7%** | **−5.8%** | −4.1% |
 | Kelvin, 10% | −8.4% | −2.7% | +0.6% | +1.7% |
 | Kelvin, 20% | +5.9% | −0.7% | +1.9% | +1.3% |
 | Octet, 10% | +1.4% | +1.2% | +0.6% | +0.3% |
@@ -242,7 +244,25 @@ First, the program divides the cell into equal cubes and keeps those inside of t
 | Simple cubic, 10% | −0.5% | −1.9% | +0.4% | +0.5% |
 | Simple cubic, 20% | −0.7% | −2.7% | +0.6% | +0.7% |
 
-Three bricks are too few for lattices whose struts bend. With four or more, the error stays below 5%. The program for this check is [verification/exact_struts.py](../verification/exact_struts.py).
+Three bricks are too few for lattices whose struts bend. With four or five, the error stays below 3% for eight of the ten lattices. **The diamond lattice is the exception:** our bricks are 6% to 10% too soft there. All its struts bend, and all of them run diagonally through the bricks. The error falls when the bricks become smaller. The program for this check is [verification/exact_struts.py](../verification/exact_struts.py).
+
+**How much does the whole curve change?** The stiffness only describes the first moment. So we also crushed eleven lattices of hard plastic, one cell each, up to 49% strain with more and more bricks. The table shows the [distance](#16-measurements) from the curve with six bricks across the thinnest part.
+
+| Lattice, solid counted with overlaps | 3 bricks | 4 bricks | 5 bricks |
+| --- | --- | --- | --- |
+| Body-centred, 10% | 1.8% | 2.5% | 1.1% |
+| Body-centred, 20% | 4.6% | 4.3% | 1.7% |
+| Diamond struts, 10% | 2.5% | 4.4% | 2.1% |
+| Diamond struts, 20% | 8.4% | 2.9% | 1.1% |
+| Kelvin, 10% | 6.9% | 2.9% | 1.2% |
+| Kelvin, 20% | 9.7% | 3.6% | 1.5% |
+| Octet, 20% | 12.4% | 4.9% | 2.2% |
+| Simple cubic, 10% | 5.4% | 4.8% | 2.2% |
+| Simple cubic, 20% | 3.2% | 2.6% | 1.4% |
+| Gyroid walls, 30% | 0.9% | 0.3% | 0.1% |
+| Primitive walls, 30% | 1.0% | 0.5% | 0.3% |
+
+So the whole curve suffers less than the stiffness, also for the diamond lattice: once the plastic yields, the first elastic stiffness hardly matters. Six bricks are not the end either. With eight, the curve of the denser diamond lattice moves by another 1.9%. All curves are in [thick_part_mesh.jsonl](../verification/thick_part_mesh.jsonl).
 
 **What this engine does not know:** the solid does not break, and heat and time play no role.
 

@@ -68,5 +68,21 @@
   0.25,
   0.18
  ],
- "poisson": 0.3
+ "poisson": 0.3,
+ "diamond-struts-10": {
+  "solid_share": 0.087795,
+  "stiffness": [
+   0.0040229,
+   0.0039906,
+   0.0039744
+  ]
+ },
+ "diamond-struts-20": {
+  "solid_share": 0.165479,
+  "stiffness": [
+   0.015653,
+   0.0155,
+   0.0154291
+  ]
+ }
 }

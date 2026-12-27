@@ -31,8 +31,8 @@ def settled(strain: np.ndarray, stress: np.ndarray) -> np.ndarray:
     """The strain of a measured curve, shifted until the straight line through its steepest part goes through zero.
 
     At first, a sample settles between the plates. The steepest part is the steepest piece of 1% strain before the
-    first peak, or in the first 15% of strain if there is no peak. A peak must be at least a tenth as high as the highest
-    stress up to 30% strain, because the noise of the sensors makes tiny peaks at the start.
+    first peak, or in the first 15% of strain if there is no peak. A peak must be at least a tenth as high as the
+    highest stress up to 30% strain, because the noise of the sensors makes tiny peaks at the start.
     """
     above = int(np.argmax(stress > 0.1 * stress[strain <= UNTIL].max()))
     peak = first_peak(strain[above:], stress[above:])

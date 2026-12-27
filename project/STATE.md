@@ -16,7 +16,7 @@ Updated on 27 December 2026.
 - **The quick test for lattices of struts often gives no clear result.** It treats struts as chains of beams and compares two meshes. In 35 of 94 random lattices, the two meshes differ by more than the allowed 10%, mostly after struts have folded sharply or touched each other. In five of 100 runs with the finer mesh, the calculation became unstable or its energy account did not close.
 - Where struts are short and thick, a joint of beams is stiffer or softer than the solid part. [strut_joints](../studies/strut_joints) measures how much.
 - In space, the second engine can only check single cells that are filled with small bricks, because a block would take days. Struts as beams and thin walls still have one engine of our own each. For thin walls, CalculiX has confirmed single cells of four lattices up to 25% compression. So no result there is more than experimental.
-- Our bricks are too soft for one of ten lattices that we checked against an exact drawing, see [design.md](../docs/design.md#thick-lattices-and-voxels-in-space).
+- At the start of a test, our small bricks are 6% to 10% too soft for the diamond lattice, and right to 3% for the four other kinds of strut lattices that we checked against an exact drawing, see [design.md](../docs/design.md#thick-lattices-and-voxels-in-space). The whole curve suffers less.
 - The official block of 2 × 2 cells is too small for some cells. The card warns about it, but it cannot correct the number.
 - Some cells can fold in several ways. For two of 60 designs, the two engines end up 17% and 20% apart.
 - Only Tracks C, E and T slow a test down when a cell needs it. Tracks F, G, R and S still use one fixed speed. For most cells of hard plastic, this matters little.

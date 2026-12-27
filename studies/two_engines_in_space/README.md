@@ -35,7 +35,7 @@ As an extra that was not part of the plan, we calculated both lattices again wit
 | Simple cubic, 20% solid | 9.4% | 5.9% | 2.1% |
 | Diamond, 20% solid | 11.5% | 0.6% | 0.3% |
 
-The official test uses four and five bricks, so its results do not suffer from the coarse mesh of this study.
+The official test uses four and five bricks. Its results suffer much less from this error, but they are not free of it: the stiffness of the diamond lattice is still 6% to 10% too low there ([table](../../docs/design.md#thick-lattices-and-voxels-in-space)).
 
 ## Why there are two rounds
 
