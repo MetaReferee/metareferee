@@ -4,11 +4,11 @@ Updated on 27 December 2026.
 
 **Done.** Stages 1 and 2 of the plan, most of Stage 3, and large parts of Stages 4, 5 and 6: twelve kinds of test (all of them still experimental), crushing engines for plane cells, for struts, thin walls and thick parts in space, blocks between two plates, files for three other solvers, two open data sets, a fast guesser with its model card, scores of eight simple methods, access for assistants on the user's own computer, a path for submissions, and two prepared rounds for other groups: one for simulation programs and one with printed parts. The [website](https://metareferee.github.io/metareferee/) is online since 27 December 2026 and crushes a cell inside the browser. Two separate programs agree for 57 of 60 plane designs in three materials, and for 18 of 20 lattices in space. [GATES.md](GATES.md) lists every requirement and its evidence.
 
-**Running on GitHub's computers.** The calculations for the first [comparison with printed lattices](../studies/printed_lattices), a comparison with CalculiX for thick walls in space, and the last lattices of the study on [joints of struts](../studies/strut_joints).
+**Running on GitHub's computers.** The calculations for the first [comparison with printed lattices](../studies/printed_lattices), and the study with [48 random lattices of struts](../studies/random_struts), with a check of its small bricks. The replicas of published curves of shells (R2) and of rubber sheets (R4) run in a private repository of the organisation. Their results stay there until the authors have seen them.
 
-**Next.** The official tests of our three other methods for designs, and a new sample of planted errors. A better quick test for lattices of struts, see the weak points. Then the replicas of published curves of shells (R2) and of rubber sheets (R4). Their results stay private until the authors have seen them.
+**Next.** The official tests of our three other methods for designs, and a new sample of planted errors. A better quick test for lattices of struts, see the weak points.
 
-**Waiting for people.** The owner has answered all questions. Seven things remain that only a person can do, see [QUESTIONS.md](QUESTIONS.md). Also needed are the interest of outside groups, the first scores of published methods with a reply period for their authors, laboratories that crush printed parts, and an [independent check](INDEPENDENT_CHECK.md).
+**Waiting for people.** The owner has answered all questions, and all settings of GitHub and Zenodo are done. Four things remain that only a person can do, see [QUESTIONS.md](QUESTIONS.md). Also needed are the interest of outside groups, the first scores of published methods with a reply period for their authors, laboratories that crush printed parts, and an [independent check](INDEPENDENT_CHECK.md).
 
 **Known weak points.**
 
