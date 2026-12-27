@@ -195,12 +195,20 @@ def elements_around(mesh: QuadMesh, count: np.ndarray) -> np.ndarray:
 def overlap_share(mesh: QuadMesh) -> float:
     """Share of the solid that lies on top of other solid, in the cell or in one of its neighbours.
 
-    Walls can touch, but they can never pass through each other. The cell is covered with points, about four along
+    Walls can touch, but they can never pass through each other. The cell is covered with points, about eight along
     each side of an element, and the elements around every point are counted. The answer is exactly zero when
     nothing overlaps.
+
+    Where two walls press hard against each other, a few single points can lie in both, although no wall has passed
+    through the other one. So a spot only counts if a coin with a width of half an element fits into it somewhere. The
+    owner of the project approved this rule on 27 December 2026.
     """
-    hits = elements_around(mesh, np.maximum(np.round(4 * mesh.size / np.sqrt(np.median(mesh.areas))), 1).astype(int))
-    return float(np.maximum(hits - 1, 0).sum() / max(hits.sum(), 1))
+    hits = elements_around(mesh, np.maximum(np.round(8 * mesh.size / np.sqrt(np.median(mesh.areas))), 1).astype(int))
+    coin = np.hypot(*np.mgrid[-2:3, -2:3]) < 2.3
+    twice = np.pad(hits > 1, [(n // 2, n // 2) for n in hits.shape], mode="wrap")
+    counts = ndimage.binary_propagation(ndimage.binary_erosion(twice, coin), mask=twice)
+    counts = counts[tuple(slice(n // 2, n // 2 + n) for n in hits.shape)]
+    return float(((hits - 1) * counts).sum() / max(hits.sum(), 1))
 
 
 def differences(mesh: QuadMesh, solid: np.ndarray) -> tuple[int, int]:

@@ -217,10 +217,23 @@ def test_overlapping_walls_are_measured():
         nodes = np.concatenate([square, square + np.array([away, 0])])
         return QuadMesh(nodes, np.arange(8).reshape(2, 4), np.zeros((2, 4, 2), int), np.array([4.0, 4]))
 
-    assert overlap_share(pair(0.5)) == pytest.approx(0.25, abs=0.02)  # half of one square lies on the other one
+    assert overlap_share(pair(0.25)) == pytest.approx(0.375, abs=0.02)  # 75% of one square lies on the other one
     assert overlap_share(pair(1.001)) == 0
-    wide = QuadMesh(square * [1.25, 0.5] + [0.4, 0.1], np.array([[0, 1, 2, 3]]), np.zeros((1, 4, 2), int), np.ones(2))
-    assert overlap_share(wide) == pytest.approx(0.2, abs=0.05)  # it reaches into its own copy to the right
+    wide = QuadMesh(square * [1.9, 0.9] + [0.4, 0.05], np.array([[0, 1, 2, 3]]), np.zeros((1, 4, 2), int), np.ones(2))
+    assert overlap_share(wide) == pytest.approx(0.9 / 1.9, abs=0.05)  # it reaches into its own copy to the right
+
+
+@pytest.mark.parametrize(("depth", "counts"), [(0.1, False), (0.3, False), (0.45, False), (0.8, True), (1.5, True)])
+def test_only_overlaps_of_half_an_element_or_more_count(depth, counts):
+    """Two blocks of 6 x 6 elements press against each other. A few points in both are no wall that passed through."""
+    nodes, n = np.array([[i, j] for i in range(7) for j in range(7)], float), 49
+    quads = np.array([[7 * i + j, 7 * i + j + 7, 7 * i + j + 8, 7 * i + j + 1] for i in range(6) for j in range(6)])
+    for angle in (0.0, 0.7):
+        turn = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
+        both = np.concatenate([nodes, nodes + np.array([6 - depth, 0])]) @ turn.T + 5
+        mesh = QuadMesh(both, np.concatenate([quads, quads + n]), np.zeros((72, 4, 2), int), np.full(2, 30.0))
+        share = overlap_share(mesh)
+        assert share == (pytest.approx(6 * depth / 72, rel=0.25) if counts else 0)
 
 
 @pytest.mark.parametrize("number", [102, 105])

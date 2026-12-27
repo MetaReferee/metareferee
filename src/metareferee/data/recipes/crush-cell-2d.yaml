@@ -36,4 +36,4 @@ quality_limits:
   energy_account_error: 0.02
   engine_difference: 0.10
   mesh_difference: 0.10
-  overlap_share: 0.0001         # share of the solid that lies on top of other solid at the end; walls cannot pass through each other
+  overlap_share: 0.0001         # share of the solid that lies on top of other solid at the end, where the overlap is at least half an element thick; walls cannot pass through each other

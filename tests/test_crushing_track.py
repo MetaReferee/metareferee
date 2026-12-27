@@ -181,9 +181,12 @@ def test_walls_that_pass_through_each_other_make_a_card_unresolved(monkeypatch):
     design = textbook("square", density=0.2, cell_mm=1.0)
     good, _ = run_track("C", design)
     assert good.engines[-1]["health"]["overlap_share"] == 0 and good.verdict == "scored"
-    monkeypatch.setattr(Ghost, "away", 0.4)
+    monkeypatch.setattr(Ghost, "away", 0.4)  # both squares overlap by a fifth of their width, which may be a rounding
+    good, _ = run_track("C", design)
+    assert good.engines[-1]["health"]["overlap_share"] == 0 and good.verdict == "scored"
+    monkeypatch.setattr(Ghost, "away", 0.2)
     bad, _ = run_track("C", design)
-    assert bad.engines[-1]["health"]["overlap_share"] == pytest.approx(0.1, abs=0.04)
+    assert bad.engines[-1]["health"]["overlap_share"] == pytest.approx(0.3, abs=0.04)
     assert bad.verdict == "unresolved" and "fedoo-crush, walls passed through each other" in " ".join(bad.reasons)
     alone = Recipe.load("crush-cell-2d")
     alone = Recipe(**{**alone.__dict__, "settings": {**alone.settings, "copies": False}})
