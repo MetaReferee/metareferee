@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from metareferee.core.design import Design, Grid, Mesh, Struts, Surface
+from metareferee.core.design import Design, Grid, Mesh, Region, Struts, Surface
 from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.equations import Equation
 
@@ -44,6 +44,8 @@ def to_grid(design: Design, n: int | tuple[int, ...]) -> Grid:
         solid = _resample(s.solid, shape)
     elif isinstance(s, Surface):
         solid = _surface(s, design.cell_mm, shape)
+    elif isinstance(s, Region):
+        solid = region_distance(s.equation, design.cell_mm, shape) < 0
     else:
         solid = _mesh(s, design.cell_mm, shape)
     if not solid.any():
@@ -100,6 +102,12 @@ def _surface_distance(equation: str, cell: np.ndarray, shape: tuple[int, ...]) -
     return np.broadcast_to(distance, shape)
 
 
+def region_distance(equation: str, cell: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
+    """The same with a sign: below zero where the equation is above zero, which is inside of a filled region."""
+    value = Equation.parse(equation).value(*[2 * np.pi * c for c in centres(shape)])
+    return np.asarray(-np.sign(np.broadcast_to(value, shape)) * _surface_distance(equation, cell, shape))
+
+
 def _surface(s: Surface, cell: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
     return np.asarray(_surface_distance(s.equation, cell, shape) <= 0.5 * s.wall_mm)
 
@@ -117,6 +125,8 @@ def filling(design: Design, n: int) -> np.ndarray:
         return np.clip(0.5 - strut_distance(s, design.cell_mm, shape, size) / size, 0, 1)
     if isinstance(s, Surface):
         return np.clip(0.5 - (_surface_distance(s.equation, design.cell_mm, shape) - 0.5 * s.wall_mm) / size, 0, 1)
+    if isinstance(s, Region):
+        return np.clip(0.5 - region_distance(s.equation, design.cell_mm, shape) / size, 0, 1)
     fine = _mesh(s, design.cell_mm, tuple(2 * k for k in shape)).astype(float)
     return fine.reshape([v for k in shape for v in (k, 2)]).mean(axis=(1, 3, 5))
 
@@ -127,6 +137,16 @@ def wall_for_density(equation: str, cell_mm: np.ndarray, density: float, n: int 
         raise DesignError("The relative density must lie between 0 and 1.", source="density")
     distance = _surface_distance(equation, cell_mm, grid_shape(cell_mm, n))
     return float(2 * np.quantile(distance, density))
+
+
+def region_for_density(equation: str, cell_mm: np.ndarray, density: float, n: int = 64) -> str:
+    """The same equation minus a number, so that it is above zero in the wanted share of the cell."""
+    if not 0 < density < 1:
+        raise DesignError("The relative density must lie between 0 and 1.", source="density")
+    shape = grid_shape(cell_mm, n)
+    value = np.broadcast_to(Equation.parse(equation).value(*[2 * np.pi * c for c in centres(shape)]), shape)
+    level = float(np.quantile(value, 1 - density))
+    return f"{equation} {'-' if level >= 0 else '+'} {abs(level):.6g}"
 
 
 def _mesh(m: Mesh, cell: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:

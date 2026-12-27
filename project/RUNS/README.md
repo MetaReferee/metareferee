@@ -40,6 +40,10 @@ Large calculations run on computers of GitHub. Each run has a public page with i
 | Thin walls in space with CalculiX | [52048468157](https://github.com/MetaReferee/metareferee/actions/runs/52048468157) | `cceb84a` | [other-solvers.md](../../docs/guides/other-solvers.md). It showed that our mesh for thin walls was too coarse. |
 | The network that draws cells, five hours of training | [52044077668](https://github.com/MetaReferee/metareferee/actions/runs/52044077668) | `7f8c878` | `baselines/generator.npz` |
 | The website in a real browser, with the fast guesser | [52073080433](https://github.com/MetaReferee/metareferee/actions/runs/52073080433) | `62f532f` | The guess for a honeycomb (1.2 to 1.5 joules per cubic centimetre) held the result of the quick test in the same browser (1.31). Nothing was published. |
+| Winners with small flaws, 720 crushing tests | [52044086371](https://github.com/MetaReferee/metareferee/actions/runs/52044086371) | `7f8c878` | [studies/fragile_winners](../../studies/fragile_winners) |
+| Official tests of the method Lookup for designs | [52053895944](https://github.com/MetaReferee/metareferee/actions/runs/52053895944) | `af845a4` | `results/lookup-1.score.json` |
+| Two searches for good cells | [52073082220](https://github.com/MetaReferee/metareferee/actions/runs/52073082220) | `62f532f` | `submissions/random-1` and `submissions/evolve-1` hold the best cell for each target |
+| Bricks against exact drawings of struts, crushed with CalculiX | [52124073449](https://github.com/MetaReferee/metareferee/actions/runs/52124073449) | `f43052f` | `verification/exact_struts_lines.txt`, [other-solvers.md](../../docs/guides/other-solvers.md#a-lattice-in-space) |
 
 All runs took place between 24 and 27 December 2026. They used the ordinary computers that GitHub offers to public projects free of charge, with four processor cores and without a graphics card.
 

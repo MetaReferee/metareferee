@@ -10,7 +10,8 @@ You can bring a design in almost any form. The program turns it into one common 
 | A strut graph in a `.npz` file | `metareferee convert graph.npz design.json --density 0.1` |
 | A voxel array in a `.npy` file | `metareferee convert part.npy design.json --voxel-mm 0.1` |
 | A picture made of 0 and 1 in a `.csv` file | `metareferee convert cells.csv design.json --row 0 --cell-mm 10` |
-| The equation of a surface in a `.txt` file | `metareferee convert surfaces.txt design.json --density 0.1` |
+| The equation of a surface in a `.txt` file, for a thin wall along it | `metareferee convert surfaces.txt design.json --density 0.1` |
+| The same, for a lattice that fills one side of the surface | `metareferee convert surfaces.txt design.json --density 0.3 --filled` |
 | A closed STL or OBJ mesh of one cell | `metareferee convert part.stl design.json` |
 
 [File formats](../formats.md) describes every option.

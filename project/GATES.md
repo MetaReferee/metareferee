@@ -54,7 +54,7 @@ The work of Stage 2 itself:
 | Do two engines agree on 60 designs in three materials? (S2) | Done. The typical distance is 2.9% (limit 3%). In the first round, 56 of 60 designs stayed below 8%, one too few. After the correction of a fault in our mesh, it is 57 of 60. | [two_engines_three_materials](../studies/two_engines_three_materials), [plane_calibration](../studies/plane_calibration) |
 | Which settings are safe? (S3) | Part of it: 20 designs, three meshes, two speeds, and different contact settings | [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) |
 | How much do the rules matter? (S8) | Done with 20 designs | [rules_matter](../studies/rules_matter) |
-| A public table with a simple baseline and one published method | Half done. The table for predicted curves (Track P) holds our own simple methods. For designed cells (Track T), the wanted curves are ready, and the official tests of the simple methods are running. A published method needs the approval of the owner and a reply period of 30 days. | [baselines/](../baselines), [submissions/](../submissions), [website/](../website) |
+| A public table with a simple baseline and one published method | Half done. The table for predicted curves (Track P) holds our own simple methods. The table for designed cells (Track T) has begun with our first simple method, whose official tests are complete. The tests of four further ones are running. A published method needs the approval of the owner and a reply period of 30 days. | [baselines/](../baselines), [submissions/](../submissions), [website/](../website) |
 | Three tutorials and a version in 200 lines | Done, there are 13 guides and two notebooks | [docs/guides](../docs/guides), [examples](../examples) |
 | **Gate:** both engines agree on the 60 designs | **Met in the second round**, with no design to spare. Both rounds are published. | [two_engines_three_materials](../studies/two_engines_three_materials) |
 | **Gate:** a new user gets a first score within ten minutes | The commands take about a minute on a clean computer. No new user has tried it yet. | [first-score.md](../docs/guides/first-score.md) |
@@ -65,7 +65,7 @@ The work of Stage 2 itself:
 | --- | --- | --- |
 | Data set of plane cells (MR-2D) | Done, version 0.1: 5,000 cells in one material, and 24,536 further cells with a rougher test. The plan asks for 50,000 cells and more materials in later versions. | [datasets/mr_2d](../datasets/mr_2d) |
 | Other data sets of the plan | **Running** on GitHub's computers: MR-Truss, 5,000 lattices of struts in space. The others are not started. | [datasets/mr_truss](../datasets/mr_truss) |
-| Simple methods for comparison (baselines) | Done for Track P: six methods, scored with 80 and 160 cells. For Track T, the official tests of the first method are **running**. | [baselines/](../baselines) |
+| Simple methods for comparison (baselines) | Done for Track P: six methods, scored with 80 and 160 cells. For Track T, one of five methods has its official score. The tests of the other four are **running**. | [baselines/](../baselines) |
 | The fast guesser | Done for plane cells, as an experimental part. It is good enough for the kinds of cells that it knows (typical error 7.9% and 5.1%, wanted: at most 8%). For a kind that it has never seen, the quick level misses the wanted 15% clearly. A guesser for lattices of struts waits for its data. | [model card](../training/fast_guesser) |
 | Tracks D and P | Done, as experimental tracks | [design.md](../docs/design.md) |
 | How much does "best of N" flatter a method? (S7) | Done | [best_of_many](../studies/best_of_many) |
@@ -77,6 +77,7 @@ The work of Stage 2 itself:
 | Requirement | State | Evidence |
 | --- | --- | --- |
 | Crushing of lattices of slender struts in space | Done with one engine of our own, experimental | `tests/test_strut_engine.py`, [strut_joints](../studies/strut_joints) |
+| Crushing of thick lattices in space | Done with small bricks, experimental. Two separate programs can crush them. The stiffness of eight lattices of struts was compared with an exact drawing. With the bricks of the official recipe, it is right to 3%. | `tests/test_solid_engine.py`, [design.md](../docs/design.md#thick-lattices-and-voxels-in-space), [exact_struts.py](../verification/exact_struts.py) |
 | Crushing of smooth surfaces in space | Done for thin walls with one engine of our own, experimental. In four lattices, CalculiX agrees with it within 5.4% up to 25% compression. | `tests/test_shell_engine.py`, [other-solvers.md](../docs/guides/other-solvers.md#a-lattice-in-space) |
 | Replica R2 (published curves of shells, DiffuMeta) | Begun. The engine has two plates and walls with open edges now. The publication does not state the complete law of the plastic, so it must be found from some of the published curves and then tested with others. The authors see the result first. | [validation/](../validation) |
 | Replica R3 (published curves of struts, GraphMetaMat) | **Waiting.** We could not find out under which licence the data may be used. | [validation/](../validation) |
@@ -90,6 +91,10 @@ The work of Stage 2 itself:
 | Requirement | State | Evidence |
 | --- | --- | --- |
 | Scores of at least eight published methods (S4) | Not started. It needs the approval of the owner, and the authors must be asked first. | [GOVERNANCE.md](../GOVERNANCE.md) |
+| Does stiffness predict crushing performance? (S5) | Done for plane cells, see Stage 4 | [stiffness_and_crushing](../studies/stiffness_and_crushing) |
+| Do printing flaws change the winners? (S6) | Done for plane cells of MR-2D: 40 winners and 40 ordinary cells with eight flawed copies each. We see no sign that the winners are more fragile. The plan asks for more copies, and for the winners of each published method. | [fragile_winners](../studies/fragile_winners) |
+| Does the referee match real tests? (S10) | Begun, with one kind of test: rubber sheets with holes. The plan asks for at least 20 designs. | [holes_in_rubber](../studies/holes_in_rubber) |
+| Can AI assistants design well with a referee? (S11) | Not started. It would cost money for the use of the assistants. | |
 | A service on the web | A quick crushing test runs inside the browser of the visitor, so it needs no server. A full test still needs an installation. | [website/](../website) |
 | Access for AI assistants | Works on the user's own computer | [ask-with-an-assistant.md](../docs/guides/ask-with-an-assistant.md) |
 | Security review | Our own review is done. An independent one is missing. | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) |

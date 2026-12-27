@@ -17,6 +17,7 @@ Three rules hold everywhere:
 | Voxels or pixels | `.npy`, `.npz` | The edge length of one cube | `metareferee check part.npy --voxel-mm 0.1` |
 | Many pixel cells in one table | `.csv` | The line, counted from 0 | `metareferee check cells.csv --row 5` |
 | Walls along a surface equation | `.txt` | A density or a wall thickness | `metareferee check surfaces.txt --line 0 --density 0.1` |
+| One filled side of a surface equation | `.txt` | `--filled`, and a density if you want to change it | `metareferee check surfaces.txt --line 0 --density 0.3 --filled` |
 | A triangle mesh | `.stl`, `.obj` | The size of one length unit, if it is not a millimetre | `metareferee check part.stl --unit-mm 1` |
 
 `metareferee convert` turns any of these files into our own format, which stores the thickness and the cell size as well:
@@ -31,7 +32,7 @@ Some details are worth knowing:
 - **Density of struts.** It is the summed volume of all struts divided by the volume of the cell. Struts overlap at their joints, and this is not corrected. The true share of solid is therefore a little smaller, for example 0.087 instead of 0.100.
 - **Pixel tables.** One line holds one flat picture made of 0 (empty) and 1 (solid). By default, the picture is taken as one quarter of the cell and mirrored twice, as in the VideoMetamaterials dataset. Add `--full-cell` if it holds the whole cell.
 - **Voxels.** The first index runs along the first repeat direction.
-- **Equations.** One line holds one equation in `x`, `y` and `z`, for example `sin(x)*cos(y) + sin(y)*cos(z) + sin(z)*cos(x)`. One cell is one full turn (2π) of each variable. Only `sin`, `cos`, numbers, `+`, `-`, `*`, `^` and brackets are understood. Nothing is ever run as a program.
+- **Equations.** One line holds one equation in `x`, `y` and `z`, for example `sin(x)*cos(y) + sin(y)*cos(z) + sin(z)*cos(x)`. One cell is one full turn (2π) of each variable. Only `sin`, `cos`, numbers, `+`, `-`, `*` and brackets are understood, so write a square as a product. Nothing is ever run as a program.
 - **Meshes.** The surface must be closed. The outer box of the part is taken as its cell.
 
 ## A design (`metareferee/design/1`)
@@ -55,7 +56,7 @@ A design is one JSON file. This one is a cube with one joint and three struts th
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `struts`, `pixels`, `voxels`, `surface` or `mesh` |
+| `kind` | `struts`, `pixels`, `voxels`, `surface`, `region` or `mesh` |
 | `cell_mm` | The two or three repeat directions, one per row |
 | `nodes_fraction` | Joints as fractions of the cell. 0 and 1 are the same place in neighbouring cells. |
 | `shift` | The strut ends at the joint `to` of the cell that lies this many cells further |
@@ -76,6 +77,19 @@ A plane cell has two repeat directions. A wall along a surface needs only an equ
   "wall_mm": 0.32,
   "stated": {"relative_density": 0.1},
   "origin": {"method": "textbook"}
+}
+```
+
+A surface divides the space into two parts. Many printed lattices fill one of them completely. Papers call this a solid network, a skeletal or a strut-based lattice. Such a design is solid wherever its equation is greater than zero, so the last number sets how much solid there is:
+
+```json
+{
+  "schema": "metareferee/design/1",
+  "name": "gyroid with one filled side",
+  "kind": "region",
+  "cell_mm": [[10, 0, 0], [0, 10, 0], [0, 0, 10]],
+  "equation": "sin(x)*cos(y) + sin(y)*cos(z) + sin(z)*cos(x) - 0.6135",
+  "stated": {"relative_density": 0.3}
 }
 ```
 

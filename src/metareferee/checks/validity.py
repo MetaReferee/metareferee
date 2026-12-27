@@ -9,7 +9,7 @@ from __future__ import annotations
 import numpy as np
 
 from metareferee.checks.report import FAIL, PASS, WARN, Report
-from metareferee.core.design import Design, Grid, Mesh, Struts, Surface
+from metareferee.core.design import Design, Grid, Mesh, Region, Struts, Surface
 from metareferee.geometry.equations import Equation
 from metareferee.geometry.grids import corner_contacts, grid_pieces
 from metareferee.geometry.raster import to_grid
@@ -24,7 +24,7 @@ def check_validity(design: Design, *, grid: int = 64) -> Report:
     shape = design.shape
     if isinstance(shape, Mesh) and not _closed(shape, report):
         return report
-    if isinstance(shape, Surface):
+    if isinstance(shape, (Surface, Region)):
         ok = Equation.parse(shape.equation).repeats()
         report.add(
             "repeats",

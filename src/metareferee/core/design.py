@@ -150,6 +150,25 @@ class Surface:
 
 
 @dataclass(frozen=True, eq=False)
+class Region:
+    """All of the space where an equation in x, y and z is greater than zero.
+
+    So one side of a surface is filled. Papers call such a lattice a solid network, a skeletal or a strut-based one.
+    One repeat of the cell is an angle of 2 pi in x, y and z.
+    """
+
+    equation: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.equation, str) or not self.equation.strip():
+            raise DesignError("A filled region needs an equation.", source="equation")
+
+    @property
+    def dim(self) -> int:
+        return 3
+
+
+@dataclass(frozen=True, eq=False)
 class Mesh:
     """A closed surface made of triangles. Corners are counted counter-clockwise seen from outside."""
 
@@ -170,7 +189,7 @@ class Mesh:
         return 3
 
 
-Shape = Struts | Grid | Surface | Mesh
+Shape = Struts | Grid | Surface | Region | Mesh
 
 
 def _origin() -> dict[str, Any]:
@@ -221,7 +240,7 @@ class Design:
     def kind(self) -> str:
         if isinstance(self.shape, Grid):
             return "pixels" if self.dim == 2 else "voxels"
-        return {Struts: "struts", Surface: "surface", Mesh: "mesh"}[type(self.shape)]
+        return {Struts: "struts", Surface: "surface", Region: "region", Mesh: "mesh"}[type(self.shape)]
 
     @property
     def cell_volume(self) -> float:
@@ -256,6 +275,8 @@ class Design:
             out["solid"] = pack_array(s.solid)
         elif isinstance(s, Surface):
             out["equation"], out["wall_mm"] = s.equation, s.wall_mm
+        elif isinstance(s, Region):
+            out["equation"] = s.equation
         else:
             out["vertices_mm"], out["triangles"] = pack_array(s.vertices_mm), pack_array(s.triangles)
         return out
@@ -278,6 +299,8 @@ class Design:
             shape = Grid(unpack_array(data["solid"], source=source))
         elif kind == "surface":
             shape = Surface(data["equation"], float(_array(data["wall_mm"], float, 0, "wall_mm")))
+        elif kind == "region":
+            shape = Region(data["equation"])
         else:
             shape = Mesh(
                 unpack_array(data["vertices_mm"], source=source), unpack_array(data["triangles"], source=source)

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from metareferee.core.design import Design, Grid, Struts, Surface
+from metareferee.core.design import Design, Grid, Region, Struts, Surface
 from metareferee.core.encoding import canonical_json, sha256
 from metareferee.geometry.raster import filling
 from metareferee.geometry.struts import normalise
@@ -48,6 +48,8 @@ def exact_fingerprint(design: Design) -> str:
     if isinstance(s, Surface):
         head |= {"equation": "".join(s.equation.split()), "wall": round(s.wall_mm, 9)}
         return sha256(canonical_json(head))
+    if isinstance(s, Region):
+        return sha256(canonical_json(head | {"equation": "".join(s.equation.split())}))
     head["shape"] = [len(s.vertices_mm), len(s.triangles)]
     return sha256(
         canonical_json(head)

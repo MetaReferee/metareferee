@@ -6,9 +6,9 @@ import numpy as np
 from scipy import ndimage
 from scipy.optimize import brentq
 
-from metareferee.core.design import Design, Grid, Struts, Surface
+from metareferee.core.design import Design, Grid, Region, Struts, Surface
 from metareferee.errors import DesignError, UnsupportedError
-from metareferee.geometry.raster import filling, wall_for_density
+from metareferee.geometry.raster import filling, region_for_density, wall_for_density
 
 FINE = {2: 256, 3: 96}
 """Pixels or cubes along the shorter side with which the density is counted."""
@@ -33,7 +33,8 @@ def _distance(solid: np.ndarray, periodic: tuple[bool, ...]) -> np.ndarray:
 def at_density(design: Design, density: float) -> Design:
     """A copy whose solid fills the given share of the cell.
 
-    Struts change their radius by one common factor, and surfaces their wall thickness. In pictures, every surface moves
+    Struts change their radius by one common factor, surfaces their wall thickness, and filled regions the number at the
+    end of their equation. In pictures, every surface moves
     by the same distance, on a finer grid of pixels. Thin walls of a picture can vanish when it gets lighter, so check
     the new design. Joints are counted only once.
     """
@@ -50,6 +51,8 @@ def at_density(design: Design, density: float) -> Design:
         return _scaled(design, float(brentq(share, low, high, xtol=1e-5)))
     if isinstance(s, Surface):
         return design.with_shape(Surface(s.equation, wall_for_density(s.equation, design.cell_mm, density, n)))
+    if isinstance(s, Region):
+        return design.with_shape(Region(region_for_density(s.equation, design.cell_mm, density, n)))
     if isinstance(s, Grid):
         solid = s.solid
         for axis in range(solid.ndim):

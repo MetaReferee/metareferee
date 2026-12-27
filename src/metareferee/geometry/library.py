@@ -10,7 +10,7 @@ from scipy import ndimage
 from metareferee.core.design import Design, Grid, Struts, cube, struts_from_list
 from metareferee.errors import UnsupportedError
 from metareferee.geometry.struts import radius_for_density
-from metareferee.readers.surfaces import NAMED, surface_design
+from metareferee.readers.surfaces import NAMED, region_design, surface_design
 
 Rows = list[tuple[int, int, tuple[int, ...]]]
 Unit = tuple[np.ndarray, Rows, np.ndarray]
@@ -108,6 +108,10 @@ STRUTS: dict[str, Callable[[], Unit]] = {
 
 NAMES = (*STRUTS, *NAMED)
 """Lattices that exist at every density."""
+FILLED = ("gyroid-filled", "diamond-filled", "iwp-filled", "primitive-filled")
+"""One side of a well-known surface, filled with solid. Papers call this a solid network, a skeletal or a strut-based
+lattice. Below 2% solid for the gyroid and the I-WP, 8% for the diamond and 21% for the Schwarz P surface, it falls into
+pieces."""
 SHEETS = ("holes",)
 """Plane sheets whose density has a lower limit."""
 
@@ -145,10 +149,15 @@ def textbook(
         )
         design.origin.update(origin)
         return design
-    if name not in (*NAMES, *SHEETS):
-        raise UnsupportedError(
-            f"There is no textbook lattice called '{name}'.", advice=f"Known names: {', '.join((*NAMES, *SHEETS))}."
-        )
+    if name not in (*NAMES, *FILLED, *SHEETS):
+        known = ", ".join((*NAMES, *FILLED, *SHEETS))
+        raise UnsupportedError(f"There is no textbook lattice called '{name}'.", advice=f"Known names: {known}.")
+    if name in FILLED:
+        if density is None:
+            raise UnsupportedError("A filled lattice needs a density.", advice="For example: density=0.3")
+        design = region_design(name.removesuffix("-filled"), cell_mm=cell_mm, density=density, name=name)
+        design.origin.update(origin)
+        return design
     if (density is None) == (radius_mm is None):
         raise UnsupportedError("Exactly one of density and radius_mm is needed.", advice="For example: density=0.1")
     if name == "holes":

@@ -20,7 +20,7 @@ from metareferee.core.fingerprint import exact_fingerprint
 from metareferee.core.progress import listening, tell
 from metareferee.engines.interface import get_engine
 from metareferee.errors import RefereeError
-from metareferee.geometry.library import NAMES, SHEETS, textbook
+from metareferee.geometry.library import FILLED, NAMES, SHEETS, textbook
 from metareferee.readers import read_design
 
 MARK = {"pass": "ok     ", "warning": "warning", "fail": "FAIL   ", "not checked": "-      "}
@@ -37,6 +37,9 @@ def _add_reading(p: argparse.ArgumentParser) -> None:
     g.add_argument("--row", type=int, help="which line of a pixel table to read, counted from 0")
     g.add_argument("--line", type=int, help="which line of an equation file to read, counted from 0")
     g.add_argument("--full-cell", action="store_true", help="the pixel table holds full cells, not quarters")
+    g.add_argument(
+        "--filled", action="store_true", help="fill the side of the surface where the equation is above zero"
+    )
 
 
 def _read(path: str, a: argparse.Namespace) -> Design:
@@ -44,6 +47,8 @@ def _read(path: str, a: argparse.Namespace) -> Design:
     options: dict[str, Any] = {n: getattr(a, n) for n in names if getattr(a, n) is not None}
     if a.full_cell:
         options["quarter"] = False
+    if a.filled:
+        options["filled"] = True
     return read_design(path, **options)
 
 
@@ -157,7 +162,7 @@ def do_compare(a: argparse.Namespace) -> int:
 
 def do_textbook(a: argparse.Namespace) -> int:
     if a.name == "list":
-        print("\n".join((*NAMES, *SHEETS)))
+        print("\n".join((*NAMES, *FILLED, *SHEETS)))
         return 0
     design = textbook(a.name, density=a.density, radius_mm=a.radius_mm, cell_mm=a.cell_mm)
     design.save(a.out)
@@ -374,7 +379,7 @@ def do_list(a: argparse.Namespace) -> int:
         print(f"  {name}: track {r.track}, version {r.version}, {r.status}. {r.summary}")
     print("Materials:  " + ", ".join(built_in("materials")))
     print("Printers:   " + ", ".join(built_in("printers")))
-    print("Textbook lattices:  " + ", ".join((*NAMES, *SHEETS)))
+    print("Textbook lattices:  " + ", ".join((*NAMES, *FILLED, *SHEETS)))
     return 0
 
 

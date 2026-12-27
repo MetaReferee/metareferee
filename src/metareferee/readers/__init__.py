@@ -11,7 +11,7 @@ from metareferee.readers.arrays import read_arrays, refuse_pickle
 from metareferee.readers.grids import read_pixel_table, read_voxels
 from metareferee.readers.meshes import read_mesh
 from metareferee.readers.strut_graphs import read_strut_npz
-from metareferee.readers.surfaces import read_equation_file, surface_design
+from metareferee.readers.surfaces import read_equation_file, region_design, surface_design
 
 __all__ = [
     "read_design",
@@ -20,6 +20,7 @@ __all__ = [
     "read_pixel_table",
     "read_strut_npz",
     "read_voxels",
+    "region_design",
     "surface_design",
 ]
 

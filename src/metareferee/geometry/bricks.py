@@ -14,10 +14,10 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import ndimage, sparse
 
-from metareferee.core.design import Design, Struts, Surface
+from metareferee.core.design import Design, Region, Struts, Surface
 from metareferee.errors import DesignError, UnsupportedError
 from metareferee.geometry.equations import Equation
-from metareferee.geometry.raster import _surface_distance, grid_shape, strut_distance, to_grid
+from metareferee.geometry.raster import _surface_distance, grid_shape, region_distance, strut_distance, to_grid
 
 CORNERS = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]])
 """The corners of a brick, in the order that solids.c expects."""
@@ -100,6 +100,8 @@ def depth(design: Design, shape: tuple[int, ...]) -> np.ndarray:
         return np.minimum(strut_distance(s, design.cell_mm, shape, 3 * h), 3 * h)
     if isinstance(s, Surface):
         return np.asarray(_surface_distance(s.equation, design.cell_mm, shape) - 0.5 * s.wall_mm)
+    if isinstance(s, Region):
+        return region_distance(s.equation, design.cell_mm, shape)
     solid = to_grid(design, shape).solid
     wide = [(k, k) for k in shape]
     wrapped = np.pad(solid, wide, mode="wrap")
@@ -131,7 +133,7 @@ def brick_mesh(
     shape = grid_shape(design.cell_mm, n)
     edge = np.diag(design.cell_mm) / shape
     field = depth(design, shape)
-    if isinstance(design.shape, (Struts, Surface)):
+    if isinstance(design.shape, (Struts, Surface, Region)):
         wanted = solid_share(design, max(96, 2 * n))
         level = float(np.quantile(field, wanted))
         # in a symmetric lattice, many cubes have the same distance. Take all or none of them, whichever is closer
@@ -151,7 +153,7 @@ def brick_mesh(
         one = _cubes(solid, np.zeros(3, bool))
         distance = (
             _Struts(design.shape, design.cell_mm) if isinstance(design.shape, Struts)
-            else _Wall(design.shape, design.cell_mm) if isinstance(design.shape, Surface)
+            else _Wall(design.shape, design.cell_mm) if isinstance(design.shape, (Surface, Region))
             else _Field(field, edge)
         )  # fmt: skip
         moved = np.zeros((*shape, 3))
@@ -302,7 +304,7 @@ def _fit(
 
 def _table(node: np.ndarray, nodes: int, value: np.ndarray | None = None) -> sparse.csr_matrix:
     """One row for each result. It adds up some nodes with the given weights."""
-    node = node.reshape(len(node), -1)
+    node = node.reshape(len(node), node.size // len(node) if len(node) else 1)  # a flat plate has no corners at all
     weight = np.ones(node.shape) if value is None else value
     begin = np.arange(len(node) + 1) * node.shape[1]
     return sparse.csr_matrix((weight.ravel(), node.ravel(), begin), (len(node), nodes))
@@ -436,10 +438,11 @@ class _Struts:
 
 
 class _Wall:
-    """Distance to a wall along a surface that is given by an equation."""
+    """Distance to a wall along a surface that is given by an equation, or to a region that it encloses."""
 
-    def __init__(self, s: Surface, cell_mm: np.ndarray) -> None:
-        self.equation, self.half, self.cell = Equation.parse(s.equation), 0.5 * s.wall_mm, np.diag(cell_mm)
+    def __init__(self, s: Surface | Region, cell_mm: np.ndarray) -> None:
+        self.equation, self.cell = Equation.parse(s.equation), np.diag(cell_mm)
+        self.half = 0.5 * s.wall_mm if isinstance(s, Surface) else None
 
     def near(self, points: np.ndarray) -> Look:
         return self._look
@@ -449,6 +452,8 @@ class _Wall:
         value = np.broadcast_to(self.equation.value(*angle), len(p))
         slope = np.stack(np.broadcast_arrays(*self.equation.gradient(*angle), value)[:3], -1) * 2 * np.pi / self.cell
         size = np.maximum(np.sqrt((slope**2).sum(-1)), 1e-12)
+        if self.half is None:
+            return -value / size - level, -slope / size[:, None]
         return np.abs(value) / size - self.half - level, np.sign(value)[:, None] * slope / size[:, None]
 
 

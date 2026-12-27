@@ -1,4 +1,4 @@
-"""Thin walls that follow the surface where an equation equals zero."""
+"""Lattices from equations: thin walls along the surface where an equation equals zero, or one filled side of it."""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ import pathlib
 
 import numpy as np
 
-from metareferee.core.design import Design, Surface
+from metareferee.core.design import Design, Region, Surface
 from metareferee.errors import DesignError, FileError
 from metareferee.geometry.equations import Equation
-from metareferee.geometry.raster import wall_for_density
+from metareferee.geometry.raster import region_for_density, wall_for_density
 
 NAMED = {
     "primitive": "cos(x) + cos(y) + cos(z)",
@@ -20,6 +20,29 @@ NAMED = {
     "frd": "4*cos(x)*cos(y)*cos(z) - (cos(2*x)*cos(2*y) + cos(2*y)*cos(2*z) + cos(2*z)*cos(2*x))",
 }
 """Well-known surfaces, written as sums of waves. One cell is one full turn of x, y and z."""
+
+
+def region_design(equation: str, *, cell_mm: float = 10.0, density: float | None = None, name: str = "") -> Design:
+    """The filled space where a named surface or an equation is above zero.
+
+    With a density, a number is taken away from the equation until the wanted share of the cell is solid. To fill the
+    other side of a surface, put a minus in front of the equation.
+    """
+    text = NAMED.get(equation.strip().lower(), equation)
+    parsed, cell = _repeating(text), np.eye(3) * float(cell_mm)
+    text = parsed.text if density is None else region_for_density(parsed.text, cell, density)
+    return Design(name or equation.strip()[:60], Region(text), cell)
+
+
+def _repeating(text: str) -> Equation:
+    parsed = Equation.parse(text)
+    if not parsed.repeats():
+        raise DesignError(
+            "The surface does not repeat after one cell.",
+            source="equation",
+            advice="Use x, y and z only inside sin and cos, with whole numbers in front of them.",
+        )
+    return parsed
 
 
 def surface_design(
@@ -34,13 +57,7 @@ def surface_design(
             "Exactly one of density and wall_mm is needed.", source="equation", advice="For example: --density 0.1"
         )
     text = NAMED.get(equation.strip().lower(), equation)
-    parsed = Equation.parse(text)
-    if not parsed.repeats():
-        raise DesignError(
-            "The surface does not repeat after one cell.",
-            source="equation",
-            advice="Use x, y and z only inside sin and cos, with whole numbers in front of them.",
-        )
+    parsed = _repeating(text)
     cell = np.eye(3) * float(cell_mm)
     wall = wall_for_density(text, cell, density) if wall_mm is None and density is not None else float(wall_mm or 0)
     return Design(name or equation.strip()[:60], Surface(parsed.text, wall), cell)
@@ -53,8 +70,9 @@ def read_equation_file(
     cell_mm: float = 10.0,
     density: float | None = None,
     wall_mm: float | None = None,
+    filled: bool = False,
 ) -> Design:
-    """Read one equation from a text file with one equation per line."""
+    """Read one equation from a text file with one equation per line. filled: a solid side instead of a thin wall."""
     path = pathlib.Path(path)
     try:
         if path.stat().st_size > 50_000_000:
@@ -66,8 +84,12 @@ def read_equation_file(
         raise FileError(
             f"The file has {len(lines)} equations and no line {line}. Lines are counted from 0.", source=str(path)
         )
-    design = surface_design(
-        lines[line], cell_mm=cell_mm, density=density, wall_mm=wall_mm, name=f"{path.stem} line {line}"
-    )
+    text, title = lines[line], f"{path.stem} line {line}"
+    if filled and wall_mm is not None:
+        raise DesignError("A filled side has no wall thickness.", source=str(path), advice="Use a density instead.")
+    if filled:
+        design = region_design(text, cell_mm=cell_mm, density=density, name=title)
+    else:
+        design = surface_design(text, cell_mm=cell_mm, density=density, wall_mm=wall_mm, name=title)
     design.origin["file"] = path.name
     return design

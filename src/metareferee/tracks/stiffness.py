@@ -82,7 +82,8 @@ def _run_grids(
         if name == "finest" and doubt["numerical"] <= rules["finest_above"]:
             break
         run(design, grid=sizes[name])
-        doubt["expected_error"] = rules["expected_error"][design.kind] * side / sizes[name] / thickness
+        rule = rules["expected_error"].get(design.kind, max(rules["expected_error"].values()))
+        doubt["expected_error"] = rule * side / sizes[name] / thickness
         doubt["numerical"] = max(doubt["expected_error"], doubt.get("mesh_difference", 0))
     return raw, doubt
 

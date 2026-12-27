@@ -26,7 +26,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 
 | Part | State |
 | --- | --- |
-| Read strut graphs, pixel tables, voxel arrays, surface equations, STL and OBJ files | Works. No file can run code on your computer. |
+| Read strut graphs, pixel tables, voxel arrays, surface equations (thin walls, or one side filled with solid), STL and OBJ files | Works. No file can run code on your computer. |
 | Check that a design is connected, carries load and repeats | Works |
 | Check that a printer can make it | Works for right-angled cells. The two printer profiles are assumed values, not measurements. |
 | Track L: stiffness, calculated with two separate methods | Works, still open for changes ("experimental") |

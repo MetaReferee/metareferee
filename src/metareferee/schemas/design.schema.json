@@ -17,6 +17,7 @@
     "pixels",
     "voxels",
     "surface",
+    "region",
     "mesh"
    ]
   },
@@ -297,6 +298,20 @@
     "required": [
      "equation",
      "wall_mm"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "region"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "equation"
     ]
    }
   },
