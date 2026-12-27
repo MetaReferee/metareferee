@@ -1,6 +1,6 @@
 # How much does "best of many" flatter a method?
 
-**Question.** A program that proposes designs can make many proposals for the same wish. Papers often show the best one of ten, a hundred or a thousand. How much does this improve the result, if the program itself stays the same?
+**Question.** A program that proposes designs can make many proposals for the same wish. A paper can then show the best one of ten, a hundred or a thousand. How much does this improve the result, if the program itself stays the same?
 
 **Answer.** A lot. With ten proposals instead of one, the typical error of our imagined programs falls by 34% to 64%. A program that draws at random, without any skill, looks as good as an expert with one try, as soon as it may try 159 times. **So a table must never compare methods with different numbers of tries.**
 

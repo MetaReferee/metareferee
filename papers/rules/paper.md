@@ -8,9 +8,9 @@ Computers now propose thousands of cells for lattices and other architected mate
 
 ## 1. Why this question matters
 
-A sheet with a pattern of holes, or a lattice of thin walls, can be soft, tough or springy although the solid itself is always the same. Such structures are called architected materials or metamaterials. A useful one for shock absorption keeps a nearly level stress while it is squeezed to half of its height. Several research groups train programs that propose a cell for a wanted stress-strain curve [1]. Their success is measured with a simulation, because nobody can print and crush thousands of cells.
+A sheet with a pattern of holes, or a lattice of thin walls, can be soft, tough or springy although the solid itself is always the same. Such structures are called architected materials or metamaterials. A useful one for shock absorption keeps a nearly level stress while it is squeezed to half of its height. Several research groups train programs that propose a cell for a wanted stress-strain curve [1]. Their success is measured with a simulation, because printing and crushing thousands of cells would take too long.
 
-A simulation of crushing is not a simple calculation. Walls bend, buckle, yield and touch each other. The one who runs it must decide how many cells to include, what happens at the edges, how strong the friction is, which small flaw is added, how fast the test runs and how fine the mesh is. Classical theory explains which walls bend and when [2], and careful tests show that some of these choices are delicate [3]. But papers on design programs usually describe their own rules in a few sentences, and the numbers of two papers are then compared as if the rules were the same.
+A simulation of crushing is not a simple calculation. Walls bend, buckle, yield and touch each other. The one who runs it must decide how many cells to include, what happens at the edges, how strong the friction is, which small flaw is added, how fast the test runs and how fine the mesh is. Classical theory explains which walls bend and when [2], but it does not say how a whole test must be set up. Each group makes these choices in its own way. So nobody knows whether two published numbers differ because of the designs or because of the rules.
 
 We therefore ask three questions. How far do two separate programs agree if they follow the same rules? How much does the result change if a single rule changes? And how much can the number of proposals flatter a method?
 
@@ -22,7 +22,7 @@ We therefore ask three questions. How far do two separate programs agree if they
 
 **The first program** follows the motion of the block in tiny steps of time, with plane elements of four corners. A weak artificial resistance calms swinging parts. Because the test is much faster than a real one, the program first calculates when the walls will buckle and starts slowly enough for that. **The second program** is fedoo [4], an independent free program. It looks for the balance of all forces in each step and knows no speed. Both get the same mesh. **A third program**, CalculiX [5], uses bricks instead of plane elements. It gets the cell through a file, without contact, so it can only check the beginning of each curve.
 
-**The distance between two curves** is the square root of the average squared difference, divided by the square root of the average squared stress. A distance of 5% can hardly be seen by eye.
+**The distance between two curves** is the square root of the average squared difference, divided by the square root of the average squared stress.
 
 **Plans before results.** For each study, a plan with the sample, the main measure and the limits was published before the first calculation. Everything that was added later is marked.
 
@@ -51,7 +51,7 @@ CalculiX agrees with the first program within 0.2% to 3.6% in 13 cases, up to th
 
 ## 4. One rule at a time
 
-For 20 plastic cells, we started from a single repeating cell and changed one rule at a time.
+For 20 plastic cells, we started from a single repeating cell and changed one rule at a time. Between 14 and 19 of them have a result for each rule.
 
 | Changed rule | Typical size of the change of the energy | Largest change | Pairs that change their order |
 | --- | --- | --- | --- |
@@ -87,7 +87,7 @@ Earlier work measured how strongly the stiffness of trusses reacts to flaws [6].
 
 ## 7. Best of many
 
-A program that proposes designs can make many proposals for the same wish, and papers often show the best one. We measured this effect with imagined programs whose skill we know exactly. They draw at random from the 100%, 10%, 3% or 1% of 3,853 plane cells whose curves lie closest to the wanted one. The wanted curves are those of 504 other cells.
+A program that proposes designs can make many proposals for the same wish, and a paper can show the best one. We measured this effect with imagined programs whose skill we know exactly. They draw at random from the 100%, 10%, 3% or 1% of 3,853 plane cells whose curves lie closest to the wanted one. The wanted curves are those of 504 other cells.
 
 | Program | One try | Best of 10 | Best of 100 | Best of 1,000 |
 | --- | --- | --- | --- | --- |
