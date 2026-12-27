@@ -9,6 +9,9 @@ on:
       name:
         description: "stability or crushing"
         default: "crushing"
+      parts:
+        description: "Parts to calculate. With 105 parts, each job gets a single lattice"
+        default: '["1/20","2/20","3/20","4/20","5/20","6/20","7/20","8/20","9/20","10/20","11/20","12/20","13/20","14/20","15/20","16/20","17/20","18/20","19/20","20/20"]'
 
 permissions:
   contents: read
@@ -20,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        part: ${{ fromJSON(inputs.parts) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -30,4 +33,5 @@ jobs:
       - name: Calculate
         env:
           NAME: ${{ inputs.name }}
-        run: python tools/make_references.py "$NAME" --part ${{ matrix.part }}/20
+          PART: ${{ matrix.part }}
+        run: python tools/make_references.py "$NAME" --part "$PART"
