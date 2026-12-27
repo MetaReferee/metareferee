@@ -14,6 +14,7 @@ Each folder answers one question. It holds a page with the answer, the program a
 | [How much do the rules of a crushing test change its result?](rules_matter) | The number of cells matters most. In eleven of 19 cells, a block of 2 × 2 cells takes in 34% to 86% less energy than a single repeating cell. |
 | [Can a quick calculation tell whether a single cell is enough?](one_cell_or_block) | Not with a yes or no: our rule failed its test with new cells. But the calculation roughly tells the size of the loss. |
 | [Do small flaws of the outline change which cell takes in the most energy?](imperfect_crushing) | Only if the lead is small. But one of eleven cells lost a quarter of its energy. |
+| [Are the best cells fragile?](fragile_winners) | We see no sign of it. Small flaws take 0.9% from a typical winner and 1.3% from an ordinary cell, and 38 of 40 winners stay in the best tenth. |
 | [Do the two crushing engines agree when everything is included?](engine_comparison) | Outdated, replaced by the study of 20 plane cells |
 | [Do three separate programs give the same crushing curves?](crushing_comparison) | Within 0.1% to 2.7% for four cells |
 | [How well can beams describe a lattice of struts when it is crushed?](strut_joints) | Well enough for a quick look: the curves lie 6% to 25% from a much finer calculation. Struts shorter than four diameters must not be treated as beams. |

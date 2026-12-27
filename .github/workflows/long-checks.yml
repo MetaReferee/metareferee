@@ -28,7 +28,7 @@ concurrency:
 jobs:
   planted-errors:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:

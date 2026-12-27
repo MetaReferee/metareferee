@@ -104,12 +104,14 @@ def test_both_engines_agree_until_a_gap_closes_and_behind_it(monkeypatch):
     assert own.health["smallest_gap"] < 1 and second.health["smallest_gap"] < 1
 
 
-def test_both_engines_agree_for_a_lattice():
-    rules = {"cells": [1, 1, 1], "strain": 0.08, "bricks_along_cell": [8, 8]}
-    lattice = textbook("body-centred", density=0.3, cell_mm=1.0)
-    own, second = (e().run(lattice, RECIPE, PLASTIC, **rules) for e in (SolidCrushing, FedooCrush))
-    at = np.linspace(0.005, 0.08, 16)
-    for name, limit in (("stress_MPa", 0.004), ("side_strain", 0.02), ("side_strain_2", 0.02)):
+@pytest.mark.parametrize("material, end, near", [("plastic", 0.08, 0.004), ("rubber", 0.04, 0.012)])
+def test_both_engines_agree_for_a_lattice(material, end, near):
+    """The bricks of both engines are not the same, so the mesh must not be too coarse: four bricks across a strut."""
+    rules = {"cells": [1, 1, 1], "strain": end, "bricks_along_cell": [14, 14]}
+    lattice, solid = textbook("body-centred", density=0.3, cell_mm=1.0), Material.load(f"house-{material}-1")
+    own, second = (e().run(lattice, RECIPE, solid, **rules) for e in (SolidCrushing, FedooCrush))
+    at = np.linspace(0.005, end, 16)
+    for name, limit in (("stress_MPa", near), ("side_strain", 0.02), ("side_strain_2", 0.02)):
         a, b = (np.interp(at, r.history["strain"], r.history[name]) for r in (own, second))
         assert np.abs(a - b).max() < limit * np.abs(a).max()
 

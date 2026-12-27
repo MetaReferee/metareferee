@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Callable, Iterator
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -267,6 +268,9 @@ def translates(path: pathlib.Path) -> bool:
     return path.suffix != ".c" or subprocess.run(command, capture_output=True).returncode == 0
 
 
+ENDLESS = "the tests did not end in time"
+
+
 def run_tests(folder: pathlib.Path, names: list[str], limit: float) -> str:
     """Returns an empty text when all tests pass, otherwise the name of the first failure."""
     if not names:
@@ -277,7 +281,7 @@ def run_tests(folder: pathlib.Path, names: list[str], limit: float) -> str:
     try:
         done = subprocess.run(command, cwd=folder, env=env, capture_output=True, text=True, timeout=limit)
     except subprocess.TimeoutExpired:
-        return "the tests did not end in time"
+        return ENDLESS
     if done.returncode == 0:
         return ""
     failed = [line for line in done.stdout.splitlines() if line.startswith(("FAILED", "ERROR"))]
@@ -307,7 +311,8 @@ def summary(report: list[dict[str, str]]) -> str:
             real = sum(bool(r["noticed_by"]) or not reason_why_harmless(r, known) for r in rows)
             lines.append(
                 f"In {title}, the tests noticed {caught} of {len(rows)} errors ({100 * caught / len(rows):.1f}%). "
-                f"Without the harmless ones: {caught} of {real} ({100 * caught / max(real, 1):.1f}%)."
+                f"Without the harmless ones: {caught} of {real} ({100 * caught / max(real, 1):.1f}%). "
+                f"In {sum(r['noticed_by'] == ENDLESS for r in rows)} cases, a test took more than four times as long."
             )
     return "\n".join(lines)
 
@@ -339,7 +344,7 @@ def main() -> None:
     p.add_argument("--part", default="1/1", help="which part of the errors to plant, for example 3/16")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--files", nargs="*", default=list(TESTS))
-    p.add_argument("--limit", type=float, default=300, help="longest time for one group of tests, in seconds")
+    p.add_argument("--limit", type=float, default=300, help="shortest time limit for a group of tests, in seconds")
     a = p.parse_args()
     if a.summary:
         report = [r for path in a.summary for r in json.loads(pathlib.Path(path).read_text())]
@@ -358,10 +363,22 @@ def main() -> None:
         folder = pathlib.Path(temporary)
         leave = shutil.ignore_patterns("__pycache__", ".git", ".*_cache", "*.egg-info", ".hypothesis", ".venv")
         shutil.copytree(ROOT, folder, ignore=leave, dirs_exist_ok=True)
-        problem = run_tests(folder, QUICK + SLOW, 1800)
-        if problem:
-            sys.exit(f"The tests fail without any planted error: {problem}")
+        # an error can make a test endless, but a test that is slow without any error proves nothing
+        limits: dict[tuple[str, ...], float] = {}
+
+        def limit(group: list[str]) -> float:
+            """Four times as long as the same tests take without a planted error."""
+            if tuple(group) not in limits:
+                began = time.perf_counter()
+                if problem := run_tests(folder, group, 7200):
+                    sys.exit(f"The tests fail without any planted error: {problem}")
+                limits[tuple(group)] = max(a.limit, 4 * (time.perf_counter() - began))
+            return limits[tuple(group)]
+
         for number, (name, k) in enumerate(chosen, 1):
+            first = TESTS[name]
+            groups = [first, [t for t in QUICK if t not in first], [t for t in SLOW if t not in first]]
+            allowed = [limit(group) for group in groups]
             path = folder / "src/metareferee" / name
             original = path.read_text()
             line, what, changed = errors_in(name, original)[k]
@@ -370,10 +387,9 @@ def main() -> None:
                 path.write_text(original)
                 print(f"{number}/{len(chosen)} {name}:{line} {what}: the code has no meaning any more", flush=True)
                 continue
-            first = TESTS[name]
             noticed = ""
-            for group in (first, [t for t in QUICK if t not in first], [t for t in SLOW if t not in first]):
-                noticed = noticed or run_tests(folder, group, a.limit)
+            for group, longest in zip(groups, allowed):
+                noticed = noticed or run_tests(folder, group, longest)
             path.write_text(original)
             text = original.splitlines()[line - 1].strip()
             report.append({"file": name, "line": line, "code": text, "error": what, "noticed_by": noticed})

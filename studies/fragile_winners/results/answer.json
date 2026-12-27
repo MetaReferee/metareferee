@@ -1,0 +1,24 @@
+{
+ "typical change": {
+  "winners": -0.009149999999999998,
+  "ordinary": -0.013000000000000001,
+  "difference": 0.0038500000000000027,
+  "low": -0.006851249999999999,
+  "high": 0.016701249999999994
+ },
+ "spread between the best and the worst copy": {
+  "winners": 0.06935000000000001,
+  "ordinary": 0.1002,
+  "difference": -0.03084999999999999,
+  "low": -0.061799999999999994,
+  "high": 0.007656249999999956
+ },
+ "share that is still in the best tenth": {
+  "winner": 0.95,
+  "ordinary": 0.0
+ },
+ "perfect copy against the data set": {
+  "typical": 0.0066588138692753596,
+  "cells above 5%": 12
+ }
+}

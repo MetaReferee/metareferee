@@ -252,7 +252,10 @@ static void plastic_brick(Solid *c, int64_t e, Part *p) {
 }
 
 /* Rubber: energy = c1 (I - 3) + c2 (I - 3)^2 - 2 c1 ln J + bulk/2 (J - 1)^2. I is the sum of the squared stretches and J
-the change of volume. begin: for each point the inverse slopes of the starting shape (nine numbers) and its volume. */
+the change of volume. Every point is first swollen or shrunk evenly until its J lies close to the average of the brick
+(J. C. Simo, R. L. Taylor and K. S. Pister, 1985), so it takes hardly any work to change the volume of a single point.
+Without this, bent struts of rubber would be much too stiff. begin: for each point the inverse slopes of the starting
+shape (nine numbers) and its volume. */
 static void rubber_brick(Solid *c, int64_t e, Part *p) {
     const double share = c->average, c1 = c->c1, c2 = c->c2, bulk = c->bulk, whole = c->volume[e];
     double x[3][8], xo[3][8], f[3][8];
@@ -271,13 +274,24 @@ static void rubber_brick(Solid *c, int64_t e, Part *p) {
     POINTS(q) old[q] = Y[0][0][q] * Q[0][0][q] + Y[0][1][q] * Q[0][1][q] + Y[0][2][q] * Q[0][2][q];
     const double before = total(old), swelling = 2 * (volume - before) / (volume + before);
     const double viscous = c->viscosity * cbrt(fabs(volume)) * swelling / c->dt;
-    const double even = share * (-2 * c1 / mean + bulk * (mean - 1)) + viscous;
-    Eight more, stiff, energy;
-    POINTS(q) more[q] = -3;
-    FOR(i, 3) FOR(k, 3) POINTS(q) more[q] += F[i][k][q] * F[i][k][q];
-    POINTS(q) stiff[q] = 2 * (c1 + 2 * c2 * more[q]), push[q] = even + (1 - share) * (-2 * c1 / j[q] + bulk * (j[q] - 1));
-    POINTS(q) energy[q] = j0[q] * (c1 * more[q] + c2 * more[q] * more[q] + (1 - share) * (-2 * c1 * log(j[q]) + 0.5 * bulk * (j[q] - 1) * (j[q] - 1)));
-    p->stored += total(energy) + share * whole * (-2 * c1 * log(mean) + 0.5 * bulk * (mean - 1) * (mean - 1));
+    /* swell: how much a point swells. inner: the sum of the squared stretches after that. near: its new J */
+    Eight swell, near, inner, stiff, energy, pull;
+    FOR(q, 8) swell[q] = pow(mean / j[q], share);
+    POINTS(q) near[q] = j[q] * swell[q], inner[q] = 0;
+    FOR(q, 8) swell[q] = cbrt(swell[q] * swell[q]), energy[q] = -2 * c1 * log(near[q]);
+    FOR(i, 3) FOR(k, 3) POINTS(q) inner[q] += F[i][k][q] * F[i][k][q];
+    POINTS(q) inner[q] *= swell[q];
+    POINTS(q) {
+        const double more = inner[q] - 3, way = c1 + 2 * c2 * more, press = -2 * c1 + bulk * (near[q] - 1) * near[q];
+        energy[q] = j0[q] * (energy[q] + c1 * more + c2 * more * more + 0.5 * bulk * (near[q] - 1) * (near[q] - 1));
+        stiff[q] = 2 * way * swell[q];
+        pull[q] = 2 * share / 3 * way * inner[q];
+        push[q] = ((1 - share) * press - pull[q]) / j[q];
+        part[q] = j0[q] * (pull[q] + share * press);
+    }
+    const double even = total(part) / volume + viscous;
+    POINTS(q) push[q] += even;
+    p->stored += total(energy);
     Eight P[3][3], W[3][3];
     FOR(i, 3) FOR(k, 3) POINTS(q) P[i][k][q] = j0[q] * (stiff[q] * F[i][k][q] + push[q] * K[i][k][q]);
     FOR(i, 3) {

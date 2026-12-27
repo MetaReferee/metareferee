@@ -99,6 +99,16 @@ def test_an_elastic_block_with_free_sides():
     assert abs(r.history["side_stress_MPa"]).max() < 0.1 and r.health["energy_account_error"] < 1e-6
 
 
+@pytest.mark.parametrize("material, exact", [(ELASTIC, 0.0060513), (RUBBER, 0.0067105)], ids=["elastic", "rubber"])
+def test_a_lattice_is_as_stiff_as_an_exact_drawing_of_it(material, exact):
+    """The struts are round and meet in sharp corners. verification/exact_struts.py fills an exact drawing of them with
+    curved tetrahedra. Rubber hardly changes its volume, and simple bricks would lock: an older version was 30% off."""
+    m = brick_mesh(textbook("body-centred", density=0.2, cell_mm=1.0), 21)
+    r = crush_solid(m, 0.19, material, strain=0.012, speed=1e-3, flaw=0.0, contact=False)
+    start = np.interp(0.006, r.history["strain"], r.history["stress_MPa"]) / 0.006 / material.small_strain[0]
+    assert start == pytest.approx(exact, rel=0.04)
+
+
 def test_a_wall_between_plates_buckles_at_the_right_stress():
     """A wall of four bricks, ten times as high as thick, glued to both plates and endless along its width."""
     filled = np.zeros((40, 1, 40), bool)
