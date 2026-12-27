@@ -1,6 +1,7 @@
 """Replica R4: rubber sheets with holes that are stretched, squeezed and sheared in twelve ways each.
 
     python validation/perforated_sheets.py look                       what the published files hold
+    python validation/perforated_sheets.py compare FOLDER out.csv     find the shapes ourselves and compare the stresses
 
 The data come from F. Hendriks and others, "Wallpaper Group-Based Mechanical Metamaterials: Dataset Including
 Mechanical Responses" (https://arxiv.org/abs/2507.11195). They lie at https://zenodo.org/records/15849549, licence
@@ -19,6 +20,7 @@ import json
 import pathlib
 import pickle
 import sys
+import time
 import urllib.request
 import zipfile
 from typing import Any
@@ -27,8 +29,11 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from published_archive import RemoteFile, describe
+from sheet_solver import Sheet
 
 RECORD = "https://zenodo.org/api/records/15849549"
+LAW = (550.0, 300.0, 55000.0)
+"""The constants of the rubber as the original program uses them. The paper calls them 0.55, 0.3 and 55 MPa."""
 ALLOWED = {
     ("numpy.core.multiarray", "_reconstruct"),
     ("numpy._core.multiarray", "_reconstruct"),
@@ -113,11 +118,64 @@ def look(_: argparse.Namespace) -> None:
         tree(read(z.read(f)), name="file")
 
 
+def distance(found: np.ndarray, published: np.ndarray) -> float:
+    """Typical distance of all four parts of the stress over a path, as a share of the published stress."""
+    return float(np.sqrt(((found - published) ** 2).sum() / (published**2).sum()))
+
+
+def compare_path(sheet: Sheet, stretch: np.ndarray, published: np.ndarray) -> dict[str, Any]:
+    """Follow one path. If the sheet jumps into another pattern, follow it to both sides and count the closer one."""
+    out: dict[str, Any] = {"steps": len(stretch), "error": 1.0, "jumped": False, "reason": ""}
+    for side in (1, -1):
+        try:
+            shapes = sheet.follow(stretch, side=side)
+        except ArithmeticError as problem:
+            out["reason"] = str(problem)
+            continue
+        error = distance(np.array([s.stress for s in shapes]), published)
+        if error < out["error"]:
+            out |= {"error": error, "side": side, "last": float(np.abs(shapes[-1].stress - published[-1]).max())}
+        out["jumped"] = any(s.jumped for s in shapes)
+        if not out["jumped"]:
+            break
+    return out
+
+
+def compare(a: argparse.Namespace) -> None:
+    """Compare every chosen path of every sheet in the folder. The result belongs to the authors first."""
+    done = set()
+    if a.out.is_file():
+        done = {tuple(r.split(",")[:2]) for r in a.out.read_text(encoding="utf-8").splitlines()[1:]}
+    else:
+        a.out.write_text("sheet,path,steps,error,jumped,law_error,seconds,reason\n", encoding="utf-8")
+    for file in sorted(a.folder.glob("*.npz")):
+        with np.load(file, allow_pickle=False) as f:
+            d = {k: f[k] for k in f.files}
+        sheet = Sheet(d["points"], d["triangles"].astype(int), d["pairs"].astype(int), float(d["area"]), LAW)
+        # the published movements must give the published stress, or the law and the points inside are not the same
+        first = [int(np.flatnonzero(sheet.group == g)[0]) for g in range(sheet.free)]
+        own = [sheet.look(f, m[first], matrix=False)[1] for f, m in zip(d["last_stretch"], d["last_move"])]
+        law = distance(np.array(own), d["last_stress"])
+        for path in np.unique(d["path"]):
+            if (file.stem, str(path)) in done:
+                continue
+            began, rows = time.time(), d["path"] == path
+            r = compare_path(sheet, d["stretch"][rows], d["stress"][rows])
+            text = f"{file.stem},{path},{r['steps']},{r['error']:.6f},{r['jumped']},{law:.2e}"
+            with a.out.open("a", encoding="utf-8") as out:
+                out.write(f"{text},{time.time() - began:.0f},{r['reason']}\n")
+            print(text, flush=True)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(required=True)
     c = sub.add_parser("look")
     c.set_defaults(act=look)
+    c = sub.add_parser("compare")
+    c.add_argument("folder", type=pathlib.Path)
+    c.add_argument("out", type=pathlib.Path)
+    c.set_defaults(act=compare)
     a = p.parse_args()
     a.act(a)
 

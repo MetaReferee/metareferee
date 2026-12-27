@@ -117,3 +117,24 @@ def test_the_crushing_engine_finds_the_same_stress(holes):
     other = np.interp(strain, np.append(0, r.history["strain"]), np.append(0, r.history["stress_MPa"]))
     own = np.array([-s.stress[1, 1] for s in holes.follow(np.array([np.diag([1.0, 1 - e]) for e in strain]))])
     assert r.outcome == "completed" and np.linalg.norm(own - other) < 0.06 * np.linalg.norm(own)
+
+
+def test_the_comparison_finds_its_own_curves_again(holes, tmp_path):
+    """Made-up data: the curves come from our own program. So the error is zero, also if the sheet leaned to the other
+    side, and a wrong curve is noticed."""
+    import argparse
+
+    import perforated_sheets as r4
+
+    sheet_in_kpa = Sheet(holes.points, holes.triangles, holes.pairs, holes.area, r4.LAW)
+    stretch = np.array([np.diag([1.0, 1 - e]) for e in (0.02, 0.06)])
+    shapes = sheet_in_kpa.follow(stretch, side=-1)
+    stress = np.array([s.stress for s in shapes])
+    for name, factor in (("right", 1.0), ("wrong", 1.2)):
+        np.savez(tmp_path / f"{name}.npz", points=holes.points, triangles=holes.triangles, pairs=holes.pairs,
+                 area=holes.area, path=np.array([3, 3]), stretch=stretch, stress=factor * stress, last_stretch=stretch[-1:],
+                 last_move=shapes[-1].move[holes.group][None], last_stress=stress[-1:])  # fmt: skip
+    r4.compare(argparse.Namespace(folder=tmp_path, out=tmp_path / "out.csv"))
+    right, wrong = (line.split(",") for line in (tmp_path / "out.csv").read_text().splitlines()[1:])
+    assert right[:3] == ["right", "3", "2"] and float(right[3]) < 1e-5 and right[4] == "True" and float(right[5]) < 1e-9
+    assert float(wrong[3]) == pytest.approx(0.2 / 1.2, abs=1e-3)

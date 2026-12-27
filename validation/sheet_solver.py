@@ -65,7 +65,7 @@ class Sheet:
 
     def __init__(self, points: np.ndarray, triangles: np.ndarray, pairs: np.ndarray, area: float,
                  law: tuple[float, float, float] = (0.55, 0.3, 55.0)) -> None:  # fmt: skip
-        self.points, self.triangles, self.area, self.law = points, triangles, area, law
+        self.points, self.triangles, self.pairs, self.area, self.law = points, triangles, pairs, area, law
         self.slopes, self.weight = _slopes(points, triangles)
         links = sp.coo_matrix((np.ones(len(pairs)), tuple(np.asarray(pairs).T)), (len(points),) * 2)
         self.free, group = sp.csgraph.connected_components(links, directed=False)
