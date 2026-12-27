@@ -2,13 +2,13 @@
 
 Updated on 27 December 2026.
 
-**Done.** Stages 1 and 2 of the plan, most of Stage 3, and large parts of Stages 4, 5 and 6: twelve kinds of test (all of them still experimental), crushing engines for plane cells, for struts, thin walls and thick parts in space, blocks between two plates, files for three other solvers, a website that crushes a cell inside the browser, access for assistants on the user's own computer, and a path for submissions. Two separate programs agree for 57 of 60 designs in three materials. [GATES.md](GATES.md) lists every requirement and its evidence.
+**Done.** Stages 1 and 2 of the plan, most of Stage 3, and large parts of Stages 4, 5 and 6: twelve kinds of test (all of them still experimental), crushing engines for plane cells, for struts, thin walls and thick parts in space, blocks between two plates, files for three other solvers, a fast guesser with its model card, scores of six simple methods, a website that crushes a cell inside the browser, access for assistants on the user's own computer, a path for submissions, and two prepared rounds for other groups: one for simulation programs and one with printed parts. Two separate programs agree for 57 of 60 designs in three materials. [GATES.md](GATES.md) lists every requirement and its evidence.
 
-**Running on GitHub's computers.** The official tests of our own simple methods, the data set MR-Truss with 5,000 lattices of struts in space, experiments with the fast guesser, the textbook lattices with recipe 0.9, a comparison of [two programs in space](../studies/two_engines_in_space), a comparison with CalculiX in space, and a study of [winners with small flaws](../studies/fragile_winners).
+**Running on GitHub's computers.** The official tests of our own simple methods for designs, two searches for good designs, the data set MR-Truss with 5,000 lattices of struts in space, experiments with the fast guesser, the textbook lattices with recipe 0.9, a comparison of [two programs in space](../studies/two_engines_in_space), a comparison with CalculiX in space, and a study of [winners with small flaws](../studies/fragile_winners).
 
 **Next.** The results of these calculations, and a guesser for lattices of struts. Then the replicas of published curves of shells (R2) and of rubber sheets (R4). Their results stay private until the authors have seen them.
 
-**Waiting for people.** The questions to the owner are answered, see [QUESTIONS.md](QUESTIONS.md). Still needed are the interest of outside groups, the first scores of published methods with a reply period for their authors, laboratories that crush printed parts, and an [independent check](INDEPENDENT_CHECK.md).
+**Waiting for people.** Ten questions wait for the owner, see [QUESTIONS.md](QUESTIONS.md). Also needed are the interest of outside groups, the first scores of published methods with a reply period for their authors, laboratories that crush printed parts, and an [independent check](INDEPENDENT_CHECK.md).
 
 **Known weak points.**
 
@@ -22,4 +22,5 @@ Updated on 27 December 2026.
 - The check for the thinnest wall can miss a neck that is shorter than about four pixels.
 - The plane engine is slow without a graphics card, and it has never been tried on one. A complete crushing test of a plastic cell takes from ten minutes to four hours on one processor core, and rubber or steel can take longer.
 - The solids are laws from data sheets and papers. They leave out the speed of the test, the layers of a print, and damage.
+- The fast guesser is only reliable for kinds of cells that it knows. For a kind that was left out of its training, the quick level was wrong by up to 28%, and only half of the curves lay in its stated range.
 - One author wrote the code and the tests, with an AI model.
