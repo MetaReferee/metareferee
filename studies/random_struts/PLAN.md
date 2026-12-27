@@ -45,3 +45,20 @@ A single cell can fold in fewer ways than a block of 2 × 2 × 2 cells. Both met
 ## What we expect
 
 A middle distance of 10% to 15%, larger values for heavy lattices with short struts, and the best agreement with 6 beams.
+
+## Addition of 27 December 2026, 19:00 UTC, before any result of this study was opened
+
+While the computers of GitHub were still busy, we found two weak points of the quick test with well-known lattices, for which a fine calculation exists since the study [strut_joints](../strut_joints):
+
+- **Contact near a joint.** The mesh decided when two struts of the same joint begin to push each other ([ERRORS.md](../../project/ERRORS.md)). In the better rule, such struts touch when a fixed share of their first distance is left. This share is the setting `corner`. For the well-known lattices, 0.5 and 0.7 give nearly the same curves, and with 0.85 some lattices jam.
+- **The place of the fold.** The beams folded inside of a joint. In the better rule, a strut gives way as if it began a certain depth inside of the joint, but it yields only where it leaves the joint. This depth is the setting `root`, counted in radii of the strut. The value 0.6 comes only from the first stiffness of twelve lattices that were drawn exactly, and not from any crushing curve.
+
+So the quick test is calculated again on our own computer, with these candidates:
+
+| Setting | Candidates |
+| --- | --- |
+| `root` | 0 (the rule of recipe 0.4) and 0.6 |
+| `corner` | 0 (the rule of recipe 0.4), 0.5, 0.7 and 0.85 |
+| Beams along the shortest strut | 4, 6, 9 and 12 |
+
+**How we choose.** Only set A counts. We take the combination with the smallest middle distance. If others are at most half a percentage point worse, we take the one of them with the smaller value that nine of ten lattices stay below, and if this is no clear answer either, the faster one. Then set B is calculated once with the old rules and once with the chosen ones, and both numbers are published. The fine calculations do not change.

@@ -56,6 +56,8 @@ If cells of different weight are compared, the weight alone gets 84% of the pair
 
 ## Lattices of struts in space
 
+*The curves of this part come from version 0.1 of the data set MR-Truss, which has a [known error](../../project/ERRORS.md): the energy of some lattices was up to 20% too high. We will repeat this part with the next version.*
+
 We asked the same question for the 4,766 lattices of the data set [MR-Truss](../../datasets/mr_truss).
 
 | Quick guess | Pairs in the right order | Best tenth that is found |

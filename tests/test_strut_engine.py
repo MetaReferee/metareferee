@@ -24,6 +24,8 @@ from metareferee.engines.native.struts import (
 from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.library import textbook
 from metareferee.geometry.struts import cut_block, normalise, share_inside_others
+from metareferee.geometry.trusses import truss_cell
+from metareferee.metrics.curves import curve_error
 from metareferee.tracks import run_track
 from metareferee.tracks.crushing import lost_by_speed, slow_enough
 
@@ -185,6 +187,45 @@ def test_struts_of_a_joint_may_fold_together():
         stress[along] = np.interp([0.2, 0.3], r.history["strain"], r.history["stress_MPa"])
         assert share_inside_others(r.shape) == 0
     assert stress[9] == pytest.approx(stress[6], rel=0.02)
+
+
+def test_the_mesh_does_not_decide_when_struts_of_a_joint_touch():
+    """Near a joint, struts lie inside of each other from the start. With the older rule, two short pieces beside this
+    place pushed each other at once, and it depended on the mesh whether such pieces existed."""
+    recipe, solid, x = Recipe.load("crush-struts-3d"), Material.load("house-plastic-1"), np.linspace(0, 0.4, 81)
+
+    def apart(corner: float) -> float:
+        y = []
+        for along in (6, 9):
+            r = StrutCrushing().run(truss_cell("mirrored", 1), recipe, solid, cells=[1, 1, 1], strain=0.41,
+                                    along=along, corner=corner)  # fmt: skip
+            y.append(np.interp(x, r.history["strain"], r.history["stress_MPa"]))
+        return curve_error(*y)
+
+    assert apart(0.5) < 0.03 and apart(0.0) > 0.2
+
+
+def test_a_strut_bends_inside_of_a_joint_but_folds_outside_of_it():
+    """With the newer rule for the root of a strut, one number fits lattices with different joints: the first stiffness
+    comes from an exact drawing (studies/strut_joints), and the later stress from nine small bricks across each strut."""
+    recipe, solid = Recipe.load("crush-struts-3d"), Material.load("house-plastic-1")
+    young = solid.small_strain[0]
+
+    def squeeze(name: str, density: float, **options):
+        design = textbook(name, density=density, cell_mm=1.0)
+        return StrutCrushing().run(design, recipe, solid, cells=[1, 1, 1], along=6, corner=0.5, **options).history
+
+    slow = {"strain": 1e-3, "speed": 2e-4, "swings_before_buckling": 0}
+    for name, exact in (("kelvin", 0.0075613), ("body-centred", 0.0013365), ("octet", 0.013038)):
+        h = squeeze(name, 0.1, root=0.6, **slow)
+        assert (h["strain"] @ h["stress_MPa"]) / (h["strain"] @ h["strain"]) / young == pytest.approx(exact, rel=0.09)
+    old = squeeze("kelvin", 0.1, **slow)
+    assert (old["strain"] @ old["stress_MPa"]) / (old["strain"] @ old["strain"]) / young > 1.25 * 0.0075613
+
+    at, bricks = np.array([0.01, 0.05, 0.1, 0.2, 0.3, 0.4]), np.array([0.1421, 0.6671, 1.0747, 1.3541, 1.4416, 1.5051])
+    new, old = (squeeze("body-centred", 0.2, root=root, strain=0.41) for root in (0.6, 0.0))
+    assert np.interp(at, new["strain"], new["stress_MPa"]) == pytest.approx(bricks, rel=0.07)
+    assert np.interp(0.4, old["strain"], old["stress_MPa"]) < 0.85 * bricks[-1]
 
 
 def test_friction_between_two_bars_holds_until_its_share_of_the_push():

@@ -7,7 +7,7 @@ Other collections use different test rules, so their curves cannot be compared w
 | Data set | Contents | Licence |
 | --- | --- | --- |
 | [MR-2D](../datasets/mr_2d) | 5,000 plane cells of a hard plastic with the curve of a crushing test, and 25,000 further cells with a rougher test | CC BY 4.0 |
-| [MR-Truss](../datasets/mr_truss) | 4,766 lattices of struts in space with their stiffness and the curve of a quick crushing test | CC BY 4.0 |
+| [MR-Truss](../datasets/mr_truss) | 4,766 lattices of struts in space with their stiffness and the curve of a quick crushing test. Version 0.1 has a known error in some curves, and a new version will follow. | CC BY 4.0 |
 
 ## Published data sets of other groups, and what their licences allow
 

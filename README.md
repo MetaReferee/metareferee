@@ -41,7 +41,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track E: energy of a plane cell, compared with the best textbook lattice of the same weight | Works, experimental |
 | Track T: how close a method comes to wanted stress-strain curves | Works, experimental. The first set of [100 wanted curves](src/metareferee/data/targets) is ready, and our own [simple methods](baselines) are being tested with it. |
 | Access for AI assistants on your own computer | Works |
-| Track C for lattices of struts in space, calculated with beams | Works, experimental. A test takes a few minutes. No second engine confirms it yet. For one in three random lattices, it gives no clear result, because its two meshes differ too much. |
+| Track C for lattices of struts in space, calculated with beams | Works, experimental. A test takes a few minutes. No second engine confirms it yet. For one in three random lattices, it gives no clear result, because its two meshes differ too much. We found the reason, and a better version is being checked. |
 | Track C for thin smooth walls in space, such as gyroids, calculated with triangles | Works, experimental. A test takes one to two hours. For single cells of four lattices, the separate program CalculiX finds [curves](docs/guides/other-solvers.md#a-lattice-in-space) that lie 2.8% to 5.4% away from ours, up to a compression of 25%. |
 | Track C for thick lattices and voxels in space, calculated with small bricks | Works, experimental. A test takes from minutes to many hours. The [second engine](plugins/metareferee-engine-fedoo) can check single cells. In [20 designs](studies/two_engines_in_space), both curves are typically 1.1% apart, and less than 8% in 18 of them. |
 | Track R: how much height and strength a plane cell keeps when it is squeezed again and again | Works, experimental |
@@ -53,7 +53,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | [Guesser for lattices of struts in space](training/strut_guesser) | Works, experimental. It is typically wrong by 15%, and it finds the better one of two lattices with a similar weight in 91% of all pairs. |
 | Track W: frequencies that cannot travel through a lattice | Works, experimental |
 | [Data set MR-2D](datasets/mr_2d): 5,000 plane cells with their crushing curves, all by the same rules | Ready. Everybody may use it. |
-| [Data set MR-Truss](datasets/mr_truss): 4,766 lattices of struts in space with their stiffness and the curve of a quick crushing test | Ready. Everybody may use it. |
+| [Data set MR-Truss](datasets/mr_truss): 4,766 lattices of struts in space with their stiffness and the curve of a quick crushing test | Version 0.1 is open for everybody. It has a [known error](project/ERRORS.md) in some of its curves, and a new version will follow. |
 | Files of the same test for Abaqus, LS-DYNA and CalculiX | Works. We could try only CalculiX. |
 | [Website](https://metareferee.github.io/metareferee/) with [scoreboards](https://metareferee.github.io/metareferee/scoreboards.html) | Online since 27 December 2026. A quick version of the crushing test runs inside the browser. Our own simple methods stand on the scoreboards, and published methods follow when their authors have agreed. |
 

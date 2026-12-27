@@ -66,11 +66,14 @@ class StrutSettings:
     bow: float = 0.01  # every strut is bent a little from the start, by this share of its diameter
     pattern: float = 0.05  # second flaw in the shape of the first buckling pattern, as a share of the thinnest diameter
     rigid: float = 0.55  # part of each joint that counts as rigid, times the length on which its struts overlap
+    root: float = 0.0  # newer rule instead of `rigid`: a strut gives way as if it began this many radii inside of the
+    # surface of the joint, but it yields only outside of the joint. 0: the older rule
     seed: int = 20260101
     side: str = "free"
     side_mass: float = 0.01
     contact: bool = True
     margin: float = 0.5  # reach of the list of struts that could touch, in radii
+    corner: float = 0.0  # struts of the same joint touch when they have come this much closer; 0 is the older rule
     plates: str = "glued"  # if the block ends at two plates: is every strut "glued" to them, or only "hinged"?
 
 
@@ -189,6 +192,7 @@ class StrutCrush:
         else:
             nodes, moved = shape.nodes_fraction, shape.shift.astype(float)
         self.size0, self.joints, self.slow = size, nodes, slow or (0.0, 0.0)
+        self.from_to = np.stack([shape.start, shape.end], 1), np.stack([np.zeros_like(moved), moved], 1)
         self.kept: dict[str, np.ndarray] = {}
         self.cell = _Lattice()
         self._build(nodes * size, shape, moved, pattern)
@@ -199,9 +203,11 @@ class StrutCrush:
     # ---- set-up ---------------------------------------------------------
 
     def _arms(self, shape: Struts, moved: np.ndarray) -> np.ndarray:
-        """Length at both ends of every strut in which it lies inside of another strut of the same joint.
+        """Length at both ends of every strut that counts as rigid: for the first stiffness, and for yielding.
 
         Two struts with the radius r that meet at an angle a overlap up to the distance r / tan(a / 2) from the joint.
+        A joint gives way a little, so less than this length is rigid at first. But the thick joint does not yield, so
+        the strut folds only where it leaves the joint.
         """
         vector = (self.joints[shape.end] - self.joints[shape.start] + moved) * self.size0
         length = np.linalg.norm(vector, axis=1)
@@ -214,13 +220,18 @@ class StrutCrush:
             c = np.clip(way[others] @ way[k], -1, 1)
             overlap = radius[others] * (1 + c) / np.sqrt(np.maximum(1 - c**2, 1e-12))
             arm[k] = overlap.max(initial=0.0)
-        return np.minimum(self.s.rigid * arm.reshape(2, -1), 0.25 * length)
+        arm = arm.reshape(2, -1)
+        if not self.s.root:
+            return np.tile(np.minimum(self.s.rigid * arm, 0.25 * length), (2, 1, 1))
+        surface = np.minimum(arm, 0.25 * length)
+        stiff = np.maximum(surface - self.s.root * shape.radius_mm, 0)
+        return np.stack([stiff, surface if len(self.material.hardening) else stiff])
 
     def _build(self, joints: np.ndarray, shape: Struts, moved: np.ndarray, pattern: Pattern | None) -> None:
         """Cut every strut into elements and bend it a little."""
         s, rng = self.s, np.random.default_rng(self.s.seed)
-        x, a, b, shift, radius, strut, arm = [*joints], [], [], [], [], [], []
-        reach, thinnest = self._arms(shape, moved), 2 * float(shape.radius_mm.min())
+        x, a, b, shift, radius, strut, arm, soft = [*joints], [], [], [], [], [], [], []
+        (stiff, reach), thinnest = self._arms(shape, moved), 2 * float(shape.radius_mm.min())
         for k, (i, j, r) in enumerate(zip(shape.start, shape.end, shape.radius_mm)):
             begin, vector = joints[i], joints[j] + moved[k] * self.size0 - joints[i]
             length = float(np.linalg.norm(vector))
@@ -247,12 +258,20 @@ class StrutCrush:
             strut += [k] * count
             arm += [np.zeros((2, 3)) for _ in range(count)]
             arm[-count][0], arm[-1][1] = first * vector, (last - 1) * vector
+            # If the arms reach further than the rigid part, the elements behind them bend more easily, so that a strut
+            # whose ends move sideways against each other gives way as much as before (its middle carries no moment).
+            half, more = (last - first) * length / 2, (reach - stiff)[:, k]
+            soft += [1.0] * count
+            soft[-count], soft[-1] = 1 / (
+                1 + ((half + more) ** 3 - half**3) / (half**3 - (half - 2 * half / count) ** 3)
+            )
         self.x0, self.a, self.b = np.array(x), np.array(a), np.array(b)
-        self.shift, self.radius, self.strut, self.arm = (
+        self.shift, self.radius, self.strut, self.arm, self.soft = (
             np.array(shift),
             np.array(radius),
             np.array(strut),
             np.array(arm),
+            np.array(soft),
         )
         self.vector = self.x0[self.b] - self.x0[self.a] + self.shift * self.size0 + self.arm[:, 1] - self.arm[:, 0]
 
@@ -304,7 +323,7 @@ class StrutCrush:
         c.side_mass = s.side_mass * self.total_mass if s.side == "free" else 0.0
         c.side_damping, c.gap, c.shortest = 0.5 * self.sound / self.size0[0], 1.0, 1.0
         polar = 2 * inertia if not self.plane else inertia
-        resist = np.column_stack([young * area, young * inertia, c.shear * polar])
+        resist = np.column_stack([young * area, young * inertia, c.shear * polar]) * self.soft[:, None]
         nodes = np.column_stack([self.a, self.b])
         self.dt = s.step * 2 / highest_frequency(nodes, self.vector, self.arm, resist, heavy, spin)
         if c.side_mass:
@@ -337,6 +356,7 @@ class StrutCrush:
         self._own("b", self.b, np.int32)
         self._own("area", area)
         self._own("polar", polar)
+        self._own("soft", self.soft)
         along = self.vector / length[:, None]
         # the first axis across the strut lies in the plane of a plane lattice
         other = np.tile([0.0, 1.0, 0.0], (e, 1)) if self.plane else np.eye(3)[np.argmin(np.abs(along), axis=1)]
@@ -425,8 +445,22 @@ class StrutCrush:
         self._own("second", h, np.int32)
         self._own("pair_shift", m)
         whole = r[e] + r[h]
-        self._own("pair_distance", np.where(start > 0.98 * whole, np.minimum(whole, 0.98 * start), 0.5 * start))
+        distance = np.where(start > 0.98 * whole, np.minimum(whole, 0.98 * start), 0.5 * start)
+        if self.s.corner:
+            joined = self._share_a_joint(self.strut[e], self.strut[h], m)
+            distance = np.where(joined, np.minimum(whole, self.s.corner * start), distance)
+        self._own("pair_distance", distance)
         self.listed = x.copy(), size
+
+    def _share_a_joint(self, one: np.ndarray, two: np.ndarray, m: np.ndarray) -> np.ndarray:
+        """Do two struts meet in a joint? m: the copy of the cell in which the second one lies. A strut meets itself."""
+        joint, cell = self.from_to
+        out = np.zeros(len(one), bool)
+        for i in range(2):
+            for j in range(2):
+                same = (np.abs(cell[one, i] - cell[two, j] - m) < 0.5).all(1)
+                out |= (joint[one, i] == joint[two, j]) & same
+        return out
 
     def _distance(self, x: np.ndarray, size: np.ndarray, e: np.ndarray, h: np.ndarray, m: np.ndarray) -> np.ndarray:
         """Shortest distance between the axes of pairs of elements."""

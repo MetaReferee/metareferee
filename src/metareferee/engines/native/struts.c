@@ -7,7 +7,8 @@ along the strut and yields by itself, so a strut can yield on one side first and
 
 Struts touch each other at their true surface. The lattice moves in tiny time steps, as in the engine for plane cells.
 Near a joint, the struts lie inside of each other. This part counts as rigid: the first element of a strut begins at the
-end of a stiff arm that turns with the joint. Shear of the cross-section is left out, so struts should be longer than
+end of a stiff arm that turns with the joint. Real joints still give way a little before they yield, so this first
+element may be softer than the others while it is springy. Shear of the cross-section is left out, so struts should be longer than
 about five diameters.
 
 All forces on nodes are the exact slope of the energy in the fibres. Units: the mass density is 1. */
@@ -36,7 +37,7 @@ typedef struct {
     double *held, *load;
     /* elements */
     int32_t *a, *b;
-    double *shift, *arm, *length, *radius, *area, *polar, *triad, *fibre_y, *fibre_z, *fibre_area, *stress, *plastic, *before, *twisted;
+    double *shift, *arm, *length, *radius, *area, *polar, *soft, *triad, *fibre_y, *fibre_z, *fibre_area, *stress, *plastic, *before, *twisted;
     double *table_stress, *table_slope;
     /* pairs of elements that may touch */
     int32_t *first, *second;
@@ -67,7 +68,7 @@ Returns the force n and the moments m2 and m3 that belong to them, and the work 
 static inline double section(Lattice *c, int64_t s, int64_t e, double e0, double k2, double k3, double *n, double *m2, double *m3) {
     double *restrict stress = c->stress + FIBRES * s, *restrict plastic = c->plastic + FIBRES * s, *before = c->before + 3 * s;
     const double *restrict y = c->fibre_y, *restrict z = c->fibre_z, *restrict da = c->fibre_area;
-    const double r = c->radius[e], p0 = before[0], p2 = before[1], p3 = before[2], young = c->youngs;
+    const double r = c->radius[e], p0 = before[0], p2 = before[1], p3 = before[2], young = c->youngs * c->soft[e];
     const double *restrict ts = c->table_stress, *restrict th = c->table_slope, inverse = 1 / c->table_step, step = c->table_step;
     double sum = 0, sum2 = 0, sum3 = 0, work = 0, shortest = 1;
     if (c->rubber) {
@@ -144,7 +145,7 @@ static void elements(Lattice *c) {
         /* twist: elastic */
         double u2[3], u3[3];
         cross(ta[1], tb[1], u2), cross(ta[2], tb[2], u3);
-        const double psi = 0.5 * (dot(u2, e1) + dot(u3, e1)), torque = c->shear * c->polar[e] / l0 * psi;
+        const double psi = 0.5 * (dot(u2, e1) + dot(u3, e1)), torque = c->shear * c->soft[e] * c->polar[e] / l0 * psi;
         stored += 0.5 * torque * psi - c->twisted[e];
         c->twisted[e] = 0.5 * torque * psi;
         /* forces and torques: the slope of the energy */

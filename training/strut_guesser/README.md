@@ -2,6 +2,8 @@
 
 How will the crushing curve of this lattice look? A complete quick test of a strut lattice takes one or two minutes. This guesser needs about half a second. It helps to sort many lattices before the best ones are tested.
 
+**The guesser will be taught again.** It learned from version 0.1 of the data set MR-Truss, and we found an error in these curves on 27 December 2026. For one in ten lattices, the curve changes by more than 12%. See the [notice of the data set](../../datasets/mr_truss/README.md).
+
 **A guess never gives a score.** It only tells which lattices are worth a test. And its examples come from a quick test that treats struts as beams and is itself uncertain ([how much](../../datasets/mr_truss/README.md#the-test)).
 
 ```bash
