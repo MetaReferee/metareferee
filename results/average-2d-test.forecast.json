@@ -1,0 +1,37 @@
+{
+ "schema": "metareferee/prediction-score/1",
+ "track": "P",
+ "method": {
+  "name": "Average of equal weight",
+  "summary": "The average curve of the 50 known cells whose solid share is closest.",
+  "code": "https://github.com/MetaReferee/metareferee/blob/main/baselines/predict.py"
+ },
+ "submitted_by": "MetaReferee",
+ "training": {
+  "data": "MR-2D 0.1, training part",
+  "simulations": 3852
+ },
+ "set": "predict-2d-test",
+ "recipe": "crush-cell-2d 0.9",
+ "material": "house-plastic-1",
+ "metareferee": "0.1.0.dev5",
+ "capped_error": 0.4117116161350727,
+ "capped_error_range": [
+  0.3767443420471788,
+  0.45011725599499003
+ ],
+ "median_error": 0.34949320170144377,
+ "share_below_10_percent": 0.0,
+ "cells": 160,
+ "cells_without_prediction": 0,
+ "median_error_by_family": {
+  "honeycomb": 0.34153041005716406,
+  "noise": 0.33324845113524226,
+  "re-entrant": 0.40550373214156593,
+  "symmetric": 0.5539466849790615,
+  "voronoi": 0.24529863548671907
+ },
+ "seconds_per_cell": 0.002,
+ "order_of_energy": 0.6875436728442315,
+ "best_tenth_found": 0.5
+}

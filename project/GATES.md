@@ -54,8 +54,8 @@ The work of Stage 2 itself:
 | Do two engines agree on 60 designs in three materials? (S2) | Done. The typical distance is 2.9% (limit 3%). In the first round, 56 of 60 designs stayed below 8%, one too few. After the correction of a fault in our mesh, it is 57 of 60. | [two_engines_three_materials](../studies/two_engines_three_materials), [plane_calibration](../studies/plane_calibration) |
 | Which settings are safe? (S3) | Part of it: 20 designs, three meshes, two speeds, and different contact settings | [plane_calibration](../studies/plane_calibration), [speed_and_contact](../studies/speed_and_contact) |
 | How much do the rules matter? (S8) | Done with 20 designs | [rules_matter](../studies/rules_matter) |
-| A public table with a simple baseline and one published method | The pages and the programs are ready, but the table is still empty. The baselines need the data set. A published method needs the approval of the owner and a reply period of 30 days. | [website/](../website), [submissions/](../submissions) |
-| Three tutorials and a version in 200 lines | Done, there are twelve guides | [docs/guides](../docs/guides), [referee_in_200_lines.py](../examples/referee_in_200_lines.py) |
+| A public table with a simple baseline and one published method | Half done. The table for predicted curves (Track P) holds our own simple methods. For designed cells (Track T), the wanted curves are ready, and the official tests of the simple methods are running. A published method needs the approval of the owner and a reply period of 30 days. | [baselines/](../baselines), [submissions/](../submissions), [website/](../website) |
+| Three tutorials and a version in 200 lines | Done, there are 13 guides and two notebooks | [docs/guides](../docs/guides), [examples](../examples) |
 | **Gate:** both engines agree on the 60 designs | **Met in the second round**, with no design to spare. Both rounds are published. | [two_engines_three_materials](../studies/two_engines_three_materials) |
 | **Gate:** a new user gets a first score within ten minutes | The commands take about a minute on a clean computer. No new user has tried it yet. | [first-score.md](../docs/guides/first-score.md) |
 
@@ -63,8 +63,8 @@ The work of Stage 2 itself:
 
 | Requirement | State | Evidence |
 | --- | --- | --- |
-| Data set of plane cells (MR-2D) | **Running** on GitHub's computers: 5,000 cells in one material | [datasets/mr_2d](../datasets/mr_2d) |
-| Other data sets of the plan | Not started. The plane cells come first, because every track for crushing needs them. | |
+| Data set of plane cells (MR-2D) | Done, version 0.1: 5,000 cells in one material, and 24,536 further cells with a rougher test. The plan asks for 50,000 cells and more materials in later versions. | [datasets/mr_2d](../datasets/mr_2d) |
+| Other data sets of the plan | **Running** on GitHub's computers: MR-Truss, 5,000 lattices of struts in space. The others are not started. | [datasets/mr_truss](../datasets/mr_truss) |
 | Baselines and the fast guesser | The programs are ready and wait for the data | [baselines/](../baselines), [training/](../training) |
 | Tracks D and P | Done, as experimental tracks | [design.md](../docs/design.md) |
 | How much does "best of N" flatter a method? (S7) | Done | [best_of_many](../studies/best_of_many) |

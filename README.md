@@ -37,7 +37,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Comparison with measured tests | One published test of rubber sheets so far, see below. No printed plastic part has been compared yet. |
 | Energy figures from measured curves, curve errors and fair rankings | Works |
 | Track E: energy of a plane cell, compared with the best textbook lattice of the same weight | Works, experimental |
-| Track T: how close a method comes to wanted stress-strain curves | The path from targets to a score works. The first sets of targets are being calculated. |
+| Track T: how close a method comes to wanted stress-strain curves | Works, experimental. The first set of [100 wanted curves](src/metareferee/data/targets) is ready, and our own [simple methods](baselines) are being tested with it. |
 | Access for AI assistants on your own computer | Works |
 | Track C for lattices of struts in space, calculated with beams | Works, experimental. A test takes a few minutes. No second engine confirms it yet. |
 | Track C for thin smooth walls in space, such as gyroids, calculated with triangles | Works, experimental. A test takes some minutes. No second engine confirms it yet. |
@@ -46,7 +46,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track S: how many cells a real block needs before the result of an endless pattern holds | Works, experimental |
 | Track F: at which compression the solid could begin to crack | Works as a warning, experimental. It does not simulate the cracks themselves. |
 | Track G: does a part whose layers have different densities take in more energy than an even part of the same weight? | Works, experimental |
-| Track P: how well a program predicts crushing curves from pictures | The scoring works. The cells and their curves are being calculated. |
+| Track P: how well a program predicts crushing curves from pictures | Works, experimental. The first [80 cells](src/metareferee/data/predictions) are ready, and four [simple methods](baselines) have been scored. |
 | Track W: frequencies that cannot travel through a lattice | Works, experimental |
 | [Data set MR-2D](datasets/mr_2d): 5,000 plane cells with their crushing curves, all by the same rules | Ready. Everybody may use it. |
 | Files of the same test for Abaqus, LS-DYNA and CalculiX | Works. We could try only CalculiX. |

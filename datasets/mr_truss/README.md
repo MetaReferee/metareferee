@@ -1,6 +1,8 @@
-# MR-Truss: NUMBER lattices of struts in space and how they behave when they are crushed
+# MR-Truss: lattices of struts in space and how they behave when they are crushed
 
-A strut lattice looks like a tiny scaffold: round struts meet at joints, and one cell repeats in all directions. Such lattices are printed as light cores, as shock absorbers and as implants. This data set holds NUMBER random ones. For each lattice, it gives the stiffness in all directions and the curve of a virtual crushing test. All tests follow the same rules, so they can be compared with each other.
+**In preparation.** Computers of GitHub have been calculating 5,000 lattices since 27 December 2026. This page already explains the data set. The files will follow when all calculations are complete.
+
+A strut lattice looks like a tiny scaffold: round struts meet at joints, and one cell repeats in all directions. Such lattices are printed as light cores, as shock absorbers and as implants. This data set will hold about 5,000 random ones. For each lattice, it gives the stiffness in all directions and the curve of a virtual crushing test. All tests follow the same rules, so they can be compared with each other.
 
 | | |
 | --- | --- |
@@ -56,13 +58,17 @@ One eighth of a cell is drawn at random: three to seven joints, and enough strut
 
 A lattice is only accepted if it is one piece that carries load in all directions, if no strut ends in the air or runs through another one, if all struts are at least 4.5 diameters long, and if neighbouring struts meet at more than 30 degrees. Its solid share lies between 3% and 12%. [trusses.py](../../src/metareferee/geometry/trusses.py) holds the exact rules.
 
-FACTS
+<!-- facts -->
+A table with the facts about both families will follow.
+<!-- end -->
 
 ## The test
 
 The recipe is [`crush-struts-3d-data`](../../src/metareferee/data/recipes/crush-struts-3d-data.yaml): a block of 2 × 2 × 2 cells of a hard plastic is pressed by 50% of its height, slowly and between the same blocks on all sides. The struts can bend, yield, buckle, touch and rub. It is the official recipe with one mesh instead of two.
 
-ERRORS
+<!-- errors -->
+A table will tell how far the curves lie from those of the official recipe.
+<!-- end -->
 
 ## Training, tuning and testing
 

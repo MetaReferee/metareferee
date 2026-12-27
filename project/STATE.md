@@ -4,9 +4,9 @@ Updated on 27 December 2026.
 
 **Done.** Stages 1 and 2 of the plan, most of Stage 3, and large parts of Stages 4, 5 and 6: twelve kinds of test (all of them still experimental), crushing engines for plane cells, for struts, thin walls and thick parts in space, blocks between two plates, files for three other solvers, a website that crushes a cell inside the browser, access for assistants on the user's own computer, and a path for submissions. Two separate programs agree for 57 of 60 designs in three materials. [GATES.md](GATES.md) lists every requirement and its evidence.
 
-**Running on GitHub's computers.** The textbook lattices with recipe 0.9, and a part of the target curves.
+**Running on GitHub's computers.** The official tests of our own simple methods, the data set MR-Truss with 5,000 lattices of struts in space, experiments with the fast guesser, the textbook lattices with recipe 0.9, a comparison of [two programs in space](../studies/two_engines_in_space), a comparison with CalculiX in space, and a study of [winners with small flaws](../studies/fragile_winners).
 
-**Next.** The first public tables with our own simple baselines, and the study of [two programs in space](../studies/two_engines_in_space). Then the replica of published curves of shells.
+**Next.** The results of these calculations, and a guesser for lattices of struts. Then the replicas of published curves of shells (R2) and of rubber sheets (R4). Their results stay private until the authors have seen them.
 
 **Waiting for people.** The questions to the owner are answered, see [QUESTIONS.md](QUESTIONS.md). Still needed are the interest of outside groups, the first scores of published methods with a reply period for their authors, laboratories that crush printed parts, and an [independent check](INDEPENDENT_CHECK.md).
 

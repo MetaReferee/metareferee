@@ -28,7 +28,9 @@ A network is a long chain of simple calculations whose numbers were set by examp
 
 ## How good is it?
 
-RESULTS
+<!-- results -->
+The finished networks are being trained. Their numbers will follow here.
+<!-- end -->
 
 ## What it cannot do
 
@@ -39,22 +41,27 @@ RESULTS
 
 ## How it was trained
 
-1. **Data.** DATASENTENCE
+1. **Data.** 3,852 cells with the coarse crushing test, which takes about three minutes of computing for each of them. The instant level also learns from 19,367 further cells of which only the very rough test is known. This test takes eight seconds. Another 494 cells served for choosing the settings.
 2. **What the networks learn.** The logarithm of the stress at 40 strains, described as a mixture of ten typical shapes. The rough level learns the correction of the rough curve.
 3. **Pictures.** In each step of the training, the pictures are shifted and mirrored at random, because this changes nothing about a cell that repeats.
 4. **Honest ranges.** Each of the five copies leaves out a fifth of the cells. Its errors on these cells teach a tiny extra network which kinds of cells are difficult. The width of all ranges is then chosen with the tuning cells, so that nine in ten complete curves lie inside. This method is known as conformal prediction.
 5. **Test.** The numbers above come from 504 cells that played no part in any of these steps. They do not resemble any cell of the training, see [split.py](../../datasets/mr_2d/split.py).
 
-EXPERIMENTS
+<!-- experiments -->
+Experiments with less data, with fewer inputs and with families that the network has never seen are running. Their numbers will follow here.
+<!-- end -->
 
 ## Repeat the training
 
 ```bash
 pip install jax optax
 python training/fast_guesser/prepare.py datasets/mr_2d/house-plastic-1.npz numbers.npz     # 40 minutes
-COMMANDS
+python training/fast_guesser/train.py datasets/mr_2d rough.npz --level rough                            # 25 minutes
+python training/fast_guesser/train.py datasets/mr_2d instant.npz --level instant --work unfinished      # 3 hours
 ```
 
-ENERGY
+The first command is only needed for new data, because the numbers of MR-2D come with the data set. The times belong to an ordinary computer with two processor cores and without a graphics card. With `--work`, a training that was interrupted goes on where it stopped.
+
+Nearly all of the computing went into the examples and not into the networks: the crushing tests took 437 hours of one processor core, and both trainings together less than seven.
 
 The finished networks are in [src/metareferee/data/guess](../../src/metareferee/data/guess). They are used with numpy only. A test compares their answers with those of the training program.

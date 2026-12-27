@@ -1,6 +1,8 @@
 """Track P: predicted curves against known ones."""
 
 import json
+import pathlib
+import sys
 
 import numpy as np
 import pytest
@@ -112,3 +114,21 @@ def test_the_two_commands(tmp_path, capsys):
     assert main(["prediction", "score", str(tmp_path / "mine.json"), "--set", str(tmp_path / "set.json")]) == 0
     assert "average capped error: 0.1000" in capsys.readouterr().out
     assert json.loads((tmp_path / "mine.score.json").read_text())["track"] == "P"
+
+
+def test_ranges_can_be_made_right_for_the_official_test():
+    """training/fast_guesser/calibrate.py: ranges that are far too narrow become so wide that nine in ten curves fit."""
+    sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "training/fast_guesser"))
+    from calibrate import needed_factor
+
+    rng, strain, floor = np.random.default_rng(1), np.linspace(0, 0.4, 41), 0.05
+    curves = {f"c{k}": 5 * np.minimum(strain / 0.05, 1) * rng.uniform(0.5, 2) for k in range(200)}
+    cells = PredictionSet("made-up", "crush-cell-2d", "0.9", "house-plastic-1", strain, {}, curves, {})
+    off = {n: rng.normal(0, 0.2) for n in curves}
+    log = {n: np.log(c + floor) + off[n] for n, c in curves.items()}
+    answer = {
+        "curves": {n: {"stress_MPa": np.exp(v) - floor, "high_MPa": np.exp(v + 0.1) - floor} for n, v in log.items()}
+    }
+    factor = needed_factor(answer, cells, floor, 0.9)
+    assert factor == pytest.approx(np.quantile(np.abs(list(off.values())), 0.9) / 0.1, rel=0.05)
+    assert np.mean([abs(v) <= 0.1 * factor + 1e-9 for v in off.values()]) == pytest.approx(0.905, abs=0.006)

@@ -12,6 +12,14 @@ Each question has a suggested answer. Work continues with the suggestion until t
    - switch on "private vulnerability reporting" under Settings → Security;
    - protect the branch `main` with a rule.
 
+4. **When does the website go online?** It is ready and was tried in a real browser. The owner has to allow it once: Settings → Pages → "Build and deployment" → Source → "GitHub Actions". After that, the workflow "website" publishes it. Suggested answer: now.
+5. **May tiny overlaps be ignored?** A card says "unresolved" if walls passed through each other. The check counts single points that lie in two walls at once. In one of the cells that we looked at, only two such points were found, where two walls press against each other. No wall had passed through another one. This may concern up to 5 of 310 cells. Suggested answer: ignore spots that are thinner than half an element of the mesh. A rule that becomes milder needs a person's approval, so nothing has been changed.
+6. **Which published methods are compared first, and who asks their authors?** The plan wants at least eight methods. Suggested answer: ask the authors of all methods with public programs in one letter, begin with those who agree, and show each group its result at least 30 days before anybody else.
+7. **Where can private calculations run?** Everything that runs on GitHub's computers in this public repository can be read by everybody. The comparisons with published shells (R2) and rubber sheets (R4) must stay private at first, so they can only run on a single slow computer now. Suggested answer: a private repository in the same organisation, or a computer with many cores.
+8. **Which accounts are opened?** A permanent identifier for the program and the data set needs an account at Zenodo, installation with one command needs one at the Python Package Index, and many people look for data sets on Hugging Face. Suggested answer: Zenodo first.
+9. **When does the first round for other solvers open?** [Everything is prepared](../rounds/solvers_1). Suggested answer: after the website is online and the first letters are answered.
+10. **Should the comparison with the truss catalogue stay public?** Its page went online before the rule that authors see a result first was applied to it. Suggested answer: send the letter first, and take the page down until 30 days have passed.
+
 ## Answered by the owner on 25 December 2026
 
 | Question | Answer |

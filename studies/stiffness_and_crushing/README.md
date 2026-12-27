@@ -52,7 +52,11 @@ Yes. In the [plan](PLAN.md), we expected that stiffness gets about three quarter
 
 If cells of different weight are compared, the weight alone gets 84% of the pairs right, and stiffness 79%. So a comparison without equal weight mostly tells which cell is heavier.
 
-SPACE
+<!-- space -->
+## Lattices of struts in space
+
+The same question for 5,000 lattices of struts is being calculated. The answer will follow here.
+<!-- end -->
 
 ## Limits
 

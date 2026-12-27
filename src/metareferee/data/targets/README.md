@@ -11,6 +11,6 @@ Each file is one set of wanted curves for Track T, in the format that is explain
 
 **Wishes.** One in five targets was drawn by rule: a level, rising or falling stress, or two levels. Their strength lies in the range of the data set. Nobody knows whether a cell can fulfil them.
 
-**Left out.** We crushed 312 cells and used the first 240 whose result was certain. The others are spare cells, or their result was not certain enough by the rules of the recipe. Three more cells were left out because their drawing depended a little on the processor. [`tools/make_targets.py`](../../../../tools/make_targets.py) makes both files again.
+**Left out.** We chose 312 cells at random and took the first 240 whose official result was certain. Five cells did not take part: two calculations were cut off twice before they had ended, and the drawing of three cells depended a little on the processor. The others are spare cells, or their result was not certain enough by the rules of the recipe. [`tools/make_targets.py`](../../../../tools/make_targets.py) makes both files again.
 
 The same 240 cells and their curves form the sets of Track P, see [the pictures and curves for predictions](../predictions/README.md). So a method that used the answers of one track must say so in the other one.

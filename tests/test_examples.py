@@ -50,16 +50,35 @@ def test_the_animation_of_a_crushing_test(tmp_path, monkeypatch, capsys):
     assert not (abs(first - last)[:30] > 60).any()
 
 
+def run_notebook(name, pyplot, shorter=()):
+    """Run all cells of a notebook, but not those that install the package. shorter: texts that make it quicker."""
+    notebook, names = json.loads((EXAMPLES / name).read_text(encoding="utf-8")), {"__name__": "notebook"}
+    for k, cell in enumerate(notebook["cells"]):
+        text = "".join(cell["source"])
+        if cell["cell_type"] == "code" and "only-once" not in cell["metadata"].get("tags", []):
+            for old, new in shorter:
+                text = text.replace(old, new)
+            exec(compile(text, f"cell {k} of {name}", "exec"), names)
+    pyplot.close("all")
+    printed = [out["text"] for c in notebook["cells"] for out in c.get("outputs", []) if out["output_type"] == "stream"]
+    return names, ["".join(p) for p in printed]
+
+
 def test_the_first_steps_with_the_data_set_run(monkeypatch, capsys):
     """The notebook for beginners: every cell runs, and its small program is better than looking at the weight only."""
     pyplot = pytest.importorskip("matplotlib.pyplot")
-    notebook = json.loads((EXAMPLES / "first_steps_mr_2d.ipynb").read_text(encoding="utf-8"))
     monkeypatch.chdir(EXAMPLES.parent)
     monkeypatch.setattr(pyplot, "show", lambda: pyplot.close("all"))
-    names: dict = {"__name__": "notebook"}
-    for k, cell in enumerate(notebook["cells"]):
-        if cell["cell_type"] == "code" and "only-once" not in cell["metadata"].get("tags", []):
-            exec(compile("".join(cell["source"]), f"cell {k}", "exec"), names)
+    names, printed = run_notebook("first_steps_mr_2d.ipynb", pyplot)
     assert names["result"]["capped_error"] < 0.2 and names["result"]["best_tenth_found"] >= 0.5
-    printed = [out["text"] for c in notebook["cells"] for out in c.get("outputs", []) if out["output_type"] == "stream"]
-    assert "".join(printed[-1]) in capsys.readouterr().out  # the notebook shows what the program prints today
+    assert printed[-1] in capsys.readouterr().out  # the notebook shows what the program prints today
+
+
+def test_the_notebook_that_designs_a_cell_runs(monkeypatch, tmp_path):
+    """With fewer trials than in the notebook, so that the test is short."""
+    pyplot = pytest.importorskip("matplotlib.pyplot")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(pyplot, "show", lambda: pyplot.close("all"))
+    names, _ = run_notebook("design_a_cell.ipynb", pyplot, [("range(120)", "range(10)"), ("range(40)", "range(2)")])
+    assert all(names["better"][f][0] <= names["found"][f][0] for f in names["found"])
+    assert names["teacher"].spent["rough"] == len(names["found"]) and (tmp_path / "my-cell.npy").is_file()
