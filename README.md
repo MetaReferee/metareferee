@@ -33,7 +33,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track B: the stress at which a lattice buckles, in patterns that repeat after up to eight cells | Works, experimental. Plane cells of every kind, and slender struts in space. |
 | Track C: crushing of plane cells of plastic, rubber or printed steel, with permanent bending, friction and contact | Works, experimental. A full test takes from ten minutes to a few hours on an ordinary computer. |
 | Track D: how much stiffness is left when a strut lattice is printed imperfectly | Works, experimental. The size of the flaws is partly assumed. |
-| Second crushing engine, based on the free program fedoo | Works as a [separate plug-in](plugins/metareferee-engine-fedoo). In a typical cell, its curve differs by 1.4% from that of the own engine. In very dense cells, it can stop before the end of a test. |
+| Second crushing engine, based on the free program fedoo | Works as a [separate plug-in](plugins/metareferee-engine-fedoo). Its curves differ by less than 8% from those of our own engine in 57 of 60 designs of plastic, rubber and steel. In very dense cells, it can stop before the end of a test. |
 | Comparison with measured tests | One published test of rubber sheets so far, see below. No printed plastic part has been compared yet. |
 | Energy figures from measured curves, curve errors and fair rankings | Works |
 | Track E: energy of a plane cell, compared with the best textbook lattice of the same weight | Works, experimental |
@@ -102,7 +102,9 @@ In an early version, both engines said that the walls of a re-entrant honeycomb 
 
 Both engines are repaired, and each card now compares the first peak with the theory as well.
 
-The two engines still differed a little after this repair. We asked why, and this uncovered two more errors of our own. Today, their curves differ by 1.4% in a typical cell. In one of 20 cells, they still differ by 20%, because this cell can fold in several ways. [The study](studies/plane_calibration) shows all curves.
+The two engines still differed a little after this repair. We asked why, and this uncovered two more errors of our own. [The study](studies/plane_calibration) tells the whole story.
+
+Later, both engines crushed [60 designs of plastic, rubber and steel](studies/two_engines_three_materials). In 57 of them, the curves differ by less than 8%. A light honeycomb of steel was 17% apart, and again our own test was too fast: steel yields at such a small strain that the normal speed is too high for it. Now the program measures in every test how much work is lost because of the speed, and it repeats the test more slowly if needed. The difference in this honeycomb fell to 2.6%.
 
 In each run, our own engine also keeps an energy account: all the work that is put into a cell must be found again as stored, moving or lost energy. One card said "unresolved", because this account did not close, although the curve looked normal. The reason was one more [fault in our own engine](examples/cards), which is now repaired. [ERRORS.md](project/ERRORS.md) lists every error that we found in our own work. [All studies](studies) are listed on one page.
 
