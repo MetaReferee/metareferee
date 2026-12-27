@@ -189,6 +189,8 @@ A beam element knows how its ends move and turn. From this, it calculates how mu
 | Struts that are shorter than four diameters make a card "unresolved". | Such struts are no beams any more. |
 | Every card states an uncertainty of 25%. | This is the largest distance from a calculation with small bricks that we found for struts of at least four diameters. A finer mesh cannot remove it. |
 
+**Better rules for the joints are ready, but not in force yet.** On 27 December 2026, we found three weak points. Near a joint, the mesh decided when two struts begin to push each other. The beams folded inside of a joint, but a real strut folds where it leaves the joint. And a strut that was already yielding still resisted a twist like new. The engine has settings that repair all three (`corner`, `root` and `twist`). The present recipe leaves them out, so older cards can be repeated. The study [strut_joints](../studies/strut_joints) shows how much better they are for well-known lattices, and [random_struts](../studies/random_struts) decides whether the next version of the recipe uses them.
+
 **What this engine does not know:** the cross-section of a strut stays round, so a joint cannot be squashed. The solid does not break. No second engine confirms the result on the card, and every card says so. The study [strut_joints](../studies/strut_joints) compares single cells with [small bricks](#thick-lattices-and-voxels-in-space).
 
 The engine passes five kinds of exact tests: a column that bends far to the side, a column that buckles between two plates, a strut that only yields, the plastic collapse of an octet lattice, and that of a honeycomb (`tests/test_strut_engine.py`).
