@@ -4,6 +4,8 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- **The check for printers finds very short necks.** A neck that is only one or two pixels long was missed until now, because a ball touches it from both sides. The solid is now also shaved until something breaks. In the data set MR-2D, 84 of 4,998 cells have a neck of at most 3 of 96 pixels, although no wall is that thin. No crushing curve changes.
+- The steps for a release with a permanent identifier are written down in [RELEASE.md](project/RELEASE.md).
 - **Data set [MR-2D](datasets/mr_2d) 0.1:** 5,000 plane cells of a hard plastic with the curve of a crushing test, all by the same rules, and 24,536 further cells with a rougher test. Everybody may use it (CC BY 4.0).
 - **Data set [MR-Truss](datasets/mr_truss) 0.1:** 4,766 random lattices of struts in space with their stiffness and the curve of a quick crushing test (CC BY 4.0). The function `truss_cell` draws such a lattice. **It has a [known error](project/ERRORS.md) in some of its curves, and a new version will follow.**
 - **Three better rules for lattices of struts are built, but not in force yet.** Struts of the same joint touch at a moment that does not depend on the mesh (setting `corner`). A strut folds where it leaves the joint, and no longer inside of it (setting `root`). And a strut that is bent and twisted yields under both together (setting `twist`). For eight of nine well-known lattices, the distance from a much finer calculation falls from between 5% and 14% to between 1% and 7%. Upright struts that fold completely are still up to 19% off. See [strut_joints](studies/strut_joints), which is written anew. The study [random_struts](studies/random_struts) decides about the rules.

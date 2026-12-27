@@ -2,7 +2,7 @@
 
 Struts are judged by their exact thickness. All other shapes, and all gaps, are measured on a grid by
 rolling a ball through the solid or through the empty space: parts that the ball cannot reach are thinner
-than the ball.
+than the ball. Short necks are found in another way, by shaving the solid until something breaks.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from scipy import ndimage
 from metareferee.checks.report import FAIL, PASS, SKIP, WARN, Report
 from metareferee.core.cards_in import Printer
 from metareferee.core.design import Design, Grid, Struts, Surface
-from metareferee.geometry.grids import grid_pieces
+from metareferee.geometry.grids import euler_number, grid_pieces, touching_pieces
 from metareferee.geometry.raster import to_grid
 from metareferee.geometry.struts import clearance, normalise
 
@@ -66,6 +66,47 @@ def thinnest(filled: np.ndarray, size_mm: np.ndarray, periodic: tuple[bool, ...]
             only[core] = stuck[core]
             return float(min(2 * radius[near(only, growth + step / 2)].max(), limit))
     return float(min(2 * inner.max(), limit))
+
+
+def narrowest_neck(
+    filled: np.ndarray, size_mm: np.ndarray, periodic: tuple[bool, ...], limit: float = float("inf")
+) -> float:
+    """Width of the narrowest place that holds a shape together. Infinite if the shape has no such place.
+
+    Think of shaving the shape evenly from all sides. For a while it only gets thinner. The first time that a piece
+    falls into two, that a closed ring opens or that a wall gets a hole, the shape breaks at its narrowest place. This
+    place can be as short as a single cube, and `thinnest` can miss it, because larger balls touch it from both sides.
+    A loose end, such as a fin, holds nothing together and does not count here.
+
+    Two parts that touch only at a corner count as joined, with the width zero. The result is right to about one cube.
+    Nothing wider than `limit` is searched for, which saves time: a result equal to `limit` means "at least".
+    """
+    if filled.all() or not filled.any():
+        return float("inf")
+    fine = filled  # with two small cubes in the place of each cube, the middle of a wall always lies on a border
+    for axis in range(filled.ndim):
+        fine = np.repeat(fine, 2, axis)
+    size, step = size_mm / 2, float(size_mm.max()) / 2
+    n = np.array(fine.shape)
+    pad = int(min(n.max() // 2 + 1, limit / float(size.min()) + 6))
+    core = tuple(slice(pad, pad + k) for k in n)
+    wide = ndimage.distance_transform_edt(_wrap(fine, pad, periodic, False), sampling=size)
+    radius = np.asarray(wide)[core] - step / 2
+    label, count = touching_pieces(fine, periodic)
+    euler = euler_number(fine, periodic)
+    for r in np.arange(step / 2, min(limit / 2, float(radius.max())) + step, step / 2):
+        rest = radius >= r - 1e-9 * step
+        new, now = touching_pieces(rest, periodic)
+        family = np.unique(np.stack([label[rest], new[rest]]), axis=1)  # which new piece comes from which old one?
+        gone = count - len(np.unique(family[0]))
+        euler_now = euler_number(rest, periodic)
+        # a piece without any ring that vanishes takes one away from the Euler number, and nothing else may change
+        if now > count - gone or euler_now != euler - gone:
+            return float(min(2 * (r - step / 2) + step, limit))
+        if not now:
+            return float("inf")
+        label, count, euler = new, now, euler_now
+    return float(limit)
 
 
 def overhang(
@@ -136,8 +177,11 @@ def check_printability(design: Design, printer: Printer, *, grid: int = 64) -> R
     elif straight:
         least = printer.smallest_wall_mm
         wall = thinnest(solid, size, design.periodic, 2 * least)
+        neck = narrowest_neck(solid, size, design.periodic, 2 * least)
         if np.isfinite(wall):
             compare("thinnest wall", "wall", wall, least, doubt)
+            if neck < wall - size.max():
+                compare("narrowest neck", "place that holds the part together", neck, least, doubt)
         else:
             report.add("thinnest wall", PASS, "The design has no holes, so it has no thin walls.")
     least = printer.smallest_gap_mm

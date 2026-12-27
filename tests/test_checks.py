@@ -8,13 +8,15 @@ import numpy as np
 import pytest
 from conftest import body_centred_rows
 from scipy import ndimage
+from scipy.sparse.csgraph import connected_components
 from test_readers import box_mesh
 
 from metareferee.checks import Library, check_copy, check_design, check_printability, check_validity
-from metareferee.checks.printability import overhang, thinnest
+from metareferee.checks.printability import narrowest_neck, overhang, thinnest
 from metareferee.core.cards_in import Printer
 from metareferee.core.design import Design, Grid, Mesh, cube, struts_from_list
 from metareferee.errors import UnsupportedError
+from metareferee.geometry.grids import euler_number, touching_pieces
 from metareferee.geometry.library import NAMES, textbook
 from metareferee.geometry.raster import to_grid
 
@@ -157,6 +159,74 @@ def test_a_short_pinch_between_two_round_holes():
     assert thinnest(a, np.ones(2), (True, True)) == pytest.approx(gap, abs=1.6)
 
 
+def two_blocks(neck, length, n=40):
+    a = np.zeros((n, n), bool)
+    a[5:35, 5:17] = a[5:35, 17 + length : 29 + length] = True
+    a[18 : 18 + neck, 17 : 17 + length] = True
+    return a
+
+
+@pytest.mark.parametrize("neck, length", [(3, 1), (4, 2), (5, 3), (2, 8)])
+def test_a_short_neck_between_two_blocks(neck, length):
+    """A ball touches such a neck from both sides, so the thinnest part does not see it. Shaving finds it."""
+    a = two_blocks(neck, length)
+    assert length > 3 or thinnest(a, np.ones(2), (True, True)) > 2 * neck
+    for b in (a, a.T, a[::-1], np.roll(a, (17, 21), (0, 1))):  # turned, mirrored, and across the border of the cell
+        assert narrowest_neck(b, np.ones(2), (True, True)) == pytest.approx(neck, abs=0.51)
+    assert narrowest_neck(a, np.ones(2), (False, False)) == pytest.approx(neck, abs=0.51)
+    assert narrowest_neck(a, np.full(2, 0.1), (True, True), limit=0.1) == 0.1
+
+
+@pytest.mark.parametrize("wall", range(2, 9))
+def test_a_straight_wall_is_its_own_neck(wall):
+    a = np.zeros((48, 48), bool)
+    a[:, 7 : 7 + wall] = True
+    assert narrowest_neck(a, np.ones(2), (True, True)) == pytest.approx(wall, abs=0.01)
+    assert narrowest_neck(a, np.ones(2), (False, False)) == np.inf  # a loose strip holds nothing together
+
+
+def test_what_holds_nothing_together_is_no_neck():
+    a = np.zeros((60, 60), bool)
+    a[10:40] = True
+    a[40:52, 28:32] = True  # a thin fin on a thick band
+    assert narrowest_neck(a, np.ones(2), (True, True)) == pytest.approx(30, abs=0.51)
+    a[:] = False
+    a[15:35, 15:35] = True  # a loose block
+    assert narrowest_neck(a, np.ones(2), (True, True)) == np.inf
+    assert narrowest_neck(np.ones((9, 9), bool), np.ones(2), (True, True)) == np.inf
+
+
+def test_the_thin_side_of_a_ring_and_a_dent_in_a_plate():
+    x, y = np.meshgrid(np.arange(60) - 29.5, np.arange(60) - 29.5, indexing="ij")
+    ring = (np.hypot(x, y) < 25) & (np.hypot(x - 4, y) > 15)  # 14 pixels thick on one side, and 6 on the other
+    assert narrowest_neck(ring, np.ones(2), (True, True)) == pytest.approx(6, abs=1.1)
+    plate = np.zeros((24, 24, 20), bool)
+    plate[..., 4:14] = True
+    plate[10:13, 10:13, 7:14] = False  # a dent that leaves three cubes
+    assert narrowest_neck(plate, np.ones(3), (True, True, True)) == pytest.approx(3, abs=0.51)
+
+
+def test_pieces_that_touch_and_the_euler_number():
+    rng = np.random.default_rng(0)
+    for shape, share in (((7, 9), 0.35), ((8, 8), 0.5), ((5, 6, 7), 0.15)):
+        for _ in range(20):
+            a, d = rng.random(shape) < share, len(shape)
+            label, count = touching_pieces(a, (True,) * d)
+            # by hand: any two filled cubes that are at most one step apart belong together
+            places = np.argwhere(a)
+            gap = np.abs(places[:, None] - places[None])
+            close = (np.minimum(gap, np.array(shape) - gap) <= 1).all(-1)
+            found, part = connected_components(close, directed=False)
+            assert count == found and len(set(zip(part, label[a]))) == found and (label[~a] == -1).all()
+    ball, wrap, alone = np.zeros((12, 12, 12), bool), (True,) * 3, (False,) * 3
+    ball[3:8, 3:8, 3:8] = True
+    ring, hollow, beam = ball.copy(), ball.copy(), np.zeros_like(ball)
+    ring[4:7, 4:7] = hollow[4:7, 4:7, 4:7] = False
+    beam[3:5, 3:5] = True
+    assert [euler_number(a, wrap) for a in (ball, ring, hollow, beam)] == [1, 0, 2, 0]
+    assert [euler_number(a, alone) for a in (ball, ring, hollow, beam)] == [1, 0, 2, 1]
+
+
 def test_a_thin_fin_counts():
     a = np.zeros((60, 60), bool)
     a[10:40] = True
@@ -243,6 +313,19 @@ def test_the_smallest_printable_cell():
     assert report["thinnest strut"].verdict == "fail" and report["smallest gap"].verdict == "pass"
     assert report["smallest cell"].value == pytest.approx(5 * 0.3 / 0.2, rel=1e-6)
     assert "assumed" in report["thinnest strut"].message
+
+
+def test_a_printer_cannot_make_a_short_neck():
+    """Two thick blocks hold together by a neck of 3 of 40 pixels, so 0.75 mm in a cell of 10 mm."""
+    a = two_blocks(3, 2)
+    a[8:32, 31:] = a[8:32, :5] = True  # both blocks also touch their neighbours, so nothing is loose
+    a[35:, 8:14] = a[:5, 8:14] = True
+    printer = replace(Printer.load("resin-desktop-assumed"), smallest_wall_mm=1.2)
+    report = check_printability(Design("neck", Grid(a), np.eye(2) * 10), printer)
+    assert report["thinnest wall"].verdict == "pass" and report["narrowest neck"].verdict == "fail"
+    assert report["narrowest neck"].value == pytest.approx(0.75, abs=0.13)
+    thick = check_printability(Design("no neck", Grid(two_blocks(20, 2)), np.eye(2) * 10), printer)
+    assert "narrowest neck" not in [f.check for f in thick.findings]
 
 
 def test_a_thick_wall_passes_at_a_coarse_printer():

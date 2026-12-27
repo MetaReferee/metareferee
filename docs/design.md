@@ -64,7 +64,7 @@ The way in which a lattice is written down must never change the verdict. These 
 
 ### Can it be printed?
 
-A printer profile states the thinnest strut, wall and gap, the steepest overhang and the longest bridge. Strut and wall thickness are taken from the design itself where possible. Otherwise a ball is rolled through the solid, and the thinnest place is where the ball cannot grow. The result names the smallest cell size at which the design becomes printable, because many designs fail only at one scale.
+A printer profile states the thinnest strut, wall and gap, the steepest overhang and the longest bridge. Strut and wall thickness are taken from the design itself where possible. Otherwise a ball is rolled through the solid, and the thinnest place is where the ball cannot grow. A ball can miss a very short neck, because it touches the neck from both sides. So the solid is also shaved evenly from all sides, until a piece falls into two, a closed ring opens or a wall gets a hole. This place is the narrowest neck. The result names the smallest cell size at which the design becomes printable, because many designs fail only at one scale.
 
 The two built-in profiles contain **assumed** values, and every report says so. Real profiles need measurements.
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 from scipy import ndimage
 from scipy.sparse import coo_matrix
@@ -54,6 +56,46 @@ def holes(filled: np.ndarray, periodic: tuple[bool, bool] = (True, True)) -> np.
     a, b = np.concatenate(joined).T
     _, part = connected_components(coo_matrix((np.ones(len(a)), (a, b)), (count, count)), directed=False)
     return np.concatenate([[-1], part])[label]
+
+
+def touching_pieces(filled: np.ndarray, periodic: tuple[bool, ...]) -> tuple[np.ndarray, int]:
+    """Number the pieces of a repeating shape from 0. Here, cubes that touch at a corner belong together.
+
+    Returns the piece of every cube (-1 for empty ones) and the number of pieces.
+    """
+    d = filled.ndim
+    label, count = ndimage.label(filled, structure=np.ones((3,) * d))
+    joined = [np.zeros((0, 2), int)]
+    for axis in range(d):
+        if not periodic[axis]:
+            continue
+        wide, last = np.take(label, 0, axis), np.take(label, -1, axis)
+        for k, other in enumerate(k for k in range(d) if k != axis):
+            width = [(1, 1) if j == k else (0, 0) for j in range(d - 1)]
+            wide = np.pad(wide, width, mode="wrap") if periodic[other] else np.pad(wide, width)
+        for step in itertools.product((0, 1, 2), repeat=d - 1):
+            near = wide[tuple(slice(s, s + m) for s, m in zip(step, last.shape))]
+            joined.append(np.column_stack([last[(last > 0) & (near > 0)], near[(last > 0) & (near > 0)]]) - 1)
+    a, b = np.concatenate(joined).T
+    found, part = connected_components(coo_matrix((np.ones(len(a)), (a, b)), (count, count)), directed=False)
+    return np.concatenate([[-1], part])[label], int(found)
+
+
+def euler_number(filled: np.ndarray, periodic: tuple[bool, ...]) -> int:
+    """Pieces minus rings plus closed hollow spaces of a repeating shape made of cubes.
+
+    It is counted from the corners, edges, faces and insides of all cubes. A ring that leaves the cell on one side and
+    comes back on the other side counts as a ring, too.
+    """
+    a = np.pad(filled, [(0, 0) if repeats else (1, 1) for repeats in periodic])
+    total = 0
+    for flat in itertools.product((False, True), repeat=a.ndim):  # the directions in which this part has no size
+        b = a
+        for axis, thin in enumerate(flat):
+            if thin:
+                b = b | np.roll(b, 1, axis)
+        total += (-1) ** (a.ndim - sum(flat)) * int(b.sum())
+    return total
 
 
 def corner_contacts(filled: np.ndarray) -> int:

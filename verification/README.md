@@ -12,6 +12,7 @@ A referee must be right, so its engines are compared with numbers that were foun
 | `crushing_trial/` | The small C program of the first trial, with its curves |
 | `third_solver.py` | Lets the free solver CalculiX calculate the beginning of the crushing test. [The guide](../docs/guides/other-solvers.md#what-we-found-with-calculix) shows the results. |
 | `third_solver_lines.txt` | The curves of this comparison for plane cells |
+| `necks.py`, `necks.csv` | How often a plane cell has a neck that is narrower than its thinnest wall, and whether such necks spoil the crushing curve |
 | `third_solver_space_lines.txt` | The same for thin and thick smooth walls in space |
 | `thin_wall_mesh.py`, `thin_wall_mesh.jsonl` | How the curve of a thin wall depends on the size of the triangles |
 | `exact_struts.py`, `exact_struts.json`, `exact_struts_lines.txt` | Ten lattices of struts, drawn exactly and filled with curved tetrahedra by the program Gmsh. They show how far our small bricks are from the truth: for the stiffness, and for a crushing test of eight of them in CalculiX. |

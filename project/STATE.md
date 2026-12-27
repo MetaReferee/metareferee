@@ -21,7 +21,7 @@ Updated on 27 December 2026.
 - Some cells can fold in several ways. For two of 60 designs, the two engines end up 17% and 20% apart.
 - Only Tracks C, E and T slow a test down when a cell needs it. Tracks F, G, R and S still use one fixed speed. For most cells of hard plastic, this matters little.
 - The second engine stops early in some very dense cells and in some soft sheets, so it confirms only a part of these curves.
-- The check for the thinnest wall can miss a neck that is shorter than about four pixels, and the short necks of printed parts in space.
+- The mesh of a crushing test follows the thinnest wall, but some cells have a short neck that is much narrower. In the data set MR-2D, 84 of 4,998 cells have a neck of at most 3 of 96 pixels, although no wall is that thin. A check whether this spoils their curves is running. The check for printers finds such necks now.
 - The plane engine is slow without a graphics card, and it has never been tried on one. A complete crushing test of a plastic cell takes from ten minutes to four hours on one processor core, and rubber or steel can take longer.
 - The solids are laws from data sheets and papers. They leave out the speed of the test, the layers of a print, and damage.
 - The fast guesser is only reliable for kinds of cells that it knows. For a kind that was left out of its training, the quick level was typically wrong by 14% to 41%, and only half to three quarters of the curves lay in its stated range.
