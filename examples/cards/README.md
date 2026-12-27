@@ -49,4 +49,4 @@ metareferee card examples/cards/square-15.card.json
 python examples/cards/make.py run square-15 out
 ```
 
-One cell takes from half an hour to several hours. The cards were made on ordinary computers of GitHub, see [RUNS](../../project/RUNS/README.md). The own engine gives the same curve on every computer that we tried. The second engine can differ a little from computer to computer, because tiny rounding differences decide there which walls touch first.
+One cell takes from half an hour to several hours. The cards were made on ordinary computers of GitHub, see [RUNS](../../project/RUNS/README.md). **We repeated all eight cards ourselves** on 27 December 2026, two days after the first time. The rules had a newer version by then (0.9), but its changes do not concern these cells. In six of the eight cases, the computer had another kind of processor. All verdicts are the same, and every result agrees with the old one to better than one part in a million. In other cells, the second engine can differ a little from computer to computer, because tiny rounding differences decide there which walls touch first.

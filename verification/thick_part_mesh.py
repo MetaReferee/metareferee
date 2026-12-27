@@ -39,6 +39,7 @@ def main(out: pathlib.Path, cells: str = CELLS, bricks: str = BRICKS) -> None:
                    "peak": round(float(y.max()), 4)}  # fmt: skip
             print(row, flush=True)
             curves = {"strain": at.round(4).tolist(), "stress": y.round(5).tolist()}
+            print("MESH " + json.dumps(row | curves), flush=True)  # a computer far away may only send its log
             with out.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row | curves) + "\n")
 

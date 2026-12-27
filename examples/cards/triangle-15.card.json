@@ -16,9 +16,9 @@
  "recipe": {
   "name": "crush-cell-2d",
   "track": "C",
-  "version": "0.7",
+  "version": "0.9",
   "status": "experimental",
-  "fingerprint": "sha256:f578f9439a128e1e1dfd609de90259d5ba5e7377b187a581ebd88e5ad1ebf55e"
+  "fingerprint": "sha256:c8e2fb868a26b22f204990c286cd685ac33b0d4933615007e3c548adfc417207"
  },
  "material": "house-plastic-1",
  "verdict": "scored",
@@ -293,15 +293,15 @@
  },
  "uncertainty": {
   "mesh_difference": 0.05595956862612056,
-  "engine_difference": 0.0274054084119641,
+  "engine_difference": 0.02740540841423809,
   "numerical": 0.05595956862612056,
-  "plateau_difference": 0.017191960395987138,
-  "first_peak_difference": 0.06004530306080036
+  "plateau_difference": 0.01719196039569426,
+  "first_peak_difference": 0.060045303060429545
  },
  "engines": [
   {
    "engine": "native-crush",
-   "version": "0.1.0.dev2",
+   "version": "0.1.0.dev4",
    "outcome": "completed",
    "reason": "",
    "settings": {
@@ -339,21 +339,22 @@
     "buckling_MPa": 0.7149263122631829,
     "buckling_period": 11.758499519518345,
     "motion_energy_share": 0.00046088077501533765,
-    "energy_account_error": 3.953840997281391e-06,
+    "energy_account_error": 3.9538409972786405e-06,
     "guard_energy_share": 0.0,
     "damping_share": 0.008061911883005878,
     "friction_share": 0.010903589829920166,
     "smallest_gap": 0.7731325657927756,
     "added_mass_share": 0.0,
     "largest_side_stress_share": 0.0037268398502050457,
-    "overlap_share": 0.0
+    "overlap_share": 0.0,
+    "lost_by_speed": 0.008061911883005878
    },
    "steps": 3629150,
-   "seconds": 1804.198
+   "seconds": 1919.462
   },
   {
    "engine": "native-crush",
-   "version": "0.1.0.dev2",
+   "version": "0.1.0.dev4",
    "outcome": "completed",
    "reason": "",
    "settings": {
@@ -390,18 +391,19 @@
     "buckling_strain": 0.005110873328910407,
     "buckling_MPa": 0.6906951660885637,
     "buckling_period": 11.954676265797433,
-    "motion_energy_share": 0.000837330862667492,
+    "motion_energy_share": 0.0008373308626674919,
     "energy_account_error": 4.841356680947362e-06,
     "guard_energy_share": 1.082504225920318e-05,
-    "damping_share": 0.007541944801962126,
+    "damping_share": 0.00754194480196213,
     "friction_share": 0.008913976306324395,
     "smallest_gap": 0.8839033438198761,
     "added_mass_share": 0.0,
     "largest_side_stress_share": 0.0034277198901120935,
-    "overlap_share": 0.0
+    "overlap_share": 0.0,
+    "lost_by_speed": 0.00754194480196213
    },
    "steps": 2699600,
-   "seconds": 690.591
+   "seconds": 768.481
   },
   {
    "engine": "fedoo-crush",
@@ -435,21 +437,21 @@
     "buckling_strain": 0.0052449841339540695,
     "buckling_MPa": 0.7149263122631829,
     "buckling_period": 11.758499519518345,
-    "smallest_gap": 0.9326731326107984,
+    "smallest_gap": 0.9326731326253334,
     "fedoo": "1.3.0",
     "damping_share": 0.0,
     "guard_energy_share": 0.0,
     "overlap_share": 0.0
    },
    "steps": 563,
-   "seconds": 3333.661
+   "seconds": 3186.35
   }
  ],
  "environment": {
-  "metareferee": "0.1.0.dev2",
+  "metareferee": "0.1.0.dev4",
   "python": "3.12.16",
-  "system": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43",
-  "processor": "Intel(R) Xeon(R) 6975P-C",
+  "system": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "processor": "AMD EPYC 9V74 80-Core Processor",
   "cores": "4",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
@@ -462,8 +464,8 @@
   "The engine fedoo-crush came only to a strain of 47.5%. From there on, no second engine confirms the curve."
  ],
  "printer": "none",
- "created": "2026-12-25T19:39:27Z",
- "cite": "MetaReferee 0.1.0.dev2, https://github.com/MetaReferee/metareferee",
- "content_hash": "sha256:a51d78af0b9810d74edbec3f721313fc1aae5d7b2ee81bcbc7c22c32c8b67bca",
- "card_id": "a51d78af0b9810d7"
+ "created": "2026-12-27T08:34:10Z",
+ "cite": "MetaReferee 0.1.0.dev4, https://github.com/MetaReferee/metareferee",
+ "content_hash": "sha256:ce50aa290566db6e8538ee330d4a7ff2c2f1e03edabf59aaffa40382cbae663e",
+ "card_id": "ce50aa290566db6e"
 }

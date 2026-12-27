@@ -1,0 +1,37 @@
+# How many bricks does a thick strut need? It runs on request.
+# Each result is one line of the log that begins with MESH.
+name: number of bricks in thick parts
+
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: The cases as a list. Each one names a lattice and the numbers of bricks across its thinnest part.
+        default: >-
+          ["body-centred-10 3,4", "body-centred-10 6", "body-centred-10 8", "kelvin-10 3,4", "kelvin-10 6", "kelvin-10 8",
+          "body-centred-20 3,4", "body-centred-20 6", "body-centred-20 8", "kelvin-20 3,4", "kelvin-20 6", "kelvin-20 8",
+          "octet-20 3,4", "octet-20 6", "octet-20 8", "gyroid-30 3,4", "gyroid-30 6"]
+
+permissions:
+  contents: read
+
+jobs:
+  crush:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(inputs.cases) }}
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Crush one cell with several meshes
+        env:
+          CASE: ${{ matrix.case }}
+          OMP_NUM_THREADS: 4
+        run: python verification/thick_part_mesh.py out.jsonl $CASE
