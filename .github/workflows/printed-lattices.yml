@@ -40,9 +40,10 @@ jobs:
           LATTICE: ${{ matrix.lattice }}
           HOURS: ${{ inputs.hours }}
           OMP_NUM_THREADS: "4"
+        # with "nice", the small program that reports to GitHub gets its turn first. Without it, two of 32 jobs were lost
         run: |
-          python studies/printed_lattices/run.py endless "$LATTICE" --hours 0.4
-          python studies/printed_lattices/run.py sample "$LATTICE" --hours "$HOURS"
+          nice -n 10 python studies/printed_lattices/run.py endless "$LATTICE" --hours 0.4
+          nice -n 10 python studies/printed_lattices/run.py sample "$LATTICE" --hours "$HOURS"
   steel:
     if: inputs.steel != '[]'
     runs-on: ubuntu-latest
