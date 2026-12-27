@@ -77,7 +77,7 @@ def site(tmp_path_factory):
 
 
 @pytest.mark.parametrize(
-    "name", ["index.html", "scoreboards.html", "lattices.html", "guess.html", "own.html", "find.html"]
+    "name", ["index.html", "scoreboards.html", "lattices.html", "guess.html", "own.html", "find.html", "space.html"]
 )
 @pytest.mark.parametrize("state", ["full", "empty"])
 def test_every_page_is_complete(site, state, name):
@@ -169,3 +169,49 @@ def test_which_wishes_the_collection_can_fulfil(collection):
     steps = level * (1 + np.clip((percent - 20) / 4, 0, 1))
     found = [closest(top * steps) for top in (2, 4, 6, 8, 10)]
     assert 0.135 < min(found) and max(found) < 0.225
+
+
+def shapes_of(raw, film, widest, at):
+    """Read one film of space.bin as space.js does: places of all points in every frame, triangles, colours."""
+    n, m, frames, corners = (film[k] for k in ("nodes", "points", "frames", "corners"))
+
+    def take(kind, count):
+        nonlocal at
+        out = np.frombuffer(raw, kind, count, at)
+        at += out.nbytes
+        return out
+
+    start, steps = take("<u2", 3 * n).reshape(3, n), take("<i2", 3 * n * frames).reshape(frames, 3, n)
+    node, triangles = take("<u2", m), take("<u2", corners).reshape(-1, 3)
+    cell, colour = take("i1", 3 * m).reshape(m, 3), take("u1", m * frames).reshape(frames, m)
+    at += -at % 4
+    share = start * 2 / 65535 - 0.5 + np.cumsum(steps.astype(int), 0) * widest / 32767  # share of the block
+    places = (share[:, :, node].transpose(0, 2, 1) + cell) * np.array(film["size"])[:, None]
+    return places, triangles, colour, at
+
+
+def test_the_lattices_in_space_can_be_read_and_are_squeezed():
+    raw = gzip.decompress((ROOT / "website/space.bin").read_bytes())
+    head = json.loads(raw[4 : (at := 4 + int.from_bytes(raw[:4], "little"))])
+    assert at % 4 == 0 and [f["name"] for f in build.films()] == list(build.KINDS)
+    for film in head["films"]:
+        places, triangles, colour, at = shapes_of(raw, film, head["widest"], at)
+        size = np.array(film["size"])
+        assert film["outcome"] == "completed" and film["density"] == 0.1 and film["frames"] == len(size) == 26
+        assert (np.diff(film["strains"]) > 0).all() and film["end"] == pytest.approx(0.5, abs=0.01)
+        assert size[-1, 2] / size[0, 2] == pytest.approx(0.5, abs=0.01)  # half of the height is gone
+        first = places[0]
+        if film["kind"] == "walls":  # the wall fills a tenth of the block, whatever its direction
+            a, b, c = (first[triangles[:, k]] for k in range(3))
+            area = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
+            assert triangles.max() < film["points"] and area.min() > 0
+            assert np.linalg.norm(b - a, axis=1).max() < 0.2 * size[0, 0]  # no triangle runs through the whole block
+        else:
+            ends = first.reshape(-1, 2, 3)
+            length = np.linalg.norm(ends[:, 1] - ends[:, 0], axis=1)
+            solid = np.pi * film["radius"] ** 2 * length.sum() / size[0].prod()
+            assert solid == pytest.approx(film["density"], rel=0.01) and length.max() < 0.2 * size[0, 0]
+        middle = first.reshape(-1, 2, 3).mean(1) if film["kind"] == "struts" else first[triangles].mean(1)
+        assert (middle > -1e-3 * size[0]).all() and (middle < 1.001 * size[0]).all()
+        assert colour[0].max() == 0 and colour[-1].max() > 200  # nothing is bent at the start
+    assert at == len(raw)

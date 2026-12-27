@@ -8,11 +8,13 @@ The task: here is a wanted curve of stress against compression, propose a cell t
 
 | Baseline | Idea | Program |
 | --- | --- | --- |
-| Lookup | Search the 3,853 training cells of [MR-2D](../datasets/mr_2d) for the curve that lies closest to the wanted one, and propose this cell again | [lookup.py](lookup.py) |
+| Lookup | Search the 3,852 training cells of [MR-2D](../datasets/mr_2d) for the curve that lies closest to the wanted one, and propose this cell again | [lookup.py](lookup.py) |
 | Random search | Draw 8,000 new random cells, let the [fast guesser](../training/fast_guesser) look at all of them, and propose the best one | [search.py](search.py) |
 | Evolution | Begin with good random cells and change their outline a little, again and again. A change stays if the fast guesser likes it. At the end, a rough crushing test checks the best candidates. | [search.py](search.py) |
 
-TARGETTABLE
+<!-- designs -->
+The official tests are still running. This table will follow.
+<!-- end -->
 
 ## Track P: predict the curve of a cell
 
@@ -26,7 +28,17 @@ The task: here is the picture of a cell, say what the crushing test will find.
 | Fast guesser, instant level | Five small networks that look at the picture and at the same 38 numbers |
 | Fast guesser, rough level | A very rough crushing test, corrected by five small networks |
 
-PREDICTIONTABLE
+An error of 0 is perfect, and 1 is as bad as predicting no stress at all. "Best tenth found" says how many of the most energy-absorbing cells the method would have picked as well.
+
+<!-- predictions -->
+The set `predict-2d-dev` with 80 cells:
+
+| Baseline | Average error (95% range) | Median error | Best tenth found | Curves inside the stated range | Time per cell |
+| --- | --- | --- | --- | --- | --- |
+| Boosted trees | **0.147** (0.123 to 0.175) | 0.118 | 88% | none | 0.85 s |
+| Nearest neighbour | **0.268** (0.219 to 0.320) | 0.186 | 62% | none | less than 0.1 s |
+| Average of equal weight | **0.404** (0.352 to 0.459) | 0.356 | 25% | none | less than 0.1 s |
+<!-- end -->
 
 All of them learned only from the training part of MR-2D. None of them saw a cell that resembles a cell of the test. The program is [predict.py](predict.py).
 
@@ -36,6 +48,7 @@ All of them learned only from the training part of MR-2D. None of them saw a cel
 python baselines/lookup.py datasets/mr_2d/house-plastic-1.npz datasets/mr_2d/split.json mr-2d-dev out/lookup-1
 python baselines/predict.py average datasets/mr_2d/house-plastic-1.npz datasets/mr_2d/split.json predict-2d-dev average.json
 metareferee prediction score average.json
+python baselines/tables.py  # writes the tables above from the reports in results/
 ```
 
-The two searches need some hours of computing, so they run on GitHub's computers: [search-baselines.yml](../.github/workflows/search-baselines.yml). The official tests of the proposed cells take about half an hour each: [score-submission.yml](../.github/workflows/score-submission.yml).
+The two searches need some hours of computing, so they run on GitHub's computers: [search-baselines.yml](../.github/workflows/search-baselines.yml). The official tests of the proposed cells take about 40 minutes each: [score-submission.yml](../.github/workflows/score-submission.yml). The proposed cells and the predicted curves lie in [submissions](../submissions), and the reports in [results](../results).

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import gzip
 import json
 import pathlib
 import shutil
@@ -48,7 +49,7 @@ GRAPH = {"wide": 560, "high": 442, "x0": 52, "y0": 384}
 
 
 def page(name: str, title: str, about: str, body: str, *, plain: bool = True) -> str:
-    links = (("own.html", "Crush your own"), ("find.html", "Find a cell"), ("guess.html", "Guess the winner"),
+    links = (("own.html", "Crush your own"), ("space.html", "In space"), ("find.html", "Find a cell"), ("guess.html", "Guess the winner"),
              ("scoreboards.html", "Scoreboards"), ("lattices.html", "Lattices to beat"), (CODE, "Code"))  # fmt: skip
     menu = "".join(f'<a href="{to}"{" aria-current=page" if to == name else ""}>{text}</a>' for to, text in links)
     return f"""<!doctype html>
@@ -607,6 +608,84 @@ version of the test runs there, so its curve can differ a little.</p>
 """
 
 
+KINDS = {
+    "gyroid-10": ("Gyroid walls", "One thin wall winds through the whole block and splits it into two separate mazes."),
+    "octet-10": ("Octet struts", "Many short struts hold each other. Each of them is mostly pulled or pressed along its own line."),
+    "body-centred-10": ("Body-centred struts", "Eight struts meet in the middle of each cell. They bend like springs, because none of them stands upright."),
+}  # fmt: skip
+
+
+def films() -> list[dict[str, Any]]:
+    """The heads of all films in space.bin."""
+    raw = gzip.decompress((HERE / "space.bin").read_bytes())
+    found = json.loads(raw[4 : 4 + int.from_bytes(raw[:4], "little")])["films"]
+    for f in found:
+        f["name"] = f"{f['lattice']}-{f['density'] * 100:.0f}"
+    if [f["name"] for f in found] != list(KINDS) or any(f["outcome"] != "completed" for f in found):
+        raise ValueError("The films in space.bin are not those of this page.")
+    return list(found)
+
+
+def in_space() -> str:
+    """Visitors turn a lattice in space and squeeze it."""
+    all_films = films()
+    share = all_films[0]["density"]
+    if any(f["density"] != share for f in all_films):
+        raise ValueError("The page says that all lattices have the same share of solid.")
+    buttons = "".join(
+        f'<button type="button" class="quiet" data-about="{escape(about)}">{escape(name)}</button>'
+        for name, about in KINDS.values()
+    )
+    rows, energies = [], {}
+    for f in all_films:
+        y = np.array(f["stress"])
+        x = np.linspace(0, f["end"], len(y))
+        energies[f["name"]] = float(np.trapezoid(y, x))
+        rows.append([escape(KINDS[f["name"]][0]), f"{y[x <= 0.15].max():.2f} MPa", f"{energies[f['name']]:.2f} MJ/m³"])
+    best, least = max(energies, key=energies.__getitem__), min(energies, key=energies.__getitem__)
+    ticks = "".join(
+        f'<text x="{46 + 502 * s / 50:.0f}" y="256" text-anchor="{"end" if s == 50 else "middle"}">{s}{"%" if s else ""}</text>'
+        for s in (0, 10, 20, 30, 40, 50)
+    )
+    return f"""<h1>Crush a lattice in space</h1>
+<p class="lead">Turn the lattice with your finger or your mouse, and squeeze it with the slider. Every shape comes from one
+calculation with the official rules.</p>
+<section id="space" class="own" hidden aria-label="A lattice that you can turn and squeeze">
+<div class="half">
+<div class="buttons" id="kinds" role="group" aria-label="Choose a lattice">{buttons}</div>
+<canvas id="view" class="view" tabindex="0" role="img" aria-label="The lattice. The arrow keys turn it."></canvas>
+</div>
+<div class="half">
+<p id="told" class="lead" aria-live="polite">The lattices are being loaded.</p>
+<label class="pull"><span>Pull the slider to squeeze the lattice</span>
+<input type="range" id="push" min="0" max="500" step="5" value="200"></label>
+<p class="buttons"><button type="button" id="play" class="next">Squeeze it</button></p>
+<dl class="reading"><dt>Squeezed by</dt><dd id="squeezed"></dd><dt>Stress</dt><dd id="stress"></dd><dt>Energy so far</dt><dd id="energy"></dd></dl>
+<svg id="force" class="curve" viewBox="0 -8 560 292" role="img" aria-label="Stress over the squeezed share of the height" hidden>
+<line class="grid" x1="46" x2="548" y1="16" y2="16"/><line class="grid" x1="46" x2="548" y1="236" y2="236"/>
+<polygon id="area" class="area"/><polyline id="whole" class="old"/><polyline id="done"/><circle id="dot" class="dot" r="6"/>
+<text id="top" x="46" y="8"></text>{ticks}<text x="548" y="276" text-anchor="end">Squeezed share of the height</text></svg>
+</div>
+</section>
+<noscript><p>This page needs JavaScript, because your browser draws the lattice.</p></noscript>
+<script src="space.js"></script>
+<h2>What you see</h2>
+<p>Each block consists of 2 × 2 × 2 cells of a hard plastic. The pattern goes on in every direction, so the outer sides of
+the block are cuts and not the skin of a real part. {share:.0%} of its space is solid. Yellow marks places that stay bent for
+good. The frame shows the block now, and how high it was before the test.</p>
+<h2>The same weight, but not the same strength</h2>
+<p>All these lattices weigh the same. Still, the {escape(KINDS[best][0].lower())} take in {energies[best] / energies[least]:.1f} times as
+much energy as the {escape(KINDS[least][0].lower())}.</p>
+{table(["Lattice", "Highest stress up to 15%", f"Energy up to {all_films[0]['end']:.0%}"], rows, (1, 2))}
+<h2>How certain is this?</h2>
+<p>Less certain than for the plane cells on the other pages. To save time, the program describes struts as beams and walls as
+thin sheets. In <a href="{FILES}/studies/strut_joints/README.md">our study with struts</a>, such curves were up to 25% away from a much
+finer calculation. For walls, we have not measured this yet. A
+<a href="{FILES}/plugins/metareferee-engine-fedoo/README.md">second, separate program</a> can only check single cells in space so
+far. And all of this is calculated: nobody has crushed these blocks in a laboratory.</p>
+"""
+
+
 ICON = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#0d2b36"/>'
     '<path d="M5 6h22" stroke="#7d929b" stroke-width="4"/><path d="M8 11l8 5 8-5M8 21l8-5 8 5M8 26v-5M24 26v-5" fill="none" '
@@ -648,6 +727,8 @@ def build(out: pathlib.Path, results: pathlib.Path) -> None:
         "guess.html": page("guess.html", "Which lattice takes in more energy?",
                            "A game: two cells of equal weight are crushed. Which one takes in more energy?",
                            game(json.loads((HERE / "game.json").read_text(encoding="utf-8")))),
+        "space.html": page("space.html", "Crush a lattice in space: MetaReferee",
+                           "Turn a gyroid or a lattice of struts and squeeze it. All shapes are calculated.", in_space()),
         "find.html": page("find.html", "Draw a curve, find a cell: MetaReferee",
                           "Draw how a lattice should push back, and find the cell that comes closest.", finder()),
         "own.html": page("own.html", "Draw a lattice and crush it: MetaReferee",
@@ -665,6 +746,8 @@ def build(out: pathlib.Path, results: pathlib.Path) -> None:
         "own-worker.js",
         "find.js",
         "cells.bin",
+        "space.js",
+        "space.bin",
         "archivo.woff2",
         "archivo-licence.txt",
     ):

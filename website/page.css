@@ -110,6 +110,12 @@ background:none;color:var(--ink);cursor:pointer;text-decoration:none}
 .others span{display:block;font-variant-numeric:tabular-nums}
 a.next{text-decoration:none;display:inline-block}
 
+/* a lattice in space */
+.view{display:block;width:100%;aspect-ratio:1;margin-top:.9rem;background:var(--sheet);touch-action:none;cursor:grab}
+.view:active{cursor:grabbing}
+#kinds button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--enamel)}
+#space .lead{min-height:4.6em;margin-top:0}
+
 /* tables */
 .scroll{overflow-x:auto;margin:1.1rem 0}
 table{border-collapse:collapse;width:100%;background:var(--sheet);font-size:1rem}

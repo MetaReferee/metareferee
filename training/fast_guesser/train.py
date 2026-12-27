@@ -44,6 +44,8 @@ FLOOR = 0.05
 WIDTH, STEPS = {"instant": 40, "rough": 24}, {"instant": 10000, "rough": 6000}
 """Number of filters in the first layer, and steps of the training. They were chosen with the tuning cells."""
 BATCH = 64
+SAVE_EVERY = 500
+"""Steps after which the state of a training is saved, if a folder for it was named."""
 PIXELS = 96
 
 
@@ -119,8 +121,11 @@ def answer(p: dict, a, z, key=None):
     return h @ p["d2"] + p["e2"]
 
 
-def train(seed: int, sources: list[tuple], basis, steps: int, rate: float, sees: bool, width: int) -> dict:
-    """sources: pictures, numbers and wanted curves of some cells, and how many of them each step looks at."""
+def train(seed: int, sources: list[tuple], basis, steps: int, rate: float, sees: bool, width: int, saved=None) -> dict:
+    """sources: pictures, numbers and wanted curves of some cells, and how many of them each step looks at.
+
+    saved: a file that holds the state of the training. If it exists, the training goes on from there.
+    """
     p = start(jax.random.PRNGKey(seed), sources[0][1].shape[1], len(basis), sees, width)
     plan = optax.adamw(optax.cosine_onecycle_schedule(steps, rate, 0.1), weight_decay=0.03)
     state, rng, basis = plan.init(p), np.random.default_rng(seed), jnp.array(basis, jnp.float32)
@@ -135,7 +140,14 @@ def train(seed: int, sources: list[tuple], basis, steps: int, rate: float, sees:
         change, state = plan.update(slope, state, p)
         return optax.apply_updates(p, change), state, value
 
-    for i in range(steps):
+    first = 0
+    if saved is not None and saved.is_file():
+        values, structure = jax.tree_util.tree_flatten((p, state))
+        with np.load(saved, allow_pickle=False) as f:
+            values = [jnp.asarray(f[str(k)]) for k in range(len(values))]
+            first, rng.bit_generator.state = int(f["step"]), json.loads(str(f["rng"]))
+        p, state = jax.tree_util.tree_unflatten(structure, values)
+    for i in range(first, steps):
         some = [rng.choice(len(s[1]), min(s[3], len(s[1])), replace=False) for s in sources]
         z, t = (np.concatenate([s[j][k] for s, k in zip(sources, some)]) for j in (1, 2))
         z = z + 0.03 * rng.normal(size=z.shape).astype(np.float32)
@@ -147,6 +159,11 @@ def train(seed: int, sources: list[tuple], basis, steps: int, rate: float, sees:
             a = a[:, :, ::-1] if rng.random() < 0.5 else a
             a = a.reshape(len(a), 48, 2, 48, 2).sum((2, 4)).astype(np.float32) / 4
         p, state, _ = step(p, state, a, z, t, jax.random.PRNGKey(i))
+        if saved is not None and ((i + 1) % SAVE_EVERY == 0 or i + 1 == steps):
+            values = {str(k): np.asarray(v) for k, v in enumerate(jax.tree_util.tree_leaves((p, state)))}
+            new = saved.with_suffix(".new.npz")
+            np.savez(new, step=i + 1, rng=json.dumps(rng.bit_generator.state), **values)
+            new.replace(saved)  # so the file is always complete, even if the computer stops now
     return {n: np.asarray(v) for n, v in p.items()}
 
 
@@ -244,7 +261,11 @@ def main() -> None:
     p.add_argument(
         "--keep", type=pathlib.Path, help="also write the guess for each tuning and test cell into this file"
     )
+    p.add_argument("--work", type=pathlib.Path, help="folder for unfinished trainings, which can go on from there")
+    p.add_argument("--only", type=int, action="append", help="train only this copy into the folder --work, then stop")
     a = p.parse_args()
+    if a.only and not a.work:
+        p.error("--only needs a folder --work.")
     a.steps, a.width = a.steps or STEPS[a.level], a.width or WIDTH[a.level]
     began = time.time()
 
@@ -299,11 +320,18 @@ def main() -> None:
     sees = "picture" not in a.blind
     # each copy leaves out its own share of the cells, so that its errors on them are honest
     left_out = np.random.default_rng(1).permutation(np.arange(len(training)) % max(a.copies, 5))
+    if a.work:
+        a.work.mkdir(parents=True, exist_ok=True)
+    settings = [a.level, a.steps, a.rate, a.width, a.share, a.copies, a.shuffle, a.without, a.few, *sorted(a.blind)]
     copies = []
     for s in range(a.copies):
+        if a.only and s not in a.only:
+            continue
         k = training[left_out != s]
+        saved = a.work / ("-".join(map(str, [*settings, "copy", s])) + ".npz") if a.work else None
         if more is None:
-            copies.append(train(s, [(cells[k], x[k], wanted[k], BATCH)], basis, a.steps, a.rate, sees, a.width))
+            sources = [(cells[k], x[k], wanted[k], BATCH)]
+            copies.append(train(s, sources, basis, a.steps, a.rate, sees, a.width, saved))
             continue
         # one more input says whether a curve comes from the rough test. It is 0 in the finished guesser.
         scaled = np.clip((np.where(blind, 0, more["numbers"]) - mean) / spread, -5, 5).astype(np.float32)
@@ -313,8 +341,11 @@ def main() -> None:
             (cells[k], flag(x[k], 0), wanted[k], BATCH // 2),
             (more["cells"], flag(scaled, 1), curves_too, BATCH),
         ]
-        w = train(s, sources, basis, a.steps, a.rate, sees, a.width)
+        w = train(s, sources, basis, a.steps, a.rate, sees, a.width, saved)
         copies.append(w | {"d0": w["d0"][:-1]})
+    if a.only:
+        print(f"Trained the copies {a.only} in {(time.time() - began) / 60:.0f} minutes.")
+        return
 
     def guess(chosen: np.ndarray, of=None) -> np.ndarray:
         """Logarithm of the stress for each copy, as the average over a few shifted and mirrored pictures."""

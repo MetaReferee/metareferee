@@ -1,4 +1,4 @@
-"""The network that draws cells (baselines/generator.py). Its quality is measured by the referee, not here."""
+"""The simple methods in baselines/. Their quality is measured by the referee, not here."""
 
 import argparse
 import base64
@@ -69,3 +69,12 @@ def test_a_printed_model_is_put_together_even_if_a_line_is_damaged(tmp_path, cap
     (tmp_path / "log.txt").write_text("\n".join(lines[: len(lines) // 2]))
     with pytest.raises(SystemExit, match="missing"):
         generator.join(argparse.Namespace(lines=tmp_path / "log.txt", out=tmp_path / "again.npz"))
+
+
+def test_the_tables_of_the_baselines_are_up_to_date():
+    """`python baselines/tables.py` writes them from the reports in results/."""
+    import tables
+
+    text = tables.PAGE.read_text(encoding="utf-8")
+    assert tables.filled(text) == text
+    assert "Boosted trees" in tables.predictions()
