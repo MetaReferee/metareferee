@@ -4,6 +4,11 @@ name: check of narrow necks
 
 on:
   workflow_dispatch:
+    inputs:
+      parts:
+        description: Which of the eight parts, written as a JSON list
+        type: string
+        default: "[1, 2, 3, 4, 5, 6, 7, 8]"
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: ${{ fromJSON(inputs.parts) }}
     steps:
       # the long codes fix the exact version of each building block
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

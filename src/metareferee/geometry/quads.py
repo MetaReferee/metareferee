@@ -66,6 +66,20 @@ class QuadMesh:
         cross = a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
         return np.asarray(cross / (np.linalg.norm(a, axis=-1) * np.linalg.norm(b, axis=-1)))
 
+    def moved(self, move: np.ndarray) -> tuple[QuadMesh, float]:
+        """The mesh after its nodes have moved, and how much of the movement was possible (1 means all of it).
+
+        If an element would turn inside out, because its corners go different ways, all nodes move only half as far, or
+        a quarter, and so on, until every corner keeps at least a tenth of its former quality.
+        """
+        before, share = self.corner_quality(), 1.0
+        while True:
+            mesh = QuadMesh(self.nodes + share * move, self.quads, self.shift, self.size, self.plates)
+            after = mesh.corner_quality()
+            if (after.min() > 0 and share == 1) or (after > 0.1 * before).all() or share < 1e-3:
+                return mesh, share
+            share /= 2
+
     def edges(self) -> tuple[np.ndarray, np.ndarray]:
         """Free edges as pairs of nodes with their shifts. The solid lies to the left when walking along an edge.
 

@@ -17,7 +17,7 @@ from metareferee.engines.native import kernels
 from metareferee.engines.native.crush import Crush, CrushSettings, crush
 from metareferee.engines.native.engine import NativeCrush, pace
 from metareferee.geometry.families import family_cell
-from metareferee.geometry.library import random_cell
+from metareferee.geometry.library import random_cell, textbook
 from metareferee.geometry.quads import QuadMesh, pixel_mesh
 from metareferee.metrics.curves import curve_error
 from metareferee.metrics.energy import energy_figures
@@ -683,6 +683,17 @@ def test_elements_do_not_turn_inside_out():
     r = crush(small_cell(), PLASTIC, strain=0.45, side="fixed", friction=0.0, copies=False, speed=3e-3, stop_ratio=1e9)
     assert r.outcome == "completed" and r.history["strain"][-1] > 0.449
     assert r.health["guard_energy_share"] < 0.02 and r.health["energy_account_error"] < 0.02
+
+
+def test_a_large_flaw_becomes_smaller_instead_of_breaking_the_mesh():
+    """In a fine mesh, a flaw that is a share of the wall can be larger than an element. This flaw is far too large."""
+    recipe, cell = Recipe.load("crush-cell-2d"), textbook("honeycomb", density=0.2)
+    flaw = recipe.settings["flaw"] | {"buckling_share_of_wall": 40.0}
+    r = NativeCrush().run(cell, recipe, PLASTIC, cells=[1, 1], strain=0.003, across=3, flaw=flaw)
+    assert r.outcome == "completed" and 0 < r.health["smaller_flaw"] < 1
+    assert any("inside out" in text for text in r.log)
+    usual = NativeCrush().run(cell, recipe, PLASTIC, cells=[1, 1], strain=0.003, across=3)
+    assert "smaller_flaw" not in usual.health and not any("inside out" in text for text in usual.log)
 
 
 def test_a_lattice_folds_and_touches_itself():

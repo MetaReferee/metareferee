@@ -15,7 +15,7 @@ from metareferee.core.design import Design, Grid, Struts
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget, CaseResult, Support
 from metareferee.engines.modes import buckling
-from metareferee.errors import DesignError, UnsupportedError
+from metareferee.errors import DesignError, RefereeError, UnsupportedError
 from metareferee.geometry.curves import curved_outline
 from metareferee.geometry.quads import QuadMesh, differences, fitted_mesh, outline, pixel_mesh
 from metareferee.geometry.raster import filling
@@ -152,9 +152,10 @@ def with_flaw(
         free = rules.get("side", "free") == "free"
         b = buckling(mesh, material.lame_MPa, material.shear_MPa, free_sides=free, seed=flaw["seed"])
         if np.isfinite(b.strain):
-            move = flaw.get("buckling_share_of_wall", 0) * wall * b.shape
-            mesh = QuadMesh(mesh.nodes + move, mesh.quads, mesh.shift, mesh.size, mesh.plates)
+            mesh, share = mesh.moved(flaw.get("buckling_share_of_wall", 0) * wall * b.shape)
             facts |= {"buckling_strain": b.strain, "buckling_MPa": b.stress, "buckling_period": b.period}
+            if share < 1:  # in a very fine mesh, the flaw of a tiny neck can be larger than an element
+                facts["smaller_flaw"] = share
     return mesh, facts
 
 
@@ -280,10 +281,15 @@ class NativeCrush:
             mesh, facts = cell_mesh(upright(design), rules, across, material)
             slow = slow_start(facts, rules)
             r = Crush([mesh], material, settings, slow=[slow]).run(budget.seconds if budget else None)[0]
-        except (DesignError, UnsupportedError) as problem:
+        except RefereeError as problem:
             result.outcome, result.reason = "failed", problem.problem
             return result
         result.outcome, result.reason, result.history, result.log = r.outcome, r.reason, r.history, r.log
+        if "smaller_flaw" in facts:
+            result.log.append(
+                f"The starting flaw is only {facts['smaller_flaw']:.1%} as large as planned. The planned one would turn "
+                "an element of the mesh inside out."
+            )
         if "reported_force" in rules and len(r.history.get("strain", ())):
             result.history = as_reported(r.history, **rules["reported_force"])
         result.health = {**facts, **r.health}

@@ -347,3 +347,16 @@ def test_a_mesh_becomes_finer_until_no_wall_is_cut():
     picture = filling(cell, 128) >= 0.5
     assert differences(coarse, picture)[0] > 0 and differences(mesh, picture) == (0, 0)
     assert facts["elements_across_wall"] > 2
+
+
+def test_a_movement_never_turns_an_element_inside_out():
+    """One node wants to jump over its element. It may go only as far as the corners stay healthy."""
+    m = pixel_mesh(np.ones((4, 4), bool), np.ones(2))
+    small, large = np.zeros_like(m.nodes), np.zeros_like(m.nodes)
+    small[5], large[5] = (0.05, 0.02), (0.6, 0.1)  # an element is 0.25 wide
+    same, share = m.moved(small)
+    assert share == 1 and (same.nodes == m.nodes + small).all()
+    assert QuadMesh(m.nodes + large, m.quads, m.shift, m.size).corner_quality().min() < 0
+    less, share = m.moved(large)
+    assert share in (0.25, 0.125) and less.corner_quality().min() > 0.1
+    assert np.allclose(less.nodes, m.nodes + share * large)
