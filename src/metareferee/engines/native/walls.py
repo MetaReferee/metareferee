@@ -97,9 +97,10 @@ class ShellCrushing:
             strain=rules["strain"], speed=rules["speed"], friction=rules["friction"], damping=rules["damping"],
             side="fixed" if still else rules.get("side", "free"), seed=flaw["seed"],
             wave=flaw["share_of_wall"], plates=ends, plate_friction=rules.get("plate_friction", rules["friction"]),
+            thins=bool(rules.get("thins", False)),
         )  # fmt: skip
         kept = ("cells", "strain", "speed", "friction", "damping", "side", "flaw", "triangles_along_cell",
-                "support", "sides", "plates", "plate_friction")  # fmt: skip
+                "support", "sides", "plates", "plate_friction", "thins")  # fmt: skip
         result.settings = {k: rules[k] for k in kept if k in rules} | {"coarseness": coarseness, "program": "shells.c"}
         assert isinstance(design.shape, Surface)
         thick = design.shape.wall_mm

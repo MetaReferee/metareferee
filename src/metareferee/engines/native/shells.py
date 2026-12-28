@@ -62,6 +62,7 @@ class ShellSettings:
     contact: bool = True
     apart: float = 1.0  # two walls touch when their middle surfaces are this share of the thickness apart
     fold: float = 1.6  # two places of one wall that were closer than so many thicknesses never touch in a sharp fold
+    thins: bool = False  # does the wall become thinner where it is stretched, and thicker where it is pressed together?
     margin: float = 0.5  # a node may move by a quarter of this share of the thickness before the next search
     plates: str = (
         "glued"  # if the block ends at two plates: is the wall "glued" or "hinged" to them, or only "touching"?
@@ -260,6 +261,7 @@ class ShellCrush(StrutCrush):
             m.c2_MPa,
             thick,
         )
+        c.thins = int(s.thins)
         self._loading(c)
         mass = np.bincount(self.mesh.triangles.ravel(), np.repeat(parts["area"] * thick / 3, 3), n)
         self.total_mass = float(mass.sum())

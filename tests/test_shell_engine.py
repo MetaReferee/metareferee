@@ -101,12 +101,13 @@ def test_surfaces_that_cannot_be_covered():
 # ---- forces and energies -------------------------------------------------
 
 
-def test_forces_are_the_slope_of_the_energy():
+@pytest.mark.parametrize("thins", [False, True])
+def test_forces_are_the_slope_of_the_energy(thins):
     """The walls are bent and stretched strongly, so every term of the forces counts."""
     d = textbook("gyroid", density=0.1)
     mesh = surface_mesh(d.shape.equation, np.full(3, 10.0), 1.0)
     for material in (ELASTIC, Material.load("house-rubber-1")):
-        crush = ShellCrush(mesh, d.shape.wall_mm, material, ShellSettings(**STILL))
+        crush = ShellCrush(mesh, d.shape.wall_mm, material, ShellSettings(**STILL, thins=thins))
         move = 0.8 * waviness(crush.x0, crush.size0, 3) + np.random.default_rng(0).normal(size=crush.x0.shape) * 0.02
         crush.forces(ctypes.byref(crush.c))
         assert np.abs(crush.kept["f"]).max() < 1e-9 * E  # the start is free of stress
@@ -124,6 +125,27 @@ def test_stretching_and_shearing_of_a_flat_wall(uneven):
         move[:, axis] = a * np.sin(k * mesh.nodes[:, 2] + 0.3)
         stored = energy(ShellCrush(mesh, thick, ELASTIC, ShellSettings(**STILL)), move)[0]
         assert stored == pytest.approx(0.5 * stiff * k**2 * a**2 / 2, rel=0.035)
+
+
+@pytest.mark.parametrize("s", [0.8, 1.25])
+def test_a_stretched_wall_becomes_thinner(s):
+    """A wall grows by the factor s in both directions, and then small waves bend it.
+
+    If the solid keeps its volume, the wall is now 1/s^2 as thick, and the layers lie closer to the middle by this factor.
+    Without the option, they stay where they were. The difference of both energies follows from the theory.
+    """
+    thick, a, k, stored = 0.05, 1e-4, 2 * np.pi, []
+    mesh = wall(20)
+    for thins in (False, True):
+        crush = ShellCrush(mesh, thick, ELASTIC, ShellSettings(**STILL, thins=thins))
+        crush.c.new_y = crush.c.new_z = s
+        x = crush.kept["x"].reshape(-1, 3)
+        x[:, 1:] *= s
+        move = np.zeros_like(mesh.nodes)
+        move[:, 0] = a * np.sin(k * mesh.nodes[:, 2] + 0.3)
+        stored.append(energy(crush, move)[0])
+    bend = E * thick**3 / (24 * (1 - NU**2)) * (1 - (1 + NU) * np.log(s)) * (a * k**2) ** 2 / 2 / s**4
+    assert stored[1] - stored[0] == pytest.approx(bend * (s**-4 - 1), rel=0.04)
 
 
 def buckled(mesh, thick, strain, way=(1.0, 0, 0)):

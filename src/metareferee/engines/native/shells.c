@@ -25,7 +25,7 @@ the block. There, the wall has edges. They are glued to the plates, or they touc
 #define FLOOR 0.3
 
 typedef struct {
-    int64_t nodes, elements, pairs, rubber, yields, steps, broken, trial, plates;
+    int64_t nodes, elements, pairs, rubber, yields, steps, broken, trial, plates, thins;
     double youngs, poisson, shear, c1, c2, table_step, thick;
     double k, friction, damping, reach, plate_k, plate_friction;
     double duration, strain_max, slow_strain, slow_speed, slow_ramp, slow_end;
@@ -113,7 +113,7 @@ static void elements(Shell *c) {
     static const double XI[LAYERS] = {-0.9061798459386640, -0.5384693101056831, 0, 0.5384693101056831, 0.9061798459386640};
     static const double SHARE[LAYERS] = {0.2369268850561891, 0.4786286704993665, 0.5688888888888889, 0.4786286704993665, 0.2369268850561891};
     static const int NEXT[3][3] = {{1, 2, 3}, {2, 0, 4}, {0, 1, 5}};
-    const double box[3] = {c->new_x, c->new_y, c->new_z}, thick = c->thick;
+    const double box[3] = {c->new_x, c->new_y, c->new_z};
     double stored = 0, out[3] = {0, 0, 0};
     FOR(e, c->elements) {
         const int32_t *node = c->patch + 6 * e;
@@ -154,12 +154,14 @@ static void elements(Shell *c) {
         }
         /* a layer at the height z has the squared stretches g + 2 z chi + z z chi (1/g) chi */
         const double small = 1 / (g[0] * g[1] - g[2] * g[2]);
+        /* if asked: the solid keeps its volume, so the layers move together where the wall is stretched */
+        const double thick = c->thins ? c->thick * sqrt(small) : c->thick;
         const double b00 = small * (g[1] * chi[0] - g[2] * chi[2]), b01 = small * (g[1] * chi[2] - g[2] * chi[1]);
         const double b10 = small * (g[0] * chi[2] - g[2] * chi[0]), b11 = small * (g[0] * chi[1] - g[2] * chi[2]);
         const double bow[3] = {chi[0] * b00 + chi[2] * b10, chi[2] * b01 + chi[1] * b11, chi[0] * b01 + chi[2] * b11};
         double sum0[3] = {0, 0, 0}, sum1[3] = {0, 0, 0}, sum2[3] = {0, 0, 0};
         FOR(l, LAYERS) {
-            const double z = 0.5 * thick * XI[l], w = 0.5 * thick * SHARE[l];
+            const double z = 0.5 * thick * XI[l], w = 0.5 * c->thick * SHARE[l];
             const double C[3] = {g[0] + z * (2 * chi[0] + z * bow[0]), g[1] + z * (2 * chi[1] + z * bow[1]), g[2] + z * (2 * chi[2] + z * bow[2])};
             double S[3];
             if (layer(c, C, c->plastic + 3 * (LAYERS * e + l), c->hard + LAYERS * e + l, S)) { c->broken = 1; return; }
@@ -168,8 +170,12 @@ static void elements(Shell *c) {
         /* the slope of the energy for g and for chi */
         const double t00 = b00 * sum2[0] + b01 * sum2[2], t01 = b00 * sum2[2] + b01 * sum2[1];
         const double t10 = b10 * sum2[0] + b11 * sum2[2], t11 = b10 * sum2[2] + b11 * sum2[1];
-        const double force[3] = {sum0[0] - t00 * b00 - t01 * b01, sum0[1] - t10 * b10 - t11 * b11, sum0[2] - t00 * b10 - t01 * b11};
+        double force[3] = {sum0[0] - t00 * b00 - t01 * b01, sum0[1] - t10 * b10 - t11 * b11, sum0[2] - t00 * b10 - t01 * b11};
         const double moment[3] = {sum1[0] + t00, sum1[1] + t11, sum1[2] + 0.5 * (t01 + t10)};
+        if (c->thins) { /* a larger area makes the wall thinner, and this changes the strain of all layers */
+            const double all = small * (sum1[0] * chi[0] + sum1[1] * chi[1] + 2 * sum1[2] * chi[2] + sum2[0] * bow[0] + sum2[1] * bow[1] + 2 * sum2[2] * bow[2]);
+            force[0] -= all * g[1], force[1] -= all * g[0], force[2] += all * g[2];
+        }
         const double area = c->area[e];
         if (!c->trial) {
             double *old = c->before + 12 * e, gain = 0;

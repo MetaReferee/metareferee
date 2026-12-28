@@ -1,0 +1,39 @@
+# Do thin walls made of triangles behave like the same walls made of bricks? It runs on request, with one job for each case.
+# Each curve is one line of the log that begins with RESULT.
+name: thin walls made of bricks
+
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: The cases as a list. Each one names a lattice and the numbers of bricks across its wall.
+        type: string
+        default: >-
+          ["primitive-20 --bricks 3 4 5", "primitive-10 --bricks 3", "primitive-10 --bricks 4 --sizes",
+          "gyroid-20 --bricks 3 4", "gyroid-20 --bricks 5 --sizes", "gyroid-10 --bricks 3", "gyroid-10 --bricks 4 --sizes",
+          "diamond-20 --bricks 3", "diamond-20 --bricks 4 --sizes", "diamond-10 --bricks 3", "iwp-20 --bricks 3 4"]
+
+permissions:
+  contents: read
+
+jobs:
+  crush:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 8 # so that other runs do not have to wait
+      matrix:
+        case: ${{ fromJSON(inputs.cases) }}
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      - name: Crush one lattice in both ways
+        env:
+          CASE: ${{ matrix.case }}
+          OMP_NUM_THREADS: 4
+        run: nice -n 10 python verification/walls_of_bricks.py crush $CASE

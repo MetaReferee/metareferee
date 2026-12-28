@@ -4,6 +4,7 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- **The engine for thin walls can let a wall change its thickness** (option `thins`). Plastic and rubber keep their volume, so a wall becomes thinner where it is stretched and thicker where it is pressed together. The official recipe does not use this option yet. First we compare thin walls with the same walls made of small bricks ([walls_of_bricks.py](verification/walls_of_bricks.py)).
 - **The check for printers finds very short necks.** A neck that is only one or two pixels long was missed until now, because a ball touches it from both sides. The solid is now also shaved until something breaks. In the data set MR-2D, 84 of 4,998 cells have a neck of at most 3 of 96 pixels, although no wall is that thin. No crushing curve changes.
 - The small program for stretched rubber sheets ([sheet_solver.py](validation/sheet_solver.py)) no longer gives up when the energy is rounded.
 - The steps for a release with a permanent identifier are written down in [RELEASE.md](project/RELEASE.md).
