@@ -148,12 +148,44 @@ def lines(path: str) -> list[dict]:
     ]
 
 
-def fine_curves(rows: list[dict], sets: str, against: str) -> dict[tuple[str, str, int], np.ndarray]:
-    """The curves that count as the truth for each lattice of these sets (PLAN.md, third addition).
+def order(a: argparse.Namespace) -> None:
+    """How fast does the error of the bricks fall with their size? (PLAN.md, fourth addition)
+
+    For each lattice with at least four sizes, the energy up to 40% strain is written as E0 + c / n^p, where n is the
+    number of bricks across a strut.
+    """
+    found: dict[tuple[str, int], dict[float, float]] = collections.defaultdict(dict)
+    at = STRAIN <= 0.4 + 1e-9
+    for r in lines(a.lines):
+        if r["method"].endswith("bricks") and len(r["stress_MPa"]) >= at.sum():
+            energy = np.trapezoid(np.array(r["stress_MPa"])[: at.sum()], STRAIN[at])
+            found[r["family"], r["number"]][float(r["method"].split()[0])] = float(energy)
+    best = []
+    for (family, number), sizes in sorted(found.items()):
+        if len(sizes) < 4:
+            continue
+        n, energy = np.array(sorted(sizes)), np.array([sizes[k] for k in sorted(sizes)])
+        fits = []
+        for p in np.arange(0.2, 5.001, 0.01):
+            line = np.stack([np.ones(len(n)), n**-p], 1)
+            x = np.linalg.lstsq(line, energy, rcond=None)[0]
+            fits.append((float(np.abs(line @ x - energy).max() / abs(x[0])), float(p), float(x[0])))
+        left, p, end = min(fits)
+        best.append(p)
+        errors = ", ".join(f"{k:g}: {v / end - 1:+.1%}" for k, v in zip(n, energy))
+        print(f"{family} {number}: the error falls with the power {p:.2f} (largest rest {left:.2%}) | {errors}")
+    print(f"middle power of {len(best)} lattices: {np.median(best):.2f}, used: {np.clip(np.median(best), 1, 2):.2f}")
+
+
+def fine_curves(
+    rows: list[dict], sets: str, against: str, order: float = 2.0
+) -> dict[tuple[str, str, int], np.ndarray]:
+    """The curves that count as the truth for each lattice of these sets (PLAN.md, third and fourth addition).
 
     against="bricks": five bricks across each strut. against="estimate": where ever smaller bricks would end. The error
-    of small bricks falls with the square of their size, so this is the curve of eight bricks plus 25/39 of the step
-    from five to eight. A lattice without eight bricks gets the middle correction of all others at each strain.
+    of small bricks falls with a power of their size (`order`), so this is the curve of eight bricks plus a share of the
+    step from five to eight. With the square, the share is 25/39. A lattice without eight bricks gets the middle
+    correction of all others at each strain.
     """
     found: dict[str, dict[tuple[str, str, int], np.ndarray]] = {}
     for r in rows:
@@ -162,7 +194,7 @@ def fine_curves(rows: list[dict], sets: str, against: str) -> dict[tuple[str, st
     coarse, fine = found.get(f"{ACROSS} bricks", {}), found.get(f"{FINER} bricks", {})
     if against == "bricks":
         return coarse
-    out, share, step = {}, [], 1 / ((FINER / ACROSS) ** 2 - 1)
+    out, share, step = {}, [], 1 / ((FINER / ACROSS) ** order - 1)
     for key in sorted(coarse.keys() & fine.keys()):
         n = min(len(coarse[key]), len(fine[key]))
         y, z = coarse[key][:n], fine[key][:n]
@@ -178,7 +210,7 @@ def fine_curves(rows: list[dict], sets: str, against: str) -> dict[tuple[str, st
 
 def choose(a: argparse.Namespace) -> None:
     """The distance of every combination from the bricks, for the lattices of one set."""
-    truth = {key[1:]: y for key, y in fine_curves(lines(a.lines), a.set, a.against).items()}
+    truth = {key[1:]: y for key, y in fine_curves(lines(a.lines), a.set, a.against, a.order).items()}
     names = ("root", "twist", "fold", "corner", "along")
     rows, table = [], collections.defaultdict(list)
     for r in lines(a.candidates):
@@ -288,12 +320,16 @@ def main() -> None:
     c.add_argument("--corner", type=float, nargs="+", default=CORNERS)
     c.add_argument("--along", type=int, nargs="+", default=ALONG)
     c.set_defaults(act=candidates)
+    c = sub.add_parser("order")
+    c.add_argument("--lines", required=True)
+    c.set_defaults(act=order)
     c = sub.add_parser("choose")
     c.add_argument("out")
     c.add_argument("--set", choices=SETS, default="A")
     c.add_argument("--lines", required=True)
     c.add_argument("--candidates", required=True)
     c.add_argument("--against", choices=("bricks", "estimate"), default="estimate", help="what counts as the truth")
+    c.add_argument("--order", type=float, default=2.0, help="power with which the error of small bricks falls")
     c.set_defaults(act=choose)
     a = p.parse_args()
     a.act(a)

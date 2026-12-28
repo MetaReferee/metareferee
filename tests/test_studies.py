@@ -1,6 +1,8 @@
 """The programs of some studies, tested with made-up data whose answer is known."""
 
+import argparse
 import importlib.util
+import json
 import pathlib
 
 import numpy as np
@@ -85,3 +87,19 @@ def test_where_ever_smaller_bricks_would_end():
     assert all(np.allclose(y, true[key[2]][: len(y)]) for key, y in found.items())
     plain = run.fine_curves(rows, "A", "bricks")
     assert np.allclose(plain["A", "cubic", 1], 1.08 * true[1]) and not run.fine_curves(rows, "B", "bricks")
+
+
+def test_how_fast_the_error_of_bricks_falls(tmp_path, capsys):
+    """The error of made-up bricks falls with the power 1.5 of their size."""
+    run, strain = program("random_struts"), np.linspace(0, 0.5, 101)
+    true = strain + strain**2
+    rows = [
+        {"set": "A", "family": "cubic", "number": 7, "method": f"{n:g} bricks", "strain_reached": 0.5,
+         "stress_MPa": (true * (1 + 2 / n**1.5)).tolist()}
+        for n in (4, 5, 6.4, 8, 10)
+    ]  # fmt: skip
+    lines = tmp_path / "lines.txt"
+    lines.write_text("".join(f"RESULT {json.dumps(r)}\n" for r in rows), encoding="utf-8")
+    run.order(argparse.Namespace(lines=str(lines)))
+    assert "middle power of 1 lattices: 1.50, used: 1.50" in capsys.readouterr().out
+    assert np.allclose(run.fine_curves(rows, "A", "estimate", 1.5)["A", "cubic", 7], true)
