@@ -37,4 +37,7 @@ jobs:
         env:
           LATTICE: ${{ matrix.lattice }}
           ACROSS: ${{ inputs.across }}
-        run: nice -n 10 python studies/random_struts/run.py crush --lattices "$LATTICE" --only-bricks --across "$ACROSS" --hours 5.6
+        # the log also shows how much memory is used, because one lattice was lost three times
+        run: |
+          (while sleep 300; do free -m | awk '/Mem/ {print "memory in use: " $3 " MB"}'; done) &
+          nice -n 10 python studies/random_struts/run.py crush --lattices "$LATTICE" --only-bricks --across "$ACROSS" --hours 5.6
