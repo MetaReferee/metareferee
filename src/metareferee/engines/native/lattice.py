@@ -19,6 +19,9 @@ from metareferee.engines.native.struts import StrutCrush, StrutSettings
 from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.struts import crossings, cut_block, normalise, relative_density
 
+OLDER_JOINTS: dict[str, Any] = {"rigid_joints": 0.55, "root": 0.0, "twist": False, "corner": 0.0}
+"""How struts met in a joint up to version 0.4 of the recipe crush-struts-3d. Older cards and studies need these rules."""
+
 
 def standing(design: Design) -> Design:
     """The same lattice, turned so that the load runs along the last repeat direction."""
@@ -80,7 +83,7 @@ class StrutCrushing:
         plates = rules.get("support", "periodic") == "plates"
         settings = StrutSettings(
             strain=rules["strain"], speed=rules["speed"], friction=rules["friction"], damping=rules["damping"],
-            plates=rules.get("plates", "glued"), side="fixed" if plates else rules.get("side", "free"), seed=flaw["seed"], bow=flaw["share_of_wall"], rigid=rules["rigid_joints"],
+            plates=rules.get("plates", "glued"), side="fixed" if plates else rules.get("side", "free"), seed=flaw["seed"], bow=flaw["share_of_wall"], rigid=rules.get("rigid_joints", StrutSettings.rigid),
             pattern=flaw.get("buckling_share_of_wall", 0.0), fewest=along, most=4 * along, longest=7.5 / along,
             corner=rules.get("corner", 0.0), root=rules.get("root", 0.0), firm=rules.get("firm", 0.8), fold=rules.get("fold", np.inf), twist=rules.get("twist", False),
         )  # fmt: skip

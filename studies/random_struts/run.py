@@ -27,6 +27,7 @@ from metareferee.core.cards_in import Material, Recipe
 from metareferee.engines.frames import first_pattern
 from metareferee.engines.interface import get_engine
 from metareferee.engines.native.engine import slow_start
+from metareferee.engines.native.lattice import OLDER_JOINTS
 from metareferee.engines.native.solids import SolidCrush, SolidSettings
 from metareferee.engines.native.struts import StrutCrush, StrutSettings
 from metareferee.geometry.bricks import brick_mesh
@@ -81,7 +82,8 @@ def crush(a: argparse.Namespace) -> None:
         slow = (0.0, 0.0)
         for along in ALONG[:1] if a.only_bricks else ALONG:
             began, end = time.perf_counter(), 0.05 if a.only_bricks else 0.5
-            r = get_engine("strut-crush").run(design, recipe, solid, cells=[1, 1, 1], strain=end, along=along)
+            options = {"cells": [1, 1, 1], "strain": end, "along": along, **OLDER_JOINTS}
+            r = get_engine("strut-crush").run(design, recipe, solid, **options)
             row = about | {"method": f"{along} beams", "outcome": r.outcome, "reason": r.reason}
             if len(r.history.get("strain", ())) > 2:
                 x, y, h = r.history["strain"], r.history["stress_MPa"], r.health
@@ -95,10 +97,10 @@ def crush(a: argparse.Namespace) -> None:
             if not a.only_bricks:
                 show(row)
         # the bricks get the same flaw as the beams: every point moves like the closest strut
-        began, along, shape = time.perf_counter(), rules["elements_along_strut"][-1], normalise(design.shape)
+        began, along, shape = time.perf_counter(), 9, normalise(design.shape)
         settings = StrutSettings(
             seed=flaw["seed"], bow=flaw["share_of_wall"], pattern=flaw["buckling_share_of_wall"],
-            rigid=rules["rigid_joints"], fewest=along, most=4 * along, longest=7.5 / along,
+            rigid=OLDER_JOINTS["rigid_joints"], fewest=along, most=4 * along, longest=7.5 / along,
         )  # fmt: skip
         pattern = first_pattern(shape, np.ones(3), *solid.small_strain, free_sides=True, seed=flaw["seed"])
         bent = StrutCrush(shape, np.ones(3), solid, settings, pattern=pattern)

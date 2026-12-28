@@ -29,6 +29,7 @@ from metareferee.engines.blocks import BlockStiffness
 from metareferee.engines.frames import first_pattern
 from metareferee.engines.interface import get_engine
 from metareferee.engines.native.engine import slow_start
+from metareferee.engines.native.lattice import OLDER_JOINTS
 from metareferee.engines.native.solids import SolidCrush, SolidSettings
 from metareferee.engines.native.struts import StrutCrush, StrutSettings
 from metareferee.geometry.bricks import brick_mesh
@@ -53,7 +54,8 @@ def beams(design, material: Material, share: float, **options):
     recipe = Recipe.load("crush-struts-3d")
     if design.dim == 2:
         options = {"cells": [2, 2]} | options
-    return get_engine("strut-crush").run(design, recipe, material, rigid_joints=share, **options)
+    options = {"along": 9} | OLDER_JOINTS | {"rigid_joints": share} | options
+    return get_engine("strut-crush").run(design, recipe, material, **options)
 
 
 def stiffness(a: argparse.Namespace) -> None:
@@ -129,13 +131,14 @@ def space(a: argparse.Namespace) -> None:
     design, solid = textbook(a.lattice, density=a.density, cell_mm=1.0), Material.load(a.material)
     recipe, began = Recipe.load("crush-struts-3d"), time.perf_counter()
     rules = recipe.settings | {"cells": [1, 1, 1], "strain": 0.42}
-    b = get_engine("strut-crush").run(design, recipe, solid, cells=[1, 1, 1], strain=0.42)
+    options = {"cells": [1, 1, 1], "strain": 0.42, "along": 9} | OLDER_JOINTS
+    b = get_engine("strut-crush").run(design, recipe, solid, **options)
     row = {"part": "space", "lattice": a.lattice, "density": a.density, "material": a.material,
            "slenderness": slender(design), "seconds beams": round(time.perf_counter() - began, 1),
            "beams": np.interp(STRAIN, b.history["strain"], b.history["stress_MPa"]).round(5).tolist()}  # fmt: skip
     # the same flaw for the bricks: every point moves like the closest strut
-    along, flaw, shape = rules["elements_along_strut"][-1], rules["flaw"], normalise(design.shape)
-    settings = StrutSettings(seed=flaw["seed"], bow=flaw["share_of_wall"], rigid=rules["rigid_joints"], fewest=along,
+    along, flaw, shape = 9, rules["flaw"], normalise(design.shape)
+    settings = StrutSettings(seed=flaw["seed"], bow=flaw["share_of_wall"], rigid=options["rigid_joints"], fewest=along,
                              pattern=flaw["buckling_share_of_wall"], most=4 * along, longest=7.5 / along)  # fmt: skip
     young, poisson = solid.small_strain
     pattern = first_pattern(shape, np.ones(3), young, poisson, free_sides=True, seed=flaw["seed"])
@@ -187,7 +190,7 @@ def rules(a: argparse.Namespace) -> None:
         for name, options in RULES.items():
             for along in (6, 9):
                 r = get_engine("strut-crush").run(design, Recipe.load("crush-struts-3d"), solid, cells=[1, 1, 1],
-                                                  strain=0.42, along=along, **options)  # fmt: skip
+                                                  strain=0.42, along=along, **OLDER_JOINTS | options)  # fmt: skip
                 n, whole = len(y), r.outcome == "completed"
                 z = (
                     np.interp(STRAIN, r.history["strain"], r.history["stress_MPa"])

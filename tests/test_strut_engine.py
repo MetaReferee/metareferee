@@ -12,7 +12,7 @@ from metareferee.engines.beams import lattice_stiffness
 from metareferee.engines.frames import Frame, first_pattern
 from metareferee.engines.interface import get_engine
 from metareferee.engines.native import struts
-from metareferee.engines.native.lattice import StrutCrushing, standing
+from metareferee.engines.native.lattice import OLDER_JOINTS, StrutCrushing, standing
 from metareferee.engines.native.struts import (
     StrutCrush,
     StrutSettings,
@@ -197,8 +197,8 @@ def test_the_mesh_does_not_decide_when_struts_of_a_joint_touch():
     def apart(corner: float) -> float:
         y = []
         for along in (6, 9):
-            r = StrutCrushing().run(truss_cell("mirrored", 1), recipe, solid, cells=[1, 1, 1], strain=0.41,
-                                    along=along, corner=corner)  # fmt: skip
+            options = OLDER_JOINTS | {"cells": [1, 1, 1], "strain": 0.41, "along": along, "corner": corner}
+            r = StrutCrushing().run(truss_cell("mirrored", 1), recipe, solid, **options)
             y.append(np.interp(x, r.history["strain"], r.history["stress_MPa"]))
         return curve_error(*y)
 
@@ -213,7 +213,8 @@ def test_a_strut_bends_inside_of_a_joint_but_folds_outside_of_it():
 
     def squeeze(name: str, density: float, **options):
         design = textbook(name, density=density, cell_mm=1.0)
-        return StrutCrushing().run(design, recipe, solid, cells=[1, 1, 1], along=6, corner=0.5, **options).history
+        options = OLDER_JOINTS | {"cells": [1, 1, 1], "along": 6, "corner": 0.5} | options
+        return StrutCrushing().run(design, recipe, solid, **options).history
 
     slow = {"strain": 1e-3, "speed": 2e-4, "swings_before_buckling": 0}
     for name, exact in (("kelvin", 0.0075613), ("octet", 0.013038), ("simple-cubic", 0.035455)):

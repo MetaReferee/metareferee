@@ -19,6 +19,7 @@ import numpy as np
 
 from metareferee.core.cards_in import Material, Recipe
 from metareferee.engines.interface import get_engine
+from metareferee.engines.native.lattice import OLDER_JOINTS
 from metareferee.geometry.trusses import truss_cell
 from metareferee.metrics.curves import curve_error
 
@@ -41,9 +42,8 @@ def run(part: int, parts: int) -> None:
         curves = {}
         for corner in (0.0, 0.5):
             for along in (6, 9):
-                r = get_engine("strut-crush").run(
-                    truss_cell(kind, number), recipe, solid, cells=[1, 1, 1], strain=0.41, along=along, corner=corner
-                )
+                options = {"cells": [1, 1, 1], "strain": 0.41, "along": along} | OLDER_JOINTS | {"corner": corner}
+                r = get_engine("strut-crush").run(truss_cell(kind, number), recipe, solid, **options)
                 x = r.history.get("strain", np.zeros(1))
                 y = np.interp(STRAIN, x, r.history["stress_MPa"]).round(6).tolist() if x[-1] > 0.4 else None
                 curves[f"{corner}-{along}"] = y
