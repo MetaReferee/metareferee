@@ -2,6 +2,8 @@
 
 Large calculations run on computers of GitHub. Each run has a public page with its settings, its running time and everything that it printed. GitHub deletes these pages after some months, so the results are also stored in this repository. The number of the code version leads to the exact program.
 
+*On 28 December 2026, the name of the author was corrected in the whole history. Every commit got a new number by this, and nothing else changed. The numbers in this table and on the pages of GitHub's runs are the old ones. [commits.csv](commits.csv) translates them.*
+
 | Purpose | Run | Code version | Result |
 | --- | --- | --- | --- |
 | Long checks | [51663349375](https://github.com/MetaReferee/metareferee/actions/runs/51663349375) | `866b183` | A million damaged files for each of 8 readers: no failure. Second sample of planted errors: 78.2% noticed in calculations. Then tests were added. |
