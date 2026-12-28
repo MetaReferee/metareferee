@@ -12,7 +12,7 @@ A referee must be right, so its engines are compared with numbers that were foun
 | `crushing_trial/` | The small C program of the first trial, with its curves |
 | `third_solver.py` | Lets the free solver CalculiX calculate the beginning of the crushing test. [The guide](../docs/guides/other-solvers.md#what-we-found-with-calculix) shows the results. |
 | `third_solver_lines.txt` | The curves of this comparison for plane cells |
-| `necks.py`, `necks.csv` | How often a plane cell has a neck that is narrower than its thinnest wall, and whether such necks spoil the crushing curve |
+| `necks.py`, `necks.csv`, `necks_lines.txt` | How often a plane cell has a neck that is narrower than its thinnest wall, and whether such necks spoil the crushing curve. For eight cells with a neck of at most 3 of 96 pixels, and for eight without one, the official mesh gives a curve that is typically 2.3% away from a mesh twice as fine. The largest distances are 7.8% and 5.0%. |
 | `third_solver_space_lines.txt` | The same for thin and thick smooth walls in space |
 | `thin_wall_mesh.py`, `thin_wall_mesh.jsonl` | How the curve of a thin wall depends on the size of the triangles |
 | `walls_of_bricks.py` | Thin walls made of triangles against the same walls made of small bricks, for up to 50% strain. The calculations run at the end of December 2026. |
