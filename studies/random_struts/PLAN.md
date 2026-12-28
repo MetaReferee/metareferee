@@ -93,3 +93,9 @@ We choose one setting after the other, by the rule above: first `fold`, then `co
 So all lattices whose fine calculation took less than 45 minutes, in both sets, are calculated again with **eight bricks across each strut** and nothing else changed. From both curves, we estimate where ever smaller bricks would end: the curve of eight bricks, plus 25/39 of the step from five to eight bricks. This is the usual rule for an error that falls with the square of the size. For the other lattices, the middle correction at each strain is used.
 
 The choice in set A and the final numbers of set B are then given against this estimate, and also against the five bricks, as the plan said.
+
+## Fourth addition, 28 December 2026, 00:25 UTC, after one lattice of set A was calculated with eight bricks
+
+The third addition takes for granted that the error of small bricks falls with the square of their size. The older table for well-known lattices ([design.md](../../docs/design.md#thick-lattices-and-voxels-in-space)) lets us doubt this: with the square, the distance of four bricks from six should be 2.8 times as large as the distance of five bricks from six. In the middle of eleven lattices, it is only 2.3 times as large. If the error falls more slowly, the true curve lies further below the curve of eight bricks than we assume.
+
+So the four quickest lattices of set A (cubic 670, mirrored 31, mirrored 563 and mirrored 1224) are also crushed with 4, 6.4 and 10 bricks across each strut. Together with 5 and 8 bricks, five sizes then show how fast the error falls: we fit the energy up to 40% strain with E = E0 + c h^p, where h is the size of a brick. The middle value of p over the four lattices replaces the square in the estimate, but it may not leave the range from 1 to 2.
