@@ -7,8 +7,16 @@
 The engine for thin walls (shells.c) knows only the middle of a wall. The engine for thick parts (solids.c) fills the
 same wall with small bricks, so it needs none of the shortcuts of the theory of thin walls. Both programs calculate the
 forces in the solid in different ways. They share the rules for contact and the loading. One cell of each lattice gets
-the same small waves and is crushed by 50%. The triangles are tried in two sizes, and with a wall that keeps its
-thickness or changes it.
+the same small waves and is crushed by 50%.
+
+The triangles are tried in two sizes, and with several rules for contact near sharp folds: two places of the wall never
+touch if they were closer than 1.6, 2.5 or 4 thicknesses at the start (option --folds). With --thins, the wall also
+changes its thickness: it becomes thinner where it is stretched and thicker where it is pressed together.
+
+How the rule for sharp folds is chosen (written on 28 December 2026, when the bricks of one of the five lattices were known,
+and one lattice had been tried with several rules): the five lattices in SEARCH decide. The rule with the smallest middle
+distance from the finest bricks wins, up to 49% strain and with triangles of the official size. The seven lattices in CHECK
+are calculated afterwards. They show how good the chosen rule is, and they change nothing.
 """
 
 from __future__ import annotations
@@ -32,6 +40,9 @@ from metareferee.metrics.curves import curve_error
 STRAIN = np.linspace(0, 0.49, 99)
 SIZES = (1.0, 0.7)
 """Size of the triangles divided by the thickness of the wall. The first one is that of the official test."""
+FOLDS = (1.6, 2.5, 4.0)
+SEARCH = ("primitive-10", "gyroid-10", "gyroid-20", "diamond-10", "diamond-20")
+CHECK = ("primitive-15", "gyroid-15", "diamond-15", "iwp-10", "iwp-15", "neovius-15", "frd-15")
 
 
 def design_of(name: str):
@@ -52,20 +63,20 @@ def show(name: str, method: str, run, seconds: float) -> None:
     print("RESULT " + json.dumps(row), flush=True)
 
 
-def shells(job: tuple[str, float, bool]) -> tuple:
-    name, size, thins = job
+def shells(job: tuple[str, float, float, bool]) -> tuple:
+    name, size, fold, thins = job
     began, solid = time.perf_counter(), Material.load("house-plastic-1")
-    options = {"cells": [1, 1, 1], "coarseness": size, "thins": thins}
+    options = {"cells": [1, 1, 1], "coarseness": size, "fold": fold, "thins": thins}
     run = ShellCrushing().run(design_of(name), Recipe.load("crush-shells-3d"), solid, **options)
     return run, time.perf_counter() - began
 
 
 def crush(a: argparse.Namespace) -> None:
     solid = Material.load("house-plastic-1")
-    jobs = [(name, size, thins) for name in a.cells for size in a.sizes for thins in (False, True)]
+    jobs = [(name, size, fold, a.thins) for name in a.cells for size in a.sizes for fold in a.folds]
     with ProcessPoolExecutor(a.processes) as pool:
-        for (name, size, thins), (run, seconds) in zip(jobs, pool.map(shells, jobs)):
-            show(name, f"triangles {size:g}{', thickness changes' if thins else ''}", run, seconds)
+        for (name, size, fold, thins), (run, seconds) in zip(jobs, pool.map(shells, jobs)):
+            show(name, f"triangles {size:g}, fold {fold:g}{', thickness changes' if thins else ''}", run, seconds)
     for name in a.cells:
         for bricks in a.bricks:
             began, rules = time.perf_counter(), {"cells": [1, 1, 1], "bricks": bricks, "bricks_along_cell": [12, 400]}
@@ -90,7 +101,7 @@ def report(a: argparse.Namespace) -> None:
     rows = read(a.lines)
     print("| Lattice | Finest bricks across the wall | Method | Compared until | Distance | Energy |")
     print("| --- | --- | --- | --- | --- | --- |")
-    for name in sorted({r["cell"] for r in rows}):
+    for name in sorted({r["cell"] for r in rows}, key=lambda n: (n not in SEARCH, n not in CHECK, n)):
         some = {r["method"]: np.array(r["stress_MPa"]) for r in rows if r["cell"] == name}
         bricks = sorted((m for m in some if m.endswith("bricks")), key=lambda m: float(m.split()[0]))
         if not bricks:
@@ -112,6 +123,10 @@ def main() -> None:
     c.add_argument("cells", nargs="+", help="for example gyroid-10, a gyroid with 10%% solid")
     c.add_argument("--bricks", type=float, nargs="*", default=[4], help="bricks across the wall")
     c.add_argument("--sizes", type=float, nargs="*", default=list(SIZES), help="triangles, as a share of the thickness")
+    c.add_argument(
+        "--folds", type=float, nargs="*", default=list(FOLDS), help="closer places never touch (thicknesses)"
+    )
+    c.add_argument("--thins", action="store_true", help="the thickness of the wall changes")
     c.add_argument("--hours", type=float, default=4.5, help="longest time for one calculation with bricks")
     c.add_argument("--processes", type=int, default=os.cpu_count())
     c.set_defaults(act=crush)
