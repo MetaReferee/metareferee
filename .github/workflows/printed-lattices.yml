@@ -40,8 +40,10 @@ jobs:
           LATTICE: ${{ matrix.lattice }}
           HOURS: ${{ inputs.hours }}
           OMP_NUM_THREADS: "4"
-        # with "nice", the small program that reports to GitHub gets its turn first. Without it, two of 32 jobs were lost
+        # with "nice", the small program that reports to GitHub gets its turn first. The log also shows how much memory is used,
+        # because four jobs were lost again and again after the same time
         run: |
+          (while sleep 600; do free -m | awk '/Mem/ {print "memory in use: " $3 " MB"}'; done) &
           nice -n 10 python studies/printed_lattices/run.py endless "$LATTICE" --hours 0.4
           nice -n 10 python studies/printed_lattices/run.py sample "$LATTICE" --hours "$HOURS"
   steel:

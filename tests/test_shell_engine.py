@@ -12,7 +12,9 @@ from metareferee.engines.native.shells import (
     ShellCrush,
     ShellSettings,
     crush_shells,
+    distances,
     library,
+    near_triangles,
     share_too_close,
     to_triangles,
     waviness,
@@ -488,3 +490,24 @@ def test_walls_inside_of_each_other_are_noticed():
 
 def test_the_self_test_of_the_engine():
     assert all(c.ok for c in ShellCrushing().self_test())
+
+
+def test_the_search_for_neighbours_finds_every_pair():
+    """Random points and triangles, some of them very large, in blocks that repeat or end. Every pair is tried by hand."""
+    rng = np.random.default_rng(3)
+    for far, ends in ((0.05, (False, False, False)), (0.3, (False, True, False)), (0.5, (True, True, True))):
+        size, ends = np.array([1.0, 1.7, 0.6]), np.array(ends)
+        p = rng.uniform(-0.3, 1.3, (30, 3)) * size
+        middle = rng.uniform(-0.2, 1.2, (40, 1, 3)) * size
+        corners = middle + rng.normal(size=(40, 3, 3)) * rng.choice([0.05, 0.5], (40, 1, 1))
+        steps = np.stack(np.meshgrid(*[np.arange(-7, 8)] * 3, indexing="ij"), -1).reshape(-1, 3)
+        steps = steps[(steps[:, ends] == 0).all(1)]
+        node, triangle, copy = (a.ravel() for a in np.meshgrid(np.arange(30), np.arange(40), np.arange(len(steps))))
+        away = to_triangles(p[node], corners[triangle] + steps[copy][:, None] * size)
+        ok = away < far
+        true = dict(zip(zip(node[ok], triangle[ok], *steps[copy[ok]].T), away[ok]))
+        node, triangle, copy, distance = near_triangles(p, corners, size, far, ends)
+        found = dict(zip(zip(node, triangle, *copy.astype(int).T), distance))
+        assert len(distance) == len(found) == len(true) > 0 and found == pytest.approx(true)
+        assert (np.diff(node) >= 0).all()
+        assert distances(node, triangle, copy, p, corners, size) == pytest.approx(distance)

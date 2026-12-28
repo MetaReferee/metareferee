@@ -5,6 +5,7 @@ The newest changes come first. Recipe versions are independent of the version of
 ## Not yet released
 
 - **The engine for thin walls is three to four times as fast.** It calculates up to eight triangles at once, and the search for walls that could touch is written in C. The curves are the same as before, to one part in a hundred million.
+- Large tests with bricks need much less memory. The old search for surfaces that could touch filled the memory when a few triangles were stretched very far. See [ERRORS.md](project/ERRORS.md).
 - In a very fine mesh of a plane cell, the small starting flaw can no longer turn an element inside out. No official result changes. See [ERRORS.md](project/ERRORS.md).
 - **The engine for thin walls can let a wall change its thickness** (option `thins`). Plastic and rubber keep their volume, so a wall becomes thinner where it is stretched and thicker where it is pressed together. The official recipe does not use this option yet. First we compare thin walls with the same walls made of small bricks ([walls_of_bricks.py](verification/walls_of_bricks.py)).
 - **The check for printers finds very short necks.** A neck that is only one or two pixels long was missed until now, because a ball touches it from both sides. The solid is now also shaved until something breaks. In the data set MR-2D, 84 of 4,998 cells have a neck of at most 3 of 96 pixels, although no wall is that thin. No crushing curve changes.

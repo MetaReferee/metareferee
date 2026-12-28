@@ -17,7 +17,7 @@ from scipy import sparse
 from metareferee.core.cards_in import Material
 from metareferee.engines.native.compiler import fields, translated
 from metareferee.engines.native.fast import threads_for
-from metareferee.engines.native.shells import _close, to_triangles, waviness
+from metareferee.engines.native.shells import distances, near_triangles, waviness
 from metareferee.engines.native.struts import StrutCrush, StrutResult
 from metareferee.errors import RefereeError, UnsupportedError
 from metareferee.geometry.bricks import BrickMesh, determinants, openings, point_slopes
@@ -240,14 +240,11 @@ class SolidCrush(StrutCrush):
         if not len(b.skin):
             return  # a full block has no surface
         corners = x[b.skin] + b.skin_shift * size
-        middle, p = corners.mean(1), x[self.surface]
-        around = float(np.linalg.norm(corners - middle[:, None], axis=2).max())
-        c.longest = around
-        node, triangle, shift = _close(p, middle, size, self.near + around, self.ends)
-        ok = to_triangles(p[node], corners[triangle] + shift[:, None] * size) < self.near
-        node, triangle, shift = node[ok], triangle[ok], shift[ok]
-        start = (self.x0[b.skin] + b.skin_shift * self.size0)[triangle] + shift[:, None] * self.size0
-        apart, last = to_triangles(self.x0[self.surface][node], start), len(self.beside) - 1
+        c.longest, p = float(np.linalg.norm(corners - corners.mean(1)[:, None], axis=2).max()), x[self.surface]
+        node, triangle, shift, _ = near_triangles(p, corners, size, self.near, self.ends)
+        start = self.x0[b.skin] + b.skin_shift * self.size0
+        apart = distances(node, triangle, shift, self.x0[self.surface], start, self.size0)
+        last = len(self.beside) - 1
         near = apart <= 1.3 * self.edge
         ok = np.ones(len(node), bool)
         for k in range(3):
@@ -263,11 +260,10 @@ class SolidCrush(StrutCrush):
         layer = np.full(len(p), self.reach)  # nothing may push at the start, however narrow a gap is
         np.minimum.at(layer, node, 0.9 * apart[ok])
         self._own("layer", layer)
-        order = np.argsort(node, kind="stable")
         c.pairs = len(node)
         self._own("near_first", np.concatenate([[0], np.cumsum(np.bincount(node, minlength=len(p)))]), np.int32)
-        self._own("near", triangle[order], np.int32)
-        self._own("near_shift", shift[order])
+        self._own("near", triangle, np.int32)
+        self._own("near_shift", shift)
 
     def _shape(self) -> dict[str, np.ndarray]:
         n, plastic = len(self.x0), self.kept["plastic"].reshape(-1, 8)

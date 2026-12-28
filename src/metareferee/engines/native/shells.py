@@ -37,6 +37,9 @@ def load(path: pathlib.Path) -> ctypes.CDLL:
     lib.shell_loading.argtypes = [pointer, ctypes.c_double]
     lib.shell_steps.argtypes, lib.shell_forces.argtypes = [pointer, ctypes.c_int64], [pointer]
     lib.shell_distances.argtypes = [ctypes.c_int64, *[ctypes.c_void_p] * 7]
+    whole, place = ctypes.c_int64, ctypes.c_void_p
+    lib.shell_search.argtypes = [whole, place, whole, *[place] * 3, ctypes.c_double, whole, *[place] * 4]
+    lib.shell_search.restype = whole
     lib.shell_steps.restype = lib.shell_forces.restype = lib.shell_distances.restype = None
     if lib.shell_bytes() != ctypes.sizeof(_Shell):
         raise OSError(f"{path} belongs to another version of this program")
@@ -110,7 +113,7 @@ def _close(
     a, b = inside(p), inside(q)
     reach = np.where(ends, 0, np.ceil(far / size)).astype(int)
     steps = np.stack(np.meshgrid(*(np.arange(-k, k + 1) for k in reach), indexing="ij"), -1).reshape(-1, 3)
-    tree, found = cKDTree(a), []
+    tree, found = cKDTree(a), [(np.zeros(0, int), np.zeros(0, int), np.zeros((0, 3), int))]
     for step in steps:
         there = b + step * size
         near = np.flatnonzero((ends | (there > -far) & (there < size + far)).all(1))
@@ -119,6 +122,44 @@ def _close(
             found.append((pairs.row, near[pairs.col], np.tile(step, (len(pairs.row), 1))))
     i, j, step = (np.concatenate(part) for part in zip(*found))
     return i, j, step + np.rint((p[i] - a[i]) / size - (q[j] - b[j]) / size)
+
+
+def near_triangles(
+    p: np.ndarray, corners: np.ndarray, size: np.ndarray, far: float, ends: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """All pairs of a point and a copy of a triangle that are closer than `far`, sorted by the points.
+
+    ends: directions in which the block does not repeat. Returns the points, the triangles, the copy of the block in which
+    each triangle lies, and the distances. The search is written in C, and it needs little memory.
+    """
+    lib = library()
+    assert lib is not None
+    p, corners, size = (np.ascontiguousarray(v, np.float64) for v in (p, corners, size))
+    at_end, room = np.ascontiguousarray(ends, np.int64), 16 * len(p) + 1000
+    while True:
+        node, triangle, copy = np.empty(room, np.int32), np.empty(room, np.int32), np.empty((room, 3), np.int32)
+        distance = np.empty(room)
+        n = lib.shell_search(len(p), p.ctypes.data, len(corners), corners.ctypes.data, size.ctypes.data,
+                             at_end.ctypes.data, far, room,
+                             *(v.ctypes.data for v in (node, triangle, copy, distance)))  # fmt: skip
+        if n < 0:
+            raise MemoryError("The search for walls that could touch needs more memory than this computer has.")
+        if n <= room:
+            return node[:n].copy(), triangle[:n].copy(), copy[:n].astype(float), distance[:n].copy()
+        room = int(1.1 * n)
+
+
+def distances(
+    node: np.ndarray, triangle: np.ndarray, copy: np.ndarray, p: np.ndarray, corners: np.ndarray, size: np.ndarray
+) -> np.ndarray:
+    """Distance of each point from its triangle, which lies in this copy of the block."""
+    lib = library()
+    assert lib is not None
+    numbers = [np.ascontiguousarray(v, np.int64) for v in (node, triangle)]
+    values = [np.ascontiguousarray(v, np.float64) for v in (copy, p, corners, size)]
+    out = np.empty(len(node))
+    lib.shell_distances(len(node), *(v.ctypes.data for v in (*numbers, *values, out)))
+    return out
 
 
 class ShellCrush(StrutCrush):
@@ -372,37 +413,16 @@ class ShellCrush(StrutCrush):
         size = np.array([c.new_x, c.new_y, c.new_z])
         x = self.kept["x"].reshape(-1, 3)
         corners = x[m.triangles] + m.shift * size
-        middle = corners.mean(1)
-        around = float(np.linalg.norm(corners - middle[:, None], axis=2).max())
-        c.longest = around
-        node, triangle, shift = _close(x, middle, size, self.near + around, self.ends)
-        ok = self._distances(node, triangle, shift, x, corners, size) < self.near
-        node, triangle, shift = node[ok], triangle[ok], shift[ok]
+        c.longest = float(np.linalg.norm(corners - corners.mean(1)[:, None], axis=2).max())
+        node, triangle, copy, _ = near_triangles(x, corners, size, self.near, self.ends)
         start = self.x0[m.triangles] + m.shift * self.size0
-        ok = self._distances(node, triangle, shift, self.x0, start, self.size0) > self.s.fold * self.thickness
-        node, triangle, shift = node[ok], triangle[ok], shift[ok]
-        order = np.argsort(node, kind="stable")
+        ok = distances(node, triangle, copy, self.x0, start, self.size0) > self.s.fold * self.thickness
+        node, triangle, copy = node[ok], triangle[ok], copy[ok]
         c.pairs = len(node)
         self._own("begin", np.concatenate([[0], np.cumsum(np.bincount(node, minlength=len(x)))]), np.int32)
-        self._own("near", triangle[order], np.int32)
-        self._own("near_shift", shift[order])
+        self._own("near", triangle, np.int32)
+        self._own("near_shift", copy)
         self.listed = x.copy(), size
-
-    def _distances(
-        self,
-        node: np.ndarray,
-        triangle: np.ndarray,
-        shift: np.ndarray,
-        x: np.ndarray,
-        corners: np.ndarray,
-        size: np.ndarray,
-    ) -> np.ndarray:
-        """Distance of each node from its triangle, whose copy the shift names, as in `to_triangles`."""
-        numbers = [np.ascontiguousarray(v, np.int64) for v in (node, triangle)]
-        values = [np.ascontiguousarray(v, np.float64) for v in (shift, x, corners, size)]
-        far = np.empty(len(node))
-        library().shell_distances(len(node), *(v.ctypes.data for v in (*numbers, *values, far)))  # type: ignore[union-attr]
-        return far
 
     def _shape(self) -> dict[str, np.ndarray]:
         return {
@@ -427,14 +447,11 @@ def share_too_close(shape: dict[str, np.ndarray]) -> float:
     x, start, size = shape["nodes_mm"], shape["nodes_at_start_mm"], shape["size_mm"]
     triangles, shift, thick = shape["triangles"], shape["triangle_shift"], float(shape["thickness_mm"][0])
     corners = x[triangles] + shift * size
-    middle = corners.mean(1)
-    around = float(np.linalg.norm(corners - middle[:, None], axis=2).max())
-    node, triangle, step = _close(x, middle, size, thick + around, shape["ends"])
-    first = (start[triangles] + shift * shape["size_at_start_mm"])[triangle] + step[:, None] * shape["size_at_start_mm"]
-    ok = to_triangles(start[node], first) > 1.6 * thick
-    node, triangle, step = node[ok], triangle[ok], step[ok]
+    node, triangle, copy, apart = near_triangles(x, corners, size, thick, shape["ends"])
+    first = start[triangles] + shift * shape["size_at_start_mm"]
+    ok = distances(node, triangle, copy, start, first, shape["size_at_start_mm"]) > 1.6 * thick
     distance = np.full(len(x), np.inf)
-    np.minimum.at(distance, node, to_triangles(x[node], corners[triangle] + step[:, None] * size))
+    np.minimum.at(distance, node[ok], apart[ok])
     area = 0.5 * np.linalg.norm(np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1)
     weight = np.bincount(triangles.ravel(), np.repeat(area / 3, 3), len(x))
     inside = np.maximum(0.9 - distance / thick, 0) / 2  # each of the two walls counts its own half

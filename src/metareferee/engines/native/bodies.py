@@ -69,6 +69,9 @@ def body_mesh(design: Design, across: float, rules: dict[str, Any]) -> BrickMesh
     )  # fmt: skip
 
 
+PORTION = 20000
+
+
 def share_inside_bricks(shape: dict[str, np.ndarray]) -> float:
     """Share of the solid that lies inside of another part at the end of a test.
 
@@ -81,11 +84,20 @@ def share_inside_bricks(shape: dict[str, np.ndarray]) -> float:
     quad = corners[:, faces]
     middle, out = quad.mean(2), np.cross(quad[:, :, 2] - quad[:, :, 0], quad[:, :, 3] - quad[:, :, 1])
     volume = np.einsum("efi,efi->e", middle - centre[:, None], out) / 6
-    far = float(np.linalg.norm(corners - centre[:, None], axis=2).max())
-    a, b, step = _close(centre, centre, size, far, shape["ends"])
-    p = centre[a] - step * size
-    inside = (np.einsum("nfi,nfi->nf", p[:, None] - middle[b], out[b]) < 0).all(1)
-    a, b, step = a[inside], b[inside], np.rint(step[inside]).astype(int)
+    # A few bricks can be stretched to many times their size, and each search looks as far as its largest brick. So bricks
+    # of similar size are searched together, and the centres come in portions. Otherwise, the pairs would fill the memory.
+    radius = np.linalg.norm(corners - centre[:, None], axis=2).max(1)
+    level = np.maximum(np.ceil(np.log(radius / np.median(radius)) / np.log(1.5)), 0).astype(int)
+    pairs = []
+    for k in np.unique(level):
+        some = np.flatnonzero(level == k)
+        for begin in range(0, len(centre), PORTION):
+            a, b, step = _close(centre[begin : begin + PORTION], centre[some], size, radius[some].max(), shape["ends"])
+            a, b = a + begin, some[b]
+            p = centre[a] - step * size
+            inside = (np.einsum("nfi,nfi->nf", p[:, None] - middle[b], out[b]) < 0).all(1)
+            pairs.append((a[inside], b[inside], np.rint(step[inside]).astype(int)))
+    a, b, step = (np.concatenate(v) for v in zip(*pairs))
     same = bricks[a][:, :, None] == bricks[b][:, None]
     same &= (cell[a][:, :, None] == cell[b][:, None] + step[:, None, None]).all(-1)
     return float(volume[np.unique(a[~same.any((1, 2))])].sum() / volume.sum())

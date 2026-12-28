@@ -19,6 +19,7 @@ with copies of the first triangle that have no area. */
 
 #include <math.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 #if defined(__AVX512F__)
 #include <immintrin.h>
@@ -408,6 +409,105 @@ void shell_distances(int64_t pairs, const int64_t *point, const int64_t *triangl
         }
         far[k] = sqrt(r);
     }
+}
+
+/* All pairs of a point and a copy of a triangle that are closer than `far`. For each pair: the point, the triangle, the copy
+of the block in which this triangle lies, and the distance. The pairs of a point stand together. Returns the number of
+pairs. If it is larger than `room`, the rest was only counted. Returns -1 if the memory is too small.
+
+Space is divided into boxes. The list of a box names the triangles that come close to it, so a point only looks into its
+own box. A triangle that is stretched very far stands in many lists, but it does not make the others longer. */
+int64_t shell_search(int64_t points, const double *p, int64_t triangles, const double *corners, const double *size, const int64_t *ends,
+                     double far, int64_t room, int32_t *point, int32_t *triangle, int32_t *copy, double *distance) {
+    const double reach = far * (1 + 1e-9);
+    double typical = 0, edge[3];
+    int64_t n[3], found = 0;
+    double *ball = malloc(sizeof(double) * 4 * (triangles + 1)); /* middle and radius of each triangle */
+    if (!ball) return -1;
+    FOR(t, triangles) {
+        const double *x = corners + 9 * t;
+        double most = 0;
+        FOR(i, 3) ball[4 * t + i] = (x[i] + x[3 + i] + x[6 + i]) / 3;
+        FOR(j, 3) {
+            double r = 0;
+            FOR(i, 3) r += (x[3 * j + i] - ball[4 * t + i]) * (x[3 * j + i] - ball[4 * t + i]);
+            most = MAX(most, r);
+        }
+        ball[4 * t + 3] = sqrt(most), typical += ball[4 * t + 3] / triangles;
+    }
+    double side = 2 * (reach + typical), boxes;
+    do { /* no more boxes than triangles, about */
+        boxes = 1;
+        FOR(i, 3) n[i] = MAX(1, (int64_t)MIN(size[i] / side, 1000)), boxes *= n[i];
+        side *= 1.3;
+    } while (boxes > 2. * triangles + 64);
+    FOR(i, 3) edge[i] = size[i] / n[i];
+    int64_t *first = calloc((size_t)(n[0] * n[1] * n[2] + 2), sizeof(int64_t));
+    int32_t *who = 0, *wrap = 0;
+    if (!first) { free(ball); return -1; }
+    for (int fill = 0; fill < 2; fill++) {
+        FOR(t, triangles) {
+            const double *x = corners + 9 * t;
+            int64_t low[3], high[3];
+            FOR(i, 3) {
+                low[i] = (int64_t)floor((MIN(MIN(x[i], x[3 + i]), x[6 + i]) - reach) / edge[i]);
+                high[i] = (int64_t)floor((MAX(MAX(x[i], x[3 + i]), x[6 + i]) + reach) / edge[i]);
+                if (ends[i]) low[i] = MIN(MAX(low[i], 0), n[i] - 1), high[i] = MIN(MAX(high[i], 0), n[i] - 1);
+            }
+            for (int64_t a = low[0]; a <= high[0]; a++) for (int64_t b = low[1]; b <= high[1]; b++) for (int64_t c = low[2]; c <= high[2]; c++) {
+                const int64_t at[3] = {a, b, c};
+                int64_t turn[3], place = 0;
+                FOR(i, 3) turn[i] = at[i] >= 0 ? at[i] / n[i] : -((n[i] - 1 - at[i]) / n[i]), place = place * n[i] + at[i] - turn[i] * n[i];
+                if (!fill) first[place + 2]++;
+                else {
+                    const int64_t k = first[place + 1]++;
+                    who[k] = (int32_t)t, wrap[3 * k] = (int32_t)turn[0], wrap[3 * k + 1] = (int32_t)turn[1], wrap[3 * k + 2] = (int32_t)turn[2];
+                }
+            }
+        }
+        if (!fill) {
+            FOR(k, n[0] * n[1] * n[2]) first[k + 2] += first[k + 1];
+            const size_t all = (size_t)first[n[0] * n[1] * n[2] + 1] + 1;
+            who = malloc(sizeof(int32_t) * all), wrap = malloc(sizeof(int32_t) * 3 * all);
+            if (!who || !wrap) { free(who), free(wrap), free(first), free(ball); return -1; }
+        }
+    }
+    FOR(k, points) {
+        const double *q = p + 3 * k;
+        int64_t turn[3], place = 0;
+        FOR(i, 3) {
+            const int64_t at = (int64_t)floor(q[i] / edge[i]);
+            turn[i] = ends[i] ? 0 : at >= 0 ? at / n[i] : -((n[i] - 1 - at) / n[i]);
+            place = place * n[i] + (ends[i] ? MIN(MAX(at, 0), n[i] - 1) : at - turn[i] * n[i]);
+        }
+        for (int64_t m = first[place]; m < first[place + 1]; m++) {
+            const int32_t t = who[m], *w = wrap + 3 * m;
+            double move[3], r = 0, x[3][3], share[3];
+            FOR(i, 3) {
+                move[i] = (double)(turn[i] - w[i]) * size[i];
+                const double d = q[i] - ball[4 * t + i] - move[i];
+                r += d * d;
+            }
+            const double most = reach + ball[4 * t + 3];
+            if (r > most * most) continue;
+            FOR(j, 3) FOR(i, 3) x[j][i] = corners[9 * t + 3 * j + i] + move[i];
+            closest(q, x, share);
+            r = 0;
+            FOR(i, 3) {
+                const double d = q[i] - share[0] * x[0][i] - share[1] * x[1][i] - share[2] * x[2][i];
+                r += d * d;
+            }
+            r = sqrt(r);
+            if (!(r < far)) continue;
+            if (found < room) {
+                point[found] = (int32_t)k, triangle[found] = t, distance[found] = r;
+                FOR(i, 3) copy[3 * found + i] = (int32_t)(turn[i] - w[i]);
+            }
+            found++;
+        }
+    }
+    free(who), free(wrap), free(first), free(ball);
+    return found;
 }
 
 static void contact(Shell *c) {
