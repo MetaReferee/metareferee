@@ -4,7 +4,7 @@ This page describes how the project should be run. Several roles are still open,
 
 | Role | Task | Today |
 | --- | --- | --- |
-| Owner | Owns the GitHub organisation, approves stage gates, licences and publications | The founder of the MetaReferee organisation |
+| Owner | Owns the GitHub organisation, approves stage gates, licences and publications | [Dr Farooq Azam](https://profiles.ucl.ac.uk/79004-farooq-azam), who founded the project |
 | Maintainers, at least two | Code, releases and security | Open |
 | Track leads | One recipe each, with its guide and its reference cases | Open |
 | Advisory group | Experts from outside, ideally with one person from a competing benchmark | Open |

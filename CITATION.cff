@@ -3,7 +3,10 @@ title: "MetaReferee: an open, independent referee for mechanical metamaterial de
 message: "If you use this software, please cite it as below, and name the version and the track recipe that you used."
 type: software
 authors:
-  - name: "The MetaReferee contributors"
+  - family-names: "Azam"
+    given-names: "Farooq"
+    affiliation: "Department of Mechanical Engineering, University College London, United Kingdom"
+    orcid: "https://orcid.org/0000-0002-3521-7723"
 version: 0.1.0.dev5
 license: Apache-2.0
 repository-code: "https://github.com/MetaReferee/metareferee"

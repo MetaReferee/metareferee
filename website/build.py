@@ -32,6 +32,7 @@ from generate import data_cell
 
 HERE = pathlib.Path(__file__).parent
 CODE = "https://github.com/MetaReferee/metareferee"
+SITE = "https://metareferee.github.io/metareferee/"
 FILES = f"{CODE}/blob/main"
 START = 0.32
 """Strain that the first page shows before anybody touches it."""
@@ -55,16 +56,21 @@ def page(name: str, title: str, about: str, body: str, *, plain: bool = True) ->
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title><meta name="description" content="{escape(about)}">
+<meta name="theme-color" content="#102731"><meta property="og:title" content="{escape(title)}">
+<meta property="og:description" content="{escape(about)}"><meta property="og:image" content="{SITE}social.png">
 <link rel="stylesheet" href="page.css"><link rel="icon" href="icon.svg" type="image/svg+xml"></head>
 <body{' class="plain"' if plain else ""}>
-<header class="top"><strong><a href="index.html">MetaReferee</a></strong><nav aria-label="Pages">{menu}</nav></header>
+<header class="top"><a class="brand" href="index.html"><picture>
+<source srcset="logo-on-dark.svg" media="(prefers-color-scheme:dark)">
+<img src="logo-on-light.svg" alt="MetaReferee" width="238" height="40"></picture></a><nav aria-label="Pages">{menu}</nav></header>
 <main>
 {body}
 </main>
 <footer class="foot">
 <p>All results are simulations. They are no proof that a helmet, a vehicle, a building or an implant is safe.</p>
-<p>The code is free under the licence Apache 2.0. An AI assistant wrote its first version on behalf of the owner of the
-project, so <a href="{FILES}/project/CLAIMS.md">every claim links to its evidence</a>, and
+<p>MetaReferee was created, directed and built by <a href="https://profiles.ucl.ac.uk/79004-farooq-azam">Dr Farooq Azam</a>,
+University College London, with assistance from AI agents. The code is free under the licence Apache 2.0.
+<a href="{FILES}/project/CLAIMS.md">Every claim links to its evidence</a>, and
 <a href="{FILES}/project/ERRORS.md">every error that we found is listed</a>. This page was built with version
 {escape(__version__)}.</p>
 </footer></body></html>
@@ -699,11 +705,13 @@ fast, the gyroid is shown with the coarser one of our two official meshes. And a
 """
 
 
-ICON = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#0d2b36"/>'
-    '<path d="M5 6h22" stroke="#7d929b" stroke-width="4"/><path d="M8 11l8 5 8-5M8 21l8-5 8 5M8 26v-5M24 26v-5" fill="none" '
-    'stroke="#f4b400" stroke-width="3" stroke-linejoin="round"/></svg>'
-)
+BRAND = {
+    "icon.svg": "avatar.svg",
+    "logo-on-light.svg": "logo-on-light.svg",
+    "logo-on-dark.svg": "logo-on-dark.svg",
+    "social.png": "social.png",
+}
+"""Files of the logo on the website, and their names in docs/brand."""
 
 
 def read_reports(folder: pathlib.Path) -> dict[tuple, list[dict]]:
@@ -765,7 +773,8 @@ def build(out: pathlib.Path, results: pathlib.Path) -> None:
         "archivo-licence.txt",
     ):
         shutil.copy(HERE / name, out / name)
-    (out / "icon.svg").write_text(ICON, encoding="utf-8")
+    for name, source in BRAND.items():
+        shutil.copy(HERE.parent / "docs" / "brand" / source, out / name)
     (out / ".nojekyll").write_text("")
 
 

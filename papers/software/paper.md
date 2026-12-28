@@ -8,10 +8,11 @@ tags:
   - energy absorption
   - benchmark
 authors:
-  - name: to be named by the project owner
+  - name: Farooq Azam
+    orcid: 0000-0002-3521-7723
     affiliation: 1
 affiliations:
-  - name: to be named by the project owner
+  - name: Department of Mechanical Engineering, University College London, United Kingdom
     index: 1
 date: draft of 25 December 2026
 bibliography: paper.bib
@@ -57,6 +58,6 @@ First studies with the software show that small leads in a stiffness ranking oft
 
 # Statement on the use of AI
 
-Large parts of the code, the tests, the documentation and this draft were written by an AI assistant (Claude, made by Anthropic) on behalf of the project owner. (To be completed before submission: which people have checked which parts, and who takes responsibility.)
+The project was created and directed by the author. AI agents assisted in writing the code, the tests, the documentation and this draft. (To be completed before submission: which people have checked which parts, and who takes responsibility.)
 
 # References

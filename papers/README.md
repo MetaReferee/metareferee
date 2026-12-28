@@ -1,6 +1,6 @@
 # Papers
 
-These are drafts. Nobody has submitted anything. The texts were written by an AI assistant, so named people must read every sentence, take responsibility for it and say so in the paper.
+These are drafts. Nobody has submitted anything. The author is Farooq Azam. The texts were drafted with AI agents, so the author must read every sentence, take responsibility for it and say so in the paper.
 
 | Draft | Where it could go | What is missing |
 | --- | --- | --- |

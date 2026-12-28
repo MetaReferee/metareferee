@@ -5,6 +5,7 @@ GitHub shows a page of its own at the top of [github.com/MetaReferee](https://gi
 1. Create a new public repository in the organisation with the name `.github`.
 2. Create the file `profile/README.md` in it.
 3. Copy the text below into this file.
+4. In the settings of the organisation, upload [docs/brand/avatar.png](../docs/brand/avatar.png) as its picture. In the settings of the repository, upload [docs/brand/social.png](../docs/brand/social.png) under "Social preview".
 
 ---
 
@@ -21,5 +22,7 @@ GitHub shows a page of its own at the top of [github.com/MetaReferee](https://gi
 | Our own errors, listed openly | [ERRORS.md](https://github.com/MetaReferee/metareferee/blob/main/project/ERRORS.md) |
 
 You do not need to be a programmer to take part. A report about a wrong or confusing result is the most valuable contribution: [open an issue](https://github.com/MetaReferee/metareferee/issues).
+
+Created, directed and built by [Dr Farooq Azam](https://profiles.ucl.ac.uk/79004-farooq-azam), University College London, with assistance from AI agents.
 
 *All results are simulations and no safety certificates.*

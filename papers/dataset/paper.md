@@ -1,6 +1,6 @@
 # MR-2D: 5,000 plane cells with crushing curves that can be compared
 
-*A draft of 27 December 2026 for a data journal. Nobody has submitted it. An AI assistant wrote the text, so named people must read every sentence, repeat the main numbers and take responsibility before it goes anywhere.*
+*A draft of 27 December 2026 for a data journal. Nobody has submitted it. It was drafted with AI agents, so the author must read every sentence, repeat the main numbers and take responsibility before it goes anywhere.*
 
 ## Abstract
 
@@ -107,4 +107,4 @@ The data set is in the [repository of MetaReferee](../../datasets/mr_2d) under t
 
 ## Who did what
 
-An AI assistant (Claude by Anthropic) planned the calculation, wrote the programs and this text on behalf of the owner of the project. The people who submit this paper must state their own part here.
+Farooq Azam created and directed the project. AI agents assisted in planning the calculation and in writing the programs and this text. (To be completed before submission: who has checked which parts.)

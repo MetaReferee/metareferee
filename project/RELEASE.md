@@ -6,7 +6,7 @@ The connection between GitHub and Zenodo is switched on since 27 December 2026. 
 
 ## What a person has to do once, before the first release
 
-1. **Name the authors.** At the moment, [CITATION.cff](../CITATION.cff) says "The MetaReferee contributors". Zenodo copies the names from this file. For each person, it needs the family name, the given names and, if possible, the ORCID number and the institute. An AI model is not an author. The README says that one was used.
+1. **The author is named.** [CITATION.cff](../CITATION.cff) names Farooq Azam with his ORCID number and his university. Zenodo copies this. If other people take part, add them before the release. An AI model is not an author. The README says in general words that AI agents assisted.
 2. **Say yes to the release itself,** with its version number.
 
 Zenodo reads the title, the names, the licence and the keywords from `CITATION.cff` ([its own explanation](https://help.zenodo.org/docs/github/describe-software/)). If this file has a mistake, the entry fails. A second file for Zenodo is not needed.
@@ -15,7 +15,7 @@ Zenodo reads the title, the names, the licence and the keywords from `CITATION.c
 
 | Condition | State on 27 December 2026 |
 | --- | --- |
-| The names of the authors are known | Open, needs the owner |
+| The names of the authors are known | Done on 28 December 2026 |
 | The better rules for lattices of struts are in force, and the data set MR-Truss is calculated again. A permanent copy should not hold curves with a [known error](ERRORS.md). | In work |
 | The first comparison with printed lattices is finished, whatever its result is | In work |
 | All tests pass on GitHub's computers, and the example in the README runs on a fresh computer | Checked with every upload |

@@ -1,6 +1,6 @@
 # How much of a virtual crushing test belongs to the design, and how much to its rules?
 
-*A draft of 27 December 2026. Nobody has submitted it. An AI assistant wrote the text, so named people must read every sentence, repeat the main numbers and take responsibility before it goes anywhere.*
+*A draft of 27 December 2026. Nobody has submitted it. It was drafted with AI agents, so the author must read every sentence, repeat the main numbers and take responsibility before it goes anywhere.*
 
 ## Abstract
 

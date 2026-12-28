@@ -1,3 +1,5 @@
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-on-dark.svg"><img src="docs/brand/logo-on-light.svg" alt="MetaReferee" width="560"></picture></p>
+
 # MetaReferee
 
 **MetaReferee is a free, open and independent referee for mechanical metamaterials.** It takes a design from anyone, checks that the design makes sense, tests it in a virtual test with fixed rules, and returns a small report called a card. The rules are the same for every design and every method, so that results from different groups can finally be compared.
@@ -162,13 +164,17 @@ Below this part, the card lists how certain the result is, all checks, all calcu
 | [A referee in 200 lines](examples/referee_in_200_lines.py) | People who want to see the idea without the package |
 | [Make an animation of a crushing test](examples/crushing_film.py) | People who want to show how a cell folds |
 
+## In research and in teaching
+
+Research groups can test their designs by the same rules as everybody else, check a result with a second program before they publish it, and train their methods with two open data sets, [MR-2D](datasets/mr_2d) and [MR-Truss](datasets/mr_truss). In a course on architected materials, students can crush lattices in the browser without installing anything. Later, they test their own designs and learn to read a card critically. [Your first score](docs/guides/first-score.md) and [nine questions for a paper on lattices](docs/guides/for-reviewers.md) are good first exercises.
+
 ## A result is not a safety certificate
 
 All results are simulations. Do not use them as proof that a helmet, a vehicle, a building or an implant is safe.
 
 ## How this project is made
 
-The first version of the code and of these texts was written by an AI assistant (Claude, made by Anthropic) on behalf of the owner of this project. Therefore, nothing here asks for blind trust. The physics is tested against exact answers from textbooks, against values from a separate script, and by two methods that share no physics code. [project/CLAIMS.md](project/CLAIMS.md) links every claim to its evidence. Critical reviews by people are very welcome, and an issue on this page is the best way to give one.
+MetaReferee was created, directed and built by [Dr Farooq Azam](https://profiles.ucl.ac.uk/79004-farooq-azam), Department of Mechanical Engineering, University College London, with assistance from AI agents. Nothing here asks for blind trust. The physics is tested against exact answers from textbooks, against values from a separate script, and by two methods that share no physics code. [project/CLAIMS.md](project/CLAIMS.md) links every claim to its evidence. Critical reviews by people are very welcome, and an issue on this page is the best way to give one.
 
 ## Taking part
 

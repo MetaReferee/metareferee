@@ -25,7 +25,7 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag not in ("meta", "link", "input", "br", "img"):
+        if tag not in ("meta", "link", "source", "input", "br", "img"):
             self.open.append(tag)
         self.links += [a["href"]] if tag == "a" and "href" in a else []
         self.loads += [a[k] for k in ("src", "href") if k in a and tag in ("script", "link", "img")]

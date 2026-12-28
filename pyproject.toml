@@ -10,7 +10,7 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
-authors = [{ name = "The MetaReferee contributors" }]
+authors = [{ name = "Farooq Azam" }]
 keywords = ["mechanical metamaterials", "architected materials", "lattice", "benchmark", "homogenization", "energy absorption"]
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",

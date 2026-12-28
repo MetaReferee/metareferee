@@ -1,6 +1,9 @@
 MetaReferee
 Copyright 2026 The MetaReferee contributors
 
+MetaReferee was created, directed and built by Farooq Azam, University College London,
+with assistance from AI agents.
+
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 The folder plugins/metareferee-engine-fedoo is a separate program under the
