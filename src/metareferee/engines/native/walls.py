@@ -107,7 +107,7 @@ class ShellCrushing:
         try:
             block = wall_mesh(design, coarseness, rules)
             crush = ShellCrush(block, thick, material, settings)
-            bent = crush.kept["curved"].reshape(-1, 3)
+            bent = crush.parts["curved"]
             radius = 1 / float(np.abs(np.linalg.eigvalsh(bent[:, [[0, 2], [2, 1]]])).max())
             facts = {
                 "solid_share": float(block.areas.sum() * thick / block.size.prod()),

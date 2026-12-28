@@ -186,7 +186,7 @@ def test_six_nodes_on_one_ellipse_do_not_slow_the_test_down():
     mesh = surface_mesh(text, np.full(3, 10.0), 10 / 14, cut=(False, False, True))
     crush = ShellCrush(mesh, 0.374, ELASTIC, ShellSettings(side="fixed", wave=0.0))
     assert crush.dt * crush.sound > 0.1
-    turn = np.abs(crush.kept["turn"].reshape(-1, 9)).max(1)
+    turn = np.abs(crush.parts["turn"]).max((1, 2))
     assert turn.max() < 10 * np.median(turn)
 
 
@@ -200,13 +200,13 @@ def test_a_closed_surface_that_turns_or_grows():
     place = crush.x0 - np.rint(crush.x0)  # around the origin; the copies of the corners move with their nodes
     angle = 2.0
     turn = np.array([[np.cos(angle), -np.sin(angle), 0], [np.sin(angle), np.cos(angle), 0], [0, 0, 1]])
-    crush.kept["shift"][:] = 0  # the bubble no longer crosses the border
+    crush.kept["offset"][:] = 0  # the bubble no longer crosses the border
     crush.kept["x"][:] = (place @ turn.T).ravel()
     crush.kept["f"][:] = 0
     crush.forces(ctypes.byref(crush.c))
     assert abs(crush.c.stored) < 1e-9 * E * thick and np.abs(crush.kept["f"]).max() < 1e-6 * E * thick
     crush = ShellCrush(mesh, thick, ELASTIC, ShellSettings(**STILL))
-    crush.kept["shift"][:] = 0
+    crush.kept["offset"][:] = 0
     crush.kept["x"][:] = place.ravel()
     stored = energy(crush, 0.1 * place, 200)[0]
     exact = E * thick / (1 - NU) * np.log(1.1) ** 2 * mesh.areas.sum()

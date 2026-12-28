@@ -12,12 +12,32 @@ Walls touch at their true surface: a node of one wall pushes against the triangl
 are the exact slope of the energy in the layers. Units: the mass density is 1.
 
 The block can repeat in all directions. It can also end at two rigid plates, at the height 0 and at the present height of
-the block. There, the wall has edges. They are glued to the plates, or they touch the plates with friction. */
+the block. There, the wall has edges. They are glued to the plates, or they touch the plates with friction.
+
+The wide registers of the processor work on W triangles at once, as in fast.c. The last block of triangles is filled up
+with copies of the first triangle that have no area. */
 
 #include <math.h>
 #include <stdint.h>
 
+#if defined(__AVX512F__)
+#include <immintrin.h>
+#define W 8
+#elif defined(__AVX__)
+#include <immintrin.h>
+#define W 4
+#else
+#define W 2
+#endif
+
+/* W numbers that are treated alike. The third type has the same content, but may begin anywhere in memory. */
+typedef double vd __attribute__((vector_size(8 * W)));
+typedef int64_t vl __attribute__((vector_size(8 * W)));
+typedef double vu __attribute__((vector_size(8 * W), aligned(8), may_alias));
+
 #define FOR(i, n) for (int64_t i = 0; i < (n); i++)
+#define FEW(i, n) _Pragma("GCC unroll 8") for (int i = 0; i < (n); i++)
+#define LANES for (int l = 0; l < W; l++)
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define LAYERS 5
@@ -25,7 +45,7 @@ the block. There, the wall has edges. They are glued to the plates, or they touc
 #define FLOOR 0.3
 
 typedef struct {
-    int64_t nodes, elements, pairs, rubber, yields, steps, broken, trial, plates, thins;
+    int64_t nodes, elements, blocks, pairs, rubber, yields, steps, broken, trial, plates, thins;
     double youngs, poisson, shear, c1, c2, table_step, thick;
     double k, friction, damping, reach, plate_k, plate_friction;
     double duration, strain_max, slow_strain, slow_speed, slow_ramp, slow_end;
@@ -34,15 +54,20 @@ typedef struct {
     double mean_out_x, mean_out_y, mean_out_z, mean_x, mean_y, mean_strain;
     double out_x, out_y, out_z, stored, motion, damped, contact, rubbed, gap, longest;
     double *x, *xo, *v, *f, *stiffness, *inertia, *mass, *held, *load;
-    /* triangles: six nodes of the patch with their copies, slopes of the shape functions, and the state of the layers */
+    /* triangles, one after the other: six nodes of the patch with their copies */
     int32_t *patch;
-    double *shift, *own, *beside, *weight, *turn, *area, *curved, *before, *plastic, *hard;
+    double *shift;
+    /* triangles in blocks of W. All arrays: block, entry, lane. The same six nodes with their copies, slopes of the shape
+    functions, and the state of the layers. For each block: does it reach into a copy, and is one of its sides glued? */
+    int32_t *corner;
+    double *offset, *own, *beside, *weight, *turn, *area, *curved, *before, *plastic, *hard, *yield;
+    uint8_t *crosses, *glued;
     double *table_stress, *table_slope;
     /* candidates for contact: for each node a list of triangles */
     int32_t *begin, *near;
     double *near_shift;
     /* for each node: how close it may come to the lower and to the upper plate, or less than -1 if it is glued to one.
-    For each side of a triangle: the direction in which the wall leaves a plate to which this side is glued, or zeros */
+    For each side of a triangle, in blocks: the direction in which the wall leaves a plate to which it is glued, or zeros */
     double *touch, *mirror;
     /* friction. For each node and each of its two contacts: how far it is stretched, and the direction of the contact.
     For each node and plate: how far it is stretched. */
@@ -50,63 +75,171 @@ typedef struct {
 } Shell;
 
 int64_t shell_bytes(void) { return (int64_t)sizeof(Shell); }
+int64_t shell_width(void) { return W; }
 
 static inline double dot(const double *a, const double *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
-static inline void cross(const double *a, const double *b, double *c) {
-    c[0] = a[1] * b[2] - a[2] * b[1], c[1] = a[2] * b[0] - a[0] * b[2], c[2] = a[0] * b[1] - a[1] * b[0];
+
+/* ---- W numbers at once ------------------------------------------------------------------------------------------ */
+
+static inline double total(vd a) {
+    double s = 0;
+    LANES s += a[l];
+    return s;
+}
+static inline vd pick(vl m, vd a, vd b) { return (vd)((m & (vl)a) | (~m & (vl)b)); }
+static inline int any(vl m) {
+#if W == 8
+    return _mm512_test_epi64_mask((__m512i)m, (__m512i)m) != 0;
+#elif W == 4
+    return _mm256_movemask_pd((__m256d)m) != 0;
+#else
+    return (m[0] | m[1]) != 0;
+#endif
+}
+/* 1 / a and the square root of a. With eight lanes, a rough value and two corrections are much faster than the exact way. */
+static inline vd inverse(vd a) {
+#if W == 8
+    vd r = (vd)_mm512_rcp14_pd((__m512d)a);
+    r += r * (1 - a * r);
+    return r + r * (1 - a * r);
+#else
+    return 1 / a;
+#endif
+}
+static inline vd root(vd a) {
+#if W == 8
+    vd r = (vd)_mm512_rsqrt14_pd((__m512d)a);
+    r += 0.5 * r * (1 - a * r * r);
+    vd s = a * r;
+    s += 0.5 * r * (a - s * s);
+    return pick(a > 0, s, a);
+#elif W == 4
+    return (vd)_mm256_sqrt_pd((__m256d)a);
+#else
+    LANES a[l] = sqrt(a[l]);
+    return a;
+#endif
+}
+static inline vd get(const double *p) { return (vd) * (const vu *)p; }
+static inline void put(double *p, vd a) { *(vu *)p = (vu)a; }
+static inline vd inner(const vd *a, const vd *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+/* The places of W nodes, whose numbers stand in `node` */
+static inline void gather(const double *restrict from, const int32_t *restrict node, vd *restrict x) {
+#if W >= 4
+    __m256d part[3][W / 4];
+    for (int k = 0; k < W / 4; k++, node += 4) {
+        __m256d p[4];
+        for (int l = 0; l < 4; l++) {
+            const double *q = from + 3 * node[l];
+            p[l] = _mm256_insertf128_pd(_mm256_castpd128_pd256(_mm_loadu_pd(q)), _mm_load_sd(q + 2), 1);
+        }
+        const __m256d a = _mm256_unpacklo_pd(p[0], p[1]), b = _mm256_unpacklo_pd(p[2], p[3]);
+        const __m256d c = _mm256_unpackhi_pd(p[0], p[1]), d = _mm256_unpackhi_pd(p[2], p[3]);
+        part[0][k] = _mm256_permute2f128_pd(a, b, 0x20), part[1][k] = _mm256_permute2f128_pd(c, d, 0x20);
+        part[2][k] = _mm256_permute2f128_pd(a, b, 0x31);
+    }
+#if W == 8
+    FEW(i, 3) x[i] = (vd)_mm512_insertf64x4(_mm512_castpd256_pd512(part[i][0]), part[i][1], 1);
+#else
+    FEW(i, 3) x[i] = (vd)part[i][0];
+#endif
+#else
+    LANES FEW(i, 3) x[i][l] = from[3 * node[l] + i];
+#endif
 }
 
-/* Stress in one layer. C: squared stretches (11, 22, 12). Returns the stress S that belongs to half of C, and
-updates the plastic strain. All directions belong to the undeformed triangle. */
-static inline int layer(const Shell *c, const double *C, double *restrict plastic, double *restrict hard, double *S) {
-    const double sum = C[0] + C[1], off = C[0] - C[1], det = C[0] * C[1] - C[2] * C[2];
-    if (!(det > 1e-6) || !(sum > 0)) return 1;
-    if (c->rubber) { /* the solid keeps its volume, so the wall becomes thinner when it is stretched */
-        const double thin = 1 / det, slope = 2 * (c->c1 + 2 * c->c2 * (sum + thin - 3)), back = slope * thin * thin;
-        S[0] = slope - back * C[1], S[1] = slope - back * C[0], S[2] = back * C[2];
-        return 0;
+/* The inverse hyperbolic tangent of f, divided by f. s is the square of f, at most 0.0295. */
+static inline vd series(vd s) {
+    vd r = s * (1. / 21) + 1. / 19;
+    r = r * s + 1. / 17, r = r * s + 1. / 15, r = r * s + 1. / 13, r = r * s + 1. / 11;
+    r = r * s + 1. / 9, r = r * s + 1. / 7, r = r * s + 1. / 5, r = r * s + 1. / 3;
+    return r * s + 1;
+}
+
+/* The natural logarithm. Each number is split into a power of two and a rest between 0.71 and 1.41. */
+static inline vd logarithm(vd a) {
+    const vl high = ((vl)a - 0x3fe6a09e667f3bcd) >> 52;
+    const vd rest = (vd)((vl)a - (high << 52)), f = (rest - 1) * inverse(rest + 1);
+    const vd power = (vd)(high + 0x4338000000000000) - 6755399441055744.0; /* a whole number becomes a decimal one */
+    return power * 0.6931471805599453 + 2 * f * series(f * f);
+}
+
+/* The stress at which the solid yields after the plastic strain p, and how fast it grows */
+static inline void look_up(const Shell *c, vd p, vd *slope, vd *limit) {
+    const vd place = p * (1 / c->table_step);
+    vd row, stress;
+    LANES {
+        const int32_t k = (int32_t)MIN(place[l], TABLE - 1);
+        row[l] = k, stress[l] = c->table_stress[k], (*slope)[l] = c->table_slope[k];
     }
-    /* strain: half the logarithm of C */
-    const double wide = sqrt(off * off + 4 * C[2] * C[2]), q = wide / sum, q2 = q * q;
-    const double beta = q < 0.1 ? 2 / sum * (1 + q2 * (1. / 3 + q2 * (1. / 5 + q2 * (1. / 7 + q2 / 9)))) : log((1 + q) / (1 - q)) / wide;
-    const double alpha = 0.5 * (log(det) - beta * sum);
-    const double e0 = 0.5 * (alpha + beta * C[0]) - plastic[0], e1 = 0.5 * (alpha + beta * C[1]) - plastic[1], e2 = 0.5 * beta * C[2] - plastic[2];
-    double a = c->youngs / (1 - c->poisson) * (e0 + e1), b = 2 * c->shear * (e0 - e1), t = 2 * c->shear * e2;
-    const double size2 = 0.25 * a * a + 0.75 * b * b + 3 * t * t;
+    *limit = stress + *slope * (p - row * c->table_step);
+}
+
+/* ---- the wall --------------------------------------------------------------------------------------------------- */
+
+/* Stress in one layer of W triangles. C: squared stretches (11, 22, 12). S: the stress that belongs to half of C. The
+plastic strain is updated. All directions belong to the undeformed triangle. Returns the triangles that are broken. */
+static inline vl layer(const Shell *c, const vd *C, double *restrict plastic, double *restrict hard, double *restrict yield, vd *S) {
+    const vd sum = C[0] + C[1], off = C[0] - C[1], det = C[0] * C[1] - C[2] * C[2];
+    const vl broken = ~((det > 1e-6) & (sum > 0));
+    if (c->rubber) { /* the solid keeps its volume, so the wall becomes thinner when it is stretched */
+        const vd thin = inverse(det), slope = 2 * (c->c1 + 2 * c->c2 * (sum + thin - 3)), back = slope * thin * thin;
+        S[0] = slope - back * C[1], S[1] = slope - back * C[0], S[2] = back * C[2];
+        return broken;
+    }
+    /* strain: half the logarithm of C. If both stretches are nearly alike, a short series is more exact. */
+    const vd one = (vd){0} + 1, wide = root(off * off + 4 * C[2] * C[2]), over = inverse(sum), q = wide * over;
+    const vl alike = q < 0.17;
+    vd beta = 2 * over * series(q * q);
+    if (any(~alike)) beta = pick(alike, beta, logarithm((1 + q) * inverse(1 - q)) * inverse(pick(alike, one, wide)));
+    const vd alpha = 0.5 * (logarithm(det) - beta * sum);
+    const vd e0 = 0.5 * (alpha + beta * C[0]) - get(plastic), e1 = 0.5 * (alpha + beta * C[1]) - get(plastic + W);
+    const vd e2 = 0.5 * beta * C[2] - get(plastic + 2 * W);
+    vd a = c->youngs / (1 - c->poisson) * (e0 + e1), b = 2 * c->shear * (e0 - e1), t = 2 * c->shear * e2;
     if (c->yields) {
-        const double inverse = 1 / c->table_step, p = *hard;
-        int32_t row = (int32_t)MIN(p * inverse, TABLE - 1);
-        double slope = c->table_slope[row], limit = c->table_stress[row] + slope * (p - row * c->table_step);
-        if (size2 > limit * limit) {
-            /* how much must flow until the stress fits the limit? Newton's method for one unknown */
-            const double ga = c->youngs / (3 * (1 - c->poisson)), gb = 2 * c->shear, a2 = 0.25 * a * a, b2 = 0.75 * b * b + 3 * t * t;
-            double flow = 0, now = sqrt(size2), more = 0;
-            for (int turn = 0; turn < 40; turn++) {
-                const double ia = 1 / (1 + ga * flow), ib = 1 / (1 + gb * flow);
-                now = sqrt(a2 * ia * ia + b2 * ib * ib), more = 2. / 3 * flow * now;
-                row = (int32_t)MIN((p + more) * inverse, TABLE - 1), slope = c->table_slope[row];
-                limit = c->table_stress[row] + slope * (p + more - row * c->table_step);
-                const double miss = now - limit;
-                if (fabs(miss) <= 1e-10 * limit) break;
-                const double falls = -(a2 * ia * ia * ia * ga + b2 * ib * ib * ib * gb) / now;
-                flow = MAX(flow - miss / (falls - slope * 2. / 3 * (now + flow * falls)), 0);
+        const vd a2 = 0.25 * a * a, b2 = 0.75 * b * b + 3 * t * t, size2 = a2 + b2;
+        vd limit = get(yield), slope = get(yield + W); /* they belong to the plastic strain so far */
+        vl open = size2 > limit * limit;
+        if (any(open)) {
+            /* How much must flow until the stress fits the limit? The first guess would be exact if both parts of the stress
+            fell alike. Then follows Newton's method for one unknown. */
+            const double ga = c->youngs / (3 * (1 - c->poisson)), gb = 2 * c->shear;
+            const vl yields = open;
+            const vd p = get(hard), size = root(size2), even = (a2 * ga + b2 * gb) * inverse(size2);
+            vd flow = pick(open, (size - limit) * inverse(even * limit + 2. / 3 * slope * size), (vd){0}), more, ia, ib;
+            for (int turn = 0;; turn++) {
+                const vd wa = 1 + ga * flow, wb = 1 + gb * flow, both = inverse(wa * wb);
+                ia = both * wb, ib = both * wa;
+                const vd a3 = a2 * ia * ia, b3 = b2 * ib * ib, square = a3 + b3, now = root(square);
+                more = 2. / 3 * flow * now;
+                look_up(c, p + more, &slope, &limit);
+                const vd miss = now - limit;
+                open &= (miss > 1e-10 * limit) | (miss < -1e-10 * limit);
+                if (turn == 40 || !any(open)) break;
+                /* the slope of the miss, times the stress */
+                const vd falls = a3 * ia * ga + b3 * ib * gb, grows = 2. / 3 * slope;
+                const vd next = flow + miss * now * inverse(falls * (1 - grows * flow) + grows * square);
+                flow = pick(open, pick(next > 0, next, (vd){0}), flow);
             }
-            const double ia = 1 / (1 + ga * flow), ib = 1 / (1 + gb * flow);
             a *= ia, b *= ib, t *= ib;
             if (!c->trial) {
-                const double s0 = 0.5 * (a + b), s1 = 0.5 * (a - b);
-                plastic[0] += flow * (2 * s0 - s1) / 3, plastic[1] += flow * (2 * s1 - s0) / 3, plastic[2] += flow * t;
-                *hard = p + more;
+                const vd s0 = 0.5 * (a + b), s1 = 0.5 * (a - b);
+                put(plastic, get(plastic) + flow * (2 * s0 - s1) / 3);
+                put(plastic + W, get(plastic + W) + flow * (2 * s1 - s0) / 3);
+                put(plastic + 2 * W, get(plastic + 2 * W) + flow * t);
+                put(hard, p + more), put(yield, pick(yields, limit, get(yield))), put(yield + W, pick(yields, slope, get(yield + W)));
             }
         }
     }
     /* from the stress of the logarithm to the stress that belongs to C: the slope of the logarithm of a matrix */
-    const double cs = wide > 1e-14 * sum ? off / wide : 1, sn = wide > 1e-14 * sum ? 2 * C[2] / wide : 0;
-    const double tn = 0.5 * (a + b * cs) + t * sn, tt = 0.5 * (a - b * cs) - t * sn, ts = -0.5 * b * sn + t * cs;
-    const double sn1 = 2 * tn / (sum + wide), sn2 = 2 * tt / (sum - wide), ss = ts * beta;
-    const double mid = 0.5 * (sn1 + sn2), half = 0.5 * (sn1 - sn2);
+    const vl turned = wide > 1e-14 * sum;
+    const vd narrow = inverse(pick(turned, wide, one)), cs = pick(turned, off * narrow, one), sn = pick(turned, 2 * C[2] * narrow, (vd){0});
+    const vd tn = 0.5 * (a + b * cs) + t * sn, tt = 0.5 * (a - b * cs) - t * sn, ts = -0.5 * b * sn + t * cs;
+    const vd share = 0.5 * inverse(det), sn1 = share * tn * (sum - wide), sn2 = share * tt * (sum + wide), ss = ts * beta;
+    const vd mid = 0.5 * (sn1 + sn2), half = 0.5 * (sn1 - sn2);
     S[0] = mid + half * cs - ss * sn, S[1] = mid - half * cs + ss * sn, S[2] = half * sn + ss * cs;
-    return 0;
+    return broken;
 }
 
 static void elements(Shell *c) {
@@ -114,108 +247,134 @@ static void elements(Shell *c) {
     static const double SHARE[LAYERS] = {0.2369268850561891, 0.4786286704993665, 0.5688888888888889, 0.4786286704993665, 0.2369268850561891};
     static const int NEXT[3][3] = {{1, 2, 3}, {2, 0, 4}, {0, 1, 5}};
     const double box[3] = {c->new_x, c->new_y, c->new_z};
-    double stored = 0, out[3] = {0, 0, 0};
-    FOR(e, c->elements) {
-        const int32_t *node = c->patch + 6 * e;
-        const double *shift = c->shift + 18 * e, *own = c->own + 6 * e, *beside = c->beside + 18 * e, *weight = c->weight + 3 * e;
-        const double *turn = c->turn + 9 * e, *curved = c->curved + 3 * e, *mirror = c->mirror + 9 * e;
-        double x[6][3], a[2][3], phi[3][2][3], n0[3], g[3] = {0, 0, 0}, chi[3] = {curved[0], curved[1], curved[2]}, share[3][3];
-        FOR(j, 6) FOR(i, 3) x[j][i] = c->x[3 * node[j] + i] + shift[3 * j + i] * box[i];
-        int glued[3];
-        FOR(k, 3) { /* behind a glued side, the wall goes on as its own mirror image, so it cannot turn there */
-            const double *m = mirror + 3 * k;
-            glued[k] = m[0] != 0 || m[1] != 0 || m[2] != 0;
-            if (!glued[k]) continue;
-            double out = 0;
-            FOR(i, 3) out += (x[k][i] - x[NEXT[k][0]][i]) * m[i];
-            FOR(i, 3) x[3 + k][i] = x[k][i] - 2 * out * m[i];
+    const vd none = {0};
+    const double third = 1. / 3;
+    vd stored = none, out[3] = {none, none, none};
+    vl broken = {0};
+    FOR(number, c->blocks) {
+        const int32_t *node = c->corner + 6 * W * number;
+        const double *own = c->own + 6 * W * number, *beside = c->beside + 18 * W * number, *weight = c->weight + 3 * W * number;
+        const double *turn = c->turn + 9 * W * number, *curved = c->curved + 3 * W * number;
+        const vd area = get(c->area + W * number);
+        vd x[6][3], a[2][3], phi[3][2][3], n0[3], up[3], share[3][3], mirror[3][3];
+        vd g[3] = {none, none, none}, chi[3] = {get(curved), get(curved + W), get(curved + 2 * W)};
+        vl held[3];
+        FEW(j, 6) gather(c->x, node + W * j, x[j]);
+        if (c->crosses[number]) {
+            const double *offset = c->offset + 18 * W * number;
+            FEW(j, 6) FEW(i, 3) x[j][i] += get(offset + W * (3 * j + i)) * box[i];
         }
-        FOR(d, 2) FOR(i, 3) a[d][i] = own[3 * d] * x[0][i] + own[3 * d + 1] * x[1][i] + own[3 * d + 2] * x[2][i];
-        cross(a[0], a[1], n0);
-        const double size = sqrt(dot(n0, n0));
-        if (!(size > 0)) { c->broken = 1; return; }
-        double up[3];
-        FOR(i, 3) up[i] = n0[i] / size;
-        FOR(k, 3) {
-            const double w = weight[k];
-            FOR(d, 2) {
-                const double *p = beside + 6 * k + 3 * d;
-                FOR(i, 3) phi[k][d][i] = (1 - w) * a[d][i] + w * (p[0] * x[NEXT[k][0]][i] + p[1] * x[NEXT[k][1]][i] + p[2] * x[NEXT[k][2]][i]);
+        if (c->glued[number]) FEW(k, 3) { /* behind a glued side, the wall goes on as its own mirror image, so it cannot turn there */
+            const double *m = c->mirror + W * (9 * number + 3 * k);
+            vd far = none;
+            FEW(i, 3) mirror[k][i] = get(m + W * i), far += (x[k][i] - x[NEXT[k][0]][i]) * mirror[k][i];
+            held[k] = (mirror[k][0] != 0) | (mirror[k][1] != 0) | (mirror[k][2] != 0);
+            FEW(i, 3) x[3 + k][i] = pick(held[k], x[k][i] - 2 * far * mirror[k][i], x[3 + k][i]);
+        }
+        FEW(d, 2) FEW(i, 3) a[d][i] = get(own + 3 * W * d) * x[0][i] + get(own + W * (3 * d + 1)) * x[1][i] + get(own + W * (3 * d + 2)) * x[2][i];
+        n0[0] = a[0][1] * a[1][2] - a[0][2] * a[1][1];
+        n0[1] = a[0][2] * a[1][0] - a[0][0] * a[1][2];
+        n0[2] = a[0][0] * a[1][1] - a[0][1] * a[1][0];
+        const vd size = root(inner(n0, n0)), unit = inverse(size);
+        broken |= ~(size > 0);
+        FEW(i, 3) up[i] = n0[i] * unit;
+        vd edge[2][3];
+        FEW(i, 3) edge[0][i] = x[1][i] - x[0][i], edge[1][i] = x[2][i] - x[0][i];
+        const vd aa = inner(edge[0], edge[0]), ab = inner(edge[0], edge[1]), bb = inner(edge[1], edge[1]), whole = inverse(aa * bb - ab * ab);
+        FEW(k, 3) {
+            const vd w = get(weight + W * k);
+            FEW(d, 2) {
+                const double *p = beside + W * (6 * k + 3 * d);
+                const vd p0 = get(p), p1 = get(p + W), p2 = get(p + 2 * W);
+                FEW(i, 3) phi[k][d][i] = (1 - w) * a[d][i] + w * (p0 * x[NEXT[k][0]][i] + p1 * x[NEXT[k][1]][i] + p2 * x[NEXT[k][2]][i]);
             }
             /* how far the outer node of the neighbour lies above the plane of this triangle, and where in this plane */
-            double away[3], edge[2][3], in[2];
-            FOR(i, 3) away[i] = x[3 + k][i] - x[0][i], edge[0][i] = x[1][i] - x[0][i], edge[1][i] = x[2][i] - x[0][i];
-            const double above = dot(away, up), aa = dot(edge[0], edge[0]), ab = dot(edge[0], edge[1]), bb = dot(edge[1], edge[1]);
-            const double inverse = 1 / (aa * bb - ab * ab), pa = dot(away, edge[0]), pb = dot(away, edge[1]);
-            in[0] = (bb * pa - ab * pb) * inverse, in[1] = (aa * pb - ab * pa) * inverse;
-            share[k][0] = 1 - in[0] - in[1], share[k][1] = in[0], share[k][2] = in[1];
-            FOR(i, 3) chi[i] -= turn[3 * k + i] * above;
-            g[0] += dot(phi[k][0], phi[k][0]) / 3, g[1] += dot(phi[k][1], phi[k][1]) / 3, g[2] += dot(phi[k][0], phi[k][1]) / 3;
+            vd away[3];
+            FEW(i, 3) away[i] = x[3 + k][i] - x[0][i];
+            const vd above = inner(away, up), pa = inner(away, edge[0]), pb = inner(away, edge[1]);
+            share[k][1] = (bb * pa - ab * pb) * whole, share[k][2] = (aa * pb - ab * pa) * whole;
+            share[k][0] = 1 - share[k][1] - share[k][2];
+            FEW(i, 3) chi[i] -= get(turn + W * (3 * k + i)) * above;
+            g[0] += third * inner(phi[k][0], phi[k][0]), g[1] += third * inner(phi[k][1], phi[k][1]), g[2] += third * inner(phi[k][0], phi[k][1]);
         }
         /* a layer at the height z has the squared stretches g + 2 z chi + z z chi (1/g) chi */
-        const double small = 1 / (g[0] * g[1] - g[2] * g[2]);
+        const vd small = inverse(g[0] * g[1] - g[2] * g[2]);
         /* if asked: the solid keeps its volume, so the layers move together where the wall is stretched */
-        const double thick = c->thins ? c->thick * sqrt(small) : c->thick;
-        const double b00 = small * (g[1] * chi[0] - g[2] * chi[2]), b01 = small * (g[1] * chi[2] - g[2] * chi[1]);
-        const double b10 = small * (g[0] * chi[2] - g[2] * chi[0]), b11 = small * (g[0] * chi[1] - g[2] * chi[2]);
-        const double bow[3] = {chi[0] * b00 + chi[2] * b10, chi[2] * b01 + chi[1] * b11, chi[0] * b01 + chi[2] * b11};
-        double sum0[3] = {0, 0, 0}, sum1[3] = {0, 0, 0}, sum2[3] = {0, 0, 0};
-        FOR(l, LAYERS) {
-            const double z = 0.5 * thick * XI[l], w = 0.5 * c->thick * SHARE[l];
-            const double C[3] = {g[0] + z * (2 * chi[0] + z * bow[0]), g[1] + z * (2 * chi[1] + z * bow[1]), g[2] + z * (2 * chi[2] + z * bow[2])};
-            double S[3];
-            if (layer(c, C, c->plastic + 3 * (LAYERS * e + l), c->hard + LAYERS * e + l, S)) { c->broken = 1; return; }
-            FOR(i, 3) sum0[i] += w * S[i], sum1[i] += w * z * S[i], sum2[i] += w * z * z * S[i];
+        const vd thick = c->thins ? c->thick * root(small) : none + c->thick;
+        const vd b00 = small * (g[1] * chi[0] - g[2] * chi[2]), b01 = small * (g[1] * chi[2] - g[2] * chi[1]);
+        const vd b10 = small * (g[0] * chi[2] - g[2] * chi[0]), b11 = small * (g[0] * chi[1] - g[2] * chi[2]);
+        const vd bow[3] = {chi[0] * b00 + chi[2] * b10, chi[2] * b01 + chi[1] * b11, chi[0] * b01 + chi[2] * b11};
+        vd sum0[3] = {none, none, none}, sum1[3] = {none, none, none}, sum2[3] = {none, none, none};
+        for (int h = 0; h < LAYERS; h++) {
+            const double w = 0.5 * c->thick * SHARE[h];
+            const vd z = 0.5 * thick * XI[h];
+            const vd C[3] = {g[0] + z * (2 * chi[0] + z * bow[0]), g[1] + z * (2 * chi[1] + z * bow[1]), g[2] + z * (2 * chi[2] + z * bow[2])};
+            vd S[3];
+            const int64_t here = W * (LAYERS * number + h);
+            broken |= layer(c, C, c->plastic + 3 * here, c->hard + here, c->yield + 2 * here, S);
+            FEW(i, 3) sum0[i] += w * S[i], sum1[i] += w * z * S[i], sum2[i] += w * z * z * S[i];
         }
         /* the slope of the energy for g and for chi */
-        const double t00 = b00 * sum2[0] + b01 * sum2[2], t01 = b00 * sum2[2] + b01 * sum2[1];
-        const double t10 = b10 * sum2[0] + b11 * sum2[2], t11 = b10 * sum2[2] + b11 * sum2[1];
-        double force[3] = {sum0[0] - t00 * b00 - t01 * b01, sum0[1] - t10 * b10 - t11 * b11, sum0[2] - t00 * b10 - t01 * b11};
-        const double moment[3] = {sum1[0] + t00, sum1[1] + t11, sum1[2] + 0.5 * (t01 + t10)};
+        const vd t00 = b00 * sum2[0] + b01 * sum2[2], t01 = b00 * sum2[2] + b01 * sum2[1];
+        const vd t10 = b10 * sum2[0] + b11 * sum2[2], t11 = b10 * sum2[2] + b11 * sum2[1];
+        vd force[3] = {sum0[0] - t00 * b00 - t01 * b01, sum0[1] - t10 * b10 - t11 * b11, sum0[2] - t00 * b10 - t01 * b11};
+        const vd moment[3] = {sum1[0] + t00, sum1[1] + t11, sum1[2] + 0.5 * (t01 + t10)};
         if (c->thins) { /* a larger area makes the wall thinner, and this changes the strain of all layers */
-            const double all = small * (sum1[0] * chi[0] + sum1[1] * chi[1] + 2 * sum1[2] * chi[2] + sum2[0] * bow[0] + sum2[1] * bow[1] + 2 * sum2[2] * bow[2]);
+            const vd all = small * (sum1[0] * chi[0] + sum1[1] * chi[1] + 2 * sum1[2] * chi[2] + sum2[0] * bow[0] + sum2[1] * bow[1] + 2 * sum2[2] * bow[2]);
             force[0] -= all * g[1], force[1] -= all * g[0], force[2] += all * g[2];
         }
-        const double area = c->area[e];
         if (!c->trial) {
-            double *old = c->before + 12 * e, gain = 0;
-            FOR(i, 3) {
+            double *old = c->before + 12 * W * number;
+            vd gain = none;
+            FEW(i, 3) {
                 const double twice = i == 2 ? 2 : 1;
-                gain += twice * (0.25 * (force[i] + old[6 + i]) * (g[i] - old[i]) + 0.5 * (moment[i] + old[9 + i]) * (chi[i] - old[3 + i]));
-                old[i] = g[i], old[3 + i] = chi[i], old[6 + i] = force[i], old[9 + i] = moment[i];
+                double *old_g = old + W * i, *old_chi = old + W * (3 + i), *old_force = old + W * (6 + i), *old_moment = old + W * (9 + i);
+                gain += twice * (0.25 * (force[i] + get(old_force)) * (g[i] - get(old_g)) + 0.5 * (moment[i] + get(old_moment)) * (chi[i] - get(old_chi)));
+                put(old_g, g[i]), put(old_chi, chi[i]), put(old_force, force[i]), put(old_moment, moment[i]);
             }
             stored += area * gain;
         }
         /* the slope of the energy: first for the slopes of the surface, then for the nodes */
-        double pull[2][3] = {{0, 0, 0}, {0, 0, 0}}, part[6][3] = {{0}};
-        FOR(k, 3) {
-            const double w = weight[k], *r = turn + 3 * k;
-            const double lift = -(moment[0] * r[0] + moment[1] * r[1] + 2 * moment[2] * r[2]);
-            FOR(d, 2) {
-                const double na = d ? force[2] : force[0], nb = d ? force[1] : force[2], *p = beside + 6 * k + 3 * d;
-                FOR(i, 3) {
-                    const double n = (na * phi[k][0][i] + nb * phi[k][1][i]) / 3;
+        vd pull[2][3] = {{none, none, none}, {none, none, none}}, part[6][3];
+        FEW(j, 6) FEW(i, 3) part[j][i] = none;
+        FEW(k, 3) {
+            const vd w = get(weight + W * k);
+            const double *r = turn + 3 * W * k;
+            const vd lift = -(moment[0] * get(r) + moment[1] * get(r + W) + 2 * moment[2] * get(r + 2 * W));
+            FEW(d, 2) {
+                const vd na = d ? force[2] : force[0], nb = d ? force[1] : force[2];
+                const double *p = beside + W * (6 * k + 3 * d);
+                FEW(i, 3) {
+                    const vd n = third * (na * phi[k][0][i] + nb * phi[k][1][i]);
                     pull[d][i] += (1 - w) * n;
-                    FOR(j, 3) part[NEXT[k][j]][i] += p[j] * w * n;
+                    FEW(j, 3) part[NEXT[k][j]][i] += get(p + W * j) * w * n;
                 }
             }
-            FOR(i, 3) {
+            FEW(i, 3) {
                 part[3 + k][i] += lift * up[i];
-                FOR(j, 3) part[j][i] -= share[k][j] * lift * up[i];
+                FEW(j, 3) part[j][i] -= share[k][j] * lift * up[i];
             }
         }
-        FOR(d, 2) FOR(i, 3) FOR(j, 3) part[j][i] += own[3 * d + j] * pull[d][i];
-        FOR(k, 3) if (glued[k]) {
-            const double *m = mirror + 3 * k, along = 2 * dot(part[3 + k], m);
-            FOR(i, 3) part[k][i] += part[3 + k][i] - along * m[i], part[NEXT[k][0]][i] += along * m[i], part[3 + k][i] = 0;
+        FEW(d, 2) FEW(i, 3) FEW(j, 3) part[j][i] += get(own + W * (3 * d + j)) * pull[d][i];
+        if (c->glued[number]) FEW(k, 3) {
+            const vd along = 2 * inner(part[3 + k], mirror[k]);
+            FEW(i, 3) {
+                const vd gone = pick(held[k], part[3 + k][i], none), turned = pick(held[k], along * mirror[k][i], none);
+                part[k][i] += gone - turned, part[NEXT[k][0]][i] += turned, part[3 + k][i] -= gone;
+            }
         }
-        FOR(j, 6) FOR(i, 3) {
-            const double f = -area * part[j][i];
-            c->f[3 * node[j] + i] += f, out[i] += f * x[j][i];
+        FEW(j, 6) {
+            vd f[3];
+            FEW(i, 3) f[i] = -area * part[j][i], out[i] += f[i] * x[j][i];
+            LANES {
+                double *p = c->f + 3 * node[W * j + l];
+                p[0] += f[0][l], p[1] += f[1][l], p[2] += f[2][l];
+            }
         }
     }
-    c->stored += stored;
-    c->out_x += out[0] / box[0], c->out_y += out[1] / box[1], c->out_z += out[2] / box[2];
+    if (any(broken)) c->broken = 1;
+    c->stored += total(stored);
+    c->out_x += total(out[0]) / box[0], c->out_y += total(out[1]) / box[1], c->out_z += total(out[2]) / box[2];
 }
 
 /* The point of a triangle that lies closest to p, as shares of the three corners (C. Ericson, 2005) */
@@ -233,6 +392,22 @@ static void closest(const double *p, double x[3][3], double *share) {
     else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) w = (d4 - d3) / ((d4 - d3) + (d5 - d6)), u = 1 - w;
     else u = vb / (va + vb + vc), w = vc / (va + vb + vc);
     share[0] = 1 - u - w, share[1] = u, share[2] = w;
+}
+
+/* For pairs of a point and a triangle: how far are they apart? The triangle belongs to the copy that `step` names. */
+void shell_distances(int64_t pairs, const int64_t *point, const int64_t *triangle, const double *step, const double *points,
+                     const double *corners, const double *size, double *far) {
+    FOR(k, pairs) {
+        const double *p = points + 3 * point[k], *t = corners + 9 * triangle[k];
+        double x[3][3], share[3], r = 0;
+        FOR(j, 3) FOR(i, 3) x[j][i] = t[3 * j + i] + step[3 * k + i] * size[i];
+        closest(p, x, share);
+        FOR(i, 3) {
+            const double d = p[i] - share[0] * x[0][i] - share[1] * x[1][i] - share[2] * x[2][i];
+            r += d * d;
+        }
+        far[k] = sqrt(r);
+    }
 }
 
 static void contact(Shell *c) {

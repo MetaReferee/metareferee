@@ -32,10 +32,12 @@ class _Shell(ctypes.Structure):
 
 def load(path: pathlib.Path) -> ctypes.CDLL:
     lib, pointer = ctypes.CDLL(str(path)), ctypes.POINTER(_Shell)
-    lib.shell_bytes.restype, lib.shell_loading.restype = ctypes.c_int64, ctypes.c_double
+    lib.shell_bytes.restype = lib.shell_width.restype = ctypes.c_int64
+    lib.shell_loading.restype = ctypes.c_double
     lib.shell_loading.argtypes = [pointer, ctypes.c_double]
     lib.shell_steps.argtypes, lib.shell_forces.argtypes = [pointer, ctypes.c_int64], [pointer]
-    lib.shell_steps.restype = lib.shell_forces.restype = None
+    lib.shell_distances.argtypes = [ctypes.c_int64, *[ctypes.c_void_p] * 7]
+    lib.shell_steps.restype = lib.shell_forces.restype = lib.shell_distances.restype = None
     if lib.shell_bytes() != ctypes.sizeof(_Shell):
         raise OSError(f"{path} belongs to another version of this program")
     return lib
@@ -144,7 +146,7 @@ class ShellCrush(StrutCrush):
             )
         self.s: Any = settings
         self.material, self.mesh, self.thickness = material, mesh, float(thickness_mm)
-        self.forces, self.steps = lib.shell_forces, lib.shell_steps
+        self.forces, self.steps, self.width = lib.shell_forces, lib.shell_steps, int(lib.shell_width())
         self.size0, self.slow, self.plane = mesh.size.astype(float), slow or (0.0, 0.0), False
         self.kept: dict[str, np.ndarray] = {}
         self.cell: Any = _Shell()
@@ -267,8 +269,18 @@ class ShellCrush(StrutCrush):
         self.total_mass = float(mass.sum())
         c.side_mass = s.side_mass * self.total_mass if s.side == "free" else 0.0
         c.side_damping, c.gap = 0.5 * self.sound / self.size0[0], 1.0
-        for name, values in parts.items():
-            self._own(name, values, np.int32 if name == "patch" else np.float64)
+        self.parts = parts  # one triangle after the other; the engine works with blocks of several triangles
+        self._own("patch", parts["patch"], np.int32)
+        self._own("shift", parts["shift"])
+        self._blocks("corner", parts["patch"], np.int32)
+        self._blocks("offset", parts["shift"])
+        for name in ("own", "beside", "weight", "turn", "curved", "mirror"):
+            self._blocks(name, parts[name])
+        self._blocks("area", parts["area"])
+        c.blocks = -(-e // self.width)
+        self.kept["area"][e:] = 0  # the triangles that fill up the last block
+        for name, source in (("crosses", "offset"), ("glued", "mirror")):
+            self._own(name, (self.kept[source].reshape(c.blocks, -1) != 0).any(1), np.uint8)
         for name, values in (
             ("x", self.x0),
             ("xo", self.x0),
@@ -291,10 +303,13 @@ class ShellCrush(StrutCrush):
         )
         self._own("touch", touch)
         c.plates, c.plate_friction = int(self.ends[2] and s.contact), s.plate_friction
-        self._own("before", np.tile([1.0, 1.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], (e, 1)))
-        self._own("plastic", np.zeros((e, LAYERS, 3)))
-        self._own("hard", np.zeros((e, LAYERS)))
+        self._blocks("before", np.tile([1.0, 1.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], (e, 1)))
+        self._own("plastic", np.zeros((c.blocks, LAYERS, 3, self.width)))
+        self._own("hard", np.zeros((c.blocks, LAYERS, self.width)))
         self._table(yields)
+        # for each layer: the stress at which it yields, and how fast this stress grows with the plastic strain
+        first = [self.kept[name][0] for name in ("table_stress", "table_slope")] if len(yields) else [0.0, 0.0]
+        self._own("yield", np.broadcast_to(np.array(first)[:, None], (c.blocks, LAYERS, 2, self.width)))
         for name in ("begin", "near"):
             self._own(name, np.zeros(n + 1), np.int32)
         self._own("near_shift", np.zeros(3))
@@ -307,6 +322,17 @@ class ShellCrush(StrutCrush):
         self.dt = self._stable(60)
         if c.side_mass:
             self.dt = min(self.dt, 0.5 * np.sqrt(s.side_mass) * float(self.size0[:2].min()) / self.sound)
+
+    def _blocks(self, name: str, values: np.ndarray, kind: Any = np.float64) -> None:
+        """Rearrange the values of all triangles: blocks of `width` triangles, and in each block one entry after the other."""
+        flat = np.asarray(values).reshape(len(values), -1)
+        flat = np.concatenate([flat, np.repeat(flat[:1], -len(flat) % self.width, 0)])
+        self._own(name, flat.reshape(-1, self.width, flat.shape[1]).transpose(0, 2, 1), kind)
+
+    def hardening(self) -> np.ndarray:
+        """The plastic strain in the layers of every triangle (one row for each triangle)."""
+        blocks = self.kept["hard"].reshape(-1, LAYERS, self.width)
+        return np.asarray(blocks.transpose(0, 2, 1).reshape(-1, LAYERS)[: len(self.mesh.triangles)])
 
     def _stable(self, rounds: int) -> float:
         """The time step that the fastest swing allows. It is found by shaking the wall again and again."""
@@ -350,10 +376,10 @@ class ShellCrush(StrutCrush):
         around = float(np.linalg.norm(corners - middle[:, None], axis=2).max())
         c.longest = around
         node, triangle, shift = _close(x, middle, size, self.near + around, self.ends)
-        ok = to_triangles(x[node], corners[triangle] + shift[:, None] * size) < self.near
+        ok = self._distances(node, triangle, shift, x, corners, size) < self.near
         node, triangle, shift = node[ok], triangle[ok], shift[ok]
-        start = (self.x0[m.triangles] + m.shift * self.size0)[triangle] + shift[:, None] * self.size0
-        ok = to_triangles(self.x0[node], start) > self.s.fold * self.thickness
+        start = self.x0[m.triangles] + m.shift * self.size0
+        ok = self._distances(node, triangle, shift, self.x0, start, self.size0) > self.s.fold * self.thickness
         node, triangle, shift = node[ok], triangle[ok], shift[ok]
         order = np.argsort(node, kind="stable")
         c.pairs = len(node)
@@ -361,6 +387,22 @@ class ShellCrush(StrutCrush):
         self._own("near", triangle[order], np.int32)
         self._own("near_shift", shift[order])
         self.listed = x.copy(), size
+
+    def _distances(
+        self,
+        node: np.ndarray,
+        triangle: np.ndarray,
+        shift: np.ndarray,
+        x: np.ndarray,
+        corners: np.ndarray,
+        size: np.ndarray,
+    ) -> np.ndarray:
+        """Distance of each node from its triangle, whose copy the shift names, as in `to_triangles`."""
+        numbers = [np.ascontiguousarray(v, np.int64) for v in (node, triangle)]
+        values = [np.ascontiguousarray(v, np.float64) for v in (shift, x, corners, size)]
+        far = np.empty(len(node))
+        library().shell_distances(len(node), *(v.ctypes.data for v in (*numbers, *values, far)))  # type: ignore[union-attr]
+        return far
 
     def _shape(self) -> dict[str, np.ndarray]:
         return {
@@ -372,7 +414,7 @@ class ShellCrush(StrutCrush):
             "nodes_at_start_mm": self.x0,
             "size_at_start_mm": self.size0,
             "ends": self.ends,
-            "plastic_strain": self.kept["hard"].reshape(-1, LAYERS).max(1),
+            "plastic_strain": self.hardening().max(1),
         }
 
 

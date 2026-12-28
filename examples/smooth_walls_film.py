@@ -35,7 +35,7 @@ class Watched(ShellCrush):
 
     def _now(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         c = self.c
-        bent = self.kept["hard"].reshape(-1, 5).max(1).copy()
+        bent = self.hardening().max(1)
         return self.kept["x"].reshape(-1, 3).copy(), np.array([c.new_x, c.new_y, c.new_z]), bent
 
     def _look(self, strain: float) -> None:
