@@ -413,7 +413,8 @@ void shell_distances(int64_t pairs, const int64_t *point, const int64_t *triangl
 
 /* All pairs of a point and a copy of a triangle that are closer than `far`. For each pair: the point, the triangle, the copy
 of the block in which this triangle lies, and the distance. The pairs of a point stand together. Returns the number of
-pairs. If it is larger than `room`, the rest was only counted. Returns -1 if the memory is too small.
+pairs. If it is larger than `room`, the rest was only counted. Returns -1 if the memory is too small, and -2 if a triangle
+is several times as large as the whole block, because then the calculation has become unstable.
 
 Space is divided into boxes. The list of a box names the triangles that come close to it, so a point only looks into its
 own box. A triangle that is stretched very far stands in many lists, but it does not make the others longer. */
@@ -434,6 +435,7 @@ int64_t shell_search(int64_t points, const double *p, int64_t triangles, const d
             most = MAX(most, r);
         }
         ball[4 * t + 3] = sqrt(most), typical += ball[4 * t + 3] / triangles;
+        if (!(most < 9 * (size[0] * size[0] + size[1] * size[1] + size[2] * size[2]))) { free(ball); return -2; }
     }
     double side = 2 * (reach + typical), boxes;
     do { /* no more boxes than triangles, about */

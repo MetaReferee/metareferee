@@ -135,6 +135,8 @@ def run_slow_enough(
 def look_for_overlap(r: RawResult) -> None:
     """Measure how much solid lies on top of other solid at the end. The referee does this itself for every engine."""
     s = r.final_shape
+    if r.outcome == "failed":
+        return  # its last shape has no meaning
     if all(name in s for name in ("nodes_mm", "quads", "shift", "size_mm")):
         r.health["overlap_share"] = overlap_share(QuadMesh(s["nodes_mm"], s["quads"], s["shift"], s["size_mm"]))
     elif "element_strut" in s:

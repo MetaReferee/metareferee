@@ -505,7 +505,10 @@ class StrutCrush:
         c.stored = 0.0
         while True:
             if self.s.contact and self._moved() > self.search_after:
-                self._pairs()
+                try:
+                    self._pairs()
+                except OverflowError:  # a node has flown away
+                    c.broken = 1
             c.dt, c.steps = self._time_step(), 0
             for name in ("mean_out_x", "mean_out_y", "mean_out_z", "mean_x", "mean_y", "mean_strain"):
                 setattr(c, name, 0.0)

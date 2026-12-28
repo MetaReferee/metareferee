@@ -511,3 +511,19 @@ def test_the_search_for_neighbours_finds_every_pair():
         assert len(distance) == len(found) == len(true) > 0 and found == pytest.approx(true)
         assert (np.diff(node) >= 0).all()
         assert distances(node, triangle, copy, p, corners, size) == pytest.approx(distance)
+    corners[7, 1] = 1e9
+    with pytest.raises(OverflowError):
+        near_triangles(p, corners, size, 0.05, np.zeros(3, bool))
+    corners[7, 1] = np.nan
+    with pytest.raises(OverflowError):
+        near_triangles(p, corners, size, 0.05, np.zeros(3, bool))
+
+
+def test_a_lattice_that_flies_apart_is_reported():
+    """Somebody pulls one node far away. The run must end with a clear answer, and not with an endless search."""
+    d = textbook("primitive", density=0.1)
+    mesh = surface_mesh(d.shape.equation, np.full(3, 10.0), 1.5)
+    crush = ShellCrush(mesh, d.shape.wall_mm, PLASTIC, ShellSettings(strain=0.02))
+    crush.kept["x"][5] = 1e12
+    r = crush.run()
+    assert r.outcome == "failed" and "unstable" in r.reason

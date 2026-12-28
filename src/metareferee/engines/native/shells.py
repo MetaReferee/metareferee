@@ -130,7 +130,8 @@ def near_triangles(
     """All pairs of a point and a copy of a triangle that are closer than `far`, sorted by the points.
 
     ends: directions in which the block does not repeat. Returns the points, the triangles, the copy of the block in which
-    each triangle lies, and the distances. The search is written in C, and it needs little memory.
+    each triangle lies, and the distances. The search is written in C, and it needs little memory. If a triangle is much
+    larger than the whole block, the calculation has become unstable, and an OverflowError tells so.
     """
     lib = library()
     assert lib is not None
@@ -142,6 +143,8 @@ def near_triangles(
         n = lib.shell_search(len(p), p.ctypes.data, len(corners), corners.ctypes.data, size.ctypes.data,
                              at_end.ctypes.data, far, room,
                              *(v.ctypes.data for v in (node, triangle, copy, distance)))  # fmt: skip
+        if n == -2:
+            raise OverflowError("A part of the lattice has flown away.")
         if n < 0:
             raise MemoryError("The search for walls that could touch needs more memory than this computer has.")
         if n <= room:
