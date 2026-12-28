@@ -38,6 +38,7 @@ class _Lattice(ctypes.Structure):
 def load(path: pathlib.Path) -> ctypes.CDLL:
     lib, pointer = ctypes.CDLL(str(path)), ctypes.POINTER(_Lattice)
     lib.lattice_bytes.restype, lib.lattice_loading.restype = ctypes.c_int64, ctypes.c_double
+    lib.lattice_width.restype = ctypes.c_int64
     lib.lattice_loading.argtypes = [pointer, ctypes.c_double]
     lib.lattice_steps.argtypes, lib.lattice_forces.argtypes = [pointer, ctypes.c_int64], [pointer]
     lib.lattice_steps.restype = lib.lattice_forces.restype = None
@@ -348,14 +349,7 @@ class StrutCrush:
         self.dt = s.step * 2 / highest_frequency(nodes, self.vector, self.arm, resist, heavy, spin)
         if c.side_mass:
             self.dt = min(self.dt, 0.5 * np.sqrt(s.side_mass) * float(self.size0[:2].min()) / self.sound)
-        for name, values in (
-            ("x", self.x0),
-            ("xo", self.x0),
-            ("shift", self.shift),
-            ("arm", self.arm),
-            ("length", length),
-            ("radius", r),
-        ):
+        for name, values in (("x", self.x0), ("xo", self.x0), ("shift", self.shift), ("radius", r)):
             self._own(name, values)
         for name in ("v", "w", "f", "t", "load"):
             self._own(name, np.zeros((n, 3)))
@@ -382,17 +376,23 @@ class StrutCrush:
         other = np.tile([0.0, 1.0, 0.0], (e, 1)) if self.plane else np.eye(3)[np.argmin(np.abs(along), axis=1)]
         third = np.cross(along, np.cross(other, along))
         third /= np.linalg.norm(third, axis=1)[:, None]
-        self._own("triad", np.stack([along, np.cross(third, along), third], 1))
+        triad = np.stack([along, np.cross(third, along), third], 1)
+        self._own("blocks", self._blocks(length[:, None]))
+        self._own("fixed", self._blocks(np.column_stack([self.arm.reshape(e, 6), triad.reshape(e, 9), self.shift])))
         y, z, share = flat_section() if self.plane else round_section()
         self._own("fibre_y", y)
         self._own("fibre_z", z)
+        self._own("fibre_far", np.sqrt(y**2 + z**2))
         self._own("fibre_area", share)
         self._own("stress", np.zeros((e, 2, FIBRES)))
         self._own("side", np.zeros((e, 2, FIBRES)))
         self._own("plastic", np.zeros((e, 2, FIBRES)))
         self._own("before", np.zeros((e, 2, 4)))
         self._own("twisted", np.zeros(e))
+        self._own("middle", np.zeros((e, 4)))
         self._table(yields)
+        for name in ("limit", "slope"):  # of each fibre: the first entry of the table, because nothing has yielded yet
+            self._own(name, np.full((e, 2, FIBRES), self.kept["table_stress" if name == "limit" else "table_slope"][0]))
         c.k = c.plate_k = 0.5 * float((young * area / length).min())
         for name in ("first", "second"):
             self._own(name, np.zeros(1), np.int32)
@@ -400,6 +400,14 @@ class StrutCrush:
         self._own("pair_distance", np.zeros(1))
         self._own("grip", np.zeros(3))
         self.c = c
+
+    def _blocks(self, values: np.ndarray) -> np.ndarray:
+        """Values of all elements in blocks for the wide registers: block, entry, lane. The last block is filled up."""
+        lib = library()
+        assert lib is not None
+        wide = int(lib.lattice_width())
+        rows = np.minimum(np.arange(-(-len(values) // wide) * wide), len(values) - 1)
+        return values[rows].reshape(-1, wide, values.shape[1]).transpose(0, 2, 1)
 
     def _table(self, yields: np.ndarray) -> None:
         """The hardening table at evenly spaced plastic strains, which is quick to look up."""

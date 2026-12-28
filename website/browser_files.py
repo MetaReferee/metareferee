@@ -84,7 +84,7 @@ def referee(out: pathlib.Path) -> None:
     """The package of the referee as one file, with the two files of the page."""
     with zipfile.ZipFile(out / "metareferee.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(PACKAGE.rglob("*")):
-            if path.suffix in (".py", ".c", ".yaml", ".json", ".npz") and "__pycache__" not in path.parts:
+            if path.suffix in (".py", ".c", ".h", ".yaml", ".json", ".npz") and "__pycache__" not in path.parts:
                 z.write(path, pathlib.Path("metareferee") / path.relative_to(PACKAGE))
         for name in ("in_browser.py", "make_film.py"):
             z.write(HERE / name, name)

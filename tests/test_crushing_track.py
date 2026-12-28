@@ -213,6 +213,26 @@ def test_a_first_peak_above_the_buckling_stress_is_pointed_out(monkeypatch):
     assert any(words in t and "2.1 times" in t for t in card.notes)
 
 
+def test_the_card_of_a_brick_test_states_the_error_that_is_left(monkeypatch):
+    """The error of small bricks falls with the square of their size. So two meshes tell where endless ones would end."""
+    strain, true = np.linspace(0, 0.5, 201), 1 + np.linspace(0, 1, 201)
+
+    def run(self, design, recipe, material, budget=None, bricks=5, **options):
+        health = {"solid_share": 0.2, "elements": bricks**3, "brick_mm": 1 / bricks, "motion_energy_share": 0.0}
+        health |= {"energy_account_error": 0.0, "overlap_share": 0.0}
+        stress = true * (1 + 1.25 / bricks**2) * np.minimum(strain / 0.02, 1)
+        return RawResult(
+            "test", "test", "solid-crush", "0", "completed", history={"strain": strain, "stress_MPa": stress}, health=health
+        )
+
+    monkeypatch.setattr("metareferee.engines.native.bodies.SolidCrushing.run", run)
+    card, raw = run_track("C", textbook("body-centred", density=0.2, cell_mm=1.0), recipe=Recipe.load("crush-solids-3d"))
+    assert len(raw) == 2 and card.verdict != "failed"
+    assert card.uncertainty["mesh_difference"] == pytest.approx(1.25 * (1 / 16 - 1 / 25) / 1.05, rel=0.02)
+    assert card.uncertainty["expected_error"] == card.uncertainty["numerical"] == pytest.approx(0.05 / 1.05, rel=0.02)
+    assert any("endlessly small bricks" in note for note in card.notes)
+
+
 def test_the_distance_does_not_depend_on_the_unit_of_the_stress():
     x = np.linspace(0, 0.6, 601)
     one = np.minimum(x / 0.02, 1.0) + 300 * np.maximum(x - 0.4, 0) ** 2

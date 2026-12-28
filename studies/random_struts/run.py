@@ -152,14 +152,18 @@ def order(a: argparse.Namespace) -> None:
     """How fast does the error of the bricks fall with their size? (PLAN.md, fourth addition)
 
     For each lattice with at least four sizes, the energy up to 40% strain is written as E0 + c / n^p, where n is the
-    number of bricks across a strut.
+    number of bricks across a strut. The last line of each lattice compares what the card of a test with four and five
+    bricks expects with the true error of five bricks. For the true one, the curve of endlessly small bricks comes from
+    the sizes 5 and 10, with the square.
     """
     found: dict[tuple[str, int], dict[float, float]] = collections.defaultdict(dict)
+    curves: dict[tuple[str, int], dict[float, np.ndarray]] = collections.defaultdict(dict)
     at = STRAIN <= 0.4 + 1e-9
     for r in lines(a.lines):
         if r["method"].endswith("bricks") and len(r["stress_MPa"]) >= at.sum():
             energy = np.trapezoid(np.array(r["stress_MPa"])[: at.sum()], STRAIN[at])
             found[r["family"], r["number"]][float(r["method"].split()[0])] = float(energy)
+            curves[r["family"], r["number"]][float(r["method"].split()[0])] = np.array(r["stress_MPa"])
     best = []
     for (family, number), sizes in sorted(found.items()):
         if len(sizes) < 4:
@@ -174,6 +178,11 @@ def order(a: argparse.Namespace) -> None:
         best.append(p)
         errors = ", ".join(f"{k:g}: {v / end - 1:+.1%}" for k, v in zip(n, energy))
         print(f"{family} {number}: the error falls with the power {p:.2f} (largest rest {left:.2%}) | {errors}")
+        c = curves[family, number]
+        if {4.0, 5.0, 10.0} <= c.keys():
+            four, five, ten = (c[k][: min(len(c[j]) for j in (4.0, 5.0, 10.0))] for k in (4.0, 5.0, 10.0))
+            apart, true = curve_error(four, five), curve_error(five, ten + (ten - five) / 3)
+            print(f"    4 and 5 bricks: {apart:.1%} apart, expected error of 5: {apart * 16 / 9:.1%}, true: {true:.1%}")
     print(f"middle power of {len(best)} lattices: {np.median(best):.2f}, used: {np.clip(np.median(best), 1, 2):.2f}")
 
 

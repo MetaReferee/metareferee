@@ -81,6 +81,14 @@ def _own_folder() -> pathlib.Path:
     return folder
 
 
+def _content(source: pathlib.Path) -> bytes:
+    """The text of a program together with the files of this package that it includes."""
+    text = source.read_bytes()
+    for name in re.findall(rb'^#include "([a-z_]+\.h)"', text, re.M):
+        text += _content(source.with_name(name.decode()))
+    return text
+
+
 def _compile(source: pathlib.Path, compiler: str, extra: tuple[str, ...], goal: pathlib.Path) -> bool:
     """The finished file appears at once, so that two programs can do this at the same time."""
     with tempfile.TemporaryDirectory(dir=goal.parent) as work:
@@ -107,7 +115,7 @@ def translated(source: pathlib.Path, load: Callable[[pathlib.Path], ctypes.CDLL]
         return load(pathlib.Path(ready) / f"{source.stem}.so")
     found = [os.environ.get("CC"), "cc", "gcc", "clang"]
     compilers = [path for name in found if name and (path := shutil.which(name))]
-    text = source.read_bytes()
+    text = _content(source)
     for compiler in dict.fromkeys(compilers):
         for extra in TRIES:
             what = "\0".join((compiler, str(os.path.getmtime(compiler)), *ALWAYS, *extra, _processor()))

@@ -247,6 +247,15 @@ def distance(a: RawResult, b: RawResult, ratio: float) -> float:
     return float(curve_error(resample(x, y, at), resample(u, v, at)))
 
 
+def error_left(difference: float, fine: RawResult, coarse: RawResult, power: float) -> float:
+    """The error that is left in the finer of two meshes, if the error falls with a power of the size of the bricks.
+
+    With four and five bricks across a strut and the power 2, it is 1.8 times the difference between both curves.
+    """
+    ratio = coarse.health["brick_mm"] / fine.health["brick_mm"]
+    return float(difference / (ratio**power - 1))
+
+
 def jumps(r: RawResult, limit: float) -> tuple[list[float], float]:
     """Strains at which the cell jumps to a new shape, and the share of the tested strain with fast movement.
 
@@ -359,6 +368,13 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
             reached = curve(r)[0][-1]
             if kind == "engine_difference":
                 figure_doubt = _compare_figures(card, r)
+            elif "error_power" in recipe.settings:
+                left = doubt["expected_error"] = error_left(doubt[kind], main, r, recipe.settings["error_power"])
+                card.notes.append(
+                    "Even the finer mesh is not perfect: small bricks make a solid a little too strong. From the "
+                    f"difference between both meshes, we expect that the curve is still about {left:.1%} away from a "
+                    "calculation with endlessly small bricks."
+                )
             if kind == "engine_difference" and reached < 0.99 * x[-1]:
                 card.notes.append(
                     f"The engine {r.engine} came only to a strain of {reached:.1%}. "

@@ -12,14 +12,12 @@ element may be softer than the others while it is springy: by one share for stre
 bending. Shear of the cross-section is left out, so struts should be longer than
 about five diameters.
 
-All forces on nodes are the exact slope of the energy in the fibres. Units: the mass density is 1. */
+All forces on nodes are the exact slope of the energy in the fibres. Units: the mass density is 1.
 
-#include <math.h>
-#include <stdint.h>
+The wide registers of the processor work on W elements, or on W fibres of one cross-section, at once (lanes.h). */
 
-#define FOR(i, n) for (int64_t i = 0; i < (n); i++)
-#define MAX(a, b) ((a) > (b) ? (a) : (b))
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#include "lanes.h"
+
 #define FIBRES 24
 #define TABLE 2048
 #define FLOOR 0.3
@@ -38,8 +36,12 @@ typedef struct {
     double *held, *load;
     /* elements */
     int32_t *a, *b;
-    double *shift, *arm, *length, *radius, *area, *polar, *soft, *triad, *fibre_y, *fibre_z, *fibre_area, *stress, *side, *plastic, *before, *twisted;
+    double *shift, *radius, *area, *polar, *soft, *fibre_y, *fibre_z, *fibre_far, *fibre_area, *stress, *side, *plastic, *before, *twisted;
+    double *limit, *slope; /* for each fibre: the stress at which it yields after its plastic strain, and how fast this grows */
     double *table_stress, *table_slope;
+    /* elements in blocks of W (block, entry, lane): length; both arms, three axes at the start, and the copy of the end */
+    double *blocks, *fixed;
+    double *middle; /* of each element, straight from node to node: its middle now, and half of its length */
     /* pairs of elements that may touch */
     int32_t *first, *second;
     double *pair_shift, *pair_distance;
@@ -50,18 +52,26 @@ typedef struct {
 } Lattice;
 
 int64_t lattice_bytes(void) { return (int64_t)sizeof(Lattice); }
+int64_t lattice_width(void) { return W; }
 
-static inline double dot(const double *a, const double *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 static inline void cross(const double *a, const double *b, double *c) {
     c[0] = a[1] * b[2] - a[2] * b[1], c[1] = a[2] * b[0] - a[0] * b[2], c[2] = a[0] * b[1] - a[1] * b[0];
 }
-/* Turn a vector with a quaternion */
-static inline void turn(const double *q, const double *a, double *b) {
-    double u[3] = {q[1], q[2], q[3]}, c[3], d[3];
-    cross(u, a, c);
-    FOR(i, 3) c[i] += q[0] * a[i];
-    cross(u, c, d);
-    FOR(i, 3) b[i] = a[i] + 2 * d[i];
+/* The stress at which a fibre yields after the plastic strain p, and how fast it grows, for the lanes that yield */
+static inline void harden(const Lattice *c, vl yields, vd p, double *limit, double *slope) {
+    const vd place = p * (1 / c->table_step);
+#if W == 8
+    const __m512d end = _mm512_set1_pd(TABLE - 1);
+    const __m256i row = _mm512_cvttpd_epi32(_mm512_min_pd((__m512d)place, end));
+    const vd steep = (vd)_mm512_i32gather_pd(row, c->table_slope, 8), stress = (vd)_mm512_i32gather_pd(row, c->table_stress, 8);
+    const vd now = stress + steep * (p - (vd)_mm512_cvtepi32_pd(row) * c->table_step);
+    put(slope, pick(yields, steep, get(slope))), put(limit, pick(yields, now, get(limit)));
+#else
+    LANES if (yields[l]) {
+        const int32_t row = (int32_t)MIN(place[l], TABLE - 1);
+        slope[l] = c->table_slope[row], limit[l] = c->table_stress[row] + slope[l] * (p[l] - row * c->table_step);
+    }
+#endif
 }
 
 /* Stress update of all fibres of one cross-section. e0, k2, k3: stretch and curvatures now, p: before. twist: angle per
@@ -70,122 +80,160 @@ length. A fibre also slides against its neighbours if the strut is twisted: the 
 static inline double section(Lattice *c, int64_t s, int64_t e, double e0, double k2, double k3, double twist, double *n,
                              double *m2, double *m3, double *torque) {
     double *restrict stress = c->stress + FIBRES * s, *restrict plastic = c->plastic + FIBRES * s, *before = c->before + 4 * s;
-    double *restrict side = c->side + FIBRES * s;
-    const double *restrict y = c->fibre_y, *restrict z = c->fibre_z, *restrict da = c->fibre_area;
-    const double r = c->radius[e], p0 = before[0], p2 = before[1], p3 = before[2];
-    const double pull = c->youngs * c->soft[2 * e], bend = c->youngs * c->soft[2 * e + 1], rest = pull - bend, middle = 2 * (e0 - p0) / (2 + e0 + p0);
-    const double *restrict ts = c->table_stress, *restrict th = c->table_slope, inverse = 1 / c->table_step, step = c->table_step;
+    double *restrict side = c->side + FIBRES * s, *restrict limit = c->limit + FIBRES * s, *restrict slope = c->slope + FIBRES * s;
+    const double r = c->radius[e], area = c->area[e], p0 = before[0];
+    const double pull = c->youngs * c->soft[2 * e], bend = c->youngs * c->soft[2 * e + 1], middle = 2 * (e0 - p0) / (2 + e0 + p0);
     const double shear = c->twists ? c->shear * c->soft[2 * e] : 0, slide = r * (twist - before[3]);
-    double sum = 0, sum2 = 0, sum3 = 0, sum4 = 0, work = 0, shortest = 1;
-    if (c->rubber) {
-        const double c1 = c->c1, c2 = c->c2;
-#pragma omp simd reduction(+ : sum, sum2, sum3, work) reduction(min : shortest)
-        for (int i = 0; i < FIBRES; i++) {
-            const double now = 1 + e0 - r * (y[i] * k2 + z[i] * k3), old = 1 + p0 - r * (y[i] * p2 + z[i] * p3);
-            shortest = MIN(shortest, now);
-            const double inv = 1 / now, nominal = 2 * (c1 + 2 * c2 * (now * now + 2 * inv - 3)) * (now - inv * inv);
-            sum += da[i] * nominal, sum2 -= da[i] * y[i] * nominal, sum3 -= da[i] * z[i] * nominal;
-            work += 0.5 * da[i] * (nominal + stress[i]) * (now - old);
-            stress[i] = nominal;
+    const double a0 = 1 + e0, a2 = r * k2, a3 = r * k3, b0 = 1 + p0, b2 = r * before[1], b3 = r * before[2];
+    const vd none = {0};
+    vd sum = none, sum2 = none, sum3 = none, sum4 = none, work = none, shortest = none + 1;
+    for (int i = 0; i < FIBRES; i += W) {
+        const vd y = get(c->fibre_y + i), z = get(c->fibre_z + i), da = get(c->fibre_area + i), was = get(stress + i);
+        const vd now = a0 - y * a2 - z * a3, old = b0 - y * b2 - z * b3, thin = inverse(now);
+        vd nominal;
+        shortest = pick(now < shortest, now, shortest);
+        if (c->rubber) {
+            nominal = 2 * (c->c1 + 2 * c->c2 * (now * now + 2 * thin - 3)) * (now - thin * thin);
+            work += 0.5 * da * (nominal + was) * (now - old);
+            put(stress + i, nominal);
+        } else {
+            const vd far = get(c->fibre_far + i), moved = get(side + i), grow = 2 * (now - old) * inverse(now + old);
+            vd now_stress, now_side = moved + shear * far * slide, young = none + pull;
+            if (pull == bend) now_stress = was + pull * grow;
+            else { /* the first and the last element of a strut may be softer against one of both movements */
+                const vd change = bend * grow + (pull - bend) * middle, low = none + MIN(pull, bend), high = none + MAX(pull, bend);
+                young = change * grow * inverse(grow * grow + 1e-300);
+                young = pick(young > low, young, low), young = pick(young < high, young, high);
+                now_stress = was + change;
+            }
+            const vd most = get(limit + i), square = now_stress * now_stress + 3 * now_side * now_side;
+            const vl yields = square > most * most;
+            if (c->yields && any(yields)) {
+                const vd hard = get(slope + i), size = root(square), one = inverse(size + 1e-300);
+                const vd a = now_stress * one, b = now_side * one; /* direction of yielding */
+                const vd flow = pick(yields, (size - most) * inverse(young * a * a + 9 * shear * b * b + hard), none);
+                const vd p = get(plastic + i) + flow;
+                now_stress -= young * flow * a, now_side -= 3 * shear * flow * b;
+                put(plastic + i, p);
+                harden(c, yields, p, limit + i, slope + i);
+            }
+            nominal = now_stress * thin;
+            sum4 += da * far * now_side;
+            work += 0.5 * da * ((now_stress + was) * grow + (now_side + moved) * far * slide);
+            put(stress + i, now_stress), put(side + i, now_side);
         }
-    } else {
-#pragma omp simd reduction(+ : sum, sum2, sum3, sum4, work) reduction(min : shortest)
-        for (int i = 0; i < FIBRES; i++) {
-            const double now = 1 + e0 - r * (y[i] * k2 + z[i] * k3), old = 1 + p0 - r * (y[i] * p2 + z[i] * p3);
-            shortest = MIN(shortest, now);
-            const double far = sqrt(y[i] * y[i] + z[i] * z[i]);
-            const double grow = 2 * (now - old) / (now + old), change = bend * grow + rest * middle;
-            const double trial = stress[i] + change; /* true stress */
-            const double young = MIN(MAX(change * grow / (grow * grow + 1e-300), MIN(pull, bend)), MAX(pull, bend));
-            const double push = side[i] + shear * far * slide, size = sqrt(trial * trial + 3 * push * push);
-            const double at = plastic[i] * inverse;
-            const int32_t row = (int32_t)MIN(at, TABLE - 1);
-            const double limit = ts[row] + th[row] * (plastic[i] - row * step), over = size - limit;
-            const double a = trial / (size + 1e-300), b = push / (size + 1e-300); /* direction of yielding */
-            const double dp = c->yields && over > 0 ? over / (young * a * a + 9 * shear * b * b + th[row]) : 0;
-            const double true_stress = trial - young * dp * a, across = push - 3 * shear * dp * b;
-            const double nominal = true_stress / now;
-            plastic[i] += dp;
-            sum += da[i] * nominal, sum2 -= da[i] * y[i] * nominal, sum3 -= da[i] * z[i] * nominal;
-            sum4 += da[i] * far * across;
-            work += 0.5 * da[i] * ((true_stress + stress[i]) * grow + (across + side[i]) * far * slide);
-            stress[i] = true_stress, side[i] = across;
-        }
+        sum += da * nominal, sum2 -= da * y * nominal, sum3 -= da * z * nominal;
     }
-    const double area = c->area[e];
     before[0] = e0, before[1] = k2, before[2] = k3, before[3] = twist;
-    c->shortest = MIN(c->shortest, shortest);
-    if (!(shortest > 0)) c->broken = 1; /* a fibre was turned inside out */
-    *n = sum * area, *m2 = sum2 * area * r, *m3 = sum3 * area * r, *torque = sum4 * area * r;
-    return work * area;
+    const double thinnest = least(shortest);
+    c->shortest = MIN(c->shortest, thinnest);
+    if (!(thinnest > 0)) c->broken = 1; /* a fibre was turned inside out */
+    *n = total(sum) * area, *m2 = total(sum2) * area * r, *m3 = total(sum3) * area * r, *torque = total(sum4) * area * r;
+    return total(work) * area;
 }
 
+/* The same steps for W vectors at once */
+static inline void across(const vd *a, const vd *b, vd *c) {
+    c[0] = a[1] * b[2] - a[2] * b[1], c[1] = a[2] * b[0] - a[0] * b[2], c[2] = a[0] * b[1] - a[1] * b[0];
+}
+static inline void turned(const vd *q, const double *restrict fixed, vd *b) {
+    vd a[3], h[3], d[3];
+    FEW(i, 3) a[i] = get(fixed + W * i);
+    across(q + 1, a, h);
+    FEW(i, 3) h[i] += q[0] * a[i];
+    across(q + 1, h, d);
+    FEW(i, 3) b[i] = a[i] + 2 * d[i];
+}
+
+/* W elements at once. What never changes lies in blocks: block, entry, lane. */
 static void elements(Lattice *c) {
     static const double XI[2] = {0.21132486540518713, 0.7886751345948129};
-    double stored = 0, ox = 0, oy = 0, oz = 0;
-    FOR(e, c->elements) {
-        const int32_t a = c->a[e], b = c->b[e];
-        const double *s = c->shift + 3 * e, *t0 = c->triad + 9 * e, l0 = c->length[e];
-        const double whole[3] = {c->x[3 * b] - c->x[3 * a] + s[0] * c->new_x, c->x[3 * b + 1] - c->x[3 * a + 1] + s[1] * c->new_y,
-                                 c->x[3 * b + 2] - c->x[3 * a + 2] + s[2] * c->new_z}; /* from node to node */
-        double arm_a[3], arm_b[3], d[3];
-        turn(c->q + 4 * a, c->arm + 6 * e, arm_a), turn(c->q + 4 * b, c->arm + 6 * e + 3, arm_b);
-        FOR(i, 3) d[i] = whole[i] + arm_b[i] - arm_a[i];
-        double ta[3][3], tb[3][3], e1[3], e2[3], e3[3], mean[3];
-        FOR(i, 3) turn(c->q + 4 * a, t0 + 3 * i, ta[i]), turn(c->q + 4 * b, t0 + 3 * i, tb[i]);
-        const double l = sqrt(dot(d, d)), inv = 1 / l;
-        FOR(i, 3) e1[i] = d[i] * inv, mean[i] = ta[1][i] + tb[1][i];
-        const double along = dot(mean, e1);
-        FOR(i, 3) e2[i] = mean[i] - along * e1[i];
-        const double size = 1 / sqrt(dot(e2, e2));
-        FOR(i, 3) e2[i] *= size;
-        cross(e1, e2, e3);
+    const double box[3] = {c->new_x, c->new_y, c->new_z};
+    double stored = 0, out[3] = {0, 0, 0};
+    vl fine = ~(vl){0};
+    for (int64_t first = 0, block = 0; first < c->elements; first += W, block++) {
+        const int64_t last = c->elements - 1;
+        int32_t a[W], b[W];
+        LANES a[l] = c->a[MIN(first + l, last)], b[l] = c->b[MIN(first + l, last)]; /* the last block is filled up */
+        const double *fixed = c->fixed + 18 * W * block;
+        const vd l0 = get(c->blocks + W * block), short0 = inverse(l0);
+        vd xa[3], xb[3], qa[4], qb[4], whole[3], arm_a[3], arm_b[3], d[3], ta[3][3], tb[3][3], e1[3], e2[3], e3[3], mean[3];
+        gather(c->x, a, xa), gather(c->x, b, xb);
+        LANES FEW(i, 4) qa[i][l] = c->q[4 * a[l] + i], qb[i][l] = c->q[4 * b[l] + i];
+        turned(qa, fixed, arm_a), turned(qb, fixed + 3 * W, arm_b);
+        FEW(i, 3) turned(qa, fixed + W * (6 + 3 * i), ta[i]), turned(qb, fixed + W * (6 + 3 * i), tb[i]);
+        FEW(i, 3) whole[i] = xb[i] - xa[i] + get(fixed + W * (15 + i)) * box[i]; /* from node to node */
+        const vd half_way = 0.5 * root(inner(whole, whole));
+        LANES {
+            double *middle = c->middle + 4 * MIN(first + l, last);
+            FEW(i, 3) middle[i] = xa[i][l] + 0.5 * whole[i][l];
+            middle[3] = half_way[l];
+        }
+        FEW(i, 3) d[i] = whole[i] + arm_b[i] - arm_a[i];
+        const vd l = root(inner(d, d)), inv = inverse(l);
+        fine &= l > 0;
+        FEW(i, 3) e1[i] = d[i] * inv, mean[i] = ta[1][i] + tb[1][i];
+        const vd along = inner(mean, e1);
+        FEW(i, 3) e2[i] = mean[i] - along * e1[i];
+        const vd size = inverse(root(inner(e2, e2)));
+        FEW(i, 3) e2[i] *= size;
+        across(e1, e2, e3);
         /* slopes of the ends against the straight line */
-        const double pa2 = dot(ta[0], e2), pa3 = dot(ta[0], e3), pb2 = dot(tb[0], e2), pb3 = dot(tb[0], e3);
-        const double ca = dot(ta[0], e1), cb = dot(tb[0], e1);
-        const double e0 = l / l0 - 1 + (2 * (pa2 * pa2 + pa3 * pa3 + pb2 * pb2 + pb3 * pb3) - pa2 * pb2 - pa3 * pb3) / 30;
-        double u2[3], u3[3];
-        cross(ta[1], tb[1], u2), cross(ta[2], tb[2], u3);
-        const double psi = 0.5 * (dot(u2, e1) + dot(u3, e1)); /* twist */
-        double sa2 = 0, sa3 = 0, sb2 = 0, sb3 = 0, pull = 0, torque = 0;
-        FOR(g, 2) {
+        const vd pa2 = inner(ta[0], e2), pa3 = inner(ta[0], e3), pb2 = inner(tb[0], e2), pb3 = inner(tb[0], e3);
+        const vd ca = inner(ta[0], e1), cb = inner(tb[0], e1);
+        const vd e0 = l * short0 - 1 + (2 * (pa2 * pa2 + pa3 * pa3 + pb2 * pb2 + pb3 * pb3) - pa2 * pb2 - pa3 * pb3) * (1. / 30);
+        vd u2[3], u3[3], sa2 = {0}, sa3 = {0}, sb2 = {0}, sb3 = {0}, pull = {0}, torque = {0};
+        across(ta[1], tb[1], u2), across(ta[2], tb[2], u3);
+        const vd psi = 0.5 * (inner(u2, e1) + inner(u3, e1)), twist = psi * short0;
+        FEW(g, 2) {
             const double wa = 6 * XI[g] - 4, wb = 6 * XI[g] - 2;
-            double n, m2, m3, m1;
-            stored += 0.5 * l0 * section(c, 2 * e + g, e, e0, (wa * pa2 + wb * pb2) / l0, (wa * pa3 + wb * pb3) / l0, psi / l0, &n, &m2, &m3, &m1);
+            const vd k2 = (wa * pa2 + wb * pb2) * short0, k3 = (wa * pa3 + wb * pb3) * short0;
+            vd n = {0}, m1 = {0}, m2 = {0}, m3 = {0};
+            for (int k = 0; k < W && first + k <= last; k++) {
+                const int64_t e = first + k;
+                double sums[4];
+                stored += 0.5 * l0[k] * section(c, 2 * e + g, e, e0[k], k2[k], k3[k], twist[k], sums, sums + 1, sums + 2, sums + 3);
+                n[k] = sums[0], m2[k] = sums[1], m3[k] = sums[2], m1[k] = sums[3];
+            }
             pull += 0.5 * n, torque += 0.5 * m1;
             sa2 += 0.5 * wa * m2, sa3 += 0.5 * wa * m3, sb2 += 0.5 * wb * m2, sb3 += 0.5 * wb * m3;
         }
-        sa2 += pull * l0 * (4 * pa2 - pb2) / 30, sa3 += pull * l0 * (4 * pa3 - pb3) / 30;
-        sb2 += pull * l0 * (4 * pb2 - pa2) / 30, sb3 += pull * l0 * (4 * pb3 - pa3) / 30;
-        if (!c->twists) { /* rubber, walls and the older rule: the twist stays elastic */
-            torque = c->shear * c->soft[2 * e] * c->polar[e] / l0 * psi;
-            stored += 0.5 * torque * psi - c->twisted[e];
-            c->twisted[e] = 0.5 * torque * psi;
-        }
+        const vd part = pull * l0 * (1. / 30);
+        sa2 += part * (4 * pa2 - pb2), sa3 += part * (4 * pa3 - pb3), sb2 += part * (4 * pb2 - pa2), sb3 += part * (4 * pb3 - pa3);
+        if (!c->twists) /* rubber, walls and the older rule: the twist stays elastic */
+            for (int k = 0; k < W && first + k <= last; k++) {
+                const int64_t e = first + k;
+                torque[k] = c->shear * c->soft[2 * e] * c->polar[e] / l0[k] * psi[k];
+                stored += 0.5 * torque[k] * psi[k] - c->twisted[e];
+                c->twisted[e] = 0.5 * torque[k] * psi[k];
+            }
         /* forces and torques: the slope of the energy */
-        const double spin = size * (sa2 * pa3 - sa3 * pa2 + sb2 * pb3 - sb3 * pb2); /* the frame turns around the line */
-        const double q2 = (sa2 * ca + sb2 * cb) * inv, q3 = (sa3 * ca + sb3 * cb + spin * along) * inv;
-        double fb[3], xa2[3], xa3[3], xb2[3], xb3[3], ya[3], yb[3], ua[3], ub[3], h[3], k[3];
-        const double across = dot(u2, e1) + dot(u3, e1);
-        FOR(i, 3) fb[i] = -pull * e1[i] + q2 * e2[i] + q3 * e3[i] - 0.5 * torque * (u2[i] + u3[i] - across * e1[i]) * inv;
-        cross(ta[0], e2, xa2), cross(ta[0], e3, xa3), cross(tb[0], e2, xb2), cross(tb[0], e3, xb3);
-        cross(ta[1], e3, ya), cross(tb[1], e3, yb);
-        FOR(i, 3) ua[i] = -sa2 * xa2[i] - sa3 * xa3[i] - spin * ya[i], ub[i] = -sb2 * xb2[i] - sb3 * xb3[i] - spin * yb[i];
+        const vd spin = size * (sa2 * pa3 - sa3 * pa2 + sb2 * pb3 - sb3 * pb2); /* the frame turns around the line */
+        const vd q2 = (sa2 * ca + sb2 * cb) * inv, q3 = (sa3 * ca + sb3 * cb + spin * along) * inv, half = 0.5 * torque;
+        const vd both = inner(u2, e1) + inner(u3, e1), wring = half * inv;
+        vd fb[3], xa2[3], xa3[3], xb2[3], xb3[3], ya[3], yb[3], ua[3], ub[3], h[3], k[3];
+        FEW(i, 3) fb[i] = -pull * e1[i] + q2 * e2[i] + q3 * e3[i] - wring * (u2[i] + u3[i] - both * e1[i]);
+        across(ta[0], e2, xa2), across(ta[0], e3, xa3), across(tb[0], e2, xb2), across(tb[0], e3, xb3);
+        across(ta[1], e3, ya), across(tb[1], e3, yb);
+        FEW(i, 3) ua[i] = -sa2 * xa2[i] - sa3 * xa3[i] - spin * ya[i], ub[i] = -sb2 * xb2[i] - sb3 * xb3[i] - spin * yb[i];
         for (int j = 1; j < 3; j++) {
-            cross(tb[j], e1, h), cross(ta[j], h, k);
-            FOR(i, 3) ua[i] -= 0.5 * torque * k[i];
-            cross(ta[j], e1, h), cross(tb[j], h, k);
-            FOR(i, 3) ub[i] += 0.5 * torque * k[i];
+            across(tb[j], e1, h), across(ta[j], h, k);
+            FEW(i, 3) ua[i] -= half * k[i];
+            across(ta[j], e1, h), across(tb[j], h, k);
+            FEW(i, 3) ub[i] += half * k[i];
         }
-        cross(arm_a, fb, h), cross(arm_b, fb, k);
-        FOR(i, 3) ua[i] -= h[i], ub[i] += k[i];
-        FOR(i, 3) c->f[3 * b + i] += fb[i], c->f[3 * a + i] -= fb[i], c->t[3 * a + i] += ua[i], c->t[3 * b + i] += ub[i];
-        /* force with which the solid pushes the faces of the cell outwards, times its size */
-        ox += fb[0] * whole[0], oy += fb[1] * whole[1], oz += fb[2] * whole[2];
-        if (!(l > 0)) c->broken = 1;
+        across(arm_a, fb, h), across(arm_b, fb, k);
+        FEW(i, 3) ua[i] -= h[i], ub[i] += k[i];
+        for (int k = 0; k < W && first + k <= last; k++) FEW(i, 3) {
+            c->f[3 * b[k] + i] += fb[i][k], c->f[3 * a[k] + i] -= fb[i][k];
+            c->t[3 * a[k] + i] += ua[i][k], c->t[3 * b[k] + i] += ub[i][k];
+            /* force with which the solid pushes the faces of the cell outwards, times its size */
+            out[i] += fb[i][k] * whole[i][k];
+        }
     }
+    if (any(~fine)) c->broken = 1;
     c->stored += stored;
-    c->out_x += ox / c->new_x, c->out_y += oy / c->new_y, c->out_z += oz / c->new_z;
+    c->out_x += out[0] / c->new_x, c->out_y += out[1] / c->new_y, c->out_z += out[2] / c->new_z;
 }
 
 /* Closest points of two straight pieces p + s d and r + u g, with s and u between 0 and 1 */
@@ -200,27 +248,29 @@ static void closest(const double *d, const double *g, const double *w, double *s
 }
 
 static void contact(Lattice *c) {
+    const double box[3] = {c->new_x, c->new_y, c->new_z}, grow[3] = {c->new_x - c->old_x, c->new_y - c->old_y, c->new_z - c->old_z};
     double ox = 0, oy = 0, oz = 0, energy = 0, rubbed = 0;
     FOR(n, c->pairs) {
-        const int32_t e = c->first[n], h = c->second[n], ea = c->a[e], eb = c->b[e], ha = c->a[h], hb = c->b[h];
-        const double *es = c->shift + 3 * e, *hs = c->shift + 3 * h, *m = c->pair_shift + 3 * n;
-        const double box[3] = {c->new_x, c->new_y, c->new_z}, grow[3] = {c->new_x - c->old_x, c->new_y - c->old_y, c->new_z - c->old_z};
+        const int32_t e = c->first[n], h = c->second[n];
+        const double *m = c->pair_shift + 3 * n, *p = c->middle + 4 * e, *q = c->middle + 4 * h, reach = c->pair_distance[n];
+        /* a quick look first: are the middles near enough? */
+        const double way[3] = {p[0] - q[0] - m[0] * box[0], p[1] - q[1] - m[1] * box[1], p[2] - q[2] - m[2] * box[2]};
+        const double most = reach + p[3] + q[3];
+        double *grip = c->grip + 3 * n;
+        if (dot(way, way) > most * most) { grip[0] = grip[1] = grip[2] = 0; continue; }
+        const int32_t ea = c->a[e], eb = c->b[e], ha = c->a[h], hb = c->b[h];
+        const double *es = c->shift + 3 * e, *hs = c->shift + 3 * h;
         double d[3], g[3], w[3];
         FOR(i, 3) {
             d[i] = c->x[3 * eb + i] - c->x[3 * ea + i] + es[i] * box[i];
             g[i] = c->x[3 * hb + i] - c->x[3 * ha + i] + hs[i] * box[i];
             w[i] = c->x[3 * ea + i] - c->x[3 * ha + i] - m[i] * box[i];
         }
-        const double reach = c->pair_distance[n];
-        double far = 0; /* a quick look first: are the middles near enough? */
-        FOR(i, 3) far += (w[i] + 0.5 * (d[i] - g[i])) * (w[i] + 0.5 * (d[i] - g[i]));
-        const double most = reach + 0.5 * (sqrt(dot(d, d)) + sqrt(dot(g, g)));
-        if (far > most * most) { FOR(i, 3) c->grip[3 * n + i] = 0; continue; }
         double s, u, r[3];
         closest(d, g, w, &s, &u);
         FOR(i, 3) r[i] = w[i] + s * d[i] - u * g[i];
         const double distance = sqrt(dot(r, r)), layer = 0.1 * reach, gap = distance - (reach - layer);
-        if (gap >= layer || distance < 1e-12) { FOR(i, 3) c->grip[3 * n + i] = 0; continue; }
+        if (gap >= layer || distance < 1e-12) { grip[0] = grip[1] = grip[2] = 0; continue; }
         /* the push grows ever faster when the gap closes, as in the engine for plane cells */
         const double wide = MAX(gap, FLOOR * layer), stiff = c->k * layer * layer / (wide * wide);
         double push = c->k * (layer - wide) * layer / wide, held = c->k * layer * (layer * log(layer / wide) - (layer - wide));
@@ -230,7 +280,7 @@ static void contact(Lattice *c) {
             push += stiff * more;
         }
         /* friction: a soft spring along the surface that begins to slide when it exceeds its share of the push */
-        double *grip = c->grip + 3 * n, slide[3], normal[3], part = 0;
+        double slide[3], normal[3], part = 0;
         FOR(i, 3) {
             normal[i] = r[i] / distance;
             slide[i] = grip[i] + (c->x[3 * ea + i] - c->xo[3 * ea + i]) * (1 - s) + (c->x[3 * eb + i] - c->xo[3 * eb + i] + es[i] * grow[i]) * s -

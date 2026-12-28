@@ -266,6 +266,8 @@ Three bricks are too few for lattices whose struts bend. With four or five, the 
 
 So the whole curve suffers less than the stiffness, also for the diamond lattice: once the plastic yields, the first elastic stiffness hardly matters. Six bricks are not the end either. With eight, the curve of the denser diamond lattice moves by another 1.9%. All curves are in [thick_part_mesh.jsonl](../verification/thick_part_mesh.jsonl).
 
+**What does the card say about this?** For the study [random_struts](../studies/random_struts), we crushed four random lattices with four to ten bricks across each strut. Small bricks make a solid a little too strong, and this error falls with the square of their size: half the size, a quarter of the error. So two meshes are enough to tell where ever smaller bricks would end. With four and five bricks, the error that is left is 1.8 times the distance between both curves. The card states this number, and not only the distance itself. In the four lattices, this rule gives 3.6% to 7.1%, and the true value is 4.1% to 5.3%.
+
 **What this engine does not know:** the solid does not break, and heat and time play no role.
 
 The engine passes exact tests for stretching, yielding, rubber, turning, buckling and touching (`tests/test_solid_engine.py`).

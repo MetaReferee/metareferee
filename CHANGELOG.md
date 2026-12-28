@@ -4,6 +4,8 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- **The card of a test with small bricks now states the error that is left in its finer mesh** (recipe `crush-solids-3d` 0.6). Until now, it only gave the distance between two meshes, which is smaller than the true error. No curve changes. See [ERRORS.md](project/ERRORS.md).
+- **The engine for struts in space is two to three times as fast.** It also calculates up to eight elements or fibres at once now. The curves are the same as before, to one part in a hundred million.
 - **The engine for thin walls is three to four times as fast.** It calculates up to eight triangles at once, and the search for walls that could touch is written in C. The curves are the same as before, to one part in a hundred million.
 - Large tests with bricks need much less memory. The old search for surfaces that could touch filled the memory when a few triangles were stretched very far. See [ERRORS.md](project/ERRORS.md).
 - In a very fine mesh of a plane cell, the small starting flaw can no longer turn an element inside out. No official result changes. See [ERRORS.md](project/ERRORS.md).

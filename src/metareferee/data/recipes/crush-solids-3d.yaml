@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: crush-solids-3d
 track: C
-version: "0.5"
+version: "0.6"
 status: experimental
 test: crushing
 summary: A lattice in space with thick struts or walls, or any solid given by voxels, is squeezed slowly by up to 50%, with permanent bending or rubber, self-contact and friction.
@@ -16,6 +16,7 @@ settings:
   copies: true                  # the block also touches its own copies
   flaw: {share_of_wall: 0.05, seed: 20260101, buckling_share_of_wall: 0.05}  # the solid is a little wavy from the start, and a lattice of struts gets the shape in which it bends shortly before it buckles; both as shares of its thinnest part
   bricks_across_wall: [4, 5]    # check mesh and standard mesh: bricks across the thinnest strut or wall
+  error_power: 2                # the error of small bricks falls with this power of their size (studies/random_struts), so both meshes together tell how much error is left in the finer one
   bricks_along_cell: [12, 72]   # at least and at most in the standard mesh, whatever the thickness; in the check mesh in proportion
   speed: 2.0e-3                 # highest loading speed divided by the speed of sound in a thin bar
   swings_before_buckling: 10    # a lattice of slender struts is squeezed so slowly that it could swing this many times before it buckles
