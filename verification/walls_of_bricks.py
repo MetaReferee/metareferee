@@ -13,10 +13,10 @@ The triangles are tried in two sizes, and with several rules for contact near sh
 touch if they were closer than 1.6, 2.5 or 4 thicknesses at the start (option --folds). With --thins, the wall also
 changes its thickness: it becomes thinner where it is stretched and thicker where it is pressed together.
 
-How the rule for sharp folds is chosen (written on 28 December 2026, when the bricks of one of the five lattices were known,
-and one lattice had been tried with several rules): the five lattices in SEARCH decide. The rule with the smallest middle
-distance from the finest bricks wins, up to 49% strain and with triangles of the official size. The seven lattices in CHECK
-are calculated afterwards. They show how good the chosen rule is, and they change nothing.
+How the rule for sharp folds is chosen (written on 28 December 2026, when only one lattice, diamond-20, had been tried
+with several rules): the five lattices in SEARCH decide. The rule with the smallest middle distance from the finest
+bricks wins, up to 49% strain and with triangles of the official size. The seven lattices in CHECK are calculated
+afterwards. They show how good the chosen rule is, and they change nothing.
 """
 
 from __future__ import annotations
