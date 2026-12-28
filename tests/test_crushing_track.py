@@ -222,11 +222,19 @@ def test_the_card_of_a_brick_test_states_the_error_that_is_left(monkeypatch):
         health |= {"energy_account_error": 0.0, "overlap_share": 0.0}
         stress = true * (1 + 1.25 / bricks**2) * np.minimum(strain / 0.02, 1)
         return RawResult(
-            "test", "test", "solid-crush", "0", "completed", history={"strain": strain, "stress_MPa": stress}, health=health
+            "test",
+            "test",
+            "solid-crush",
+            "0",
+            "completed",
+            history={"strain": strain, "stress_MPa": stress},
+            health=health,
         )
 
     monkeypatch.setattr("metareferee.engines.native.bodies.SolidCrushing.run", run)
-    card, raw = run_track("C", textbook("body-centred", density=0.2, cell_mm=1.0), recipe=Recipe.load("crush-solids-3d"))
+    card, raw = run_track(
+        "C", textbook("body-centred", density=0.2, cell_mm=1.0), recipe=Recipe.load("crush-solids-3d")
+    )
     assert len(raw) == 2 and card.verdict != "failed"
     assert card.uncertainty["mesh_difference"] == pytest.approx(1.25 * (1 / 16 - 1 / 25) / 1.05, rel=0.02)
     assert card.uncertainty["expected_error"] == card.uncertainty["numerical"] == pytest.approx(0.05 / 1.05, rel=0.02)
