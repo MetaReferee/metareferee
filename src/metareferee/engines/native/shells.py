@@ -60,6 +60,8 @@ class ShellSettings:
     side: str = "free"
     side_mass: float = 0.01
     contact: bool = True
+    apart: float = 1.0  # two walls touch when their middle surfaces are this share of the thickness apart
+    fold: float = 1.6  # two places of one wall that were closer than so many thicknesses never touch in a sharp fold
     margin: float = 0.5  # a node may move by a quarter of this share of the thickness before the next search
     plates: str = (
         "glued"  # if the block ends at two plates: is the wall "glued" or "hinged" to them, or only "touching"?
@@ -281,7 +283,9 @@ class ShellCrush(StrutCrush):
         # The wall may come as close to a plate as half of its thickness. An edge stands on the plate from the start.
         below = np.column_stack([self.x0[:, 2], self.size0[2] - self.x0[:, 2]])
         touch = np.where(
-            np.column_stack([ends == -1, ends == 1]), -2.0 if holds else 0.0, np.minimum(0.5 * thick, 0.9 * below)
+            np.column_stack([ends == -1, ends == 1]),
+            -2.0 if holds else 0.0,
+            np.minimum(0.5 * s.apart * thick, 0.9 * below),
         )
         self._own("touch", touch)
         c.plates, c.plate_friction = int(self.ends[2] and s.contact), s.plate_friction
@@ -294,7 +298,7 @@ class ShellCrush(StrutCrush):
         self._own("near_shift", np.zeros(3))
         self._own("grip", np.zeros((n, 2, 6)))
         self._own("plate_grip", np.zeros((n, 2, 2)))
-        c.reach, c.k = thick, 0.5 * young * float(np.median(parts["area"])) / thick
+        c.reach, c.k = s.apart * thick, 0.5 * young * float(np.median(parts["area"])) / thick
         c.plate_k = 10 * c.k  # the edges carry the whole load, so they must not sink into the plates
         self.c, self.looks = c, 0
         self.swing = np.random.default_rng(1).normal(size=3 * n)
@@ -347,7 +351,7 @@ class ShellCrush(StrutCrush):
         ok = to_triangles(x[node], corners[triangle] + shift[:, None] * size) < self.near
         node, triangle, shift = node[ok], triangle[ok], shift[ok]
         start = (self.x0[m.triangles] + m.shift * self.size0)[triangle] + shift[:, None] * self.size0
-        ok = to_triangles(self.x0[node], start) > 1.6 * self.thickness
+        ok = to_triangles(self.x0[node], start) > self.s.fold * self.thickness
         node, triangle, shift = node[ok], triangle[ok], shift[ok]
         order = np.argsort(node, kind="stable")
         c.pairs = len(node)

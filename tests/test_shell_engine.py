@@ -228,16 +228,27 @@ def test_stiffness_of_the_gyroid():
     assert (h["strain"] @ h["stress_MPa"]) / (h["strain"] @ h["strain"]) / E == pytest.approx(0.0311, rel=0.025)
 
 
-def test_two_floors_stop_each_other():
-    """Two flat walls lie across the load. They feel nothing until the gap between them is closed."""
+@pytest.mark.parametrize("apart", [1.0, 0.6])
+def test_two_floors_stop_each_other(apart):
+    """Two flat walls lie across the load. They feel nothing until the gap between them is closed. A replica of another
+    program can ask for a smaller distance than one thickness."""
     thick, mesh = 0.1, surface_mesh("cos(z)", np.ones(3), 0.125)
-    r = crush_shells(mesh, thick, ELASTIC, strain=0.803, speed=4e-3, wave=0.0, side="fixed")
+    close = 1 - 2 * apart * thick  # two gaps for a height of 1
+    r = crush_shells(mesh, thick, ELASTIC, strain=close + 0.003, speed=4e-3, wave=0.0, side="fixed", apart=apart)
     strain, stress = r.history["strain"], r.history["stress_MPa"]
-    assert np.abs(stress[strain < 0.79]).max() < 1e-3 * E  # two gaps of 0.4 for a height of 1
+    assert np.abs(stress[strain < close - 0.01]).max() < 1e-3 * E
     assert stress[-1] > 5e-3 * E and r.history["gap"][-1] < 0.9
     middle = r.shape["nodes_mm"][:, 2]
     upper = middle > middle.mean()
-    assert middle[upper].mean() - middle[~upper].mean() == pytest.approx(thick, rel=0.06)
+    assert middle[upper].mean() - middle[~upper].mean() == pytest.approx(apart * thick, rel=0.06)
+
+
+@pytest.mark.parametrize("fold, held", [(1.6, True), (4.5, True), (5.5, False)])
+def test_places_that_were_close_from_the_start_never_touch(fold, held):
+    """The two floors begin five thicknesses apart. If this counts as "the same fold", they pass through each other."""
+    thick, mesh = 0.1, surface_mesh("cos(z)", np.ones(3), 0.125)
+    r = crush_shells(mesh, thick, ELASTIC, strain=0.803, speed=4e-3, wave=0.0, side="fixed", fold=fold)
+    assert (np.abs(r.history["stress_MPa"][-1]) > 5e-3 * E) == held
 
 
 def test_friction_holds_until_its_share_of_the_push():
