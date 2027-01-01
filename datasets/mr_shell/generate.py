@@ -1,7 +1,7 @@
 """Make the data set MR-Shell: random smooth walls in space, and how they behave when they are crushed.
 
     python datasets/mr_shell/generate.py show --each 3                           some random walls, without any test
-    python datasets/mr_shell/generate.py run --part 3/160 --each 700             a part of the runs
+    python datasets/mr_shell/generate.py run --part 3/160 --each 400             a part of the runs
     python datasets/mr_shell/generate.py run --part 3/160 --each 30 --kind fine  some walls again with the finer mesh
     python datasets/mr_shell/generate.py run --part 3/160 --each 30 --kind cell  some walls again as a single cell
     python datasets/mr_shell/generate.py collect lines.txt datasets/mr_shell     put the printed lines together
@@ -254,7 +254,7 @@ def divide(walls: list[tuple[str, int]], out: pathlib.Path) -> dict[str, dict[st
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(required=True)
-    for name, act, each in (("run", run, 700), ("show", show, 3)):
+    for name, act, each in (("run", run, 400), ("show", show, 3)):
         c = sub.add_parser(name)
         c.add_argument("--part", default="1/1")
         c.add_argument("--each", type=int, default=each, help="walls of each family")

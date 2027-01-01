@@ -2,7 +2,7 @@
 
 **In preparation since 1 January 2027.** The calculations are running on GitHub's computers, and this folder does not hold any data yet.
 
-The data set will hold 2,100 thin smooth walls that wind through space, such as the gyroid. Each wall is the place where a random sum of waves is zero. For each one, the data set will give its equation, its thickness, its stiffness, and the stress while a block of 2 × 2 × 2 cells is pressed together by 50%. There are three families:
+The data set will hold about 1,200 thin smooth walls that wind through space, such as the gyroid. Each wall is the place where a random sum of waves is zero. For each one, the data set will give its equation, its thickness, its stiffness, and the stress while a block of 2 × 2 × 2 cells is pressed together by 50%. There are three families:
 
 | Family | What it looks like |
 | --- | --- |

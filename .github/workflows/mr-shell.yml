@@ -8,7 +8,7 @@ on:
     inputs:
       each:
         description: "Walls of each family"
-        default: "700"
+        default: "400"
       material:
         description: "Material"
         default: "house-plastic-1"
