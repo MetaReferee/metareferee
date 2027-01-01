@@ -61,7 +61,7 @@ This project is young. The table is kept honest: nothing is listed as working un
 
 [project/STATE.md](project/STATE.md) lists what comes next, and [project/GATES.md](project/GATES.md) shows which requirements are met, with the evidence for each.
 
-## Compared with a real test
+## Compared with real tests
 
 In 2008, K. Bertoldi and four colleagues published a [test of rubber sheets with holes](https://doi.org/10.1016/j.jmps.2008.03.006). When such a sheet is pressed together, all its holes suddenly change their pattern at a certain point. We rebuilt all five samples on the computer, with up to 204 holes, and used the rubber law from the paper. In the six published tests, the virtual test finds this point at 3.2%, 7.8%, 3.2%, 1.7%, 11.5% and 16.1% strain. The testing machine found it at 4%, 7%, 3%, 1.5%, 11% and 15%.
 
