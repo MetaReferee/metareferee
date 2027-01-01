@@ -291,12 +291,11 @@ The plates change the result a lot, and the change is different for every lattic
 
 | Lattice | Highest stress up to 15% strain, endless | Sample | Energy up to 50% strain, endless | Sample |
 | --- | --- | --- | --- | --- |
-| Body-centred struts | 0.31 MPa | 0.58 MPa (+86%) | 0.158 MJ/m³ | 0.372 MJ/m³ (+136%) |
-| Octet struts | 1.17 MPa | 1.53 MPa (+31%) | 0.306 MJ/m³ | 0.449 MJ/m³ (+47%) |
-| Kelvin struts | 0.95 MPa | 1.00 MPa (+5%) | 0.492 MJ/m³ | 0.557 MJ/m³ (+13%) |
-| Gyroid walls | 2.55 MPa | 1.83 MPa (−28%) | 0.776 MJ/m³ | 0.644 MJ/m³ (−17%) |
+| Body-centred struts | 0.33 MPa | 0.58 MPa (+75%) | 0.170 MJ/m³ | 0.340 MJ/m³ (+100%) |
+| Octet struts | 1.20 MPa | 1.54 MPa (+28%) | 0.299 MJ/m³ | 0.445 MJ/m³ (+49%) |
+| Gyroid walls | 2.61 MPa | 1.91 MPa (−27%) | 0.845 MJ/m³ | 0.689 MJ/m³ (−18%) |
 
-*The row of the gyroid walls was calculated with the mesh of an older recipe (`crush-shells-3d` 0.3), whose triangles were twice as large. For a single cell of this lattice, the present mesh gives 9% more energy. So the comparison between both tests stays useful, but its last digits do not.*
+*Calculated on 1 January 2027 by the rules of the recipes `crush-struts-3d` 0.5 and `crush-shells-3d` 0.5, with [endless_or_sample.py](../verification/endless_or_sample.py). The walls have the coarser one of their two official meshes. Kelvin lattices are missing, because at 10% solid their struts are too short to be described as beams.*
 
 So a measured curve of a small printed block and a calculated curve of an endless lattice must not be compared as if they were the same test. Set the plates and the sides as in the laboratory first.
 
