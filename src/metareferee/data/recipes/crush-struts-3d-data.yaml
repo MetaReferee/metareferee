@@ -1,13 +1,13 @@
 schema: metareferee/recipe/1
 name: crush-struts-3d-data
 track: C
-version: "0.1"
+version: "0.2"
 status: experimental
 test: crushing
 summary: The crushing test of crush-struts-3d with one mesh instead of two, for data sets with thousands of lattices.
 materials: [house-plastic-1, house-rubber-1, house-steel-1]
 sampling_points: 101
-settings:                       # the same as in crush-struts-3d 0.3 where no remark follows
+settings:                       # the same as in crush-struts-3d 0.5 where no remark follows
   engine: strut-crush
   cells: [2, 2, 2]
   strain: 0.5
@@ -15,8 +15,11 @@ settings:                       # the same as in crush-struts-3d 0.3 where no re
   friction: 0.4
   copies: true
   flaw: {share_of_wall: 0.01, seed: 20260101, buckling_share_of_wall: 0.05}
-  elements_along_strut: [6, 6]  # one mesh, which is the check mesh of crush-struts-3d
-  rigid_joints: 0.55
+  elements_along_strut: [9, 9]  # one mesh, which is the check mesh of crush-struts-3d. The standard mesh with 12 beams needs 2.4 times as long
+  root: 0.7
+  firm: 0.8
+  corner: 0.5
+  twist: true
   speed: 1.0e-3
   swings_before_buckling: 10
   longest_slow_start: 10

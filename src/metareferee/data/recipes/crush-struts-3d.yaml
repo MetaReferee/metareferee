@@ -1,7 +1,7 @@
 schema: metareferee/recipe/1
 name: crush-struts-3d
 track: C
-version: "0.4"
+version: "0.5"
 status: experimental
 test: crushing
 summary: A lattice of slender struts in space is squeezed slowly by up to 50%, with permanent bending or rubber, self-contact and friction.
@@ -15,9 +15,12 @@ settings:
   friction: 0.4
   copies: true                  # the block also touches its own copies
   flaw: {share_of_wall: 0.01, seed: 20260101, buckling_share_of_wall: 0.05}  # every strut is bent a little, and the block gets the shape in which it bends shortly before it buckles; both in shares of the diameter
-  elements_along_strut: [6, 9]  # check mesh and standard mesh, for the shortest struts; longer ones get up to four times as many
-  expected_error: 0.25          # a chain of beams is not a round strut: the largest distance from a calculation with small bricks, for nine lattices whose struts are at least four diameters long (studies/strut_joints)
-  rigid_joints: 0.55            # near a joint, struts lie inside of each other; this share of that length counts as rigid
+  elements_along_strut: [9, 12] # check mesh and standard mesh, for the shortest struts; longer ones get up to four times as many
+  expected_error: 0.22          # a chain of beams is not a round strut: for nine of ten random lattices, the curve was less than this far away from a much finer calculation with small bricks (studies/random_struts)
+  root: 0.7                     # near a joint, struts lie inside of each other. A strut gives way as if it began so many of its radii inside of the surface of the joint,
+  firm: 0.8                     # but at most this many radii next to the middle of a joint count as rigid. It yields where it leaves the joint
+  corner: 0.5                   # two struts of the same joint touch when this share of their first distance is left
+  twist: true                   # every fibre of a strut yields under stretch and twist together
   speed: 1.0e-3                 # highest loading speed divided by the speed of sound in a thin bar
   swings_before_buckling: 10    # slender struts are squeezed so slowly that they could swing this many times before they buckle
   longest_slow_start: 10        # normal tests

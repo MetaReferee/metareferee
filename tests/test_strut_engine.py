@@ -404,7 +404,7 @@ def test_from_a_lattice_to_its_card():
     assert card.results["relative_density"] == pytest.approx(0.05)
     assert card.uncertainty["mesh_difference"] < 0.05 and card.results["buckling_MPa"] > 0
     assert any("No second engine" in n for n in card.notes)
-    assert card.uncertainty["numerical"] == 0.25 and any("up to 25% away" in n for n in card.notes)
+    assert card.uncertainty["numerical"] == 0.22 and any("less than 22% away" in n for n in card.notes)
     thick, _ = run_track("C", textbook("kelvin", density=0.1, cell_mm=5.0), recipe=recipe, quick=True)
     assert thick.verdict == "unresolved" and any("diameters" in t for t in thick.reasons)
 
@@ -497,7 +497,7 @@ def test_a_run_can_be_stopped_early():
 def test_only_very_light_lattices_lose_much_work_to_the_speed():
     """The recipe repeats a test more slowly if this loss exceeds 2%."""
     recipe, steel = Recipe.load("crush-struts-3d"), Material.load("house-steel-1")
-    for name, density, low, high in (("octet", 0.03, 0.03, 0.05), ("body-centred", 0.1, 0.004, 0.007)):
+    for name, density, low, high in (("octet", 0.03, 0.022, 0.05), ("body-centred", 0.1, 0.004, 0.007)):
         r = StrutCrushing().run(textbook(name, density=density, cell_mm=10.0), recipe, steel, cells=[1, 1, 1])
         assert low < lost_by_speed(r, recipe) < high
         assert (slow_enough(r, recipe, recipe.settings["speed"]) is None) == (name == "body-centred")

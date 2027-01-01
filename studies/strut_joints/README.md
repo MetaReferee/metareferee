@@ -86,7 +86,7 @@ The bricks themselves are not exact. With 6 bricks instead of 9, the curve chang
 ## What follows for the recipe
 
 - **A lattice whose struts are shorter than four diameters gets no score** in the quick test, because a strut like this is no beam any more. The test with bricks can crush it.
-- **The recipe 0.4 says that its result is uncertain by 25%.** This is still right, because its rules have not changed. A new version will use the better rules and a smaller number, if the [test with random lattices](../random_struts) allows it.
+- **The recipe 0.5 uses the better rules** since 1 January 2027, after a [test with random lattices](../random_struts). Its cards state an uncertainty of 22%. The recipe 0.4 had promised 25% for the old rules, and this was too good: for random lattices, nine of ten of its curves only stayed within 38%.
 - The card says that no second engine has confirmed the result.
 
 ## Limits

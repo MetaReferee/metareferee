@@ -193,6 +193,7 @@ DOUBTS = {
     "mesh_difference": "Change between the last two grids",
     "expected_error": "Expected error of the finest grid",
     "expected_error_of_beams": "Expected error of the beam method",
+    "expected_error_of_walls": "Expected error of the thin-wall method",
     "numerical": "Numerical uncertainty of the main result",
     "engine_difference": "Difference between the curves of the two engines",
     "plateau_difference": "Difference between their plateau stresses",

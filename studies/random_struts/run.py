@@ -256,6 +256,72 @@ def choose(a: argparse.Namespace) -> None:
         print(f"{np.nanmedian(e):.2f}, {np.nanmin(e):.2f} to {np.nanmax(e):.2f} | {np.nanmedian(s):.0f} s")
 
 
+RULES = {
+    "old": {"root": 0.0, "twist": False, "corner": 0.0, "beams": (6, 9)},
+    "new": {"root": 0.7, "twist": True, "corner": 0.5, "beams": (9, 12)},
+}
+"""The rules of recipe 0.4 and the chosen ones. Of both numbers of beams, the second one is the standard."""
+
+
+def final(a: argparse.Namespace) -> None:
+    """All numbers of the plan for the old and for the chosen rules, in both sets, against the estimate."""
+    rows, out = lines(a.lines), pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    quick = {}
+    for r in lines(a.beams_a) + lines(a.beams_b):
+        quick[r["set"], r["family"], r["number"], bool(r["root"]), r["twist"], r["fold"], r["corner"], r["along"]] = r
+    for r in rows:  # the old rules in set A were calculated together with the bricks
+        if r["method"].endswith("beams"):
+            key = (r["set"], r["family"], r["number"], False, False, 99.0, 0.0, int(r["method"].split()[0]))
+            quick.setdefault(key, r)
+    touch = {(r["set"], r["family"], r["number"]): r["touch"] for r in rows if r["method"] == f"{ACROSS} bricks"}
+    table, at = [], STRAIN <= 0.4 + 1e-9
+    for against in ("estimate", "bricks"):
+        truth = fine_curves([r for r in rows if r["outcome"] != "failed"], "AB", against)
+        for which, family, number, share in chosen():
+            y = truth.get((which, family, number))
+            if y is None:
+                print("missing:", which, family, number) if against == "estimate" else None
+                continue
+            row = {"against": against, "set": which, "family": family, "number": number, "true_solid_share": share}
+            row |= {"first_contact": touch[which, family, number], "strain_reached": round(STRAIN[len(y) - 1], 3)}
+            row["energy"] = round(np.trapezoid(y[at[: len(y)]], STRAIN[: len(y)][at[: len(y)]]), 5)
+            for name, s in RULES.items():
+                key = (which, family, number, bool(s["root"]), s["twist"], 99.0, s["corner"])
+                few, many = (np.array(quick[(*key, k)]["stress_MPa"]) for k in s["beams"])
+                n = min(len(y), len(few), len(many))
+                before = STRAIN[:n] < touch[which, family, number]
+                row[f"{name}_distance"] = round(curve_error(many[:n], y[:n]), 4)
+                for part, some in (("before", before), ("behind", ~before)):
+                    enough = some.sum() > 3
+                    row[f"{name}_{part}_contact"] = round(curve_error(many[:n][some], y[:n][some]), 4) if enough else ""
+                row[f"{name}_energy_ratio"] = round(np.trapezoid(many[:n][at[:n]]) / np.trapezoid(y[:n][at[:n]]), 4)
+                row[f"{name}_energy"] = round(float(np.trapezoid(many[:n][at[:n]], STRAIN[:n][at[:n]])), 5)
+                n = min(len(few), len(many))
+                row[f"{name}_mesh_difference"] = round(curve_error(few[:n], many[:n]), 4)
+            table.append(row)
+    with (out / "distances.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, list(table[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(table)
+    for against, which, name in itertools.product(("estimate", "bricks"), "AB", RULES):
+        some = [r for r in table if r["against"] == against and r["set"] == which]
+        d, e = (np.array([r[f"{name}_{k}"] for r in some]) for k in ("distance", "energy_ratio"))
+        parts = [np.median([r[f"{name}_{k}_contact"] for r in some if r[f"{name}_{k}_contact"] != ""]) for k in
+                 ("before", "behind")]  # fmt: skip
+        refused = sum(r[f"{name}_mesh_difference"] > 0.1 for r in some)
+        good = total = 0
+        for i, j in itertools.combinations(some, 2):
+            if abs(i["true_solid_share"] / j["true_solid_share"] - 1) < 0.1:
+                total += 1
+                good += (i[f"{name}_energy"] > j[f"{name}_energy"]) == (i["energy"] > j["energy"])
+        print(f"{against}, set {which}, {name}: {len(d)} lattices, middle {np.median(d):.1%}", end=", ")
+        print(f"nine in ten {np.quantile(d, 0.9):.1%}, largest {d.max():.1%}", end=" | ")
+        print(f"before contact {parts[0]:.1%}, behind {parts[1]:.1%}", end=" | ")
+        print(f"energy {np.median(e):.2f}, {e.min():.2f} to {e.max():.2f}", end=" | ")
+        print(f"both meshes more than 10% apart: {refused} | right order: {good} of {total} pairs")
+
+
 def report(a: argparse.Namespace) -> None:
     found = {(r["set"], r["family"], r["number"], r["method"]): r for r in lines(a.lines)}
     out, rows = pathlib.Path(a.out), []
@@ -334,6 +400,12 @@ def main() -> None:
     c = sub.add_parser("order")
     c.add_argument("--lines", required=True)
     c.set_defaults(act=order)
+    c = sub.add_parser("final")
+    c.add_argument("out")
+    c.add_argument("--lines", required=True)
+    c.add_argument("--beams-a", required=True)
+    c.add_argument("--beams-b", required=True)
+    c.set_defaults(act=final)
     c = sub.add_parser("choose")
     c.add_argument("out")
     c.add_argument("--set", choices=SETS, default="A")

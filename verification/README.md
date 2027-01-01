@@ -15,7 +15,7 @@ A referee must be right, so its engines are compared with numbers that were foun
 | `necks.py`, `necks.csv`, `necks_lines.txt` | How often a plane cell has a neck that is narrower than its thinnest wall, and whether such necks spoil the crushing curve. For eight cells with a neck of at most 3 of 96 pixels, and for eight without one, the official mesh gives a curve that is typically 2.3% away from a mesh twice as fine. The largest distances are 7.8% and 5.0%. |
 | `third_solver_space_lines.txt` | The same for thin and thick smooth walls in space |
 | `thin_wall_mesh.py`, `thin_wall_mesh.jsonl` | How the curve of a thin wall depends on the size of the triangles |
-| `walls_of_bricks.py` | Thin walls made of triangles against the same walls made of small bricks, for up to 50% strain. The calculations run at the end of December 2026. |
+| `walls_of_bricks.py`, `walls_of_bricks.jsonl` | Thin walls made of triangles against the same walls made of small bricks, for up to 50% strain. [The result](#thin-walls-and-small-bricks) is below. |
 | `exact_struts.py`, `exact_struts.json`, `exact_struts_lines.txt` | Ten lattices of struts, drawn exactly and filled with curved tetrahedra by the program Gmsh. They show how far our small bricks are from the truth: for the stiffness, and for a crushing test of eight of them in CalculiX. |
 | `contact_near_joints.py`, `contact_near_joints.jsonl` | How much an error in the quick test for struts mattered: 47 random lattices with the old and the better rule for contact near joints |
 | `thick_part_mesh.py`, `thick_part_mesh.jsonl` | How the curve of a thick part in space depends on the size of the bricks |
@@ -98,3 +98,31 @@ The crushing track also needs to know when a cell with solid walls begins to buc
 ## Do the tests notice mistakes?
 
 A test that never fails proves little. `tools/plant_errors.py` changes one small thing at a time in the code, for example a plus into a minus, and runs the tests. [The gate table](../project/GATES.md) shows the share of planted errors that were noticed.
+
+## Thin walls and small bricks
+
+Our engine for thin walls knows only the middle of a wall. Our engine for thick parts fills the same wall with small bricks, so it needs none of the shortcuts of the theory of thin walls. We crushed one cell of twelve lattices by 50% in both ways. Two of them are missing in the table, because their walls are too thick for the first engine, and it says so.
+
+The question was how far two places of one wall must be apart at the start, so that they may touch later. The rule for the choice was written before the calculations: five lattices decide, and the others only test the choice.
+
+| Lattice | Bricks across the wall | Distance with 1.6 thicknesses (old rule) | 2.5 (new rule) | 4 | Energy with the new rule |
+| --- | --- | --- | --- | --- | --- |
+| Schwarz P, 10% solid | 4 | 4.4% | **4.4%** | 4.4% | -3.9% |
+| Gyroid, 10% solid | 4 | 6.4% | **6.5%** | 6.5% | -2.5% |
+| Gyroid, 20% solid | 5 | 1.4% | **1.2%** | 1.2% | -1.0% |
+| Diamond, 10% solid | 3 | 9.9% | **9.9%** | 9.9% | -9.7% |
+| Diamond, 20% solid | 4 | 11.9% | **1.5%** | 2.3% | -1.1% |
+| Schwarz P, 15% solid | 5 | 3.2% | **3.2%** | 3.2% | -3.1% |
+| Gyroid, 15% solid | 4 | 2.2% | **1.3%** | 1.4% | +0.0% |
+| Diamond, 15% solid | 4 | 8.1% | **1.6%** | 1.6% | -0.8% |
+| I-WP, 10% solid | 3 | 15.6% | **15.2%** | 15.3% | -11.6% |
+| I-WP, 15% solid | 4 | 9.3% | **9.4%** | 9.4% | -8.0% |
+
+*The first five lattices made the choice. The last column compares the energy up to 50% strain with that of the bricks.*
+
+- **The new rule repairs the dense diamond lattices.** In the other lattices, it changes nearly nothing.
+- **The triangles are a little too weak.** In the lattices with 10% solid and in both I-WP lattices, they take in 2% to 12% less energy than the bricks. They are softer from the first moment, although both describe the same amount of solid. The theory of thin walls leaves out how strongly these walls are curved. Smaller triangles change this only a little.
+- **So the card states an expected error of 10%.** Nine of these ten lattices stay below it. The light I-WP lattice does not (15%).
+- The bricks have a small error of their own. With one brick less across the wall, their curves change by 0.1% to 2.5%.
+
+Repeat it with `python verification/walls_of_bricks.py crush gyroid-20 --bricks 4 --folds 1.6 2.5 4`, and print the whole table with `python verification/walls_of_bricks.py report verification/walls_of_bricks.jsonl`.

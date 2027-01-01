@@ -176,20 +176,23 @@ The card says "unresolved" in these cases:
 
 ### Lattices of struts in space
 
-The recipe `crush-struts-3d` squeezes blocks of 2 × 2 × 2 cells by up to 50%. Small elements would need days for such a block. Every strut is therefore a chain of 6 to 36 **beam elements**, and a test takes minutes.
+The recipe `crush-struts-3d` squeezes blocks of 2 × 2 × 2 cells by up to 50%. Small elements would need days for such a block. Every strut is therefore a chain of 9 to 48 **beam elements**, and a test takes minutes.
 
 A beam element knows how its ends move and turn. From this, it calculates how much 24 fibres in each of two cross-sections become longer or shorter. Each fibre can yield by itself, so a strut can yield on one side first and form a plastic hinge. The engine compares the two ends only with the straight line between them. A strut may therefore move and turn as far as it likes without any false force.
 
 | Rule | Reason |
 | --- | --- |
 | Struts touch each other at their true surface, with a friction of 0.4. | Crushed lattices end as a pile of struts that rub against each other. |
-| Near a joint, the struts lie inside of each other. A share of 55% of this length counts as rigid. | Without it, joints are far too soft. The share was chosen so that the first stiffness fits a calculation with small cubes, see `studies/strut_joints`. |
+| Near a joint, the struts lie inside of each other. A strut gives way as if it began 0.7 of its radii inside of the surface of the joint, but at most 0.8 radii next to the middle of the joint count as rigid. | Without a rigid part, joints are far too soft. Both numbers come from the first stiffness of 32 lattices in a much finer calculation, and from no crushing curve, see [random_struts](../studies/random_struts). |
+| A strut yields only where it leaves the joint. | The thick joint is stronger than the strut. A real strut folds beside it. |
+| Each fibre yields under stretch and twist together. | A strut that is bent until it yields can no longer resist a twist like new. |
+| Two struts of the same joint touch when half of their first distance is left. | They are close to each other from the start. If they touched at once, the joint would jam, and the mesh would decide when this happens. |
 | Every strut is bent by 1% of its diameter, and the block gets a flaw of 5% of the diameter in the shape in which it bends shortly before it buckles. | As in plane cells: a perfect lattice would buckle too late. |
 | Slender lattices are squeezed slowly at first. | A strut that buckles needs time to bend sideways. |
 | Struts that are shorter than four diameters make a card "unresolved". | Such struts are no beams any more. |
-| Every card states an uncertainty of 25%. | This is the largest distance from a calculation with small bricks that we found for struts of at least four diameters. A finer mesh cannot remove it. |
+| Every card states an uncertainty of 22%. | Of [random lattices](../studies/random_struts) that took no part in the choice of the rules, nine of ten stayed below this distance from a much finer calculation with small bricks. A finer mesh of beams cannot remove it. |
 
-**Better rules for the joints are ready, but not in force yet.** On 27 December 2026, we found three weak points. Near a joint, the mesh decided when two struts begin to push each other. The beams folded inside of a joint, but a real strut folds where it leaves the joint. And a strut that was already yielding still resisted a twist like new. The engine has settings that repair all three (`corner`, `root` and `twist`). The present recipe leaves them out, so older cards can be repeated. The study [strut_joints](../studies/strut_joints) shows how much better they are for well-known lattices, and [random_struts](../studies/random_struts) decides whether the next version of the recipe uses them.
+**How good are these rules?** The study [random_struts](../studies/random_struts) compared them with a much finer calculation of random lattices. In a set of lattices that took no part in the choice, the middle distance between the curves is 8%, and nine of ten stay below 22%. Before struts touch each other, it is only 3.5%. The order of two lattices by their energy was right in all 41 pairs with a similar weight. So this quick test is good at comparing lattices, and weaker at the exact shape of a curve behind the first contact. Up to version 0.4 of the recipe, older rules were in force. The engine still knows them (`OLDER_JOINTS`), so older cards can be repeated.
 
 **What this engine does not know:** the cross-section of a strut stays round, so a joint cannot be squashed. The solid does not break. No second engine confirms the result on the card, and every card says so. The study [strut_joints](../studies/strut_joints) compares single cells with [small bricks](#thick-lattices-and-voxels-in-space).
 
@@ -212,6 +215,8 @@ The engine covers the middle of the wall with **triangles**. Each triangle compa
 | The wall is a little wavy from the start, by 5% of its thickness. | A perfect lattice would buckle too late. |
 | In the finer mesh, the triangles are as large as the wall is thick, and there are 24 to 48 of them along a cell. In the coarser mesh, they are 1.4 times as large. | Two sizes show how far the result depends on the mesh. Still larger triangles smear out the folds, and then the stress behind the first peak is too low. |
 | Walls touch each other at their true surface, with a friction of 0.4. | A crushed gyroid ends as a pile of folds. |
+| Two places of one wall never touch if they were closer than 2.5 thicknesses at the start. | The two halves of a sharp fold lie close to each other, but they are one wall. With a smaller number, dense walls jam too early. Five lattices decided, and five others [confirmed it](../verification/README.md#thin-walls-and-small-bricks). |
+| Every card states an uncertainty of at least 10%. | In nine of ten lattices, the curve stayed below this distance from that of the same walls made of small bricks. Smaller triangles cannot remove it, because the theory of thin walls ignores how strongly these walls are curved. |
 
 **What this engine does not know:** the wall must be thin. If it is thicker than 60% of the smallest radius in which it is bent, the engine refuses the lattice. For a gyroid, this happens at about 25% solid. The faces of a wall cannot slide against each other, and the solid does not break. No second engine confirms the result on the card, and every card says so. But two comparisons exist. The first stiffness of a gyroid with 10% solid is 0.0308 here and 0.0311 in a calculation with small cubes. And the separate program CalculiX crushed single cells of four lattices by 25%: its curves lie 2.8% to 5.4% away from ours ([table](guides/other-solvers.md#a-lattice-in-space)).
 

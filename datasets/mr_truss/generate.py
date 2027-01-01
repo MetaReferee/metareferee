@@ -1,13 +1,14 @@
 """Make the data set MR-Truss: random lattices of struts in space, and how they behave when they are crushed.
 
-    python datasets/mr_truss/generate.py run --part 3/80 --each 1000             a part of the runs
-    python datasets/mr_truss/generate.py run --part 3/80 --each 50 --fine        some lattices again with a finer mesh
+    python datasets/mr_truss/generate.py run --part 3/160 --each 2500            a part of the runs
+    python datasets/mr_truss/generate.py run --part 3/160 --each 50 --fine       some lattices again with a finer mesh
     python datasets/mr_truss/generate.py collect lines.txt datasets/mr_truss     put the printed lines together
 
 Each run prints one line that begins with RESULT. It holds the lattice, its stiffness and its curve. `collect` also
 divides the lattices into parts for training, tuning and testing. Lattices with the same pattern of joints and struts
 always go to the same part. A lattice whose test ended early, or whose energy account does not close, is left out and
-named in `left_out.json`.
+named in `left_out.json`. A lattice that already has a part in `split.json` keeps it, so a new version of the data set
+never moves a lattice from the test part into the training part.
 """
 
 from __future__ import annotations
@@ -132,6 +133,16 @@ def divide(patterns: list[str], family: list[str]) -> np.ndarray:
     return side
 
 
+def keep_parts(old: pathlib.Path, rows: list[dict], side: np.ndarray) -> np.ndarray:
+    """The parts of an earlier version stay. A new lattice goes to the part of its pattern, or else to the training."""
+    if not old.is_file():
+        return side
+    table = json.loads(old.read_text(encoding="utf-8"))
+    known = {(f, n): part for part in ("train", "tune", "test") for f, all_ in table[part].items() for n in all_}
+    pattern = {r["pattern"]: known[r["family"], r["number"]] for r in rows if (r["family"], r["number"]) in known}
+    return np.array([known.get((r["family"], r["number"]), pattern.get(r["pattern"], "train")) for r in rows])
+
+
 def flaw(r: dict, limit: float) -> str:
     """Why the curve of this lattice cannot be trusted. Empty if nothing speaks against it."""
     if r["outcome"] != "completed" or "stress_MPa" not in r:
@@ -187,7 +198,7 @@ def collect(a: argparse.Namespace) -> None:
         )  # fmt: skip
         if kind == "normal":
             family = [r["family"] for r in some]
-            side = divide([r["pattern"] for r in some], family)
+            side = keep_parts(a.out / "split.json", some, divide([r["pattern"] for r in some], family))
             table = {part: {n: [r["number"] for r, s in zip(some, side) if s == part and r["family"] == n]
                             for n in TRUSS_FAMILIES} for part in ("train", "tune", "test")}  # fmt: skip
             (a.out / "split.json").write_text(json.dumps({"seed": SEED, **table}), encoding="utf-8")

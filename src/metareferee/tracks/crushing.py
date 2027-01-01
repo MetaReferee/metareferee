@@ -247,6 +247,10 @@ def distance(a: RawResult, b: RawResult, ratio: float) -> float:
     return float(curve_error(resample(x, y, at), resample(u, v, at)))
 
 
+SHORTCUTS = {"strut-crush": ("beams", "struts as beams"), "shell-crush": ("walls", "every wall by its middle alone")}
+"""What the quick engines leave out. No finer mesh can remove the error that comes from this."""
+
+
 def error_left(difference: float, fine: RawResult, coarse: RawResult, power: float) -> float:
     """The error that is left in the finer of two meshes, if the error falls with a power of the size of the bricks.
 
@@ -381,11 +385,11 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
                     "From there on, no second engine confirms the curve."
                 )
     if "expected_error" in recipe.settings:  # known from a study, and no finer mesh can remove it
-        doubt["expected_error_of_beams"] = recipe.settings["expected_error"]
+        kind, shortcut = SHORTCUTS[recipe.settings["engine"]]
+        doubt[f"expected_error_of_{kind}"] = share = recipe.settings["expected_error"]
         card.notes.append(
-            "This quick test describes struts as beams. In our study, its curves were up to "
-            f"{recipe.settings['expected_error']:.0%} away from a much finer calculation. So it cannot decide between "
-            "two lattices that are close to each other."
+            f"This quick test describes {shortcut}. In our comparison with small bricks, nine of ten of its curves "
+            f"were less than {share:.0%} away. So it cannot decide between two lattices that are close to each other."
         )
     if doubt:
         card.uncertainty = {**doubt, "numerical": max(doubt.values()), **figure_doubt}

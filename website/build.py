@@ -698,10 +698,11 @@ much energy as the {escape(KINDS[least][0].lower())}.</p>
 {table(["Lattice", "Highest stress up to 15%", f"Energy up to {all_films[0]['end']:.0%}"], rows, (1, 2))}
 <h2>How certain is this?</h2>
 <p>Less certain than for the plane cells on the other pages. To save time, the program describes struts as beams and walls as
-thin sheets. In <a href="{FILES}/studies/strut_joints/README.md">our study with struts</a>, such curves were up to 25% away from a much
-finer calculation. For walls, a separate program called CalculiX pressed single cells together by a quarter, and
-<a href="{FILES}/docs/guides/other-solvers.md#a-lattice-in-space">its curves</a> were 2.8% to 5.4% away from ours. To keep this page
-fast, the gyroid is shown with the coarser one of our two official meshes. And all of this is calculated: nobody has crushed these blocks in a laboratory.</p>
+thin sheets. We compared both with a much finer calculation. For struts, nine of ten curves were
+<a href="{FILES}/studies/random_struts/README.md">less than 22% away</a>, and for walls
+<a href="{FILES}/verification/README.md#thin-walls-and-small-bricks">less than 10%</a>. A separate program called CalculiX also pressed
+single cells of walls together by a quarter, and <a href="{FILES}/docs/guides/other-solvers.md#a-lattice-in-space">its curves</a> were
+2.8% to 5.4% away from ours. To keep this page fast, the gyroid is shown with the coarser one of our two official meshes. And all of this is calculated: nobody has crushed these blocks in a laboratory.</p>
 """
 
 

@@ -1,14 +1,14 @@
 schema: metareferee/recipe/1
 name: crush-shells-3d
 track: C
-version: "0.4"
+version: "0.5"
 status: experimental
 test: crushing
 summary: A lattice of thin smooth walls, such as a gyroid, is squeezed slowly by up to 50%, with permanent bending or rubber, self-contact and friction.
 materials: [house-plastic-1, house-rubber-1, house-steel-1]   # one card per material, the first one is the default
 sampling_points: 101
 settings:
-  engine: shell-crush           # triangles that follow the middle of the wall; no second engine for this test exists so far
+  engine: shell-crush           # triangles that follow the middle of the wall
   cells: [2, 2, 2]              # copies along every edge that move together as one repeating block
   strain: 0.5
   side: free                    # the average sideways stress is zero
@@ -17,6 +17,8 @@ settings:
   flaw: {share_of_wall: 0.05, seed: 20260101}  # the wall is a little wavy from the start, by this share of its thickness
   triangle_over_thickness: [1.4, 1.0]  # check mesh and standard mesh: size of the triangles divided by the thickness of the wall; larger ones smear out the folds
   triangles_along_cell: [24, 48]       # at least and at most in the standard mesh, whatever the thickness; in the check mesh in proportion
+  fold: 2.5                     # two places of one wall never touch if they were closer than so many thicknesses at the start. Otherwise, a wall would touch itself too early in a sharp fold
+  expected_error: 0.10          # in nine of ten lattices, the curve was less than this far away from that of the same walls made of small bricks (verification/walls_of_bricks)
   speed: 2.0e-3                 # highest loading speed divided by the speed of sound in a thin bar
   lost_by_speed: 0.02           # if the weak resistance against movement takes a larger share of the work, except during jumps, the test is repeated so much more slowly that this share is reached
   slowest: 0.05                 # but never more slowly than this share of the normal speed
