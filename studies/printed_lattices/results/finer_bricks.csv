@@ -1,0 +1,9 @@
+lattice,bricks_along_cell,compared_until,energy_too_high_1_times_as_fine,energy_too_high_1.5_times_as_fine,energy_too_high_2_times_as_fine
+IWP(-)-0.18,20,0.3,0.0859,0.027,0.0152
+Gyroid(+)-0.28,14,0.3,0.0362,0.0148,0.0083
+Octo(+)-0.36,20,0.3,0.0319,0.0212,0.0119
+IWP(-)-0.40,16,0.3,0.0257,0.0169,0.0095
+Neovius(+)-0.48,20,0.3,0.0234,0.013,0.0073
+Primitive(+)-0.49,12,0.3,-0.0108,-0.0065,-0.0037
+Neovius(+)-0.58,18,0.3,0.0197,0.011,0.0062
+Diamond(+)-0.70,12,0.3,0.0283,0.0218,0.0123

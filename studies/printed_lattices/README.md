@@ -38,9 +38,9 @@ A card of the referee does not show a small sample between two plates. It shows 
 
 In eight lattices, the force must pass through necks that are thinner than two printed lines. The plan leaves them out of the main results, because the true strength of such a neck is mostly chance. Their distances lie between 18% and 429%. In six of them, the real lattice was weaker than the calculated one, and in two it was stronger. **For such a lattice, the calculated curve is of no use.** Our [check for printers](../../docs/design.md#can-it-be-printed) finds them. If a wall needs at least two printed lines, it complains about all eight of these lattices, and about two of the other 22 ([`results/printer_check.csv`](results/printer_check.csv)).
 
-## Two looks that the plan does not have
+## Looks that the plan does not have
 
-We added them after we had seen the measured curves. So they explain something, but they prove nothing.
+We added them, and the check of our bricks in the next part, after we had seen the measured curves. So they explain something, but they prove nothing.
 
 ![Chart with the calculated energy against the measured one for 30 plastic lattices. The 22 lattices of the main results form a narrow band a little above the line on which both are equal.](energy.png)
 
@@ -52,12 +52,13 @@ We added them after we had seen the measured curves. So they explain something, 
 
 ## Why is the calculated stress too high?
 
-We do not know it yet. These reasons are possible, and none of them has been tested:
+**The size of our bricks is not the main reason.** Large bricks make a lattice a little too strong. So we crushed one endless cell of eight of these lattices again, with 1.5 and with 2 times as many bricks along the cell ([finer.py](finer.py)). Twice as many bricks change the energy by less than 3%, and by 7% in the lightest of them. If the trend goes on to ever smaller bricks, our bricks add about 3% to the energy in the middle, and 9% at most ([`results/finer_bricks.csv`](results/finer_bricks.csv)). This is a small part of the 20%.
 
-- Printed plastic holds small gaps between its lines. A thin wall consists of few lines, so the gaps weaken it more. This would fit to the larger step in light lattices.
-- The authors name the stiffness and the yield stress of the solid, but not its law behind this point. We assumed that the plastic keeps flowing at the same stress. Real PLA gets a little weaker first.
-- Our programs do not know cracks. In two lattices, Primitive (+) with 29% and Neovius (+) with 38% solid, the measured stress fell by more than half during the test, as if the samples had broken. The first of them has the largest distance of the main results.
-- Small bricks make a lattice a little too strong. For [random lattices of struts](../random_struts), this is about 4% to 5% of the energy with five bricks across each strut.
+These other reasons are possible, and none of them has been tested:
+
+- **The law of the solid.** The authors name the stiffness and the yield stress of their plastic, but not what follows. We assumed that it keeps flowing at the same stress. Real PLA gets a little weaker first. In the heaviest lattices, the calculated energy is still 1.14 times the measured one, although small gaps should matter least there. This points to the solid.
+- **Small gaps between the printed lines.** A thin wall consists of few lines, so gaps weaken it more. This would fit to the larger step in light lattices.
+- **Cracks.** Our programs do not know them. In two lattices, Primitive (+) with 29% and Neovius (+) with 38% solid, the measured stress fell by more than half during the test, as if the samples had broken. The first of them has the largest distance of the main results.
 
 ## What this means for you
 
@@ -81,6 +82,7 @@ python studies/printed_lattices/convert.py --help  # one table for each plastic 
 python studies/printed_lattices/evaluate.py studies/printed_lattices/results/calculated.csv MEASURED studies/printed_lattices/results
 python studies/printed_lattices/steel.py studies/printed_lattices/results/calculated.csv STEEL studies/printed_lattices/results
 python studies/printed_lattices/extra.py studies/printed_lattices/results/calculated.csv MEASURED studies/printed_lattices/results
+python studies/printed_lattices/finer.py run LINES    # one hour
 ```
 
 `results/calculated.csv` holds all calculated curves. `sample_against_test.csv`, `endless_against_test.csv` and `steel_against_test.csv` hold one line for each comparison. The measured files belong to their authors and are not copied into this repository.

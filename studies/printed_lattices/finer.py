@@ -1,11 +1,12 @@
 """How much of the distance from the measured curves comes from the size of our bricks? An extra, not in the plan.
 
-    python studies/printed_lattices/finer.py run LINES           crush one endless cell of eight lattices, with three sizes of bricks
+    python studies/printed_lattices/finer.py run LINES           crush eight lattices with three sizes of bricks
     python studies/printed_lattices/finer.py report LINES OUT    the error of the size that the comparison used
 
-The eight lattices are every third one of the main results, sorted by their share of solid. The first size is the one of
-the comparison. The other two have 1.5 and 2 times as many bricks along the cell. The error of small bricks falls with
-about the square of their size, so the two finest meshes together tell where ever smaller bricks would end.
+The eight lattices are every third one of the main results, sorted by their share of solid. One endless cell of each is
+crushed. The first size is the one of the comparison. The other two have 1.5 and 2 times as many bricks along the cell.
+The error of small bricks falls with about the square of their size, so the two finest meshes together tell where ever
+smaller bricks would end.
 """
 
 from __future__ import annotations

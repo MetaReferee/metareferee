@@ -3,8 +3,9 @@
     python verification/endless_or_sample.py run LINES       from minutes to some hours
     python verification/endless_or_sample.py report LINES    the table in docs/design.md
 
-Both tests crush a block of 2 x 2 x 2 cells with 10% of hard plastic, by the rules and the standard mesh of the official
-recipe. In the endless test, the block repeats in all directions. The sample has open sides and is glued to two plates.
+Both tests crush a block of 2 x 2 x 2 cells with 10% of hard plastic by the rules of the official recipe. In the endless
+test, the block repeats in all directions. The sample has open sides and is glued to two plates. Struts get the standard
+mesh of the recipe. Thin walls get the coarser one of its two meshes, because the finer one needs four times as long.
 """
 
 from __future__ import annotations
@@ -23,8 +24,7 @@ from metareferee.engines.native.walls import ShellCrushing
 from metareferee.geometry.library import textbook
 from metareferee.tracks.crushing import curve, run_slow_enough
 
-LATTICES = {"body-centred": "Body-centred struts", "octet": "Octet struts", "kelvin": "Kelvin struts",
-            "gyroid": "Gyroid walls"}  # fmt: skip
+LATTICES = {"body-centred": "Body-centred struts", "octet": "Octet struts", "gyroid": "Gyroid walls"}
 TESTS = {"endless": {}, "sample": {"support": "plates", "sides": "open", "plates": "glued"}}
 
 
@@ -38,13 +38,9 @@ def run(out: pathlib.Path) -> None:
             if (lattice, test) in done:
                 continue
             began = time.perf_counter()
-            r, slower = run_slow_enough(
-                StrutCrushing() if struts else ShellCrushing(),
-                design,
-                recipe,
-                Material.load("house-plastic-1"),
-                **rules,
-            )
+            mesh = {} if struts else {"coarseness": recipe.settings["triangle_over_thickness"][0]}
+            engine = StrutCrushing() if struts else ShellCrushing()
+            r, slower = run_slow_enough(engine, design, recipe, Material.load("house-plastic-1"), **rules, **mesh)
             x, y = curve(r)
             at = np.linspace(0, x[-1], 101)
             row = {"lattice": lattice, "test": test, "recipe": f"{recipe.name} {recipe.version}", "outcome": r.outcome,

@@ -176,7 +176,7 @@ The card says "unresolved" in these cases:
 
 ### Lattices of struts in space
 
-The recipe `crush-struts-3d` squeezes blocks of 2 × 2 × 2 cells by up to 50%. Small elements would need days for such a block. Every strut is therefore a chain of 9 to 48 **beam elements**, and a test takes minutes.
+The recipe `crush-struts-3d` squeezes blocks of 2 × 2 × 2 cells by up to 50%. Small elements would need days for such a block. Every strut is therefore a chain of 9 to 48 **beam elements**, and a test typically takes some minutes. Lattices with very short or very slender struts can need hours.
 
 A beam element knows how its ends move and turn. From this, it calculates how much 24 fibres in each of two cross-sections become longer or shorter. Each fibre can yield by itself, so a strut can yield on one side first and form a plastic hinge. The engine compares the two ends only with the straight line between them. A strut may therefore move and turn as far as it likes without any false force.
 
