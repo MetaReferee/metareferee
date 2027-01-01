@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import csv
 import gzip
 import json
 import pathlib
@@ -238,6 +239,47 @@ SHORT = {"L": "Stiffness", "B": "Buckling", "C": "Crushing", "D": "Printing flaw
          "T": "Target curves", "W": "Vibrations", "P": "Forecasts"}  # fmt: skip
 
 
+def prints() -> str:
+    """The comparison with the measured curves of printed plastic lattices, see studies/printed_lattices."""
+    with (HERE.parent / "studies/printed_lattices/results/sample_against_test.csv").open(encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if r["main"] == "True"]
+    share, ours, real = (
+        np.array([float(r[k]) for r in rows]) for k in ("solid_share", "energy_calculated", "energy_measured")
+    )
+    i, j = np.triu_indices(len(rows), 1)
+    alike = np.abs(share[i] - share[j]) < 0.1 * np.maximum(share[i], share[j])
+    right = (np.sign(ours[i] - ours[j]) == np.sign(real[i] - real[j]))[alike].mean()
+    wide, high, left, low, ticks = 560, 400, 58, 50, (0.3, 1, 3, 10)
+    a, b = 0.2, 12
+    at_x = lambda v: left + np.log(v / a) / np.log(b / a) * (wide - left - 14)  # noqa: E731
+    at_y = lambda v: high - low - np.log(v / a) / np.log(b / a) * (high - low - 14)  # noqa: E731
+    title = "Absorbed energy of printed plastic lattices"
+    out = [f'<svg viewBox="0 0 {wide} {high}" role="img" aria-label="{title}: calculated against measured, in MJ/m³">']
+    for v in ticks:
+        out.append(f'<line class="grid" x1="{left}" x2="{wide - 14}" y1="{at_y(v):.1f}" y2="{at_y(v):.1f}"/>')
+        out.append(f'<text x="{left - 8}" y="{at_y(v) + 4:.1f}" text-anchor="end">{v:g}</text>')
+        out.append(f'<text x="{at_x(v):.1f}" y="{high - 28}" text-anchor="middle">{v:g}</text>')
+    out.append(f'<text x="{(left + wide - 14) / 2}" y="{high - 7}" text-anchor="middle">measured</text>')
+    out.append(f'<text x="{left}" y="10">calculated</text>')
+    out.append(
+        f'<line x1="{at_x(a):.1f}" y1="{at_y(a):.1f}" x2="{at_x(b):.1f}" y2="{at_y(b):.1f}" stroke="var(--soft)"/>'
+    )
+    out.append(f'<text x="{at_x(5):.1f}" y="{at_y(4.2) + 14:.1f}">both equal</text>')
+    out += [f'<circle cx="{at_x(x):.1f}" cy="{at_y(y):.1f}" r="5.5" fill="var(--solid)"/>' for x, y in zip(real, ours)]
+    return f"""<h2>Does it agree with real tests?</h2>
+<p>It finds the right order better than the right stress. Another group has printed lattices from a tough plastic, crushed them
+and published the curves. We calculated the same lattices before we opened these curves. Of two lattices with a similar weight,
+the referee picked the one that takes in more energy in {right:.0%} of all pairs. But {"all" if (ours > real).all() else "most"}
+{len(rows)} lattices take in more energy in the calculation than in the real test, typically {np.median(ours / real):.1f} times as
+much. So use the test to compare lattices, and do not read its stress as a promise for a printed part.
+<a href="{FILES}/studies/printed_lattices/README.md">The study</a> shows every single curve and explains the limits.</p>
+<div class="charts" style="max-width:38rem"><figure><figcaption>{title} <span class="soft">in MJ/m³</span></figcaption>
+{"".join(out)}</svg></figure></div>
+<p class="soft">Each dot is one lattice, pressed together by 30%. Measured by L. Doyle, H. Terrones and C. González
+(<a href="https://zenodo.org/records/14725395">data</a>, CC BY 4.0).</p>
+"""
+
+
 def home(film: dict[str, Any], boards: dict[tuple, list[dict]]) -> str:
     rows = []
     asked = {**TRACKS, "T": {"question": "How close does a method come to a wanted stress curve?", "recipe": "crush-cell-2d",
@@ -272,7 +314,7 @@ more energy?</a> It is not always the stiffer one. You can also <a href="find.ht
 behaves like it.</p>
 <h2>What the referee can answer</h2>
 {table(["Test", "Question", "Designs", "State"], rows, stack=True)}
-<h2>Test your own design</h2>
+{prints()}<h2>Test your own design</h2>
 <p>You need Python 3.12 or newer. The first result takes about a minute.</p>
 <pre><code>git clone {CODE}
 cd metareferee

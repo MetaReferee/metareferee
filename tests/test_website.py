@@ -93,6 +93,13 @@ def test_every_page_is_complete(site, state, name):
             assert (site / state / link).is_file(), link
 
 
+def test_the_first_page_shows_the_comparison_with_prints(site):
+    """The numbers come from the table of the study, and there is one dot for each lattice of its main results."""
+    text = (site / "full/index.html").read_text(encoding="utf-8")
+    part = text[text.index("Does it agree with real tests?") :]
+    assert part.count("<circle") == 22 and "in 86% of all pairs" in part and "typically 1.2 times as" in part
+
+
 def test_methods_that_cannot_be_separated_share_a_rank(site):
     text = (site / "full/scoreboards.html").read_text(encoding="utf-8")
     ranks = re.findall(r"<tr><td>([^<]*)</td><td>([^<]*)", text)
