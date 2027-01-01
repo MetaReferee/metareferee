@@ -388,7 +388,7 @@ def judge(card: Card, raw: list[RawResult], recipe: Recipe) -> None:
         kind, shortcut = SHORTCUTS[recipe.settings["engine"]]
         doubt[f"expected_error_of_{kind}"] = share = recipe.settings["expected_error"]
         card.notes.append(
-            f"This quick test describes {shortcut}. In our comparison with small bricks, nine of ten of its curves "
+            f"This test describes {shortcut}. In our comparison with small bricks, nine of ten of its curves "
             f"were less than {share:.0%} away. So it cannot decide between two lattices that are close to each other."
         )
     if doubt:

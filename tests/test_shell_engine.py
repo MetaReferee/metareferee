@@ -416,6 +416,8 @@ def test_from_a_gyroid_to_its_card():
     ]
     assert card.verdict in ("scored", "unresolved") and card.results["first_peak_MPa"] > 2
     assert any("No second engine has confirmed" in n for n in card.notes)
+    assert card.uncertainty["expected_error_of_walls"] == 0.1 <= card.uncertainty["numerical"]
+    assert any("every wall by its middle alone" in n and "less than 10% away" in n for n in card.notes)
     assert raw[0].health["overlap_share"] == 0 and raw[0].health["solid_share"] == pytest.approx(0.1, abs=0.004)
     assert "<svg" in card_page(card, raw, design)
 
