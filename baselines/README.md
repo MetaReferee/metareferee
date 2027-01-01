@@ -16,7 +16,7 @@ The task: here is a wanted curve of stress against compression, propose a cell t
 
 ![Two wanted curves, and four cells that the network drew for each of them. For the level stress, the guessed curves lie close to the wish. For the curve with two steps, they lie further away.](drawn_cells.png)
 
-*What the trained network draws. The dashed line is the wanted curve, and the blue lines are the guesses for four drawn cells. These errors are only guesses: the official tests of its cells have not begun yet.*
+*What the trained network draws. The dashed line is the wanted curve, and the blue lines are the guesses for four drawn cells. These errors are only guesses. The table below shows what the official tests found.*
 
 <!-- designs -->
 The set `mr-2d-dev` with 100 targets:
@@ -24,6 +24,7 @@ The set `mr-2d-dev` with 100 targets:
 | Baseline | Tries for each target | Average error (95% range) | Median error | Errors below 0.1 |
 | --- | --- | --- | --- | --- |
 | Lookup | 1 | **0.089** (0.080 to 0.099) | 0.077 | 61% |
+| Diffusion model | 1 | **0.104** (0.087 to 0.128) | 0.078 | 66% |
 | Textbook | 1 | **0.190** (0.165 to 0.216) | 0.141 | 32% |
 <!-- end -->
 
