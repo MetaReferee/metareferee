@@ -1,0 +1,55 @@
+# Calculates the data set MR-Shell: random smooth walls in space, and how they behave when they are crushed.
+#
+# This workflow never starts by itself. The log of each job holds one line per wall that begins with RESULT.
+name: data set MR-Shell
+
+on:
+  workflow_dispatch:
+    inputs:
+      each:
+        description: "Walls of each family"
+        default: "700"
+      material:
+        description: "Material"
+        default: "house-plastic-1"
+      extra:
+        description: "--kind fine for the finer mesh, --kind cell for a single cell, --first N for further walls"
+        default: ""
+      parts:
+        description: "Parts to calculate, for example only a part that was lost"
+        default: "[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]"
+
+permissions:
+  contents: read
+
+jobs:
+  crush:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 15 # GitHub runs 20 jobs at once, and short runs should not have to wait
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      # the long codes fix the exact version of each building block
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e . -c constraints.txt
+      # a part that needs more than 5 hours and 20 minutes is stopped, so that the finished walls are still printed
+      - name: Crush the walls, four at a time
+        env:
+          OMP_NUM_THREADS: 1
+          EACH: ${{ inputs.each }}
+          MATERIAL: ${{ inputs.material }}
+          EXTRA: ${{ inputs.extra }}
+        run: |
+          for k in 0 1 2 3; do
+            timeout 19200 python datasets/mr_shell/generate.py run --part $((4 * (${{ matrix.part }} - 1) + k + 1))/160 \
+              --each "$EACH" --material "$MATERIAL" $EXTRA > "part$k.txt" &
+          done
+          wait
+          cat part?.txt
+          grep -c RESULT part?.txt

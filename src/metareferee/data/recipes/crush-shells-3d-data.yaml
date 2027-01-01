@@ -1,0 +1,33 @@
+schema: metareferee/recipe/1
+name: crush-shells-3d-data
+track: C
+version: "0.1"
+status: experimental
+test: crushing
+summary: The crushing test of crush-shells-3d with one mesh instead of two, for data sets with thousands of walls.
+materials: [house-plastic-1, house-rubber-1, house-steel-1]
+sampling_points: 101
+settings:                       # the same as in crush-shells-3d 0.5 where no remark follows
+  engine: shell-crush
+  cells: [2, 2, 2]
+  strain: 0.5
+  side: free
+  friction: 0.4
+  copies: true
+  flaw: {share_of_wall: 0.05, seed: 20260101}
+  triangle_over_thickness: [1.4, 1.4]  # one mesh, which is the check mesh of crush-shells-3d. The standard mesh needs about four times as long
+  triangles_along_cell: [17.1, 34.3]   # the limits of that check mesh
+  fold: 2.5
+  speed: 2.0e-3
+  lost_by_speed: 0.02
+  slowest: 0.05
+  damping: 0.1
+  compare_until: 2
+quality_limits:
+  motion_energy_share: 0.01
+  lost_by_speed: 0.05
+  jump_share: 0.1
+  energy_account_error: 0.02
+  engine_difference: 0.10
+  mesh_difference: 0.10
+  overlap_share: 0.001
