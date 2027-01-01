@@ -99,3 +99,13 @@ The choice in set A and the final numbers of set B are then given against this e
 The third addition takes for granted that the error of small bricks falls with the square of their size. The older table for well-known lattices ([design.md](../../docs/design.md#thick-lattices-and-voxels-in-space)) lets us doubt this: with the square, the distance of four bricks from six should be 2.8 times as large as the distance of five bricks from six. In the middle of eleven lattices, it is only 2.3 times as large. If the error falls more slowly, the true curve lies further below the curve of eight bricks than we assume.
 
 So the four quickest lattices of set A (cubic 670, mirrored 31, mirrored 563 and mirrored 1224) are also crushed with 4, 6.4 and 10 bricks across each strut. Together with 5 and 8 bricks, five sizes then show how fast the error falls: we fit the energy up to 40% strain with E = E0 + c h^p, where h is the size of a brick. The middle value of p over the four lattices replaces the square in the estimate, but it may not leave the range from 1 to 2.
+
+## The choice, 1 January 2027, before set B was opened
+
+All calculations of set A are finished. By the rule above, and against the estimate for ever smaller bricks:
+
+1. **`fold`: no limit.** With 9 beams, the middle distance is 9.0% without a limit and 10.3% to 10.5% with 1.75 radii.
+2. **`corner`: 0.5.** The values 0.5, 0.7 and 0.85 give the same three numbers (9.0%, 24.5% and 32.4%). The computing times differ only by chance, because other programs ran on the same computer. So we keep the value that the recipe already uses for struts that lie inside of each other at the start.
+3. **12 beams along the shortest strut.** The middle distance is 9.1%, and 9.0% with 9 beams. This is less than half a percentage point, so the second number decides: nine of ten lattices stay below 20.5% with 12 beams, and below 24.5% with 9 beams.
+
+Set B is now calculated with these rules, and with the rules of recipe 0.4. As an extra, it is also calculated with the new rules and 9 beams, because the official test compares two numbers of beams.
