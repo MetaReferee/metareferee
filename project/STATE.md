@@ -9,9 +9,10 @@ Updated on 1 January 2027.
 **Where to continue.** GitHub keeps the logs of its computers for 90 days.
 
 1. **The data set of strut lattices, [MR-Truss](../datasets/mr_truss) 0.2.** All 4,766 lattices are calculated again with the new rules in run [53133367920](https://github.com/MetaReferee/metareferee/actions/runs/53133367920). When it is finished: collect the lines with `generate.py collect`, calculate a sample with `--fine`, renew the page of the data set, train the [guesser for struts](../training/strut_guesser) again, and repeat [stiffness_and_crushing](../studies/stiffness_and_crushing) for lattices in space.
-2. **A new sample of planted errors** is a part of the long checks in run [53128777749](https://github.com/MetaReferee/metareferee/actions/runs/53128777749).
-3. **The first release,** after the owner's yes ([RELEASE.md](RELEASE.md)). It is best to wait for point 1.
-4. **Why is the calculated stress of printed plastic too high?** The [comparison](../studies/printed_lattices) names four possible reasons. The quickest way to an answer is the measured law of a printed solid, for example from the [round with printed parts](../rounds/printed_1).
+2. **A new data set of smooth walls, [MR-Shell](../datasets/mr_shell).** The calculation of about 1,200 random walls runs in [53138306640](https://github.com/MetaReferee/metareferee/actions/runs/53138306640). When it is finished: `generate.py collect`, a sample with `--kind fine` and `--kind cell`, a page with facts and pictures, and the description for data search engines (`tools/describe_data.py`).
+3. **A new sample of planted errors** is a part of the long checks in run [53128777749](https://github.com/MetaReferee/metareferee/actions/runs/53128777749).
+4. **The first release,** after the owner's yes ([RELEASE.md](RELEASE.md)). It is best to wait for point 1.
+5. **Why is the calculated stress of printed plastic too high?** The [comparison](../studies/printed_lattices) names four possible reasons. The quickest way to an answer is the measured law of a printed solid, for example from the [round with printed parts](../rounds/printed_1).
 
 The replicas of published shells (R2) and of published rubber sheets (R4) are in a private repository of the organisation. Both are finished. Their results stay private until the authors have seen them.
 

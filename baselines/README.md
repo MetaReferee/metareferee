@@ -25,8 +25,11 @@ The set `mr-2d-dev` with 100 targets:
 | --- | --- | --- | --- | --- |
 | Lookup | 1 | **0.089** (0.080 to 0.099) | 0.077 | 61% |
 | Diffusion model | 1 | **0.104** (0.087 to 0.128) | 0.078 | 66% |
+| Evolution | 1 | **0.110** (0.097 to 0.126) | 0.094 | 57% |
 | Textbook | 1 | **0.190** (0.165 to 0.216) | 0.141 | 32% |
 <!-- end -->
+
+**What the first table says.** Looking up a known cell is hard to beat. Our trained network comes close to more wishes than any other method, but when it misses, it misses by far. So its average is no better. The evolution can only be as good as the fast guesser that guides it. The random search is still being tested. All of these methods used the data set MR-2D, and none of them is a published one.
 
 ## Track P: predict the curve of a cell
 
