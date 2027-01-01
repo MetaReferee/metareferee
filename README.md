@@ -38,13 +38,13 @@ This project is young. The table is kept honest: nothing is listed as working un
 | Track C: crushing of plane cells of plastic, rubber or printed steel, with permanent bending, friction and contact | Works, experimental. A full test takes from ten minutes to a few hours on an ordinary computer. |
 | Track D: how much stiffness is left when a strut lattice is printed imperfectly | Works, experimental. The size of the flaws is partly assumed. |
 | Second crushing engine, based on the free program fedoo | Works as a [separate plug-in](plugins/metareferee-engine-fedoo). Its curves differ by less than 8% from those of our own engine in 57 of 60 designs of plastic, rubber and steel. In very dense cells, it can stop before the end of a test. |
-| Comparison with measured tests | One published test of rubber sheets so far, see below. No printed plastic part has been compared yet. |
+| Comparison with measured tests | Six tests of rubber sheets, 30 lattices of printed plastic and two of printed steel, all measured and published by others. For printed plastic, the referee picks the better one of two similar lattices in 86% of all pairs, but its stress is typically a fifth too high, see below. |
 | Energy figures from measured curves, curve errors and fair rankings | Works |
 | Track E: energy of a plane cell, compared with the best textbook lattice of the same weight | Works, experimental |
 | Track T: how close a method comes to wanted stress-strain curves | Works, experimental. The first set of [100 wanted curves](src/metareferee/data/targets) is ready, and our own [simple methods](baselines) are being tested with it. |
 | Access for AI assistants on your own computer | Works |
-| Track C for lattices of struts in space, calculated with beams | Works, experimental. A test takes a few minutes. No second engine confirms it yet. For one in three random lattices, it gives no clear result, because its two meshes differ too much. We found the reason, and a better version is being checked. |
-| Track C for thin smooth walls in space, such as gyroids, calculated with triangles | Works, experimental. A test takes one to two hours. For single cells of four lattices, the separate program CalculiX finds [curves](docs/guides/other-solvers.md#a-lattice-in-space) that lie 2.8% to 5.4% away from ours, up to a compression of 25%. |
+| Track C for lattices of struts in space, calculated with beams | Works, experimental. A test takes a few minutes. No second engine confirms it yet, but we compared it with a much finer calculation: for random lattices, [nine of ten curves](studies/random_struts) are less than 22% away. In seven of 47 random lattices, its two meshes differ too much, and then it gives no clear result. |
+| Track C for thin smooth walls in space, such as gyroids, calculated with triangles | Works, experimental. A test takes one to two hours. For single cells of four lattices, the separate program CalculiX finds [curves](docs/guides/other-solvers.md#a-lattice-in-space) that lie 2.8% to 5.4% away from ours, up to a compression of 25%. The same walls made of [small bricks](verification/README.md#thin-walls-and-small-bricks) differ by less than 10% in nine of ten lattices. |
 | Track C for thick lattices and voxels in space, calculated with small bricks | Works, experimental. A test takes from minutes to many hours. The [second engine](plugins/metareferee-engine-fedoo) can check single cells. In [20 designs](studies/two_engines_in_space), both curves are typically 1.1% apart, and less than 8% in 18 of them. |
 | Track R: how much height and strength a plane cell keeps when it is squeezed again and again | Works, experimental |
 | Track S: how many cells a real block needs before the result of an endless pattern holds | Works, experimental |
@@ -69,7 +69,9 @@ In 2008, K. Bertoldi and four colleagues published a [test of rubber sheets with
 
 *Top: before the test. Middle: the calculated shapes. Bottom: the calculated curves. Circles and triangles mark the measured start of the change.*
 
-This is one kind of test with one kind of rubber. [The study](studies/holes_in_rubber) explains the details, and it also tells what went wrong at first.
+[The study](studies/holes_in_rubber) explains the details, and it also tells what went wrong at first.
+
+**Printed plastic is harder.** L. Doyle and two colleagues printed 30 lattices from a tough plastic, crushed three samples of each, and published [all curves](https://zenodo.org/records/14725395). We calculated the same samples and stored our curves before we opened theirs. Eight of the lattices hang on necks that are thinner than two printed lines, and there a calculation is of no use. In the other 22, our curve is typically 22% away from the measured one, and our lattices always take in more energy than the real ones, typically 1.2 times as much. But of two lattices with a similar weight, we picked the better one in 86% of all pairs. So the referee is good for comparing lattices, and **its stress is no promise for a printed part**. [This study](studies/printed_lattices) shows every single curve, also for two lattices of printed steel.
 
 ## A first finding: small leads do not survive printing
 

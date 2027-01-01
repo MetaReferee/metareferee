@@ -5,6 +5,7 @@ Each folder answers one question. It holds a page with the answer, the program a
 | Question | Answer |
 | --- | --- |
 | [Does the crushing test agree with a measured one?](holes_in_rubber) | Yes, for rubber sheets with holes. The point where the holes change their pattern lies within 20% of the measured one in all six tests. |
+| [Does it agree with real tests of printed lattices?](printed_lattices) | Its order is right much more often than its stress. For 22 lattices of printed plastic, the curves are typically 22% apart, and the calculated energy is too high in all of them, typically 1.2 times the measured one. But in 86% of all pairs with a similar weight, it picks the better lattice. All calculated curves were stored before we opened the measured ones. |
 | [Do printing flaws change which lattice is the stiffest?](imperfect_lattices) | Often, if the lead is below 5%. Hardly ever, if it is above 10%. |
 | [Do both crushing engines and two meshes agree on 20 plane cells?](plane_calibration) | The engines differ by 1.4% in a typical cell, but by 20% in one cell that folds in several ways. It took four repairs to get there. |
 | [Do two separate crushing programs agree for lattices in space?](two_engines_in_space) | Nearly always: in 18 of 20 designs, one fewer than planned. In a typical design, the curves are 1.1% apart. The other two need a finer mesh. The study led us to two errors in our own program. |
@@ -18,8 +19,8 @@ Each folder answers one question. It holds a page with the answer, the program a
 | [Are the best cells fragile?](fragile_winners) | We see no sign of it. Small flaws take 0.9% from a typical winner and 1.3% from an ordinary cell, and 38 of 40 winners stay in the best tenth. |
 | [Do the two crushing engines agree when everything is included?](engine_comparison) | Outdated, replaced by the study of 20 plane cells |
 | [Do three separate programs give the same crushing curves?](crushing_comparison) | Within 0.1% to 2.7% for four cells |
-| [How far is the quick test for lattices of struts from a much finer calculation?](random_struts/PLAN.md) | Planned on 27 December 2026 with 48 random lattices. The calculations are running. |
-| [How well can beams describe a lattice of struts when it is crushed?](strut_joints) | Better than we thought. With the present rules, the curves lie 5% to 23% from a much finer calculation. With three better rules for the joints, it is 1% to 7% for eight of nine lattices. Struts shorter than four diameters must not be treated as beams. |
+| [How far is the quick test for lattices of struts from a much finer calculation?](random_struts) | With better rules for the joints, 8% in a typical random lattice, and nine of ten stay within 21%. With the older rules, it was 13% and 38%. The order of two lattices with a similar weight was right in all 41 pairs. |
+| [How well can beams describe a lattice of struts when it is crushed?](strut_joints) | Better than we thought. With the older rules, the curves lie 5% to 23% from a much finer calculation. With three better rules for the joints, which are in force now, it is 1% to 7% for eight of nine well-known lattices. Struts shorter than four diameters must not be treated as beams. |
 | [How many cubes does the stiffness calculation need?](stiffness_resolution) | With 10 across the thinnest strut, the error stays below about 5% |
 
-None of these studies replaces a test with a real print.
+Most of these studies compare calculations with calculations. None of them replaces a test with your own print.

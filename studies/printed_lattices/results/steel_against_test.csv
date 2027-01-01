@@ -1,0 +1,5 @@
+lattice,strain_over,spread_of_samples,compared_until,distance,energy_calculated,energy_measured,late_stress_calculated,late_stress_measured
+re-entrant,the whole sample,0.16169,0.3,0.26147,12.534,11.088,44.272,40.652
+re-entrant,the lattice alone,0.16169,0.3,0.22933,12.3,11.088,42.22,40.652
+missing-rib,the whole sample,0.12599,0.3,0.28564,11.834,10.462,59.078,65.695
+missing-rib,the lattice alone,0.12599,0.3,0.28953,11.115,10.462,53.291,65.695

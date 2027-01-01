@@ -4,6 +4,9 @@ The newest changes come first. Recipe versions are independent of the version of
 
 ## Not yet released
 
+- **The first comparison with printed plastic and steel.** For 22 lattices of printed plastic, our curves are typically 22% away from the measured ones, and the calculated energy is always too high, typically by a factor of 1.2. But in 86% of all pairs with a similar weight, the referee picks the better lattice. All calculated curves were stored before the measured ones were opened. See [printed_lattices](studies/printed_lattices).
+- **Better rules for lattices of struts** (recipe `crush-struts-3d` 0.5). In a test with random lattices that took no part in the choice, the middle distance from a much finer calculation falls from 13% to 8%, and nine of ten lattices stay within 22% instead of 38%. The old card had promised 25%. See [random_struts](studies/random_struts) and [ERRORS.md](project/ERRORS.md).
+- **Dense thin walls no longer touch themselves too early in sharp folds** (recipe `crush-shells-3d` 0.5). In two diamond lattices, the distance from the same walls made of small bricks falls from 12% and 8% to less than 2%. The card now states an expected error of 10%. See [ERRORS.md](project/ERRORS.md).
 - **MetaReferee has a logo,** and the website uses its colours. The files and the rules are in [docs/brand](docs/brand).
 - The author is named: Farooq Azam, University College London. [CITATION.cff](CITATION.cff) says how to cite the project.
 - **The card of a test with small bricks now states the error that is left in its finer mesh** (recipe `crush-solids-3d` 0.6). Until now, it only gave the distance between two meshes, which is smaller than the true error. No curve changes. See [ERRORS.md](project/ERRORS.md).

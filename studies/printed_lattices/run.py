@@ -5,6 +5,7 @@
     python run.py endless "Gyroid(+)-0.28"            the official test of the endless lattice, with the same plastic
     python run.py steel re-entrant DRAWING.stl        a plane sample of steel with its end plates
     python run.py collect LINES results               the curves of all finished calculations as a table
+    python run.py printers results                    what our check for printers says about the 30 plastic lattices
 
 Each calculation prints one line that begins with RESULT. No measured curve is needed for any of this.
 """
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import dataclasses
 import json
 import pathlib
 import time
@@ -21,7 +23,8 @@ from typing import Any
 import numpy as np
 from scipy import ndimage, sparse
 
-from metareferee.core.cards_in import Material, Recipe
+from metareferee.checks.printability import check_printability
+from metareferee.core.cards_in import Material, Printer, Recipe
 from metareferee.core.design import Design, Grid
 from metareferee.core.result import RawResult
 from metareferee.engines.interface import Budget, get_engine
@@ -201,6 +204,23 @@ def shapes(a: argparse.Namespace) -> None:
             print(*row, flush=True)
 
 
+def printers(a: argparse.Namespace) -> None:
+    """Extra, not in the plan: does the check for printers find the narrow necks, if a wall needs two printed lines?"""
+    nozzle = dataclasses.replace(Printer.load("resin-desktop-assumed"), name="nozzle of 0.4 mm", smallest_wall_mm=0.8)
+    a.out.mkdir(parents=True, exist_ok=True)
+    with (a.out / "printer_check.csv").open("w", newline="", encoding="utf-8") as f:
+        table = csv.writer(f, lineterminator="\n")
+        table.writerow(["lattice", "thinnest_wall", "wall_mm", "narrowest_neck", "neck_mm"])
+        for name in LATTICES:
+            found = {
+                c.check: (c.verdict, round(c.value, 3)) for c in check_printability(lattice(name), nozzle).findings
+            }
+            row = [name, *found["thinnest wall"], *found.get("narrowest neck", ("not narrower than the walls", ""))]
+            table.writerow(row)
+            f.flush()
+            print(*row, flush=True)
+
+
 def collect(a: argparse.Namespace) -> None:
     rows = [json.loads(t[t.index("{") :]) for t in a.lines.read_text(encoding="utf-8").splitlines() if "RESULT {" in t]
     a.out.mkdir(parents=True, exist_ok=True)
@@ -233,6 +253,9 @@ def main() -> None:
     c = sub.add_parser("shapes")
     c.add_argument("out", type=pathlib.Path)
     c.set_defaults(act=shapes)
+    c = sub.add_parser("printers")
+    c.add_argument("out", type=pathlib.Path)
+    c.set_defaults(act=printers)
     c = sub.add_parser("collect")
     c.add_argument("lines", type=pathlib.Path)
     c.add_argument("out", type=pathlib.Path)
